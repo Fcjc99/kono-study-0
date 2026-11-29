@@ -5,11 +5,9 @@ import Modal from './Modal'
 import {lazyPanel} from '../lazyPanel'
 import './kono-corner.css'
 import type {PantryItem,Treat} from '../store/konoCare'
-import type {CareGameId} from '../store/konoPet'
-import {CareGameCards,DiaryPanel,NeedChips,ProfilePanel,StageBadge,TodayPanel,type PetInfo} from './KonoPetPanels'
+import {DiaryPanel,NeedChips,ProfilePanel,StageBadge,TodayPanel,type PetInfo} from './KonoPetPanels'
 
 const BreakGames=lazyPanel(()=>import('./BreakGames'))
-const KonoCareGame=lazyPanel(()=>import('./KonoCareGames'))
 const SNACK_TYPE='application/x-kono-snack'
 
 export type CornerMeter={key:'full'|'rested'|'happy';icon:string;label:string;value:number;low:boolean;gain?:{n:number;at:number}}
@@ -34,7 +32,7 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
  snacks:PantryItem[];favorite:Treat;tried:Set<string>;allTreats:Treat[];onFeed:(taskId:string)=>void
  /** Play time: a break game with KONO, once an hour (playAt is when it counts again). */
  asleep:boolean;playAt:number;onPlay:()=>void;now:number
- /** KONO as a pet: growing up, needs, the bath, fetch, care games, the day's checklist, diary and profile. */
+ /** KONO as a pet: growing up, needs, the bath, fetch, the day's checklist, diary and profile. */
  pet?:PetInfo
 }){
  const [playing,setPlaying]=useState<number|null>(null),[dropping,setDropping]=useState(false)
@@ -45,7 +43,7 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
  const play=()=>{setPlaying(Date.now());onPlay()}
  // KONO as a pet: which tab, which tool is in your hand (pat, or the sponge), the bubbles, the ball, a care game.
  const [tab,setTab]=useState<'care'|'today'|'diary'|'profile'>('care'),[tool,setTool]=useState<'pet'|'bath'>('pet')
- const [suds,setSuds]=useState(0),[bubbles,setBubbles]=useState<{id:number;x:number;y:number}[]>([]),[ball,setBall]=useState(0),[game,setGame]=useState<CareGameId|null>(null)
+ const [suds,setSuds]=useState(0),[bubbles,setBubbles]=useState<{id:number;x:number;y:number}[]>([]),[ball,setBall]=useState(0)
  const rub=useRef({x:0,y:0,d:0,on:false}),bubbleSeq=useRef(0)
  const scrub=(amount:number,x=50,y=50)=>{
   if(!pet)return
@@ -84,7 +82,7 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
     <button type="button" disabled={ball>0} onClick={fetch}><span aria-hidden="true">⚽</span> Fetch</button>
     {tool==='bath'&&<span className="pet-suds" role="meter" aria-label="Bubbles" aria-valuemin={0} aria-valuemax={100} aria-valuenow={suds}><i style={{width:suds+'%'}}/></span>}
    </div>}
-   {pet&&<NeedChips needs={pet.needs}/>}
+   {pet&&<NeedChips needs={pet.needs} onArcade={()=>{close();pet.onArcade()}}/>}
    <div className="kono-corner-meters" role="group" aria-label="KONO’s needs">
     {meters.map(m=><div key={m.key} className={'kono-corner-meter is-'+m.key+(m.low?' is-low':'')+(m.gain?' is-up':'')}>
      <span className="kono-corner-meter-label"><span aria-hidden="true">{m.icon}</span> {m.label}</span>
@@ -101,7 +99,6 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
     <p className="kono-snack-book" aria-label={'Snack book: '+tried.size+' of '+allTreats.length+' snacks tried'}>{allTreats.map(t=><span key={t.id} className={tried.has(t.id)?'is-tried':''} title={tried.has(t.id)?t.name+(t.id===favorite.id?' · favorite this week':''):'Not tried yet'}>{tried.has(t.id)?t.emoji:'?'}</span>)}<small>{tried.size}/{allTreats.length} tried · favorite this week: {favorite.emoji}</small></p>
    </section>}
    <div className="kono-corner-play">{playing!==null?<BreakGames startedAt={playing} onClose={()=>setPlaying(null)}/>:<button type="button" className="kono-play" disabled={!canPlay} onClick={play}><span aria-hidden="true">🎮</span> {asleep?'KONO is sleeping':canPlay?'Play with KONO':'Play again at '+new Date(playAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</button>}</div>
-   {pet&&(game?<KonoCareGame game={game} onDone={score=>pet.onGame(game,score)} onClose={()=>setGame(null)}/>:<CareGameCards asleep={asleep} onPick={setGame}/>)}
    {extras}
    <p className="kono-corner-stats"><span>🔥 <strong>{streak}</strong> day streak</span><span>✓ {week.total?<><strong>{week.done}/{week.total}</strong> done this week</>:'Nothing due this week'}</span></p>
    <div className="kono-corner-tiles">{tiles.map(t=><button type="button" key={t.id} className="kono-corner-tile" aria-label={t.ariaLabel} onClick={()=>{close();t.onOpen()}}><span className="kono-corner-tile-icon" aria-hidden="true">{t.icon}</span><strong>{t.label}</strong><small>{t.detail}</small></button>)}</div>

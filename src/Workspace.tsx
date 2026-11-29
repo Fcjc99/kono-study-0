@@ -611,8 +611,7 @@ function Workspace({store}:{store:Store}){
   diary:diary(careLog,ownTasks,careNow,profile.name.split(' ')[0]||'You',profile.id),birthday:birthday(careLog),topSnack:topSnack(careLog),hearts:{level:bond.level,title:bond.title},you:profile.name,canTuck:bed.canTuck,
   onBath:()=>{const now=new Date();logEvent({id:uid('care'),kind:'bath',at:now.toISOString()},now);sfx('pop',data.settings.sound);petMoment('🫧 Squeaky clean! KONO shakes off the bubbles and sparkles.')},
   onFetch:()=>{const now=new Date();logEvent({id:uid('care'),kind:'play',at:now.toISOString()},now);petMoment(['⚽ KONO zooms after the ball and brings it back!','⚽ Fetch! KONO tumbles, then bounces back, so proud.','⚽ KONO catches it mid-air! Again, again!'][now.getSeconds()%3])},
-  onGame:(game,score)=>{const now=new Date();sfx('win',data.settings.sound);logEvent({id:uid('care'),kind:'game',at:now.toISOString(),item:game,n:Math.max(0,Math.min(999,Math.round(score)))},now)
-   if(game==='lullaby'&&bed.canTuck)tuckIn();else petMoment(game==='fruit'?'🍎 '+score+' fruit! KONO pats its full tummy.':game==='memory'?'🃏 All pairs! KONO does a happy spin.':'🎵 KONO hums along, all cozy.')},
+  onArcade:()=>{setCornerOpen(false);openTown('arcade')},
   onShell:()=>petCoins(shellId(today),'shell',shellCoins(profile.id,today),'🐚 KONO found a seashell! '+shellCoins(profile.id,today)+' '+COIN_ICON),
   onClaim:()=>petCoins(dailyBonusId(today),'daily',DAILY_BONUS,'🎁 KONO’s day, all done! '+DAILY_BONUS+' '+COIN_ICON+' for you two.'),
  }

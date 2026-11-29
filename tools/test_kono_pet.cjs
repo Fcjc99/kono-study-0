@@ -16,6 +16,7 @@ const j=x=>JSON.parse(JSON.stringify(x))
 const pet=load('src/store/konoPet.ts')
 const {addCareEvent,careMeters,readCareState}=load('src/store/konoCare.ts')
 const at=(h,day='2026-09-30')=>new Date(day+'T'+String(h).padStart(2,'0')+':00:00')
+const round=(date,n=1)=>({id:'game-'+date.toISOString().slice(0,10)+'-'+n,kind:'coin',at:date.toISOString(),item:'game:pop',n:3})
 const ev=(kind,date,extra={})=>({id:kind+'-'+date.getTime()+'-'+(extra.item??''),kind,at:date.toISOString(),...extra})
 
 test('growing up: Baby to Grown-up by bond points, only ever forward, with progress to the next stage',()=>{
@@ -28,7 +29,7 @@ test('growing up: Baby to Grown-up by bond points, only ever forward, with progr
 test('the path follows what you do most: work, play, food, cuddles and baths, or dressing up',()=>{
  const t=at(12),many=(kind,n,extra={})=>Array.from({length:n},(_,i)=>ev(kind,new Date(t.getTime()+i*60000),extra))
  assert.equal(pet.konoPath([],10),'scholar')
- assert.equal(pet.konoPath(many('game',8,{item:'fruit'}),2),'sporty')
+ assert.equal(pet.konoPath(Array.from({length:6},(_,i)=>round(t,i)),2),'sporty','rounds in the Arcade')
  assert.equal(pet.konoPath(many('feed',12),2),'foodie')
  assert.equal(pet.konoPath([...many('pet',6),...many('bath',4)],2),'cuddly')
  assert.equal(pet.konoPath(many('wear',5,{item:'bow'}),2),'artsy')
@@ -52,37 +53,33 @@ test('needs: hungry, sleepy at bedtime, messy, wants a cuddle, wants to play; no
  const fine={full:80,rested:80,happy:80,asleep:false,away:false}
  assert.deepEqual(j(pet.needs(fine,90,[],at(10),false)),[],'nothing in the morning')
  assert.deepEqual(j(pet.needs(fine,90,[],at(16),false).map(x=>x.id)),['bored'],'no game yet by the afternoon')
- assert.deepEqual(j(pet.needs(fine,90,[ev('game',at(15),{item:'memory'})],at(16),false)),[])
+ assert.deepEqual(j(pet.needs(fine,90,[round(at(15))],at(16),false)),[],'a round in the Arcade counts as playing')
 })
-test('the day: six things, done from today’s log and finished work; the bonus and the seashell once a day by fixed IDs',()=>{
- const now=at(17),log=[ev('feed',at(9)),ev('pet',at(10)),ev('bath',at(11)),ev('game',at(12),{item:'fruit'}),{id:pet.shellId('2026-09-30'),kind:'coin',at:at(13).toISOString(),item:'shell',n:4}]
+test('the day: six things (a round in the Arcade is playing together), done from today’s log and finished work; the bonus and the seashell once a day by fixed IDs',()=>{
+ const now=at(17),log=[ev('feed',at(9)),ev('pet',at(10)),ev('bath',at(11)),round(at(12)),{id:pet.shellId('2026-09-30'),kind:'coin',at:at(13).toISOString(),item:'shell',n:4}]
  const tasks=[{done:true,completedAt:at(14).toISOString()}]
  const d=pet.daily(log,tasks,now);assert.equal(d.done,6);assert.equal(d.all,true);assert.equal(d.claimed,false);assert.equal(d.shell,true)
  assert.equal(pet.daily(log,tasks,at(9,'2026-10-01')).done,0,'a new day starts empty')
  const yesterdayWork=pet.daily(log,[{done:true,completedAt:at(14,'2026-09-29').toISOString()}],now);assert.equal(yesterdayWork.items.find(i=>i.id==='work').done,false)
  const c=pet.shellCoins('p','2026-09-30');assert.ok(c>=3&&c<=8);assert.equal(pet.shellCoins('p','2026-09-30'),c)
 })
-test('baths and care games go in the care log: a bath counts every half hour, each game once an hour; both make KONO happier and fruit fills it up',()=>{
+test('baths go in the care log once every half hour; a bath and a round in the Arcade make KONO happier; an old “game” entry is dropped',()=>{
  let s=addCareEvent(undefined,'p',ev('bath',at(10)),at(10))
- s=addCareEvent(s,'p',ev('bath',at(10).getTime()?new Date(at(10).getTime()+10*60000):0),new Date(at(10).getTime()+10*60000))
+ const later=new Date(at(10).getTime()+10*60000)
+ s=addCareEvent(s,'p',ev('bath',later),later)
  assert.equal(s.log.filter(e=>e.kind==='bath').length,1)
- s=addCareEvent(s,'p',ev('game',new Date(at(11).getTime()),{item:'fruit',n:9}),at(11))
- s=addCareEvent(s,'p',{...ev('game',new Date(at(11).getTime()+60000),{item:'fruit',n:3}),id:'g2'},new Date(at(11).getTime()+60000))
- s=addCareEvent(s,'p',{...ev('game',new Date(at(11).getTime()+60000),{item:'memory',n:12}),id:'g3'},new Date(at(11).getTime()+60000))
- assert.deepEqual(j(s.log.filter(e=>e.kind==='game').map(e=>e.item)),['fruit','memory'])
  assert.ok(s.log.some(e=>e.kind==='bond'),'a bath marks a day KONO was cared for')
- const before=careMeters([],[],at(12)),after=careMeters(s.log,[],at(12))
- assert.ok(after.happy>before.happy);assert.ok(after.full>before.full)
- const read=readCareState({log:[...s.log,{id:'bad',kind:'game',at:at(12).toISOString(),item:'chess'}]},'p')
- assert.equal(read.log.filter(e=>e.kind==='game').length,2,'an unknown game is dropped');assert.equal(read.log.find(e=>e.kind==='game').n,9)
+ const before=careMeters([],[],at(12)),bathed=careMeters(s.log,[],at(12)),fed=[ev('feed',at(10,'2026-09-30'))],played=careMeters([...fed,round(at(11))],[],at(12))
+ assert.ok(bathed.happy>before.happy);assert.ok(played.happy>before.happy);assert.ok(played.full<careMeters(fed,[],at(12)).full,'playing makes KONO a little hungrier')
+ assert.equal(readCareState({log:[...s.log,{id:'g',kind:'game',at:at(12).toISOString(),item:'fruit'}]},'p').log.some(e=>e.kind==='game'),false)
 })
 test('the diary: a page per day with something in it, newest first, in KONO’s words',()=>{
- const log=[ev('feed',at(9),{item:'cookie'}),ev('bath',at(11)),ev('game',at(12),{item:'memory'}),ev('feed',at(10,'2026-09-28'),{item:'peach'})]
+ const log=[ev('feed',at(9),{item:'cookie'}),ev('bath',at(11)),round(at(12),1),round(at(13),2),round(at(14),3),ev('feed',at(10,'2026-09-28'),{item:'peach'})]
  const tasks=[{done:true,completedAt:at(14).toISOString()},{done:true,completedAt:at(15).toISOString()},{done:true,completedAt:at(16).toISOString()}]
  const pages=pet.diary(log,tasks,at(18),'Alice','p')
  assert.deepEqual(j(pages.map(p=>p.day)),['2026-09-30','2026-09-28'])
  const text=pages[0].lines.join(' ')
- assert.match(text,/Alice finished 3 things today\. Wow!/);assert.match(text,/I ate a cookie/);assert.match(text,/Bubble bath!/);assert.match(text,/We played pairs together\./)
+ assert.match(text,/Alice finished 3 things today\. Wow!/);assert.match(text,/I ate a cookie/);assert.match(text,/Bubble bath!/);assert.match(text,/We played 3 rounds in the Arcade/)
  assert.match(pages[1].lines.join(' '),/I ate a peach/)
  assert.deepEqual(j(pet.diary([],[],at(18),'Alice','p')),[])
 })

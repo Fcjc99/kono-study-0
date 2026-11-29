@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import type {Treat} from '../store/konoCare'
-import {CARE_GAMES,DAILY_BONUS,PATHS,STAGES,type CareGameId,type DiaryDay,type DailyItem,type Growth,type Need,type PathId,type Trait} from '../store/konoPet'
+import {DAILY_BONUS,PATHS,STAGES,type DiaryDay,type DailyItem,type Growth,type Need,type PathId,type Trait} from '../store/konoPet'
 import './kono-pet.css'
 
 /** What KONO's corner needs to show KONO as a pet (worked out in Workspace from store/konoPet). */
@@ -9,7 +9,9 @@ export type PetInfo={
  daily:{items:DailyItem[];done:number;all:boolean;claimed:boolean;shell:boolean};shellCoins:number
  diary:DiaryDay[];birthday:string|null;topSnack:Treat|null;hearts:{level:number;title:string};you:string
  canTuck:boolean
- onBath:()=>void;onFetch:()=>void;onGame:(game:CareGameId,score:number)=>void;onShell:()=>void;onClaim:()=>void
+ onBath:()=>void;onFetch:()=>void;onShell:()=>void;onClaim:()=>void
+ /** Opens the Arcade (playing there is playing together). */
+ onArcade:()=>void
 }
 
 const ago=(day:string)=>{const d=Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(day))/86_400_000);return d<=0?'today':d===1?'1 day old':d+' days old'}
@@ -25,17 +27,9 @@ export function StageBadge({growth}:{growth:Growth}){
 }
 
 /** What KONO would like right now, as chips under KONO. */
-export function NeedChips({needs}:{needs:Need[]}){
+export function NeedChips({needs,onArcade}:{needs:Need[];onArcade:()=>void}){
  if(!needs.length)return <p className="pet-needs is-content">😊 KONO is happy and has everything it needs.</p>
- return <ul className="pet-needs" aria-label="KONO would like">{needs.map(n=><li key={n.id} className={'is-'+n.id}><span aria-hidden="true">{n.icon}</span><b>{n.label}</b><small>{n.hint}</small></li>)}</ul>
-}
-
-/** The care games, as three cards (the one being played opens in place). */
-export function CareGameCards({onPick,asleep}:{onPick:(g:CareGameId)=>void;asleep:boolean}){
- return <section className="pet-games" aria-label="Care games">
-  <h3>Care games <small>Each one fills a meter</small></h3>
-  <div className="pet-games-grid">{CARE_GAMES.map(g=><button type="button" key={g.id} className={'pet-game is-'+g.id} disabled={asleep&&g.id!=='lullaby'} onClick={()=>onPick(g.id)}><span aria-hidden="true">{g.icon}</span><b>{g.name}</b><small>{g.note}</small><em>+ {g.fills}</em></button>)}</div>
- </section>
+ return <ul className="pet-needs" aria-label="KONO would like">{needs.map(n=><li key={n.id} className={'is-'+n.id}><span aria-hidden="true">{n.icon}</span><b>{n.label}</b><small>{n.hint}</small>{n.id==='bored'&&<button type="button" className="pet-go" onClick={onArcade}>🎮 Arcade</button>}</li>)}</ul>
 }
 
 /** KONO's day: six little things to do together, a bonus for all six, and the day's seashell. */
@@ -48,7 +42,7 @@ export function TodayPanel({pet}:{pet:PetInfo}){
    <div className="pet-ring" style={{'--p':p} as React.CSSProperties} aria-hidden="true"><b>{d.done}</b><small>of {d.items.length}</small></div>
    <div><b>KONO’s day</b><p>{d.all?(d.claimed?'All done! See you tomorrow.':'All done! Your bonus is ready.'):'Do these together for a bonus of '+DAILY_BONUS+' 🪙.'}</p></div>
   </div>
-  <ul className="pet-daily" aria-label="KONO’s day">{d.items.map(i=><li key={i.id} className={i.done?'is-done':''}><span className="pet-daily-icon" aria-hidden="true">{i.icon}</span><span>{i.label}</span><span className="pet-daily-tick" aria-label={i.done?'done':'not yet'}>{i.done?'✓':''}</span></li>)}</ul>
+  <ul className="pet-daily" aria-label="KONO’s day">{d.items.map(i=><li key={i.id} className={i.done?'is-done':''}><span className="pet-daily-icon" aria-hidden="true">{i.icon}</span><span>{i.label}</span>{i.id==='game'&&!i.done&&<button type="button" className="pet-go" onClick={pet.onArcade}>Play</button>}<span className="pet-daily-tick" aria-label={i.done?'done':'not yet'}>{i.done?'✓':''}</span></li>)}</ul>
   {d.all&&!d.claimed&&<button type="button" className="pet-claim" onClick={pet.onClaim}>🎁 Collect {DAILY_BONUS} 🪙</button>}
   <div className={'pet-beach'+(looking?' is-looking':'')+(d.shell?' is-found':'')}>
    <span className="pet-beach-scene" aria-hidden="true"><i className="pet-wave"/><i className="pet-shell">🐚</i></span>

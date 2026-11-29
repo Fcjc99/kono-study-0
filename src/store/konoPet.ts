@@ -1,9 +1,10 @@
-import {ALL_TREATS,localDay,type CareEvent,type KonoMeters} from './konoCare'
+import {ALL_TREATS,arcadeRound,localDay,type CareEvent,type KonoMeters} from './konoCare'
 
 /** KONO as a pet (KONO's corner › Care, Today, Diary and Profile): how big KONO has grown, what it's growing
  * into, its personality, what it needs right now, the day's little checklist, and a diary written in KONO's
  * voice. All of it is worked out from what's already kept (the care log, finished work and the bond), so
- * nothing new is stored except the care log's own entries (a 'bath', a 'game', and the day's coins).
+ * nothing new is stored except the care log's own entries (a 'bath', and the day's coins). Playing together
+ * happens in the Arcade: any round there counts (store/konoCare › arcadeRound).
  *
  * Kind by design, like the rest of KONO's care: KONO only ever grows, a need is a gentle nudge (never a
  * punishment), and missing a day costs nothing. */
@@ -47,7 +48,7 @@ export function konoPath(log:CareEvent[],finishedThisMonth:number):PathId{
  const n=(f:(e:CareEvent)=>boolean)=>log.filter(f).length
  const score:Record<PathId,number>={
   scholar:finishedThisMonth*1.2,
-  sporty:n(e=>e.kind==='play'||e.kind==='game'||e.kind==='score'||(e.kind==='coin'&&e.id.startsWith('game-')))*2,
+  sporty:n(e=>e.kind==='play'||arcadeRound(e))*2,
   foodie:n(e=>e.kind==='feed')*1.1,
   cuddly:n(e=>e.kind==='pet'||e.kind==='bath')*1.6,
   artsy:n(e=>e.kind==='wear'||e.kind==='paint'||(e.kind==='buy'&&!e.item?.startsWith('food:')))*3,
@@ -89,24 +90,15 @@ export type Need={id:'hungry'|'sleepy'|'messy'|'lonely'|'bored';icon:string;labe
 /** What KONO would like right now, most pressing first (at most three). */
 export function needs(m:KonoMeters,clean:number,log:CareEvent[],now:Date,canTuck:boolean):Need[]{
  if(m.asleep||m.away)return []
- const today=localDay(now),played=log.some(e=>(e.kind==='play'||e.kind==='game')&&dayOf(e.at)===today)
+ const today=localDay(now),played=log.some(e=>(e.kind==='play'||arcadeRound(e))&&dayOf(e.at)===today)
  const out:Need[]=[]
  if(m.full<40)out.push({id:'hungry',icon:'🍙',label:'Hungry',hint:'Feed KONO a snack'})
- if(canTuck&&m.rested<45)out.push({id:'sleepy',icon:'🥱',label:'Sleepy',hint:'Sing the lullaby to tuck KONO in'})
+ if(canTuck&&m.rested<45)out.push({id:'sleepy',icon:'🥱',label:'Sleepy',hint:'Tuck KONO in for the night'})
  if(clean<45)out.push({id:'messy',icon:'🫧',label:'Messy',hint:'Give KONO a bubble bath'})
  if(m.happy<45)out.push({id:'lonely',icon:'🤗',label:'Wants a cuddle',hint:'Rub KONO to pet it'})
- if(!played&&now.getHours()>=15)out.push({id:'bored',icon:'⚽',label:'Wants to play',hint:'Throw the ball or play a game'})
+ if(!played&&now.getHours()>=15)out.push({id:'bored',icon:'⚽',label:'Wants to play',hint:'Throw the ball, or play in the Arcade'})
  return out.slice(0,3)
 }
-
-/* ── Care games ───────────────────────────────────────────────────────────────────────────────────────── */
-
-export type CareGameId='fruit'|'memory'|'lullaby'
-export const CARE_GAMES:{id:CareGameId;name:string;icon:string;fills:string;note:string}[]=[
- {id:'fruit',name:'Fruit catch',icon:'🍎',fills:'Full',note:'Catch the falling fruit for KONO'},
- {id:'memory',name:'Pair up',icon:'🃏',fills:'Happy',note:'Match the pairs with KONO'},
- {id:'lullaby',name:'Lullaby',icon:'🎵',fills:'Rested',note:'Play KONO’s song back to tuck it in'},
-]
 
 /* ── KONO's daily ─────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -123,7 +115,7 @@ export function daily(log:CareEvent[],tasks:Done[],now:Date):{items:DailyItem[];
   {id:'feed',icon:'🍙',label:'Feed KONO',done:on(e=>e.kind==='feed')},
   {id:'pet',icon:'🤗',label:'Give KONO a cuddle',done:on(e=>e.kind==='pet')},
   {id:'bath',icon:'🫧',label:'Bubble bath',done:on(e=>e.kind==='bath')},
-  {id:'game',icon:'🎮',label:'Play a game together',done:on(e=>e.kind==='game'||e.kind==='play')},
+  {id:'game',icon:'🎮',label:'Play in the Arcade together',done:on(arcadeRound)},
   {id:'work',icon:'✅',label:'Finish one thing',done:tasks.some(t=>t.done&&!!t.completedAt&&dayOf(t.completedAt)===today)},
   {id:'shell',icon:'🐚',label:'Look for a seashell',done:log.some(e=>e.id===shellId(today))},
  ]
@@ -135,7 +127,6 @@ export function daily(log:CareEvent[],tasks:Done[],now:Date):{items:DailyItem[];
 
 export type DiaryDay={day:string;lines:string[];mood:string}
 const list=(xs:string[])=>xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' and '+xs.at(-1)
-const GAME_WORDS:Record<string,string>={fruit:'caught fruit',memory:'played pairs',lullaby:'sang a lullaby'}
 /** Up to a week of diary pages, newest first, written as KONO. `name` is what KONO calls you. */
 export function diary(log:CareEvent[],tasks:Done[],now:Date,name:string,profileId:string,days=7):DiaryDay[]{
  const [t1]=traits(profileId),out:DiaryDay[]=[]
@@ -147,9 +138,9 @@ export function diary(log:CareEvent[],tasks:Done[],now:Date,name:string,profileI
   if(finished)lines.push(name+' finished '+(finished===1?'something':finished+' things')+' today'+(finished>=3?'. Wow! I’m so proud.':'. Yay!'))
   if(ate.length)lines.push('I ate '+list([...new Set(ate)].map(n=>(n==='boba tea'?'':'a ')+n))+'. '+(ate.length>=3?'So full!':'Yum!'))
   if(of.some(e=>e.kind==='bath'))lines.push('Bubble bath! I’m squeaky clean now.')
-  const games=[...new Set(of.filter(e=>e.kind==='game').map(e=>GAME_WORDS[e.item??'']).filter(Boolean))]
-  if(games.length)lines.push('We '+list(games)+' together.')
-  else if(of.some(e=>e.kind==='play'))lines.push('We played a game and I didn’t want to stop.')
+  const rounds=of.filter(arcadeRound).length
+  if(rounds)lines.push(rounds>=3?'We played '+rounds+' rounds in the Arcade. I didn’t want to stop!':'We played in the Arcade together.')
+  else if(of.some(e=>e.kind==='play'))lines.push('We played fetch and I didn’t want to stop.')
   if(of.filter(e=>e.kind==='pet').length>=2)lines.push('Lots of cuddles today. ♡')
   const gift=of.find(e=>e.kind==='gift');if(gift)lines.push((gift.from||'My family')+' sent me a snack!')
   if(of.some(e=>e.kind==='wish'))lines.push('My wish came true!')

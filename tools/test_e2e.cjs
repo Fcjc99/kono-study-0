@@ -3001,7 +3001,7 @@ test('Ask KONO: KONO greets and asks what you want to know and answers today, th
  await (await kono(page)).getByRole('button',{name:'What should I do now?'}).waitFor()
 })
 
-test('KONO as a pet: KONO’s corner has tabs; a bubble bath, fetch and the care games (pairs, lullaby) go in the care log; Today has the checklist and a seashell; the diary and profile tell KONO’s story',async({context,page})=>{
+test('KONO as a pet: KONO’s corner has tabs; a bubble bath and fetch go in the care log; Today has the checklist (playing is in the Arcade) and a seashell; the diary and profile tell KONO’s story',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T16:00:00'))
  await signInAs(context,cloud,'alice')
@@ -3020,37 +3020,25 @@ test('KONO as a pet: KONO’s corner has tabs; a bubble bath, fetch and the care
  assert.doesNotMatch(await corner.locator('.pet-needs').innerText(),/Messy/)
  await corner.getByRole('button',{name:/Fetch/}).click()
  await waitFor(()=>log().some(e=>e.kind==='play'),'fetch counts as play time')
- // Pair up: match every pair.
- await corner.getByRole('button',{name:/Pair up/}).click()
- const pairs=corner.getByRole('group',{name:'Pair up'});await pairs.waitFor()
- const faces=await pairs.locator('.pair-card').evaluateAll(cs=>cs.map(c=>c.dataset.face))
- for(const f of [...new Set(faces)]){const [a,b]=faces.flatMap((x,i)=>x===f?[i]:[]);await pairs.locator('.pair-card').nth(a).click();await pairs.locator('.pair-card').nth(b).click()}
- await pairs.getByText(/All pairs in 6 turns/).waitFor()
- await waitFor(()=>log().some(e=>e.kind==='game'&&e.item==='memory'&&e.n===20),'a perfect game of pairs is saved')
- await pairs.getByRole('button',{name:'Done'}).click()
- // The lullaby: listen, then play the song back.
- await corner.getByRole('button',{name:/Lullaby/}).click()
- const song=corner.getByRole('group',{name:'Lullaby'});await song.waitFor()
- const notes=(await song.locator('.lullaby-bells').getAttribute('data-song')).split(',').map(Number)
- await song.getByRole('button',{name:/^Bell 1/}).and(page.locator(':enabled')).waitFor({timeout:8000})
- for(const n of notes)await song.getByRole('button',{name:new RegExp('^Bell '+(n+1))}).click()
- await song.getByText('KONO yawns',{exact:false}).waitFor()
- await waitFor(()=>log().some(e=>e.kind==='game'&&e.item==='lullaby'),'the lullaby is saved')
- await song.getByRole('button',{name:'Done'}).click()
  // Today: the checklist knows the bath and the games; the seashell gives a few coins once a day.
  await corner.getByRole('tab',{name:/Today/}).click()
  const day=corner.getByRole('list',{name:'KONO’s day'})
- for(const thing of ['Bubble bath','Play a game together'])assert.equal(await day.getByRole('listitem').filter({hasText:thing}).getByLabel('done').count(),1,thing+' is ticked')
+ for(const thing of ['Bubble bath'])assert.equal(await day.getByRole('listitem').filter({hasText:thing}).getByLabel('done').count(),1,thing+' is ticked')
  assert.equal(await day.getByRole('listitem').filter({hasText:'Finish one thing'}).getByLabel('not yet').count(),1)
  await corner.getByRole('button',{name:/Look for a seashell/}).click()
  await corner.getByText('KONO already found today’s seashell',{exact:false}).waitFor()
  await waitFor(()=>log().some(e=>e.id==='shell-2026-09-30'&&e.kind==='coin'&&e.n>=3),'the seashell’s coins reach the account')
  await corner.getByRole('tab',{name:/Diary/}).click()
- assert.match(await corner.getByRole('list',{name:'KONO’s diary'}).innerText(),/Today[\s\S]*Dear diary,[\s\S]*Bubble bath![\s\S]*played pairs and sang a lullaby together/)
+ assert.match(await corner.getByRole('list',{name:'KONO’s diary'}).innerText(),/Today[\s\S]*Dear diary,[\s\S]*Bubble bath![\s\S]*We played fetch/)
  await corner.getByRole('tab',{name:/KONO$/}).click()
  const card=corner.locator('.pet-card');assert.match(await card.innerText(),/Baby[\s\S]*PERSONALITY[\s\S]*BIRTHDAY[\s\S]*September 30/i)
  assert.equal(await corner.getByRole('list',{name:'Growing up'}).getByRole('listitem').count(),5)
  if(process.env.KONO_SHOTS)await corner.screenshot({path:process.env.KONO_SHOTS+'/kono-pet-profile.png'})
+ // Playing together is in the Arcade: Today's Play opens it.
+ await corner.getByRole('tab',{name:/Today/}).click()
+ await corner.getByRole('list',{name:'KONO’s day'}).getByRole('listitem').filter({hasText:'Play in the Arcade together'}).getByRole('button',{name:'Play'}).click()
+ await cornerOf(page).waitFor({state:'detached'})
+ await page.getByRole('dialog',{name:'KONO Town'}).waitFor()
 })
 
 test('Sanctuary: KONO today is a slim bar right under the island window, inside the island card (focus is full screen now, not beside it); Decorate opened from the sticker tile in KONO’s corner keeps the decorations on the island',async({context,page})=>{
