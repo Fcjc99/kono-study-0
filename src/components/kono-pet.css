@@ -1,0 +1,116 @@
+/* KONO as a pet, in KONO's corner: the tabs, the stage badge, the care tools and bubbles, needs, care games,
+   the day's checklist and seashell, the diary and the profile card. */
+.pet-tabs{display:flex;gap:4px;margin:0 0 12px;padding:4px;border-radius:18px;background:color-mix(in srgb,var(--wb-ink,#333) 6%,var(--wb-surface,#fff));box-shadow:0 6px 14px -12px rgba(0,0,0,.4)}
+:root .pet-tabs button:not(#a):not(#b){position:relative;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px!important;margin:0!important;padding:0 6px!important;border-radius:14px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--wb-muted,#666)!important;font-weight:800!important;font-size:.88rem!important}
+:root .pet-tabs button.is-on:not(#a):not(#b){background:var(--wb-surface,#fff)!important;color:var(--wb-ink,#222)!important;box-shadow:0 4px 12px -6px rgba(40,20,60,.35)!important}
+.pet-dot{position:absolute;top:6px;right:10px;width:8px;height:8px;border-radius:50%;background:#e0503a;box-shadow:0 0 0 2px var(--wb-surface,#fff)}
+/* KONO grows: smaller when little. */
+.kono-corner-face .kono-face-box{transform:scale(var(--kono-scale,1));transform-origin:50% 85%;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.kono-corner-hero{position:relative}
+.pet-stage{order:-1;min-width:150px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 6px;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.92);box-shadow:0 6px 14px -8px rgba(40,20,60,.4);font-size:.78rem}
+.pet-stage b{font-weight:850}
+.pet-stage-bar{grid-column:1/-1;display:block;width:100%;height:5px;border-radius:99px;background:#eee4f2;overflow:hidden}
+.pet-stage-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f0a1bf,#b04a8a)}
+/* Bubbles, the ball, a sparkle. */
+.pet-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.pet-bubble{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,rgba(190,225,255,.6) 40%,rgba(150,200,255,.25) 70%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.9),0 2px 6px rgba(90,140,200,.25);animation:pet-bubble 1.6s ease-out forwards}
+@keyframes pet-bubble{0%{transform:scale(.2);opacity:0}20%{opacity:1}100%{transform:translateY(-40px) scale(1.2);opacity:0}}
+.pet-ball{position:absolute;left:12%;bottom:18%;font-style:normal;font-size:1.8rem;animation:pet-ball 1.5s cubic-bezier(.3,.1,.4,1) forwards}
+@keyframes pet-ball{0%{transform:translate(0,0) rotate(0)}45%{transform:translate(160px,-120px) rotate(300deg)}75%{transform:translate(240px,-10px) rotate(520deg)}100%{transform:translate(120px,10px) rotate(640deg);opacity:0}}
+.pet-sparkle{position:absolute;left:50%;top:30%;font-style:normal;font-size:2.4rem;transform:translateX(-50%);animation:pet-pop .4s ease-out}
+@keyframes pet-pop{from{transform:translateX(-50%) scale(.6);opacity:0}}
+.kono-corner-face.is-bathing{cursor:cell}
+.kono-corner-face.is-messy .kono-face-box::after{content:'';position:absolute;inset:18% 20%;background:radial-gradient(circle at 25% 60%,rgba(130,90,50,.35) 0 6%,transparent 7%),radial-gradient(circle at 70% 40%,rgba(130,90,50,.3) 0 5%,transparent 6%),radial-gradient(circle at 55% 80%,rgba(130,90,50,.3) 0 4%,transparent 5%);pointer-events:none}
+.kono-corner-face .kono-face-box{position:relative}
+/* The tools. */
+.pet-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 8px}
+:root .pet-tools button:not(#a):not(#b){flex:1 1 0;min-height:44px!important;margin:0!important;padding:0 10px!important;border-radius:14px!important;border:0!important;background:var(--wb-surface,#fff)!important;color:var(--wb-ink,#222)!important;font-weight:800!important;box-shadow:0 0 0 1px var(--wb-line,rgba(0,0,0,.08)),0 6px 12px -10px rgba(40,20,60,.4)!important}
+:root .pet-tools button[aria-pressed=true]:not(#a):not(#b){background:linear-gradient(135deg,#7ab8f0,#5a8fd8)!important;color:#fff!important;box-shadow:0 8px 16px -10px #5a8fd8!important}
+:root .pet-tools button:first-child[aria-pressed=true]:not(#a):not(#b){background:linear-gradient(135deg,#f0a1bf,#d0608f)!important;box-shadow:0 8px 16px -10px #d0608f!important}
+.pet-suds{flex:1 1 100%;height:10px;border-radius:99px;background:#e4effa;overflow:hidden}
+.pet-suds i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#bfe0ff,#5a9fe0);transition:width .2s}
+/* Needs. */
+.pet-needs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.pet-needs.is-content{display:block;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,#3f9e6a 10%,var(--wb-surface,#fff));font-weight:700;font-size:.88rem}
+.pet-needs li{flex:1 1 140px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:color-mix(in srgb,#e0a03a 12%,var(--wb-surface,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,#e0a03a 25%,transparent);animation:pet-want 2.4s ease-in-out infinite}
+.pet-needs li>span{grid-row:1/3;font-size:1.3rem}
+.pet-needs li b{font-size:.88rem}
+.pet-needs li small{font-size:.74rem;color:var(--wb-muted,#777);font-weight:600}
+.pet-needs li.is-messy{background:color-mix(in srgb,#5a9fe0 12%,var(--wb-surface,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,#5a9fe0 25%,transparent)}
+.pet-needs li.is-lonely{background:color-mix(in srgb,#d0608f 10%,var(--wb-surface,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,#d0608f 22%,transparent)}
+@keyframes pet-want{50%{transform:translateY(-2px)}}
+/* Care games. */
+.pet-games{margin:12px 0}
+.pet-games h3{margin:0 0 8px;font-size:1rem}
+.pet-games h3 small{font-weight:600;color:var(--wb-muted,#777);font-size:.78rem;margin-left:6px}
+.pet-games-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+:root .pet-games .pet-game:not(#a):not(#b){--g:#e0703a;display:grid!important;justify-items:start;align-content:start;gap:2px!important;min-height:118px!important;margin:0!important;padding:12px!important;border-radius:18px!important;border:0!important;text-align:left!important;color:#fff!important;background:linear-gradient(150deg,color-mix(in srgb,var(--g) 70%,#fff),var(--g))!important;box-shadow:0 10px 20px -14px var(--g)!important}
+:root .pet-games .pet-game.is-memory:not(#a):not(#b){--g:#7a5cc0}
+:root .pet-games .pet-game.is-lullaby:not(#a):not(#b){--g:#3f4f9a}
+.pet-game>span{font-size:1.6rem}
+.pet-game b{font-size:.95rem}
+.pet-game small{font-size:.72rem;opacity:.9;font-weight:600;line-height:1.25}
+.pet-game em{margin-top:auto;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.22);font-style:normal;font-size:.7rem;font-weight:800}
+@media(max-width:420px){.pet-games-grid{grid-template-columns:1fr}:root .pet-games .pet-game:not(#a):not(#b){min-height:0!important;grid-template-columns:auto 1fr auto;align-items:center;column-gap:10px}.pet-game>span{grid-row:1/3}.pet-game em{grid-row:1/3;grid-column:3;margin:0}}
+/* Today. */
+.pet-today{display:grid;gap:12px}
+.pet-today-head{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#f0a050,#d0608f)}
+.pet-today-head b{font-size:1.15rem}
+.pet-today-head p{margin:2px 0 0;opacity:.92;font-size:.86rem;color:#fff}
+.pet-ring{--p:0;flex:none;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;align-content:center;line-height:1;background:radial-gradient(closest-side,#e0807a 78%,transparent 80% 100%),conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.3) 0)}
+.pet-ring b{font-size:1.5rem}.pet-ring small{font-size:.62rem;font-weight:800}
+.pet-daily{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.pet-daily li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--wb-surface,#fff);box-shadow:0 0 0 1px var(--wb-line,rgba(0,0,0,.07));font-weight:700}
+.pet-daily li>span:nth-child(2){flex:1}
+.pet-daily-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,#f0a050 14%,transparent)}
+.pet-daily-tick{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--wb-line,#ddd);color:#fff;font-weight:900}
+.pet-daily li.is-done{background:color-mix(in srgb,#3f9e6a 8%,var(--wb-surface,#fff))}
+.pet-daily li.is-done .pet-daily-tick{background:#3f9e6a;border-color:#3f9e6a}
+.pet-daily li.is-done>span:nth-child(2){color:var(--wb-muted,#777);text-decoration:line-through;text-decoration-color:color-mix(in srgb,#3f9e6a 60%,transparent)}
+:root .pet-today .pet-claim:not(#a):not(#b){min-height:52px!important;border-radius:16px!important;border:0!important;font-weight:850!important;font-size:1.05rem!important;color:#5a3c00!important;background:linear-gradient(135deg,#ffe48a,#f5b83a)!important;box-shadow:0 12px 24px -14px #c08a10!important;animation:pet-want 1.6s ease-in-out infinite}
+.pet-beach{display:grid;gap:8px;padding:12px;border-radius:20px;background:linear-gradient(#bfe6ff 0 45%,#f5e2b8 45%)}
+.pet-beach-scene{position:relative;height:70px;overflow:hidden}
+.pet-wave{position:absolute;left:-10%;right:-10%;top:24px;height:16px;border-radius:50%;background:rgba(255,255,255,.6);animation:pet-wave 3s ease-in-out infinite}
+@keyframes pet-wave{50%{transform:translateX(6%)}}
+.pet-shell{position:absolute;left:50%;bottom:4px;font-style:normal;font-size:2rem;transform:translateX(-50%) scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.pet-beach.is-looking .pet-shell{animation:pet-dig .5s ease-in-out infinite}
+@keyframes pet-dig{50%{transform:translateX(-50%) scale(.4) rotate(20deg)}}
+.pet-beach.is-found .pet-shell{transform:translateX(-50%) scale(1)}
+.pet-beach p{margin:0;font-weight:700;font-size:.88rem;text-align:center}
+:root .pet-beach button:not(#a):not(#b){min-height:46px!important;border-radius:14px!important;font-weight:800!important}
+/* Diary. */
+.pet-diary{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.pet-diary li{position:relative;padding:14px 16px 12px 22px;border-radius:6px 18px 18px 6px;background:repeating-linear-gradient(#fffdf6 0 25px,#ece4d4 25px 26px);box-shadow:inset 6px 0 0 #e8a0a0,0 10px 20px -16px rgba(80,50,20,.5)}
+.pet-diary h4{margin:0 0 4px;font-size:.95rem}
+.pet-diary p{margin:0;line-height:26px;font-size:.95rem;color:#3a2f28}
+.pet-diary small{display:block;text-align:right;font-style:italic;color:#8a6f5a}
+.pet-empty{padding:16px;border-radius:16px;background:color-mix(in srgb,var(--wb-ink,#333) 4%,transparent);font-weight:600;text-align:center}
+/* Profile. */
+.pet-profile{display:grid;gap:12px}
+.pet-card{display:grid;justify-items:center;gap:4px;padding:16px;border-radius:24px;color:#3a2050;background:radial-gradient(90% 60% at 50% 0%,#fff 0,transparent 70%),linear-gradient(160deg,#ffe2ef,#e4dcff 60%,#d4ecff);box-shadow:0 18px 34px -24px #6a4fb8,inset 0 0 0 2px rgba(255,255,255,.7)}
+.pet-card-top{display:flex;justify-content:space-between;width:100%;font-weight:850;font-size:.85rem}
+.pet-card-stage{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.7)}
+.pet-card-hearts{color:#d0507f;letter-spacing:1px}
+.pet-card-kono{width:110px;height:110px;image-rendering:pixelated;transform:scale(var(--kono-scale,1));filter:drop-shadow(0 10px 10px rgba(80,40,120,.25))}
+.pet-card h3{margin:0;font-size:1.5rem;letter-spacing:.04em}
+.pet-card-note{margin:0;font-weight:600;opacity:.8;font-size:.88rem;text-align:center}
+.pet-card dl{display:grid;gap:6px;width:100%;margin:8px 0 0}
+.pet-card dl>div{display:grid;grid-template-columns:7.5em 1fr;gap:8px;align-items:baseline;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.6)}
+.pet-card dt{font-size:.72rem;font-weight:850;text-transform:uppercase;letter-spacing:.05em;opacity:.7}
+.pet-card dd{margin:0;font-weight:700;font-size:.9rem}
+.pet-trait{display:inline-block;margin:0 4px 2px 0;padding:2px 8px;border-radius:99px;background:#fff;font-size:.82rem}
+.pet-stages{display:flex;justify-content:space-between;gap:4px;margin:0;padding:0;list-style:none}
+.pet-stages li{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:14px;background:color-mix(in srgb,var(--wb-ink,#333) 5%,transparent);font-size:1.3rem;opacity:.5}
+.pet-stages li small{font-size:.62rem;font-weight:800;text-align:center}
+.pet-stages li.is-reached{opacity:1}
+.pet-stages li.is-now{background:linear-gradient(150deg,#f0a1bf,#b04a8a);color:#fff;box-shadow:0 8px 16px -10px #b04a8a}
+.pet-next{margin:0;font-size:.84rem;font-weight:600;color:var(--wb-muted,#777);text-align:center}
+:root[data-dark=true] :is(.pet-daily li,.pet-stage){background:color-mix(in srgb,#fff 6%,#211c27)}
+:root[data-dark=true] .pet-diary p{color:#3a2f28}
+@media(prefers-reduced-motion:reduce){.pet-needs li,.pet-bubble,.pet-ball,.pet-wave,.pet-claim{animation:none!important}}
+/* KONO's face in the corner: a soft round stage (the app's button styles otherwise square it off). */
+:root .kono-corner .kono-corner-face:not(#a):not(#b){width:150px!important;height:150px!important;border-radius:50%!important;border:0!important;background:radial-gradient(circle at 50% 40%,#fff9f2,#f6e3d6 70%,#efd2c4)!important;box-shadow:inset 0 -8px 18px rgba(180,120,90,.18),0 14px 28px -18px rgba(120,60,40,.5)!important;touch-action:none}
+:root .kono-corner .kono-corner-face.is-bathing:not(#a):not(#b){background:radial-gradient(circle at 50% 40%,#f4fbff,#d4ebff 70%,#b8dcff)!important}
+.kono-corner-face .kono-face-box{transform:none}
+.kono-corner-facebox>:first-child{transform:scale(var(--kono-scale,1));transform-origin:50% 90%;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+:root .pet-card .pet-card-kono:not(#a){width:120px!important;height:120px!important;max-width:none!important}

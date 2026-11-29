@@ -1,0 +1,87 @@
+import {useState} from 'react'
+import type {Treat} from '../store/konoCare'
+import {CARE_GAMES,DAILY_BONUS,PATHS,STAGES,type CareGameId,type DiaryDay,type DailyItem,type Growth,type Need,type PathId,type Trait} from '../store/konoPet'
+import './kono-pet.css'
+
+/** What KONO's corner needs to show KONO as a pet (worked out in Workspace from store/konoPet). */
+export type PetInfo={
+ growth:Growth;path:PathId;traits:[Trait,Trait];clean:number;needs:Need[]
+ daily:{items:DailyItem[];done:number;all:boolean;claimed:boolean;shell:boolean};shellCoins:number
+ diary:DiaryDay[];birthday:string|null;topSnack:Treat|null;hearts:{level:number;title:string};you:string
+ canTuck:boolean
+ onBath:()=>void;onFetch:()=>void;onGame:(game:CareGameId,score:number)=>void;onShell:()=>void;onClaim:()=>void
+}
+
+const ago=(day:string)=>{const d=Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(day))/86_400_000);return d<=0?'today':d===1?'1 day old':d+' days old'}
+const dayName=(day:string)=>{const d=new Date(day+'T12:00:00'),t=new Date();t.setHours(12,0,0,0);const n=Math.round((t.getTime()-d.getTime())/86_400_000);return n===0?'Today':n===1?'Yesterday':d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}
+
+/** The stage badge and how far to the next one (on top of KONO in the corner). */
+export function StageBadge({growth}:{growth:Growth}){
+ const {stage,next,progress}=growth
+ return <div className="pet-stage" aria-label={'KONO is a '+stage.name.toLowerCase()+(next?', '+Math.round(progress*100)+'% of the way to '+next.name.toLowerCase():'')}>
+  <span aria-hidden="true">{stage.icon}</span><b>{stage.name}</b>
+  {next&&<span className="pet-stage-bar" aria-hidden="true"><i style={{width:Math.round(progress*100)+'%'}}/></span>}
+ </div>
+}
+
+/** What KONO would like right now, as chips under KONO. */
+export function NeedChips({needs}:{needs:Need[]}){
+ if(!needs.length)return <p className="pet-needs is-content">😊 KONO is happy and has everything it needs.</p>
+ return <ul className="pet-needs" aria-label="KONO would like">{needs.map(n=><li key={n.id} className={'is-'+n.id}><span aria-hidden="true">{n.icon}</span><b>{n.label}</b><small>{n.hint}</small></li>)}</ul>
+}
+
+/** The care games, as three cards (the one being played opens in place). */
+export function CareGameCards({onPick,asleep}:{onPick:(g:CareGameId)=>void;asleep:boolean}){
+ return <section className="pet-games" aria-label="Care games">
+  <h3>Care games <small>Each one fills a meter</small></h3>
+  <div className="pet-games-grid">{CARE_GAMES.map(g=><button type="button" key={g.id} className={'pet-game is-'+g.id} disabled={asleep&&g.id!=='lullaby'} onClick={()=>onPick(g.id)}><span aria-hidden="true">{g.icon}</span><b>{g.name}</b><small>{g.note}</small><em>+ {g.fills}</em></button>)}</div>
+ </section>
+}
+
+/** KONO's day: six little things to do together, a bonus for all six, and the day's seashell. */
+export function TodayPanel({pet}:{pet:PetInfo}){
+ const {daily:d}=pet,[looking,setLooking]=useState(false)
+ const p=Math.round(d.done/d.items.length*100)
+ const look=()=>{setLooking(true);window.setTimeout(()=>{setLooking(false);pet.onShell()},1100)}
+ return <div className="pet-today">
+  <div className="pet-today-head">
+   <div className="pet-ring" style={{'--p':p} as React.CSSProperties} aria-hidden="true"><b>{d.done}</b><small>of {d.items.length}</small></div>
+   <div><b>KONO’s day</b><p>{d.all?(d.claimed?'All done! See you tomorrow.':'All done! Your bonus is ready.'):'Do these together for a bonus of '+DAILY_BONUS+' 🪙.'}</p></div>
+  </div>
+  <ul className="pet-daily" aria-label="KONO’s day">{d.items.map(i=><li key={i.id} className={i.done?'is-done':''}><span className="pet-daily-icon" aria-hidden="true">{i.icon}</span><span>{i.label}</span><span className="pet-daily-tick" aria-label={i.done?'done':'not yet'}>{i.done?'✓':''}</span></li>)}</ul>
+  {d.all&&!d.claimed&&<button type="button" className="pet-claim" onClick={pet.onClaim}>🎁 Collect {DAILY_BONUS} 🪙</button>}
+  <div className={'pet-beach'+(looking?' is-looking':'')+(d.shell?' is-found':'')}>
+   <span className="pet-beach-scene" aria-hidden="true"><i className="pet-wave"/><i className="pet-shell">🐚</i></span>
+   {d.shell?<p>🐚 KONO already found today’s seashell. Come back tomorrow!</p>:<button type="button" disabled={looking} onClick={look}>{looking?'KONO is looking…':'🐚 Look for a seashell'}</button>}
+  </div>
+ </div>
+}
+
+/** KONO's diary: a page for each day of the last week with something in it, written by KONO. */
+export function DiaryPanel({pet}:{pet:PetInfo}){
+ if(!pet.diary.length)return <p className="pet-empty">📔 KONO’s diary is empty for now. Feed it, play together or finish something, and KONO will write about it.</p>
+ return <ol className="pet-diary" aria-label="KONO’s diary">{pet.diary.map(p=><li key={p.day}><h4><span aria-hidden="true">{p.mood}</span> {dayName(p.day)}</h4><p>Dear diary, {p.lines.join(' ')}</p><small>— KONO</small></li>)}</ol>
+}
+
+/** KONO's profile card: its stage and what it's growing into, its personality, its birthday and favorites. */
+export function ProfilePanel({pet}:{pet:PetInfo}){
+ const {growth:g}=pet,path=PATHS[pet.path],showPath=g.stage.id!=='baby'&&g.stage.id!=='little'
+ return <div className="pet-profile">
+  <div className="pet-card">
+   <div className="pet-card-top"><span className="pet-card-stage">{g.stage.icon} {g.stage.id==='grown'&&showPath?path.name+' KONO':g.stage.name}</span><span className="pet-card-hearts" aria-label={pet.hearts.level+' hearts: '+pet.hearts.title}>{'♥'.repeat(Math.min(5,pet.hearts.level))}{pet.hearts.level>5?' +'+(pet.hearts.level-5):''}</span></div>
+   <img className="pet-card-kono" src="/garden/kono/happy.webp" alt="" style={{'--kono-scale':g.stage.scale} as React.CSSProperties}/>
+   <h3>KONO</h3>
+   <p className="pet-card-note">{g.stage.note}</p>
+   <dl>
+    <div><dt>Personality</dt><dd>{pet.traits.map(t=><span key={t.id} className="pet-trait">{t.icon} {t.name}</span>)}</dd></div>
+    {showPath&&<div><dt>{g.stage.id==='grown'?'Became':'Growing into'}</dt><dd>{path.icon} {path.name}: {path.note}</dd></div>}
+    <div><dt>Loves</dt><dd>{pet.traits[0].likes}</dd></div>
+    {pet.topSnack&&<div><dt>Favorite food</dt><dd>{pet.topSnack.emoji} {pet.topSnack.name}</dd></div>}
+    {pet.birthday&&<div><dt>Birthday</dt><dd>{new Date(pet.birthday+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'})} · {ago(pet.birthday)}</dd></div>}
+    <div><dt>Best friend</dt><dd>{pet.you} · {pet.hearts.title}</dd></div>
+   </dl>
+  </div>
+  <ol className="pet-stages" aria-label="Growing up">{STAGES.map(s=>{const reached=STAGES.indexOf(s)<=STAGES.indexOf(g.stage);return <li key={s.id} className={(reached?'is-reached':'')+(s.id===g.stage.id?' is-now':'')}><span aria-hidden="true">{reached?s.icon:'?'}</span><small>{s.name}</small></li>})}</ol>
+  {g.next&&<p className="pet-next">{g.toNext} more bond point{g.toNext===1?'':'s'} until KONO is a {g.next.name.toLowerCase()}. Finish work, care for KONO every day and grant its wishes.</p>}
+ </div>
+}
