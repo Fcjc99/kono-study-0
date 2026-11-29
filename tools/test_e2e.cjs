@@ -51,6 +51,9 @@ const TITLE={Kids:'Family',Subjects:'Classes',Exams:'Tests',Sanctuary:'KONO'}
 const STUDY={Notes:'Notes','K-Quiz':'K-Quiz',Exams:'Tests'}
 async function heading(page,name){await page.waitForFunction(n=>{const t=document.querySelector('#workspace-main h1')?.textContent??'';return n==='Sanctuary'?t.startsWith('KONO')||t.startsWith('Today'):t.startsWith(n)},name==='Sanctuary'?name:TITLE[name]??name)}
 async function go(page,name){
+ // The page has to be up (its heading drawn, so the tab bar is too) before looking for a tab: straight after
+ // goto, an empty tab bar sent this to the More sheet, which never lists the tab-bar pages.
+ await mainHeading(page).waitFor()
  // Notes, K-Quiz and Exams (Tests) are under the Study tab: open Study, then its tab.
  if(STUDY[name]){
   const on=await page.locator('nav[aria-label="Study"]:visible').count()
@@ -322,7 +325,7 @@ test('panels that load on demand (K-Quiz, Flashcards) open without errors',async
  await go(page,'K-Quiz')
  await page.locator('[class*=kquiz]').first().waitFor()
  await go(page,'Notes')
- await page.getByText('Flashcards · spaced repetition, no AI').click()
+ await page.locator('details#flashcards > summary').click()
  await page.getByText('Your flashcards').first().waitFor()
 })
 
@@ -1907,6 +1910,9 @@ test('Plan my week: KONO plans study sessions around the schedule, adds them to 
  await page.goto(BASE);await heading(page,'Sanctuary')
  const panel=await openWeekPlanner(page)
  await panel.getByText('for a plan made by KONO’s AI',{exact:false}).waitFor()
+ const limit=panel.getByRole('radiogroup',{name:'Most in a day'});await limit.getByRole('radio',{name:'3 h'}).click()
+ assert.equal(await limit.getByRole('radio',{name:'3 h'}).getAttribute('aria-checked'),'true','the daily limit is a row of chips')
+ assert.match(await panel.getByRole('list',{name:'Due this week'}).innerText(),/Week plan essay/)
  await panel.getByRole('button',{name:'✨ Plan my week'}).click()
  await panel.getByText(/study sessions? planned\. Untick/).waitFor()
  assert.doesNotMatch(await panel.getByRole('status').innerText(),/with KONO’s AI/)
