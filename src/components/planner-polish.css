@@ -46,11 +46,11 @@
  :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-quick .wb-class-add>summary:not(#a):not(#b):not(#c){font-size:0!important;width:36px!important;min-width:36px!important;padding:0!important}
  :is(.wb-agenda-day,.planner-day-board) .wb-class-quick .wb-class-add>summary::before{content:'＋';font-size:1rem;font-weight:800}
 }
-/* Day view (any width): the hour grid above already is the day, so the page under it keeps only what the grid
+/* Phone Day view: the hour grid above already is the day, so the page under it keeps only what the grid
    can't show (what's due, to-dos, Add) instead of the same events a second time. */
-:root .workbench .planner-day-paper.is-day-span:not(#a):not(#b) :is(header,.today-schedule-list,.tomorrow-extra-list){display:none!important}
-:root .workbench .planner-day-paper.is-day-span:not(#a):not(#b) .planner-day-board:not(:has(>:not(.today-schedule-list,.tomorrow-extra-list))){display:none!important}
 @media(max-width:700px){
+ :root .workbench .planner-day-paper.is-day-span:not(#a):not(#b) :is(header,.today-schedule-list,.tomorrow-extra-list){display:none!important}
+ :root .workbench .planner-day-paper.is-day-span:not(#a):not(#b) .planner-day-board:not(:has(>:not(.today-schedule-list,.tomorrow-extra-list))){display:none!important}
  :root .workbench .planner-day-paper:not(#a):not(#b){padding:14px 10px!important;border-radius:20px!important}
  :root .workbench .planner-day-board:not(#a):not(#b){padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
 }
@@ -88,7 +88,7 @@
 :root .workbench .planner-after .reminder-nudge .wb-toolbar button:not(#a):not(#b){min-height:32px;padding:0 12px;font-size:.8rem;border-radius:999px;box-shadow:none}
 /* Compact rows: an event is one ~46px line (time · title · who · ⋯) instead of a 70px tile, so a day of
    six things fits a screen. Where and the driver stay, as a small second line, only when there is one. */
-:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d):not(#e){padding:7px 44px 7px 12px!important;border-radius:12px!important;border:0!important;border-left:4px solid var(--kid-color,var(--wb-accent))!important;background:color-mix(in srgb,var(--kid-color,var(--wb-accent)) 7%,var(--wb-surface,#fff))!important;background-image:none!important;box-shadow:none!important;min-height:0!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d):not(#e){padding:7px 44px 7px 12px!important;border-radius:12px!important;background:color-mix(in srgb,var(--kid-color,var(--wb-accent)) 7%,var(--wb-surface,#fff))!important;background-image:none!important;box-shadow:none!important;min-height:0!important}
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d):not(#e)>.wb-toolbar{top:50%;transform:translateY(-50%);right:6px}
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d):not(#e) .wb-family-event-main{grid-template-columns:4.2em minmax(0,1fr)!important;align-items:center;gap:0 10px!important}
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-time{padding:0}
