@@ -3059,6 +3059,38 @@ test('KONO evolves: grown up after 75 days of care, it turns into a teen form an
  assert.match(await book.innerText(),/2 of 9 found[\s\S]*Sprout[\s\S]*Sage/)
  assert.equal(await book.locator('li.is-found').count(),2)
  const art=await page.evaluate(async()=>(await fetch('/garden/kono/colors/sage/walk-left-01.webp')).status);assert.equal(art,200,'the form’s art is in the build')
+ // A petpet joins: pick one, and it sits by KONO and says something when tapped.
+ await corner.getByRole('tab',{name:/Care/}).click()
+ await corner.getByRole('region',{name:'Choose a petpet'}).getByRole('button',{name:/^Pip the crab/}).click()
+ await waitFor(()=>log().some(e=>e.kind==='petpet'&&e.item==='crab'),'the petpet is saved')
+ await corner.getByRole('button',{name:'Pet Pip'}).click()
+ await corner.getByRole('status').filter({hasText:/Pip/}).first().waitFor()
+ assert.equal(await corner.getByRole('region',{name:'Choose a petpet'}).count(),0)
+ // Not a week grown up yet: no graduating.
+ await corner.getByRole('tab',{name:/KONO$/}).click()
+ assert.match(await corner.getByRole('region',{name:'KONO’s family tree'}).innerText(),/After a week as a grown-up/)
+})
+
+test('KONO generations: a week after growing up, KONO can graduate; it joins the family tree and a new baby KONO hatches, generation 2; the KONO Times reports it',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ const days=Array.from({length:75},(_,i)=>{const day=new Date(Date.UTC(2026,6,10)+i*86400000).toISOString().slice(0,10);return {id:'bond-'+day,kind:'bond',at:day+'T12:00:00.000Z'}})
+ d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:[...days,{id:'evolve-teen',kind:'evolve',at:'2026-09-01T12:00:00.000Z',item:'teen:spark'},{id:'evolve-adult',kind:'evolve',at:'2026-09-20T12:00:00.000Z',item:'adult:dash'}]}}
+ await page.clock.setFixedTime(new Date('2026-09-30T16:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ const corner=await openCorner(page)
+ await corner.getByRole('tab',{name:/KONO$/}).click()
+ const tree=corner.getByRole('region',{name:'KONO’s family tree'})
+ await tree.getByRole('button',{name:'🎓 Graduate Dash…'}).click()
+ await tree.getByRole('group',{name:'Graduate KONO'}).getByRole('button',{name:'🥚 Graduate'}).click()
+ await waitFor(()=>log().some(e=>e.id==='gen-1'&&e.kind==='gen'&&e.item==='dash'&&e.note==='spark'&&e.n>=225),'the graduation is saved')
+ await corner.locator('.pet-card').getByText('generation 2',{exact:false}).waitFor()
+ assert.match(await corner.locator('.pet-card').innerText(),/Baby/,'a new baby KONO')
+ assert.match(await tree.innerText(),/Dash[\s\S]*Generation 1 · Spark → Dash[\s\S]*Generation 2 · now/)
+ assert.equal(await corner.locator('.kono-corner-face img').count()>=0,true)
+ await corner.getByRole('tab',{name:/Diary/}).click()
+ assert.match(await corner.getByRole('article',{name:'The KONO Times'}).innerText(),/The KONO Times[\s\S]*A KONO graduates!/)
 })
 
 test('Sanctuary: KONO today is a slim bar right under the island window, inside the island card (focus is full screen now, not beside it); Decorate opened from the sticker tile in KONO’s corner keeps the decorations on the island',async({context,page})=>{

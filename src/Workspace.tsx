@@ -14,7 +14,7 @@ import {classifyVoiceInput} from './store/voiceIntake'
 import {useSpeechToText} from './hooks/useSpeechToText'
 import {syncCurrentTaskCompletion,createSanctuaryProgress} from './game/progression/progressionEngine'
 import {konoMood} from './store/konoMood'
-import {addCareEvent,ALL_TREATS,waitingGifts,treatFor,type Treat,ASLEEP_LINE,AWAY_LINE,bedtime,careMeters,favoriteSnack,fedLine,HELLO_LINE,HIGH_FIVE_MS,highFiveLine,isAwayVisit,nextPlayAt,pantry,PET_EVERY_MS,PET_LINES,PLAY_LINES,tasted,tasteEventId,tasteLine,TICKLE_LINES,type CareEvent} from './store/konoCare'
+import {AWAY_DAYS,addCareEvent,ALL_TREATS,waitingGifts,treatFor,type Treat,ASLEEP_LINE,AWAY_LINE,bedtime,careMeters,favoriteSnack,fedLine,HELLO_LINE,HIGH_FIVE_MS,highFiveLine,isAwayVisit,nextPlayAt,pantry,PET_EVERY_MS,PET_LINES,PLAY_LINES,tasted,tasteEventId,tasteLine,TICKLE_LINES,type CareEvent} from './store/konoCare'
 import {dayGlance,daySummary} from './store/dayGlance'
 import {upcomingSpecial,daysAwayLabel} from './store/specialDays'
 import {leaveBy,mapsLink} from './store/leaveBy'
@@ -135,7 +135,7 @@ import ActionIcon from './components/ActionIcon'
 import BrandLogo from './components/BrandLogo'
 import {currentStreak as streakFrom,recapDay,weekRecap} from './store/weekRecap'
 import {useLocalSetting} from './hooks/useLocalSetting'
-import {birthday,cleanliness,daily,dailyBonusId,DAILY_BONUS,diary,evolveLine,growth,grewLine,konoForm,konoPath,needs,shellCoins,shellId,STAGES,topSnack,traits} from './store/konoPet'
+import {ancestors,awayStory,birthday,konoTimes,canGraduate,canHavePetpet,petpetNow,PETPETS,cleanliness,daily,generation,graduateEvent,graduateLine,dailyBonusId,DAILY_BONUS,diary,evolveLine,growth,grewLine,konoForm,konoPath,needs,shellCoins,shellId,STAGES,topSnack,traits} from './store/konoPet'
 import type {PetInfo} from './components/KonoPetPanels'
 import type {QuickDayItem} from './components/QuickDayAdd'
 import type {StartStep} from './components/GettingStarted'
@@ -464,7 +464,7 @@ function Workspace({store}:{store:Store}){
  })
  // Tucked in: the island goes to night until KONO wakes (only when the island follows the live time).
  const islandPhase=bed.tucked&&phase==='auto'?'night':phase
- const logEvent=(event:CareEvent,now:Date)=>{void save(d=>({...d,konoCare:{...d.konoCare,[profile.id]:addCareEvent(d.konoCare[profile.id],profile.id,event,now)}}),{undoable:!['wish','find','visit','coin','bath','game','play'].includes(event.kind)})}
+ const logEvent=(event:CareEvent,now:Date)=>{void save(d=>({...d,konoCare:{...d.konoCare,[profile.id]:addCareEvent(d.konoCare[profile.id],profile.id,event,now)}}),{undoable:!['wish','find','visit','coin','bath','play','evolve','gen','petpet'].includes(event.kind)})}
  const logCare=(kind:CareEvent['kind'],now:Date,taskId?:string)=>logEvent({id:uid('care'),kind,at:now.toISOString(),...(taskId?{taskId}:{})},now)
  // KONO's wardrobe and daily wish (store/konoWardrobe; Decorate › Wardrobe).
  const wardrobe=wardrobeStats(sanctuaryProgress.totalCredits,ownTasks,careLog),unlockedOutfitIds=new Set([...unlockedOutfits(wardrobe),...boughtOutfits(careLog)])
@@ -472,7 +472,9 @@ function Workspace({store}:{store:Store}){
  // KONO's color and house (store/konoLooks): bought in KONO Town, the color shown wherever KONO is.
  // KONO's look: a paint from the shop when one is on, else the form it evolved into (store/konoPet), else classic.
  const petPath=konoPath(careLog,ownTasks.filter(t=>t.done&&t.completedAt&&Date.parse(t.completedAt)>careNow.getTime()-30*86_400_000).length)
- const evolved=konoForm(growth(bondPoints(sanctuaryProgress.totalCredits,careLog)).stage.id,careLog,petPath,careNow)
+ // Which KONO this is (store/konoPet › generations): each one grows from the bond points it hatched at.
+ const petGen=generation(careLog),petPoints=Math.max(0,bondPoints(sanctuaryProgress.totalCredits,careLog)-petGen.base)
+ const evolved=konoForm(growth(petPoints).stage.id,careLog,petPath,careNow,petGen.gen)
  const paints=ownedPaints(careLog),paint=wornPaint(careLog,paints),look:LookId|null=paint??evolved.form?.id??null,furnitureOwned=ownedFurniture(careLog),house=data.konoCare?.[profile.id]?.house??[]
  const wearPaint=(id:PaintId|null)=>{const now=new Date(),last=Math.max(-Infinity,...careLog.filter(e=>e.kind==='paint').map(e=>Date.parse(e.at)).filter(Number.isFinite));const at=new Date(Math.max(now.getTime(),last+1));logEvent({id:uid('care'),kind:'paint',at:at.toISOString(),item:id??''},now)}
  // KONO's home on the island: tap a house and KONO walks to its door and goes in, the island zooms into the
@@ -606,18 +608,34 @@ function Workspace({store}:{store:Store}){
  // Decorate › Stickers and Finds: both are placed once earned (finds as "find-" asset IDs).
  const metFriends=friendsMet(careLog),visitor=visitorToday(ownTasks,careLog,today),stamps=stampCard(sanctuaryProgress.completionDates,today),bond=bondLevel(bondPoints(sanctuaryProgress.totalCredits,careLog))
  // KONO as a pet (store/konoPet): growing up, its needs and personality, the day's checklist and its diary.
- const petGrowth=growth(bond.points),petClean=cleanliness(careLog,careNow)
+ const petGrowth=growth(petPoints),petClean=cleanliness(careLog,careNow)
  const petMoment=(line:string,ms=3800,pose='/garden/kono/excited.webp')=>{const now=new Date();setCareMoment({line,pose,at:now.getTime(),ms})}
  const petCoins=(id:string,item:string,n:number,line:string)=>{const now=new Date();logEvent({id,kind:'coin',at:now.toISOString(),item,n},now);sfx('coin',data.settings.sound);coinBurst(document.querySelector('.kono-corner-face')??document.querySelector('.kono-coins-open'));petMoment(line,4500)}
- const pet:PetInfo={growth:petGrowth,path:petPath,form:evolved.form,forms:[evolved.teen,evolved.adult].filter(f=>f!==null),look,traits:traits(profile.id),clean:petClean,
+ const pet:PetInfo={growth:petGrowth,path:petPath,form:evolved.form,forms:[...[evolved.teen,evolved.adult].filter(f=>f!==null),...ancestors(careLog).flatMap(a=>[a.teen,a.form]).filter(f=>f!==null)],look,traits:traits(profile.id,petGen.gen),gen:petGen.gen,ancestors:ancestors(careLog),canGraduate:canGraduate(careLog,petGen.gen,careNow),clean:petClean,
   needs:needs(meters,petClean,careLog,careNow,bed.canTuck),daily:daily(careLog,ownTasks,careNow),shellCoins:shellCoins(profile.id,today),
   diary:diary(careLog,ownTasks,careNow,profile.name.split(' ')[0]||'You',profile.id),birthday:birthday(careLog),topSnack:topSnack(careLog),hearts:{level:bond.level,title:bond.title},you:profile.name,canTuck:bed.canTuck,
   onBath:()=>{const now=new Date();logEvent({id:uid('care'),kind:'bath',at:now.toISOString()},now);sfx('pop',data.settings.sound);petMoment('🫧 Squeaky clean! KONO shakes off the bubbles and sparkles.')},
   onFetch:()=>{const now=new Date();logEvent({id:uid('care'),kind:'play',at:now.toISOString()},now);petMoment(['⚽ KONO zooms after the ball and brings it back!','⚽ Fetch! KONO tumbles, then bounces back, so proud.','⚽ KONO catches it mid-air! Again, again!'][now.getSeconds()%3])},
   onArcade:()=>{setCornerOpen(false);openTown('arcade')},
+  times:konoTimes(careLog,ownTasks,careNow,data.profiles.filter(p=>p.id!==profile.id&&(data.konoCare?.[p.id]?.log?.length??0)>0).map(p=>({name:p.name.split(' ')[0]||p.name,log:data.konoCare[p.id].log}))),
+  petpet:petpetNow(careLog),canPetpet:canHavePetpet(petGrowth.stage.id),
+  onAdopt:id=>{const now=new Date(),p=PETPETS.find(x=>x.id===id);logEvent({id:uid('petpet'),kind:'petpet',at:now.toISOString(),item:id},now);if(p)petMoment('🐾 '+p.name+' the '+p.kind+' joined KONO! '+p.note,5000)},
+  onGraduate:()=>{const now=new Date(),e=graduateEvent(careLog,bondPoints(sanctuaryProgress.totalCredits,careLog),now);if(!e)return;logEvent(e,now);announce({line:graduateLine(evolved.form,petGen.gen),pose:'/garden/kono/excited.webp',at:now.getTime(),ms:12000});setCelebrateSignal(now.getTime())},
   onShell:()=>petCoins(shellId(today),'shell',shellCoins(profile.id,today),'🐚 KONO found a seashell! '+shellCoins(profile.id,today)+' '+COIN_ICON),
   onClaim:()=>petCoins(dailyBonusId(today),'daily',DAILY_BONUS,'🎁 KONO’s day, all done! '+DAILY_BONUS+' '+COIN_ICON+' for you two.'),
  }
+ // Back after a few hours: what KONO got up to while you were away (this device remembers when you were last here).
+ useEffect(()=>{
+  const key='kono-last-seen:'+profile.id,mark=()=>{try{localStorage.setItem(key,String(Date.now()))}catch{/* private mode */}}
+  let last=NaN;try{last=Number(localStorage.getItem(key))}catch{/* private mode */}
+  const now=new Date(),hours=Number.isFinite(last)&&last>0?(now.getTime()-last)/3_600_000:0
+  const story=hours<AWAY_DAYS*24&&!bed.tucked?awayStory(hours,traits(profile.id,petGen.gen),petpetNow(careLog),now,profile.id+':'+last):null
+  mark();const timer=story?window.setTimeout(()=>announce({line:story,pose:'/garden/kono/happy.webp',at:Date.now(),ms:9000}),1500):0
+  const onHide=()=>{if(document.visibilityState==='hidden')mark()},beat=window.setInterval(mark,60_000)
+  document.addEventListener('visibilitychange',onHide)
+  return ()=>{window.clearTimeout(timer);window.clearInterval(beat);document.removeEventListener('visibilitychange',onHide);mark()}
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[profile.id])
  // KONO evolves (Teen, Grown-up): its form is saved once, for good, and KONO shows it off.
  const evolveSave=evolved.save
  useEffect(()=>{if(!evolveSave)return

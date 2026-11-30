@@ -1,14 +1,21 @@
 import {useState} from 'react'
 import type {Treat} from '../store/konoCare'
 import {paintPose,type LookId} from '../store/konoLooks'
-import {DAILY_BONUS,FORMS,PATHS,STAGES,type DiaryDay,type Form,type DailyItem,type Growth,type Need,type PathId,type Trait} from '../store/konoPet'
+import {DAILY_BONUS,FORMS,PETPETS,petpetSrc,type PetpetId,PATHS,STAGES,type Ancestor,type DiaryDay,type Form,type KonoTimes,type DailyItem,type Growth,type Need,type PathId,type Trait} from '../store/konoPet'
 import './kono-pet.css'
 
 /** What KONO's corner needs to show KONO as a pet (worked out in Workspace from store/konoPet). */
+type Petpet=typeof PETPETS[number]
 export type PetInfo={
  growth:Growth;path:PathId;traits:[Trait,Trait];clean:number;needs:Need[]
  /** The form KONO evolved into (none before Teen), every form it has been, and how it looks now (a paint goes on top). */
  form:Form|null;forms:Form[];look:LookId|null
+ /** Which KONO this is, the ones before it (store/konoPet › generations), and whether it can graduate now. */
+ gen:number;ancestors:Ancestor[];canGraduate:boolean;onGraduate:()=>void
+ /** KONO's petpet (store/konoPet › PETPETS), whether one can join yet, and choosing one. */
+ petpet:Petpet|null;canPetpet:boolean;onAdopt:(id:PetpetId)=>void
+ /** This week's KONO Times (store/konoPet › konoTimes). */
+ times:KonoTimes
  daily:{items:DailyItem[];done:number;all:boolean;claimed:boolean;shell:boolean};shellCoins:number
  diary:DiaryDay[];birthday:string|null;topSnack:Treat|null;hearts:{level:number;title:string};you:string
  canTuck:boolean
@@ -35,6 +42,16 @@ export function NeedChips({needs,onArcade}:{needs:Need[];onArcade:()=>void}){
  return <ul className="pet-needs" aria-label="KONO would like">{needs.map(n=><li key={n.id} className={'is-'+n.id}><span aria-hidden="true">{n.icon}</span><b>{n.label}</b><small>{n.hint}</small>{n.id==='bored'&&<button type="button" className="pet-go" onClick={onArcade}>🎮 Arcade</button>}</li>)}</ul>
 }
 
+/** A petpet asks to join (from the Kid stage on): pick one of four little companions. */
+export function PetpetPicker({pet}:{pet:PetInfo}){
+ if(!pet.canPetpet||pet.petpet)return null
+ return <section className="pet-adopt" aria-label="Choose a petpet">
+  <h3>🐾 A little friend wants to join KONO!</h3>
+  <p>Pick a petpet. It stays by KONO’s side.</p>
+  <div>{PETPETS.map(p=><button type="button" key={p.id} onClick={()=>pet.onAdopt(p.id)} aria-label={p.name+' the '+p.kind+': '+p.note}><img src={petpetSrc(p.id)} alt=""/><b>{p.name}</b><small>{p.kind}</small></button>)}</div>
+ </section>
+}
+
 /** KONO's day: six little things to do together, a bonus for all six, and the day's seashell. */
 export function TodayPanel({pet}:{pet:PetInfo}){
  const {daily:d}=pet,[looking,setLooking]=useState(false)
@@ -55,7 +72,19 @@ export function TodayPanel({pet}:{pet:PetInfo}){
 }
 
 /** KONO's diary: a page for each day of the last week with something in it, written by KONO. */
+function Times({t}:{t:KonoTimes}){
+ return <article className="pet-times" aria-label="The KONO Times">
+  <header><b>The KONO Times</b><small>{t.week}</small></header>
+  <h4>{t.headline}</h4>
+  {t.stories.length>0&&<ul>{t.stories.map(x=><li key={x}>{x}</li>)}</ul>}
+  {t.family.length>0&&<><h5>Around the family</h5><ul>{t.family.map(x=><li key={x}>{x}</li>)}</ul></>}
+ </article>
+}
+
 export function DiaryPanel({pet}:{pet:PetInfo}){
+ return <><Times t={pet.times}/><DiaryPages pet={pet}/></>
+}
+function DiaryPages({pet}:{pet:PetInfo}){
  if(!pet.diary.length)return <p className="pet-empty">📔 KONO’s diary is empty for now. Feed it, play together or finish something, and KONO will write about it.</p>
  return <ol className="pet-diary" aria-label="KONO’s diary">{pet.diary.map(p=><li key={p.day}><h4><span aria-hidden="true">{p.mood}</span> {dayName(p.day)}</h4><p>Dear diary, {p.lines.join(' ')}</p><small>— KONO</small></li>)}</ol>
 }
@@ -67,7 +96,7 @@ export function ProfilePanel({pet}:{pet:PetInfo}){
   <div className="pet-card">
    <div className="pet-card-top"><span className="pet-card-stage">{pet.form?pet.form.icon+' '+pet.form.name+' · '+g.stage.name:g.stage.icon+' '+g.stage.name}</span><span className="pet-card-hearts" aria-label={pet.hearts.level+' hearts: '+pet.hearts.title}>{'♥'.repeat(Math.min(5,pet.hearts.level))}{pet.hearts.level>5?' +'+(pet.hearts.level-5):''}</span></div>
    <img className="pet-card-kono" src={paintPose('/garden/kono/happy.webp',pet.look)} alt="" style={{'--kono-scale':g.stage.scale} as React.CSSProperties}/>
-   <h3>KONO</h3>
+   <h3>KONO{pet.gen>1&&<small className="pet-gen"> · generation {pet.gen}</small>}</h3>
    <p className="pet-card-note">{pet.form?.note??g.stage.note}</p>
    <dl>
     <div><dt>Personality</dt><dd>{pet.traits.map(t=><span key={t.id} className="pet-trait">{t.icon} {t.name}</span>)}</dd></div>
@@ -75,14 +104,35 @@ export function ProfilePanel({pet}:{pet:PetInfo}){
     <div><dt>Loves</dt><dd>{pet.traits[0].likes}</dd></div>
     {pet.topSnack&&<div><dt>Favorite food</dt><dd>{pet.topSnack.emoji} {pet.topSnack.name}</dd></div>}
     {pet.birthday&&<div><dt>Birthday</dt><dd>{new Date(pet.birthday+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'})} · {ago(pet.birthday)}</dd></div>}
+    {pet.petpet&&<div><dt>Petpet</dt><dd><img className="pet-card-petpet" src={petpetSrc(pet.petpet.id)} alt=""/> {pet.petpet.name} the {pet.petpet.kind}</dd></div>}
     <div><dt>Best friend</dt><dd>{pet.you} · {pet.hearts.title}</dd></div>
    </dl>
   </div>
   <ol className="pet-stages" aria-label="Growing up">{STAGES.map(s=>{const reached=STAGES.indexOf(s)<=STAGES.indexOf(g.stage);return <li key={s.id} className={(reached?'is-reached':'')+(s.id===g.stage.id?' is-now':'')}><span aria-hidden="true">{reached?s.icon:'?'}</span><small>{s.name}</small></li>})}</ol>
   <FormBook forms={pet.forms}/>
+  <FamilyTree pet={pet}/>
   <button type="button" className="pet-save" onClick={()=>void saveCard(pet)}>📸 Save KONO’s card</button>
   {g.next&&<p className="pet-next">{g.toNext} more bond point{g.toNext===1?'':'s'} until KONO is a {g.next.name.toLowerCase()}. Finish work, care for KONO every day and grant its wishes.</p>}
  </div>
+}
+
+/** KONO's family tree: every KONO before this one (as the form it graduated in), and, once a grown-up has
+ * been grown up for a week, graduating: it sets off to explore and leaves an egg for a new KONO. */
+function FamilyTree({pet}:{pet:PetInfo}){
+ const [asking,setAsking]=useState(false)
+ const grown=pet.growth.stage.id==='grown'
+ if(!pet.ancestors.length&&!grown)return null
+ return <section className="pet-tree" aria-label="KONO’s family tree">
+  <h3>Family tree <small>{pet.gen===1?'the first KONO':'generation '+pet.gen}</small></h3>
+  <ol>{pet.ancestors.map(a=><li key={a.gen}><img src={paintPose('/garden/kono/happy.webp',a.form?.id??null)} alt="" loading="lazy"/><b>{a.form?.name??'KONO'}</b><small>Generation {a.gen} · {a.teen?a.teen.name+' → ':''}{a.form?.name??''}</small><small>Exploring since {new Date(a.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</small></li>)}
+   <li className="is-now"><img src={paintPose('/garden/kono/happy.webp',pet.look)} alt=""/><b>{pet.form?.name??'KONO'}</b><small>Generation {pet.gen} · now</small></li>
+  </ol>
+  {grown&&(pet.canGraduate?(asking?<div className="pet-graduate is-asking" role="group" aria-label="Graduate KONO">
+    <p>🎓 {pet.form?.name??'KONO'} will set off to explore the world and leave you an egg. A new baby KONO hatches, with one of its traits. Your hearts and everything you’ve collected stay.</p>
+    <div><button type="button" className="primary" onClick={()=>{setAsking(false);pet.onGraduate()}}>🥚 Graduate</button><button type="button" onClick={()=>setAsking(false)}>Not yet</button></div>
+   </div>:<button type="button" className="pet-graduate" onClick={()=>setAsking(true)}>🎓 Graduate {pet.form?.name??'KONO'}…</button>)
+   :<p className="pet-next">After a week as a grown-up, KONO can graduate and leave an egg for the next generation.</p>)}
+ </section>
 }
 
 /** Every form KONO can evolve into: the ones it has been in color, the rest as silhouettes with a hint. */

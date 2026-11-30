@@ -115,4 +115,47 @@ test('an “evolve” entry is kept for good and read back; a made-up one is dro
  const read=readCareState({log:[...s.log,{id:'x',kind:'evolve',at:at(9).toISOString(),item:'adult:<script>'}]},'p')
  assert.deepEqual(j(read.log.filter(e=>e.kind==='evolve').map(e=>e.item)),['teen:spark'])
 })
+test('generations: a grown-up graduates a week after evolving; the new KONO starts from the bond points then, keeps one trait from its parent, and has its own forms; the family tree remembers',()=>{
+ const now=at(12),adultAt=at(12,'2026-09-20')
+ let log=[{id:'evolve-teen',kind:'evolve',at:at(9,'2026-09-01').toISOString(),item:'teen:sprout'},{id:'evolve-adult',kind:'evolve',at:adultAt.toISOString(),item:'adult:sage'}]
+ assert.equal(pet.generation(log).gen,1);assert.equal(pet.generation(log).base,0)
+ assert.equal(pet.canGraduate(log,1,at(12,'2026-09-25')),false,'not before a week');assert.equal(pet.canGraduate(log,1,now),true)
+ const g=pet.graduateEvent(log,240,now);assert.equal(g.id,'gen-1');assert.equal(g.item,'sage');assert.equal(g.note,'sprout');assert.equal(g.n,240)
+ log=[...log,g]
+ assert.deepEqual(j(pet.generation(log)),{gen:2,base:240})
+ assert.equal(pet.konoForm('kid',log,'sporty',now,2).form,null,'the new KONO starts over')
+ const r=pet.konoForm('grown',log,'sporty',now,2);assert.equal(r.adult.id,'dash');assert.equal(r.save.id,'evolve-teen-g2')
+ assert.equal(pet.konoForm('grown',log,'sporty',now,1).adult.id,'sage','the first KONO’s forms stay its own')
+ const a=pet.ancestors(log);assert.equal(a.length,1);assert.equal(a[0].form.id,'sage');assert.equal(a[0].teen.id,'sprout')
+ assert.equal(pet.birthday(log),'2026-09-30','the new KONO’s birthday is the day it hatched')
+ const [p1,p2]=pet.traits('p',1),[c1,c2]=pet.traits('p',2);assert.equal(c1.id,p2.id,'one trait from its parent');assert.notEqual(c2.id,c1.id)
+ assert.equal(pet.graduateEvent([],100,now),null,'only a grown-up can graduate')
+ const read=readCareState({log:[...log,{id:'gen-x',kind:'gen',at:now.toISOString(),item:'sage',n:1},{id:'gen-2',kind:'gen',at:now.toISOString(),item:'sage'}]},'p')
+ assert.equal(read.log.filter(e=>e.kind==='gen').length,1,'malformed graduations are dropped')
+ let st=addCareEvent(undefined,'p',g,now);st=addCareEvent(st,'p',{...g,n:5},now);assert.equal(st.log.filter(e=>e.kind==='gen').length,1)
+})
+test('petpets: one can join from the Kid stage; the latest choice is the one with KONO; each has art',()=>{
+ assert.equal(pet.canHavePetpet('little'),false);assert.equal(pet.canHavePetpet('kid'),true);assert.equal(pet.canHavePetpet('grown'),true)
+ assert.equal(pet.petpetNow([]),null)
+ const log=[{id:'pp1',kind:'petpet',at:at(9).toISOString(),item:'crab'},{id:'pp2',kind:'petpet',at:at(10).toISOString(),item:'glim'}]
+ assert.equal(pet.petpetNow(log).name,'Glim')
+ for(const p of pet.PETPETS)assert.ok(fs.existsSync(path.join(root,'public/garden/petpets',p.id+'.webp')),p.id)
+ assert.equal(readCareState({log:[...log,{id:'pp3',kind:'petpet',at:at(11).toISOString(),item:'<b>'}]},'p').log.filter(e=>e.kind==='petpet').length,2)
+})
+test('while you were away: a story after four hours or more, from KONO’s traits and petpet, the same for the same visit',()=>{
+ const ts=pet.traits('p'),now=at(15)
+ assert.equal(pet.awayStory(3.9,ts,null,now,'x'),null)
+ const a=pet.awayStory(5,ts,{name:'Pip'},now,'visit-1');assert.match(a,/^👋 You’re back! While you were away, KONO/);assert.equal(pet.awayStory(5,ts,{name:'Pip'},now,'visit-1'),a)
+ const many=new Set(Array.from({length:40},(_,i)=>pet.awayStory(6,ts,{name:'Pip'},now,'v'+i)));assert.ok(many.size>=4,'stories vary');assert.ok([...many].some(x=>/with Pip/.test(x)))
+})
+test('the KONO Times: a headline and stories from the last seven days, and what the family’s KONOs did',()=>{
+ const now=at(18),log=[ev('feed',at(9)),ev('feed',at(10,'2026-09-28')),ev('bath',at(11)),round(at(12),1),{id:'shell-2026-09-29',kind:'coin',at:at(9,'2026-09-29').toISOString(),n:4},ev('feed',at(9,'2026-09-10'))]
+ const tasks=[{done:true,completedAt:at(14).toISOString()},{done:true,completedAt:at(15).toISOString()},{done:true,completedAt:at(9,'2026-09-27').toISOString()}]
+ const t=pet.konoTimes(log,tasks,now,[{name:'Emma',log:[ev('feed',at(9)),round(at(10),1),{id:'evolve-teen',kind:'evolve',at:at(8).toISOString(),item:'teen:spark'}]},{name:'Leo',log:[]}])
+ assert.match(t.week,/^Week of /);assert.equal(t.headline,'✅ 3 things finished this week')
+ const text=t.stories.join(' ');assert.match(text,/busiest day was Wednesday, with 2 things/);assert.match(text,/KONO ate 2 snacks/);assert.match(text,/1 bubble bath/);assert.match(text,/1 round played/);assert.match(text,/1 seashell/)
+ assert.deepEqual(j(t.family),['Emma’s KONO (Spark) ate 1 snack and played 1 round in the Arcade.'])
+ assert.equal(pet.konoTimes([],[],now,[]).headline,'🌴 A quiet week on the island')
+ assert.match(pet.konoTimes([{id:'evolve-adult',kind:'evolve',at:at(9).toISOString(),item:'adult:mochi'}],[],now,[]).headline,/evolves into Mochi/)
+})
 console.log(passed+' KONO pet checks passed.')

@@ -6,7 +6,7 @@
  * What's saved is a short log of feedings and pats (AppData.konoCare), one entry each with its own
  * ID, so two devices adding to it at the same time merge cleanly. Everything else is worked out from
  * that log, finished assignments and the clock. */
-export type CareKind='feed'|'pet'|'sleep'|'wake'|'wish'|'wear'|'find'|'exam'|'nudge'|'visit'|'bond'|'play'|'taste'|'gift'|'coin'|'buy'|'bank'|'paint'|'score'|'bath'|'evolve'
+export type CareKind='feed'|'pet'|'sleep'|'wake'|'wish'|'wear'|'find'|'exam'|'nudge'|'visit'|'bond'|'play'|'taste'|'gift'|'coin'|'buy'|'bank'|'paint'|'score'|'bath'|'evolve'|'gen'|'petpet'
 /** `item` is the outfit put on for a 'wear' entry ("" = taking it off; store/konoWardrobe), what KONO
  * found for a 'find' entry (store/konoFinds), how a test went for an 'exam' entry, or what was done with
  * the day's nudge for a 'nudge' entry (store/konoNotes). A 'gift' is a snack a parent sent from the family
@@ -17,9 +17,11 @@ export type CareKind='feed'|'pet'|'sleep'|'wake'|'wish'|'wear'|'find'|'exam'|'nu
  * entry is KONO's color picked (`item`, "" for classic; store/konoLooks). A 'score' entry is a game's best of
  * the day for the family board (`item` "teeter:2026-11-10", `n` the height; store/teeter), one per day, kept a month.
  * A 'bath' is a bath in KONO's corner (store/konoPet: KONO gets a little messy through the day). An 'evolve' entry
- * is the form KONO grew into (`item` "teen:sprout" or "adult:sage"; store/konoPet › FORMS), kept for good. */
+ * is the form KONO grew into (`item` "teen:sprout" or "adult:sage"; store/konoPet › FORMS), and a 'gen' entry a KONO
+ * that graduated (`item` its form, `note` its teen form, `n` the bond points then; store/konoPet › generations); both kept for good.
+ * A 'petpet' entry is the little companion KONO has (`item`; the latest one counts; store/konoPet › PETPETS), kept for good. */
 export type CareEvent={id:string;kind:CareKind;at:string;taskId?:string;item?:string;from?:string;note?:string;n?:number}
-const KINDS:CareKind[]=['feed','pet','sleep','wake','wish','wear','find','exam','nudge','visit','bond','play','taste','gift','coin','buy','bank','paint','score','bath','evolve']
+const KINDS:CareKind[]=['feed','pet','sleep','wake','wish','wear','find','exam','nudge','visit','bond','play','taste','gift','coin','buy','bank','paint','score','bath','evolve','gen','petpet']
 /** KONO's house (store/konoLooks): the furniture placed in the room. `x` and `y` (0–1) are where the
  * piece stands in the room (the middle of its bottom edge), `size` how much bigger or smaller than usual. */
 export type HouseItem={id:string;item:string;x:number;y:number;size?:number;flip?:boolean}
@@ -158,9 +160,9 @@ export function addCareEvent(state:KonoCareState|undefined,profileId:string,even
  // cared for count toward the bond (store/konoBond), and the outfit KONO has on stays on: all are kept.
  const lastWear=all.filter(e=>e.kind==='wear').sort((a,b)=>a.at.localeCompare(b.at)).at(-1),lastPaint=all.filter(e=>e.kind==='paint').sort((a,b)=>a.at.localeCompare(b.at)).at(-1)
  // Coins won and things bought are kept too (old months are folded into one entry, see foldCoins).
- const kept=(e:CareEvent)=>e.kind==='evolve'||e.kind==='wish'||e.kind==='find'||e.kind==='visit'||e.kind==='bond'||e.kind==='taste'||e.kind==='gift'||e.kind==='coin'||e.kind==='buy'||e.kind==='bank'
+ const kept=(e:CareEvent)=>e.kind==='evolve'||e.kind==='gen'||e.kind==='petpet'||e.kind==='wish'||e.kind==='find'||e.kind==='visit'||e.kind==='bond'||e.kind==='taste'||e.kind==='gift'||e.kind==='coin'||e.kind==='buy'||e.kind==='bank'
  const log=all.filter(e=>kept(e)||e===lastWear||e===lastPaint||time(e.at)>=since)
- if((event.kind==='evolve'||event.kind==='wish'||event.kind==='exam'||event.kind==='nudge'||event.kind==='visit'||event.kind==='bond'||event.kind==='taste'||event.kind==='coin'||event.kind==='find')&&log.some(e=>e.id===event.id))return {profileId,log,...extras(state)}
+ if((event.kind==='evolve'||event.kind==='gen'||event.kind==='wish'||event.kind==='exam'||event.kind==='nudge'||event.kind==='visit'||event.kind==='bond'||event.kind==='taste'||event.kind==='coin'||event.kind==='find')&&log.some(e=>e.id===event.id))return {profileId,log,...extras(state)}
  if(event.kind==='play'&&now.getTime()<nextPlayAt(log))return {profileId,log,...extras(state)}
  // A day's best score: replaced only by a better one.
  if(event.kind==='score'){const was=log.find(e=>e.id===event.id);if(was&&(was.n??0)>=(event.n??0))return {profileId,log,...extras(state)};if(was)log.splice(log.indexOf(was),1)}
@@ -209,6 +211,8 @@ export function readCareState(raw:unknown,profileId:string):KonoCareState{
   if(typeof x.taskId==='string'&&x.taskId&&x.taskId.length<=150)event.taskId=x.taskId
   if(['wear','find','exam','nudge','feed','visit','taste','gift','paint'].includes(event.kind)&&typeof x.item==='string'&&x.item.length<=40)event.item=x.item
   if(event.kind==='evolve'){if(typeof x.item!=='string'||!/^(teen|adult):[a-z]{2,20}$/.test(x.item))return [];event.item=x.item}
+  if(event.kind==='petpet'){if(typeof x.item!=='string'||!/^[a-z]{2,20}$/.test(x.item))return [];event.item=x.item}
+  if(event.kind==='gen'){if(!/^gen-\d{1,3}$/.test(event.id)||typeof x.item!=='string'||!/^[a-z]{2,20}$/.test(x.item)||typeof x.n!=='number'||!Number.isInteger(x.n)||x.n<0||x.n>1_000_000)return [];event.item=x.item;event.n=x.n;if(typeof x.note==='string'&&/^[a-z]{2,20}$/.test(x.note))event.note=x.note}
   if(event.kind==='gift'){if(typeof x.from==='string'&&x.from.length<=60)event.from=x.from;if(typeof x.note==='string'&&x.note.length<=140)event.note=x.note}
   if(['coin','buy'].includes(event.kind)&&typeof x.item==='string'&&x.item.length<=40)event.item=x.item
   if(['coin','buy','bank'].includes(event.kind)){if(typeof x.n!=='number'||!Number.isInteger(x.n)||Math.abs(x.n)>1_000_000)return [];event.n=x.n}

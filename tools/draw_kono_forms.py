@@ -8,7 +8,9 @@ brown outline is darkened into the form's own outline color, and the eyes, cheek
 Markings (a leaf on top, glasses, stripes, a heart…) are painted on KONO's pixel grid (4 px), only where
 there's fur, using where the head is in each pose (src/game/data/konoOutfits.ts › POSE_HEADS).
 
-Run: python3 -I tools/draw_kono_forms.py [--preview out.png]"""
+It also draws KONO's petpets (store/konoPet › PETPETS: tiny companions, public/garden/petpets/<id>.webp).
+
+Run: python3 -I tools/draw_kono_forms.py [--preview out.png] [--petpets-preview out.png]"""
 import colorsys, os, re, sys
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -167,6 +169,37 @@ def mark(img, mask, form, pose, head):
                 shape(d, mask, x0 + bw * fx, y0 + bh * fy, ['d..', '.d.', '..d'], {'d': dark})
     return img
 
+
+# --- Petpets: tiny companions, drawn on a small grid (one character = one art pixel), outlined and scaled 4x.
+PETPETS = {
+    'crab': (['....r....r....', '...rr....rr...', '....r....r....', '..RRRRRRRRRR..', '.RRwkRRRRwkRR.', 'RRRRRRRRRRRRRR', 'RRRRRpppRRRRRR', '.RRRRRRRRRRRR.', '..r.r....r.r..', '.r..r....r..r.'],
+             {'R': (236, 104, 92), 'r': (200, 74, 70), 'w': (255, 255, 255), 'k': (40, 30, 40), 'p': (250, 160, 150)}),
+    'sprig': (['.....gg.......', '....gGg.gg....', '.....g.gGg....', '......gg......', '....LLLLLL....', '...LLLLLLLL...', '..LLwkLLwkLL..', '..LLLLLLLLLL..', '..LLLLppLLLL..', '...LLLLLLLL...', '....LLLLLL....'],
+              {'g': (92, 170, 92), 'G': (140, 210, 120), 'L': (190, 232, 160), 'w': (255, 255, 255), 'k': (40, 30, 40), 'p': (244, 150, 160)}),
+    'nimbus': (['....CCCC......', '..CCCCCCCC.CC.', '.CCCCCCCCCCCCC', 'CCCwkCCCCwkCCC', 'CCCCCCppCCCCCC', '.CCCCCCCCCCCC.', '..c..c..c..c..', '..b.....b.....'],
+               {'C': (240, 246, 255), 'c': (180, 200, 236), 'w': (255, 255, 255), 'k': (40, 30, 60), 'p': (244, 170, 190), 'b': (120, 170, 240)}),
+    'glim': (['..a......a..', '...a....a...', '...DDDDDD...', '..DDwkDwkD..', '..DDDDDDDD..', '...DDppDD...', '.ww.YYYY.ww.', 'www.YYYY.www', '.ww.YYYY.ww.', '.....YY.....'],
+             {'a': (60, 50, 70), 'D': (90, 80, 120), 'w': (220, 236, 255), 'k': (20, 20, 30), 'p': (244, 160, 180), 'Y': (255, 236, 120)}),
+}
+
+def petpet(rows, pal):
+    w, h = max(len(r) for r in rows), len(rows)
+    im = Image.new('RGBA', (w + 2, h + 2), (0, 0, 0, 0)); px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != '.': px[x + 1, y + 1] = (*pal[ch], 255)
+    a = im.split()[3].point(lambda v: 255 if v else 0)
+    ring = a.filter(ImageFilter.MaxFilter(3))
+    out = Image.new('RGBA', im.size, (0, 0, 0, 0)); out.paste(Image.new('RGBA', im.size, (90, 50, 60, 255)), (0, 0), ring); out.alpha_composite(im)
+    return out.resize((out.width * U, out.height * U), Image.NEAREST)
+
+def draw_petpets():
+    out_dir = os.path.join(ROOT, 'public/garden/petpets'); os.makedirs(out_dir, exist_ok=True)
+    imgs = []
+    for pid, (rows, pal) in PETPETS.items():
+        im = petpet(rows, pal); im.save(os.path.join(out_dir, pid + '.webp'), 'WEBP', lossless=True, method=6); imgs.append(im)
+    return imgs
+
 def main():
     H = heads()
     preview = []
@@ -184,7 +217,13 @@ def main():
         sheet = Image.new('RGBA', (w * len(preview), h), (214, 236, 214, 255))
         for k, i in enumerate(preview): sheet.alpha_composite(i, (k * w, h - i.height))
         sheet.save(path)
-    print('Drew', len(FORMS), 'forms x', len(FRAMES), 'frames')
+    pets = draw_petpets()
+    if '--petpets-preview' in sys.argv:
+        path = sys.argv[sys.argv.index('--petpets-preview') + 1]
+        sheet = Image.new('RGBA', (sum(i.width + 20 for i in pets), max(i.height for i in pets) + 20), (214, 236, 214, 255)); x = 10
+        for i in pets: sheet.alpha_composite(i, (x, 10)); x += i.width + 20
+        sheet.save(path)
+    print('Drew', len(FORMS), 'forms x', len(FRAMES), 'frames and', len(pets), 'petpets')
 
 if __name__ == '__main__':
     main()
