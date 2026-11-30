@@ -86,3 +86,42 @@
 :root .workbench .planner-after .reminder-nudge .reminder-nudge-bell:not(#a){display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;background:color-mix(in srgb,#e8a325 14%,transparent);font-size:1.1rem}
 :root .workbench .planner-after .reminder-nudge p:not(#a){margin:0 0 8px}
 :root .workbench .planner-after .reminder-nudge .wb-toolbar button:not(#a):not(#b){min-height:32px;padding:0 12px;font-size:.8rem;border-radius:999px;box-shadow:none}
+/* Compact rows: an event is one ~46px line (time · title · who · ⋯) instead of a 70px tile, so a day of
+   six things fits a screen. Where and the driver stay, as a small second line, only when there is one. */
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d):not(#e){padding:7px 44px 7px 12px!important;border-radius:12px!important;background:color-mix(in srgb,var(--kid-color,var(--wb-accent)) 7%,var(--wb-surface,#fff))!important;background-image:none!important;box-shadow:none!important;min-height:0!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d):not(#e)>.wb-toolbar{top:50%;transform:translateY(-50%);right:6px}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d):not(#e) .wb-family-event-main{grid-template-columns:4.2em minmax(0,1fr)!important;align-items:center;gap:0 10px!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-time{padding:0}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-start{font-size:.86rem!important;font-weight:800!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-end{font-size:.7rem!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-info{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:2px 8px!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-info>h3{flex:0 1 auto;min-width:0;font-size:.95rem!important;font-weight:750!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-info>small:first-child{flex:0 1 auto;min-width:0}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-info>:is(.event-place,.event-driver){flex-basis:100%;font-size:.72rem!important;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .person-chip{padding:1px 7px 1px 2px!important;font-size:.7rem!important}
+:root .workbench :is(.wb-agenda-day,.planner-day-board) :is(.wb-draggable,.today-schedule-list>*,.tomorrow-extra-list>article,.tomorrow-extra-list>div):not(#a){margin-bottom:4px!important}
+/* Overlap: a small ⚠ beside ⋯ (the word stays for screen readers) instead of a tag that adds height. */
+:is(.wb-agenda-day,.planner-day-board) .wb-draggable.has-overlap:not(#a){margin-bottom:4px}
+:root :is(.wb-agenda-day,.planner-day-board) .overlap-tag:not(#a):not(#b){top:50%!important;bottom:auto!important;left:auto!important;right:40px!important;transform:translateY(-50%);width:22px;height:22px;padding:0!important;display:grid;place-items:center;border-radius:50%;font-size:.75rem!important;line-height:1;z-index:2}
+:is(.wb-agenda-day,.planner-day-board) .overlap-tag .overlap-word{display:none}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-draggable.has-overlap .wb-family-event:not(#a):not(#b):not(#c):not(#d):not(#e){padding-right:68px!important}
+/* The daily page's top: one row (‹ date ›), with the sick-day link and the assignment count small under it. */
+:root .workbench .planner-day-paper:not(#a):not(#b)>header{margin:0 0 6px!important;padding:0!important}
+:root .workbench .planner-day-paper:not(#a):not(#b)>header>small{display:none}
+:root .workbench .planner-day-paper:not(#a):not(#b) .planner-day-nav{margin:0!important;gap:8px}
+:root .workbench .planner-day-paper:not(#a):not(#b) .planner-day-nav h3{font-size:1rem!important;margin:0!important}
+:root .workbench .planner-day-paper:not(#a):not(#b) .planner-day-nav button{min-width:34px!important;min-height:34px!important;width:34px;height:34px;padding:0!important}
+:root .workbench .planner-day-paper:not(#a):not(#b) .day-off-open{display:inline-block;margin:0 0 4px!important;font-size:.8rem!important}
+:root .workbench .planner-day-paper:not(#a):not(#b) .tomorrow-extra-list>strong{margin:8px 0 6px!important;font-size:.7rem!important}
+/* A class is the same compact row as an event. */
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact:not(#a):not(#b):not(#c):not(#d){padding:7px 8px 7px 12px!important;border-radius:12px!important;border:0!important;border-left:4px solid var(--class-accent,var(--wb-accent))!important;background:color-mix(in srgb,var(--class-accent,var(--wb-accent)) 7%,var(--wb-surface,#fff))!important;box-shadow:none!important;background-image:none!important;min-height:0!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-row:not(#a):not(#b):not(#c):not(#d){grid-template-columns:4.2em minmax(0,1fr) auto!important;align-items:center!important;gap:0 10px!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-row>time:not(#a):not(#b):not(#c):not(#d){font-size:.86rem!important;font-weight:800!important;padding:0!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-copy h3:not(#a):not(#b):not(#c){font-size:.95rem!important;font-weight:750!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-copy:not(#a):not(#b){display:flex!important;align-items:baseline;gap:8px;min-width:0}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-copy small:not(#a):not(#b){font-size:.72rem!important;opacity:.75;white-space:nowrap}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-quick :is(.wb-class-add,.wb-class-more)>summary:not(#a):not(#b):not(#c):not(#d){min-height:30px!important;height:30px!important;min-width:30px!important;padding:0 10px!important;font-size:.78rem!important;box-shadow:none!important}
+/* The ⋯ on a row: a small round button, so the ⚠ beside it has room. */
+:root .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event .card-more>summary:not(#a):not(#b):not(#c){width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important;display:grid!important;place-items:center;font-size:.9rem!important;border-radius:50%!important;box-shadow:none!important}
+:root :is(.wb-agenda-day,.planner-day-board) .overlap-tag:not(#a):not(#b):not(#c){right:42px!important}
+@media(max-width:560px){:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-quick .wb-class-add>summary:not(#a):not(#b):not(#c):not(#d):not(#e){font-size:0!important;width:30px!important;padding:0!important}}
