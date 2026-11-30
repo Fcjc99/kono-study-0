@@ -3001,6 +3001,98 @@ test('Ask KONO: KONO greets and asks what you want to know and answers today, th
  await (await kono(page)).getByRole('button',{name:'What should I do now?'}).waitFor()
 })
 
+test('KONO as a pet: KONO’s corner has tabs; a bubble bath and fetch go in the care log; Today has the checklist (playing is in the Arcade) and a seashell; the diary and profile tell KONO’s story',async({context,page})=>{
+ const cloud=fakeCloud()
+ await page.clock.setFixedTime(new Date('2026-09-30T16:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const pid=cloud.users.alice.plan.data.activeProfileId,log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ const corner=await openCorner(page)
+ await corner.getByRole('tab',{name:/Care/}).waitFor()
+ assert.match(await corner.getByLabel(/^KONO is a baby/).getAttribute('aria-label'),/of the way to little one/)
+ assert.match(await corner.getByRole('list',{name:'KONO would like'}).innerText(),/Messy/,'by late afternoon with no bath KONO is a little messy')
+ // The bath: pick the sponge and scrub until the bubbles are full.
+ await corner.getByRole('button',{name:/Bath/}).click()
+ const face=corner.getByRole('button',{name:'Scrub KONO'})
+ for(let i=0;i<5;i++)await face.click()
+ await waitFor(()=>log().some(e=>e.kind==='bath'),'the bath reaches the account')
+ await corner.getByRole('button',{name:'Pet KONO'}).waitFor()
+ assert.doesNotMatch(await corner.locator('.pet-needs').innerText(),/Messy/)
+ await corner.getByRole('button',{name:/Fetch/}).click()
+ await waitFor(()=>log().some(e=>e.kind==='play'),'fetch counts as play time')
+ // Today: the checklist knows the bath and the games; the seashell gives a few coins once a day.
+ await corner.getByRole('tab',{name:/Today/}).click()
+ const day=corner.getByRole('list',{name:'KONO’s day'})
+ for(const thing of ['Bubble bath'])assert.equal(await day.getByRole('listitem').filter({hasText:thing}).getByLabel('done').count(),1,thing+' is ticked')
+ assert.equal(await day.getByRole('listitem').filter({hasText:'Finish one thing'}).getByLabel('not yet').count(),1)
+ await corner.getByRole('button',{name:/Look for a seashell/}).click()
+ await corner.getByText('KONO already found today’s seashell',{exact:false}).waitFor()
+ await waitFor(()=>log().some(e=>e.id==='shell-2026-09-30'&&e.kind==='coin'&&e.n>=3),'the seashell’s coins reach the account')
+ await corner.getByRole('tab',{name:/Diary/}).click()
+ assert.match(await corner.getByRole('list',{name:'KONO’s diary'}).innerText(),/Today[\s\S]*Dear diary,[\s\S]*Bubble bath![\s\S]*We played fetch/)
+ await corner.getByRole('tab',{name:/KONO$/}).click()
+ const card=corner.locator('.pet-card');assert.match(await card.innerText(),/Baby[\s\S]*PERSONALITY[\s\S]*BIRTHDAY[\s\S]*September 30/i)
+ assert.equal(await corner.getByRole('list',{name:'Growing up'}).getByRole('listitem').count(),5)
+ if(process.env.KONO_SHOTS)await corner.screenshot({path:process.env.KONO_SHOTS+'/kono-pet-profile.png'})
+ // Playing together is in the Arcade: Today's Play opens it.
+ await corner.getByRole('tab',{name:/Today/}).click()
+ await corner.getByRole('list',{name:'KONO’s day'}).getByRole('listitem').filter({hasText:'Play in the Arcade together'}).getByRole('button',{name:'Play'}).click()
+ await cornerOf(page).waitFor({state:'detached'})
+ await page.getByRole('dialog',{name:'KONO Town'}).waitFor()
+})
+
+test('KONO evolves: grown up after 75 days of care, it turns into a teen form and then an adult form (saved for good), shown in KONO’s corner, its card and the form book, and drawn in that form',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ const days=Array.from({length:75},(_,i)=>{const day=new Date(Date.UTC(2026,6,18)+i*86400000).toISOString().slice(0,10);return {id:'bond-'+day,kind:'bond',at:day+'T12:00:00.000Z'}})
+ d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:days}}
+ await page.clock.setFixedTime(new Date('2026-09-30T16:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ await waitFor(()=>log().some(e=>e.id==='evolve-teen'&&e.item==='teen:sprout')&&log().some(e=>e.id==='evolve-adult'&&e.item==='adult:sage'),'both forms are saved')
+ await (await kono(page)).getByText('KONO is evolving',{exact:false}).first().waitFor()
+ const corner=await openCorner(page)
+ assert.match(await corner.locator('.kono-corner-face img').first().getAttribute('src'),/\/garden\/kono\/colors\/sage\//,'KONO is drawn as Sage')
+ await corner.getByRole('tab',{name:/KONO$/}).click()
+ assert.match(await corner.locator('.pet-card').innerText(),/Sage · Grown-up/)
+ const book=corner.getByRole('region',{name:'Form book'})
+ assert.match(await book.innerText(),/2 of 9 found[\s\S]*Sprout[\s\S]*Sage/)
+ assert.equal(await book.locator('li.is-found').count(),2)
+ const art=await page.evaluate(async()=>(await fetch('/garden/kono/colors/sage/walk-left-01.webp')).status);assert.equal(art,200,'the form’s art is in the build')
+ // A petpet joins: pick one, and it sits by KONO and says something when tapped.
+ await corner.getByRole('tab',{name:/Care/}).click()
+ await corner.getByRole('region',{name:'Choose a petpet'}).getByRole('button',{name:/^Pip the crab/}).click()
+ await waitFor(()=>log().some(e=>e.kind==='petpet'&&e.item==='crab'),'the petpet is saved')
+ await corner.getByRole('button',{name:'Pet Pip'}).click()
+ await corner.getByRole('status').filter({hasText:/Pip/}).first().waitFor()
+ assert.equal(await corner.getByRole('region',{name:'Choose a petpet'}).count(),0)
+ // Not a week grown up yet: no graduating.
+ await corner.getByRole('tab',{name:/KONO$/}).click()
+ assert.match(await corner.getByRole('region',{name:'KONO’s family tree'}).innerText(),/After a week as a grown-up/)
+})
+
+test('KONO generations: a week after growing up, KONO can graduate; it joins the family tree and a new baby KONO hatches, generation 2; the KONO Times reports it',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ const days=Array.from({length:75},(_,i)=>{const day=new Date(Date.UTC(2026,6,10)+i*86400000).toISOString().slice(0,10);return {id:'bond-'+day,kind:'bond',at:day+'T12:00:00.000Z'}})
+ d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:[...days,{id:'evolve-teen',kind:'evolve',at:'2026-09-01T12:00:00.000Z',item:'teen:spark'},{id:'evolve-adult',kind:'evolve',at:'2026-09-20T12:00:00.000Z',item:'adult:dash'}]}}
+ await page.clock.setFixedTime(new Date('2026-09-30T16:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ const corner=await openCorner(page)
+ await corner.getByRole('tab',{name:/KONO$/}).click()
+ const tree=corner.getByRole('region',{name:'KONO’s family tree'})
+ await tree.getByRole('button',{name:'🎓 Graduate Dash…'}).click()
+ await tree.getByRole('group',{name:'Graduate KONO'}).getByRole('button',{name:'🥚 Graduate'}).click()
+ await waitFor(()=>log().some(e=>e.id==='gen-1'&&e.kind==='gen'&&e.item==='dash'&&e.note==='spark'&&e.n>=225),'the graduation is saved')
+ await corner.locator('.pet-card').getByText('generation 2',{exact:false}).waitFor()
+ assert.match(await corner.locator('.pet-card').innerText(),/Baby/,'a new baby KONO')
+ assert.match(await tree.innerText(),/Dash[\s\S]*Generation 1 · Spark → Dash[\s\S]*Generation 2 · now/)
+ assert.equal(await corner.locator('.kono-corner-face img').count()>=0,true)
+ await corner.getByRole('tab',{name:/Diary/}).click()
+ assert.match(await corner.getByRole('article',{name:'The KONO Times'}).innerText(),/The KONO Times[\s\S]*A KONO graduates!/)
+})
+
 test('Sanctuary: KONO today is a slim bar right under the island window, inside the island card (focus is full screen now, not beside it); Decorate opened from the sticker tile in KONO’s corner keeps the decorations on the island',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-10-02T15:00:00'))

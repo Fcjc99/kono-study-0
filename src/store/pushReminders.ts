@@ -4,6 +4,7 @@ import { peopleOf, type AppData } from './model'
 import { schoolDay } from './schoolCalendar'
 import { changeDetail, changeTitle, schoolChanges } from './schoolHeadsUp'
 import { careMeters, pantry } from './konoCare'
+import { shellId } from './konoPet'
 import { shiftAt, shiftMinutes, shiftsOn } from './workShifts'
 import { kidPlans, kidPlanView } from './familyPlans'
 
@@ -20,7 +21,8 @@ import { kidPlans, kidPlanView } from './familyPlans'
  * - 15 minutes before each class, and at the start of each planned study block and Plan-my-week session
  * - parent mode with family reminders on: 15 minutes before each timed event
  * - KONO's notes (on unless turned off in Settings › Notifications), 4:30 PM, at most one a day for the
- *   next three days: KONO is getting hungry, or misses you, as its meters will stand then
+ *   next three days: KONO is getting hungry, or misses you, as its meters will stand then (or, every third
+ *   day or so when neither, that it found a seashell)
  * - 7:10 PM before a long work shift (4 hours or more), when something is due that day or the next:
  *   the shift, and what's due, so there's time to get a head start
  * Nothing arrives during a work shift: a reminder that would is sent when the shift ends.
@@ -148,6 +150,8 @@ export function buildReminders(data: AppData, now: Date, days = 7): Reminder[] {
       if (meters.asleep) continue
       if (meters.full < 35) add(when, 'KONO is getting hungry 🍙', pantry(ownTasks, care, when).length ? 'A snack from your finished work is waiting. Stop by to feed KONO.' : 'Finish something today to earn KONO a snack.', 'kono-' + dateOf(day))
       else if (meters.happy < 40) add(when, 'KONO misses you 💛', 'Stop by the island for a pat or a quick game.', 'kono-' + dateOf(day))
+      // Otherwise, every third day or so, a little good news: KONO found a seashell (store/konoPet › the day's seashell).
+      else if (Number(dateOf(day).slice(8)) % 3 === 0 && !care.some(e => e.id === shellId(dateOf(day)))) add(when, 'KONO found a seashell 🐚', 'It’s waiting for you on the beach. Open KONO’s corner › Today to pick it up.', 'kono-' + dateOf(day))
     }
   }
   return out.sort((a, b) => a.sendAt.localeCompare(b.sendAt)).slice(0, MAX)

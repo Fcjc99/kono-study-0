@@ -91,6 +91,8 @@ interface GardenCardProps {
   outfit?: string | null
   /** KONO's color (KONO Town › Paint shop), or null for classic. */
   paint?: string | null
+  /** KONO's petpet on the island (store/konoPet › PETPETS), or null. */
+  petpet?: string | null
   /** A fresh value sends KONO to a house's door (world 0–1) to go in; onKonoInside is called once it's in. */
   enterHome?: { at: number; x: number; y: number } | null
   /** A fresh value brings KONO back out of the house. */
@@ -130,7 +132,7 @@ const formatDebugTime = (minutes: number) => {
 const debugFromUrl = () =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sanctuaryDebug') === '1'
 
-export default function GardenCard({ phase, weather, reducedMotion, progress, decorations = [], paused, celebrateSignal, focusCompanionActive, onKonoPet, konoNeed = null, feedSignal = null, konoMood = null, outfit = null, paint = null, visitor = null, enterHome = null, leaveHome = null, onKonoInside }: GardenCardProps) {
+export default function GardenCard({ phase, weather, reducedMotion, progress, decorations = [], paused, celebrateSignal, focusCompanionActive, onKonoPet, konoNeed = null, feedSignal = null, konoMood = null, outfit = null, paint = null, petpet = null, visitor = null, enterHome = null, leaveHome = null, onKonoInside }: GardenCardProps) {
   const onPetRef = useRef(onKonoPet)
   const onInsideRef = useRef(onKonoInside)
   useEffect(() => { onInsideRef.current = onKonoInside }, [onKonoInside])
@@ -143,8 +145,8 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
   const syncPauseStateRef = useRef<(() => void) | null>(null)
   const debugEnabledRef = useRef(debugFromUrl())
   const lastCanvasSizeRef = useRef({ width: 0, height: 0 })
-  const bootSettingsRef = useRef({ phase, weather, reducedMotion, progress, decorations, outfit, paint, visitor, konoNeed, konoMood })
-  useEffect(()=>{bootSettingsRef.current={phase,weather,reducedMotion,progress,decorations,outfit,paint,visitor,konoNeed,konoMood}},[phase,weather,reducedMotion,progress,decorations,outfit,paint,visitor,konoNeed,konoMood])
+  const bootSettingsRef = useRef({ phase, weather, reducedMotion, progress, decorations, outfit, paint, petpet, visitor, konoNeed, konoMood })
+  useEffect(()=>{bootSettingsRef.current={phase,weather,reducedMotion,progress,decorations,outfit,paint,petpet,visitor,konoNeed,konoMood}},[phase,weather,reducedMotion,progress,decorations,outfit,paint,petpet,visitor,konoNeed,konoMood])
   useEffect(()=>{pausedRef.current=!!paused;syncPauseStateRef.current?.()},[paused])
 
   const [state, setState] = useState<SanctuaryState>(initialState)
@@ -251,6 +253,7 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
             bootingGame.registry.set('sanctuaryDecorations', current.decorations)
             bootingGame.registry.set('sanctuaryOutfit', current.outfit)
             bootingGame.registry.set('sanctuaryPaint', current.paint)
+            bootingGame.registry.set('sanctuaryPetpet', current.petpet)
             bootingGame.registry.set('sanctuaryVisitor', current.visitor)
             bootingGame.registry.set('sanctuaryNeed', current.konoNeed)
             bootingGame.registry.set('sanctuaryMood', current.konoMood)
@@ -461,6 +464,11 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
   useEffect(() => {
     if (leaveHome) gameRef.current?.events.emit(SANCTUARY_EVENTS.leaveHome, null)
   }, [leaveHome])
+
+  useEffect(() => {
+    gameRef.current?.registry.set('sanctuaryPetpet', petpet)
+    gameRef.current?.events.emit(SANCTUARY_EVENTS.petpet, petpet)
+  }, [petpet])
 
   useEffect(() => {
     gameRef.current?.registry.set('sanctuaryPaint', paint)

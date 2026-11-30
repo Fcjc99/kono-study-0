@@ -20,7 +20,7 @@ public class KonoWidgetPlugin extends Plugin {
     @PluginMethod
     public void setSnapshot(PluginCall call) {
         String json = call.getString("json");
-        if (json == null || json.length() > 20000) {
+        if (json == null || json.length() > 150000) {
             call.reject("No widget data");
             return;
         }

@@ -9,7 +9,14 @@ import ActivityKit
 struct KonoSnapshot: Decodable {
     struct Next: Decodable { let title: String; let why: String }
     struct Today: Decodable { let done: Int; let left: Int }
-    struct Kono: Decodable { let mood: String; let line: String; let full: Int; let happy: Int; let asleep: Bool }
+    struct Need: Decodable { let icon: String; let label: String }
+    struct Kono: Decodable {
+        let mood: String; let line: String; let full: Int; let happy: Int; let asleep: Bool
+        // KONO as a pet (all optional, so older app versions' data still reads): its stage and evolved form,
+        // what it would like, its petpet's name, and small base64 PNGs of KONO in its look and of the petpet.
+        var stage: String? = nil; var form: String? = nil; var need: Need? = nil; var pet: String? = nil
+        var art: String? = nil; var petArt: String? = nil
+    }
     let updated: String
     let name: String
     let next: [Next]
@@ -24,7 +31,7 @@ struct KonoSnapshot: Decodable {
 
     static let preview = KonoSnapshot(updated: "", name: "Sam",
         next: [Next(title: "Lab report", why: "It’s due today."), Next(title: "Study for Cell quiz", why: "The test is tomorrow.")],
-        today: Today(done: 2, left: 3), kono: Kono(mood: "happy", line: "Two done already!", full: 80, happy: 90, asleep: false))
+        today: Today(done: 2, left: 3), kono: Kono(mood: "happy", line: "Two done already!", full: 80, happy: 90, asleep: false, stage: "Teen", form: "Sprout", need: Need(icon: "🫧", label: "Messy"), pet: "Pip"))
 }
 
 struct KonoEntry: TimelineEntry {
@@ -59,14 +66,38 @@ func moodEmoji(_ k: KonoSnapshot.Kono) -> String {
     }
 }
 
-/// A small picture of KONO if the widget has one in its assets (named "kono"), else the mood emoji.
+func pixelImage(_ base64: String?) -> UIImage? {
+    guard let b = base64, let data = Data(base64Encoded: b) else { return nil }
+    return UIImage(data: data)
+}
+
+/// KONO in its look (its paint or evolved form) as the app sent it; else a picture in the widget's assets
+/// (named "kono"); else the mood emoji.
 struct KonoPicture: View {
     let kono: KonoSnapshot.Kono
     var body: some View {
-        if UIImage(named: "kono") != nil {
+        if let img = pixelImage(kono.art) {
+            Image(uiImage: img).resizable().interpolation(.none).scaledToFit()
+        } else if UIImage(named: "kono") != nil {
             Image("kono").resizable().interpolation(.none).scaledToFit()
         } else {
             Text(moodEmoji(kono)).font(.system(size: 34))
+        }
+    }
+}
+
+/// A meter like the app's: a rounded bar in the meter's color.
+struct KonoMeter: View {
+    let icon: String; let value: Int; let color: Color
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(icon).font(.system(size: 10))
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(color.opacity(0.18))
+                    Capsule().fill(color).frame(width: max(4, g.size.width * CGFloat(min(100, max(0, value))) / 100))
+                }
+            }.frame(height: 6)
         }
     }
 }
@@ -101,16 +132,55 @@ struct NextUpView: View {
 }
 
 struct KonoMoodView: View {
+    @Environment(\.widgetFamily) var family
     let entry: KonoEntry
+
+    /// KONO, with its petpet at its feet.
+    func konoWithPet(_ k: KonoSnapshot.Kono, height: CGFloat) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            KonoPicture(kono: k).frame(height: height)
+            if let pet = pixelImage(k.petArt) {
+                Image(uiImage: pet).resizable().interpolation(.none).scaledToFit().frame(height: height * 0.36).offset(x: -4, y: 2)
+            }
+        }
+    }
+
+    func meters(_ k: KonoSnapshot.Kono) -> some View {
+        VStack(spacing: 3) {
+            KonoMeter(icon: "🍙", value: k.full, color: Color(red: 0.88, green: 0.54, blue: 0.23))
+            KonoMeter(icon: "💛", value: k.happy, color: Color(red: 0.82, green: 0.31, blue: 0.5))
+        }
+    }
+
+    func title(_ k: KonoSnapshot.Kono) -> String {
+        let parts = [k.form, k.stage].compactMap { $0 }
+        return parts.isEmpty ? "KONO" : parts.joined(separator: " · ")
+    }
+
     var body: some View {
         if let k = entry.snapshot?.kono {
-            VStack(spacing: 6) {
-                KonoPicture(kono: k).frame(height: 54)
-                Text(k.line).font(.caption).multilineTextAlignment(.center).foregroundStyle(konoInk).lineLimit(3)
-                HStack(spacing: 8) {
-                    Label("\(k.full)%", systemImage: "fork.knife").font(.caption2)
-                    Label("\(k.happy)%", systemImage: "heart.fill").font(.caption2)
-                }.foregroundStyle(konoPink)
+            if family == .systemSmall {
+                VStack(spacing: 6) {
+                    ZStack(alignment: .topTrailing) {
+                        konoWithPet(k, height: 60).frame(maxWidth: .infinity)
+                        if let n = k.need { Text(n.icon).font(.system(size: 14)).padding(4).background(Circle().fill(Color.white)) }
+                    }
+                    Text(title(k)).font(.caption2.bold()).foregroundStyle(konoPink).lineLimit(1)
+                    meters(k)
+                }
+            } else {
+                HStack(alignment: .center, spacing: 14) {
+                    konoWithPet(k, height: 92)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(title(k)).font(.caption.bold()).foregroundStyle(konoPink).lineLimit(1)
+                        Text(k.line).font(.caption).foregroundStyle(konoInk).lineLimit(2)
+                        meters(k)
+                        if let n = k.need {
+                            Text("\(n.icon) \(n.label)").font(.caption2.bold()).foregroundStyle(konoInk)
+                                .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(Color.white.opacity(0.85)))
+                        }
+                    }
+                }
             }
         } else {
             Text("Open KONO once to set up this widget.").font(.caption).foregroundStyle(.secondary)
@@ -141,8 +211,8 @@ struct KonoMoodWidget: Widget {
             KonoMoodView(entry: entry).konoBackground().widgetURL(URL(string: "kono://kono"))
         }
         .configurationDisplayName("KONO")
-        .description("How KONO is doing.")
-        .supportedFamilies([.systemSmall])
+        .description("KONO in its form, with its petpet, how it’s doing and what it would like.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 

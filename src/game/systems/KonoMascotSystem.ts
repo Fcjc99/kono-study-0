@@ -168,6 +168,10 @@ export class KonoMascotSystem {
   private focusCompanion = false
   // KONO's outfit (Decorate › Wardrobe): drawn over the sprite at the same scale, placed for each pose.
   private outfitImage: Phaser.GameObjects.Image | null = null
+  /** KONO's petpet (store/konoPet › PETPETS): it trails a little behind KONO, bobbing, and sleeps beside it at night. */
+  private petpetId: string | null = null
+  private petpetImage: Phaser.GameObjects.Image | null = null
+  private petpetAt: { x: number; y: number } | null = null
   private outfitId: string | null = null
   // KONO's color (KONO Town › Paint shop): its own frames, loaded the first time it's worn.
   private paint: string | null = null
@@ -236,6 +240,7 @@ export class KonoMascotSystem {
     this.scene.game.events.on(SANCTUARY_EVENTS.focusCompanion, this.setFocusCompanion, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.outfit, this.setOutfit, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.paint, this.setPaint, this)
+    this.scene.game.events.on(SANCTUARY_EVENTS.petpet, this.setPetpet, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.enterHome, this.enterHome, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.leaveHome, this.leaveHome, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.need, this.setNeed, this)
@@ -245,6 +250,7 @@ export class KonoMascotSystem {
     this.nextMoodAt = this.scene.time.now + 8_000
     this.setOutfit((this.scene.registry?.get('sanctuaryOutfit') as string | null | undefined) ?? null)
     this.setPaint((this.scene.registry?.get('sanctuaryPaint') as string | null | undefined) ?? null)
+    this.setPetpet((this.scene.registry?.get('sanctuaryPetpet') as string | null | undefined) ?? null)
     this.setNeed((this.scene.registry?.get('sanctuaryNeed') as string | null | undefined) ?? null)
     if (phase === 'night') this.enterNightSleep()
     else this.pickWanderTarget(this.scene.time.now + 1_200)
@@ -438,6 +444,7 @@ export class KonoMascotSystem {
     this.scene.game.events.off(SANCTUARY_EVENTS.focusCompanion, this.setFocusCompanion, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.outfit, this.setOutfit, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.paint, this.setPaint, this)
+    this.scene.game.events.off(SANCTUARY_EVENTS.petpet, this.setPetpet, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.enterHome, this.enterHome, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.leaveHome, this.leaveHome, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.need, this.setNeed, this)
@@ -446,6 +453,7 @@ export class KonoMascotSystem {
     this.tickleTween?.remove()
     this.needBubble?.destroy()
     this.outfitImage?.destroy()
+    this.petpetImage?.destroy()
     this.sprite?.removeAllListeners()
     this.sprite?.destroy()
     this.shadow?.destroy()
@@ -775,6 +783,7 @@ export class KonoMascotSystem {
     this.setTexture('kono-walk-up-01')
     this.needBubble?.setVisible(false)
     this.outfitImage?.setVisible(false)
+    this.petpetImage?.setVisible(false)
     const done = () => this.scene.game.events.emit(SANCTUARY_EVENTS.konoInside)
     if (this.reducedMotion) { this.sprite.setAlpha(0); this.shadow.setAlpha(0); done(); return }
     this.scene.tweens.add({ targets: this.sprite, alpha: 0, scaleX: this.sprite.scaleX * 0.72, scaleY: this.sprite.scaleY * 0.72, y: this.sprite.y - this.bounds.height * 0.012, duration: 420, ease: 'Quad.In', onComplete: done })
@@ -797,6 +806,40 @@ export class KonoMascotSystem {
     this.sprite.setAlpha(this.reducedMotion ? 1 : 0)
     if (!this.reducedMotion) this.scene.tweens.add({ targets: this.sprite, alpha: 1, duration: 360, ease: 'Quad.Out' })
     this.applyLighting()
+  }
+
+  /** KONO's petpet (null: none). Its picture loads the first time. */
+  setPetpet(id: string | null): void {
+    this.petpetId = id && /^[a-z]+$/.test(id) ? id : null
+    if (!this.petpetId) { this.petpetImage?.setVisible(false); return }
+    const key = 'petpet-' + this.petpetId
+    if (this.scene.textures.exists(key)) { this.placePetpet(); return }
+    this.scene.load.image(key, '/garden/petpets/' + this.petpetId + '.webp')
+    this.scene.load.once(Phaser.Loader.Events.COMPLETE, () => this.placePetpet())
+    this.scene.load.start()
+  }
+
+  private placePetpet(): void {
+    if (!this.sprite || !this.petpetId) return
+    const key = 'petpet-' + this.petpetId
+    if (this.inside || !this.scene.textures.exists(key)) { this.petpetImage?.setVisible(false); return }
+    if (!this.petpetImage) this.petpetImage = this.scene.add.image(0, 0, key).setOrigin(0.5, 1)
+    const s = this.sprite.scaleX, w = this.sprite.width * s, h = this.sprite.height * s
+    // Beside KONO, on the side it's coming from, at its feet; it catches up smoothly rather than snapping.
+    const side = this.currentTexture.includes('left') ? 1 : -1
+    const target = { x: this.sprite.x + side * w * 0.62, y: this.sprite.y + h * 0.1 }
+    const at = this.petpetAt ?? target
+    const k = this.reducedMotion ? 1 : 0.14
+    this.petpetAt = { x: at.x + (target.x - at.x) * k, y: at.y + (target.y - at.y) * k }
+    const asleep = this.phase === 'night', bob = asleep || this.reducedMotion ? 0 : Math.sin(this.scene.time.now / 260) * h * 0.03
+    const petH = h * 0.42, ps = petH / Math.max(1, this.petpetImage.height)
+    this.petpetImage.setTexture(key).setVisible(true).setScale(ps)
+      .setPosition(Math.round(this.petpetAt.x), Math.round(this.petpetAt.y + bob))
+      .setFlipX(side > 0)
+      .setDepth(this.sprite.depth - 0.002)
+      .setAlpha(this.sprite.alpha)
+    const [tl, tr, bl, br] = PHASE_LIGHT[this.phase].kono
+    this.petpetImage.setTint(tl, tr, bl, br)
   }
 
   private placeOutfit(): void {
@@ -859,6 +902,7 @@ export class KonoMascotSystem {
     this.shadow.setDepth(RenderLayers.critters + 0.17 + this.position.y * 0.12)
     this.applySpriteScale()
     this.placeOutfit()
+    this.placePetpet()
     this.placeNeed()
   }
 }
