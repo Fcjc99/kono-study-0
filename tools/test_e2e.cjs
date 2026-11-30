@@ -684,7 +684,7 @@ test('phone-sized screens have no sideways scrolling on the main pages',async({c
  }finally{await phone.context.close()}
 })
 
-test('iPhone SE: no sideways scrolling, no zoom-on-tap inputs, a one-line save box, and the whole week in Week',async({context,page})=>{
+test('iPhone SE: no sideways scrolling, no zoom-on-tap inputs, a one-line save box, and three days at a time in Week',async({context,page})=>{
  await context.close()
  const phone=await freshPage({viewport:{width:375,height:667},isMobile:true,hasTouch:true})
  try{
@@ -707,15 +707,15 @@ test('iPhone SE: no sideways scrolling, no zoom-on-tap inputs, a one-line save b
    assert.ok(found.over<=1,`${name} scrolls sideways by ${found.over}px on an iPhone SE`)
    assert.deepEqual(found.small,[],`${name} has inputs under 16px, so iOS zooms in when they're tapped`)
   }
-  // A phone opens the Planner on Agenda; Week shows the whole week, fitting the phone, and the arrows move by a week.
+  // A phone opens the Planner on Agenda; Week is three days at a time (seven columns are too narrow to read), and the arrows move by three days.
   await go(p,'Planner')
   assert.equal(await p.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Agenda',exact:true}).getAttribute('aria-pressed'),'true')
-  await p.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Week',exact:true}).click()
+  await p.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).click()
   const week=p.getByRole('region',{name:'Week'})
-  await week.locator('.week-grid-head button').nth(6).waitFor()
-  assert.equal(await week.locator('.week-grid-head button').count(),7)
+  await week.locator('.week-grid-head button').nth(2).waitFor()
+  assert.equal(await week.locator('.week-grid-head button').count(),3)
   const first=await week.locator('.week-grid-head button').first().getAttribute('aria-label')
-  await p.getByRole('button',{name:'Next week'}).click()
+  await p.getByRole('button',{name:'Next days'}).click()
   assert.notEqual(await week.locator('.week-grid-head button').first().getAttribute('aria-label'),first)
   assert.deepEqual(phone.errors,[])
  }finally{await phone.context.close()}
@@ -3367,9 +3367,9 @@ test('Planner on a phone: it opens as the Agenda, remembers the view you pick, a
  assert.equal(await page.locator('details.planner-filters').getAttribute('open'),null,'filters folded on a phone')
  await page.locator('details.planner-filters>summary').click()
  assert.notEqual(await page.locator('details.planner-filters').getAttribute('open'),null)
- await page.getByRole('button',{name:'Week',exact:true}).click()
+ await page.getByRole('button',{name:/^(Week|3 days)$/}).click()
  await page.reload();await heading(page,'Planner')
- await page.getByRole('button',{name:'Week',pressed:true}).waitFor()
+ await page.getByRole('button',{name:/^(Week|3 days)$/,pressed:true}).waitFor()
 })
 test('Family: the tab is called Family, and the shared to-dos and dinners sit under the kids',async({context,page})=>{
  const cloud=fakeCloud()
@@ -4208,7 +4208,7 @@ test('Wall mode at night: ?wall asks for a tap to start (keeping the screen on),
  await context.close()
 })
 
-test('Planner days: Agenda first on a phone, then a day or the whole week, remembered; on a phone a swipe goes to the next days and the whole week fits the screen',async({context,page})=>{
+test('Planner days: Agenda first on a phone, then a day or three days, remembered; on a phone a swipe goes to the next days and the three days fit the screen',async({context,page})=>{
  const cloud=fakeCloud()
  await page.setViewportSize({width:390,height:844})
  await signInAs(context,cloud,'alice')
@@ -4216,9 +4216,9 @@ test('Planner days: Agenda first on a phone, then a day or the whole week, remem
  await go(page,'Planner')
  const days=page.getByRole('group',{name:'Calendar view'}),week=page.getByRole('region',{name:'Week'})
  assert.equal(await days.getByRole('button',{name:'Agenda',exact:true}).getAttribute('aria-pressed'),'true','phones start on Agenda')
- await days.getByRole('button',{name:'Week',exact:true}).click()
- await week.locator('.week-grid-head button').nth(6).waitFor()
- assert.equal(await week.locator('.week-grid-head button').count(),7)
+ await days.getByRole('button',{name:/^(Week|3 days)$/}).click()
+ await week.locator('.week-grid-head button').nth(2).waitFor()
+ assert.equal(await week.locator('.week-grid-head button').count(),3)
  await days.getByRole('button',{name:'Day',exact:true}).click()
  assert.equal(await week.locator('.week-grid-head button').count(),1)
  // A quick sideways swipe goes to the next day (and back).
@@ -4229,19 +4229,19 @@ test('Planner days: Agenda first on a phone, then a day or the whole week, remem
  await page.waitForFunction(b=>document.querySelector('.week-grid-head button')?.getAttribute('aria-label')!==b,before)
  await swipe(120)
  await page.waitForFunction(b=>document.querySelector('.week-grid-head button')?.getAttribute('aria-label')===b,before)
- await days.getByRole('button',{name:'Week',exact:true}).click()
- await week.locator('.week-grid-head button').nth(6).waitFor()
- assert.equal(await week.locator('.week-grid-head button').count(),7)
- const scroller=page.locator('.week-grid-scroll.is-fit')
- assert.ok(await scroller.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'all seven days fit the phone, with no sideways scrolling')
- // A swipe on the whole week goes to the next week.
+ await days.getByRole('button',{name:/^(Week|3 days)$/}).click()
+ await week.locator('.week-grid-head button').nth(2).waitFor()
+ assert.equal(await week.locator('.week-grid-head button').count(),3)
+ const scroller=page.locator('.week-grid-scroll')
+ assert.ok(await scroller.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'the three days fit the phone, with no sideways scrolling')
+ // A swipe on the three days goes to the next three.
  const weekOf=()=>week.locator('.week-grid-head button').first().getAttribute('aria-label'),thisWeek=await weekOf()
  await swipe(-120)
  await page.waitForFunction(b=>document.querySelector('.week-grid-head button')?.getAttribute('aria-label')!==b,thisWeek)
  await swipe(120)
  await page.waitForFunction(b=>document.querySelector('.week-grid-head button')?.getAttribute('aria-label')===b,thisWeek)
  await page.reload();await heading(page,'Planner')
- assert.equal(await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Week',exact:true}).getAttribute('aria-pressed'),'true','remembered on this device')
+ assert.equal(await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).getAttribute('aria-pressed'),'true','remembered on this device')
 })
 
 test('Planner › Week on a phone: press and hold moves an event, a quick swipe still scrolls, and a tap opens it',async()=>{
@@ -4255,7 +4255,7 @@ test('Planner › Week on a phone: press and hold moves an event, a quick swipe 
   await page.goto(BASE);await heading(page,'Sanctuary')
   await go(page,'Planner')
   // A phone opens the Planner on Agenda; the week is a tap away.
-  await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Week',exact:true}).click()
+  await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).click()
   const week=page.getByRole('region',{name:'Week'})
   // The how-to is behind the ? beside the dates (open by itself only the first time).
   const help=page.getByRole('button',{name:'How the calendar works'})
@@ -4342,7 +4342,7 @@ test('Two devices: each adds something while one is offline and nothing is lost 
   await b.page.getByRole('dialog',{name:'Add to your plan'}).getByRole('group',{name:'Add type'}).getByRole('button',{name:'Homework'}).click()
   await b.page.locator('dialog[open]').getByRole('button',{name:'Cancel'}).click()
   await b.page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Agenda'}).click();await b.page.locator('.wb-agenda-day').first().waitFor()
-  await b.page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Week',exact:true}).click()
+  await b.page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).click()
   // B loses signal; both add homework.
   await b.context.setOffline(true)
   await addFromMenu(a.page,'tasks','From phone A')

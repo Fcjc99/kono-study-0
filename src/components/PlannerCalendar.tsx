@@ -130,7 +130,8 @@ export default function PlannerCalendar({remove,todoOps,onWall,menu,openSpecial,
  // On an iPhone seven columns are too narrow to read, so it shows three days from the selected one.
  // How many days the week view shows: 1, 3 or the whole week, remembered on this device (phones start at 3).
  const [spanSetting,setSpan]=useLocalSetting('kono-planner-days','')
- const span=['1','3','7'].includes(spanSetting)?Number(spanSetting):7,whole=span===7
+ // On a phone Week is three days from the one you're on: seven columns there are too narrow to read a title.
+ const span=spanSetting==='1'?1:phone?3:['3','7'].includes(spanSetting)?Number(spanSetting):7,whole=span===7
  const weekStart=whole?addDays(date,-new Date(date+'T12:00:00').getDay()):date,weekDays=Array.from({length:span},(_,i)=>addDays(weekStart,i)),weekStep=span
  const later=(t:string,by:number)=>{const m=Math.min(24*60-1,Number(t.slice(0,2))*60+Number(t.slice(3,5))+by);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
  const weekItems:WeekItem[]=mode!=='week'?[]:weekDays.flatMap(day=>[
@@ -194,7 +195,7 @@ export default function PlannerCalendar({remove,todoOps,onWall,menu,openSpecial,
  }
  // One switcher, like a family wall calendar: Agenda (the list of what's coming, day by day); Day and Week, the
  // hour grid; and Month.
- const views:[string,string,()=>void,boolean][]=[['Agenda','schedule',()=>setMode('agenda'),mode==='agenda'],['Day','day',()=>{setMode('week');setSpan('1')},mode==='week'&&span===1],['Week','week',()=>{setMode('week');setSpan('7')},mode==='week'&&span>1],['Month','month',()=>setMode('month'),mode==='month'],...(kids.length&&save?[['🧸 Kids','kids',()=>setMode('kids'),mode==='kids'] as [string,string,()=>void,boolean]]:[])]
+ const views:[string,string,()=>void,boolean][]=[['Agenda','schedule',()=>setMode('agenda'),mode==='agenda'],['Day','day',()=>{setMode('week');setSpan('1')},mode==='week'&&span===1],[phone?'3 days':'Week','week',()=>{setMode('week');setSpan('7')},mode==='week'&&span>1],['Month','month',()=>setMode('month'),mode==='month'],...(kids.length&&save?[['🧸 Kids','kids',()=>setMode('kids'),mode==='kids'] as [string,string,()=>void,boolean]]:[])]
  // Keys on a computer (not while typing, not under a dialog): ← → earlier and later, T today, 1–4 the views
  // (Agenda, Day, Week, Month), N something new on the day you're on.
  const keyRef=useRef<(e:KeyboardEvent)=>void>(()=>undefined)

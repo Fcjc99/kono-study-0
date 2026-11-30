@@ -56,3 +56,33 @@
 }
 /* Short hour-grid blocks, and every block in the one-day grid (there is room across, not down): one line ending in "…" rather than a second line cut through the middle. */
 :root[data-experience] .workbench .week-grid:not(:has(.week-grid-day+.week-grid-day)) .week-item-timed:not(#x):not(#y):not(#z) .week-item-title, :root[data-experience] .workbench .week-grid .week-item-timed.is-short:not(#x):not(#y):not(#z) .week-item-title{display:block!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important;-webkit-line-clamp:unset!important}
+/* Under the calendar: what's late, Plan my week and the reminders nudge as one quiet panel of rows,
+   not three big cards stacked up. */
+:root .workbench .planner-after:not(#a){display:grid;margin:14px 0 0;border:1px solid var(--wb-line);border-radius:20px;background:var(--wb-surface);overflow:hidden}
+:root .workbench .planner-after:empty:not(#a){display:none}
+:root .workbench #workspace-main .planner-after>:is(section,div):not(#a):not(#b){margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;padding:14px 16px!important}
+:root .workbench #workspace-main .planner-after>:is(section,div)+:is(section,div):not(#a):not(#b){border-top:1px solid var(--wb-line)!important}
+@media(max-width:600px){:root .workbench .planner-after .planner-plan-card small:not(#a){display:none}}
+/* Catch up: a small heading and one compact row per assignment. */
+:root .workbench .planner-after .overdue-card .wb-section-head:not(#a){display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:0;border:0}
+:root .workbench .planner-after .overdue-card .wb-section-head small:not(#a){color:color-mix(in srgb,#c0442c 60%,var(--wb-ink,#2b2b33));font-weight:800;letter-spacing:.06em;font-size:.68rem}
+:root .workbench .planner-after .overdue-card h2:not(#a){font-size:1rem;margin:0;line-height:1.25}
+:root .workbench .planner-after .overdue-card .wb-toolbar :is(button,.link-button):not(#a){min-height:32px;padding:0 10px;font-size:.8rem}
+:root .workbench .planner-after .overdue-card ul:not(#a){display:grid;gap:8px;margin:0;padding:0;list-style:none}
+:root .workbench .planner-after .overdue-card li:not(#a):not(#b){display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0;border:0;border-left:3px solid #d9603f;border-radius:12px;background:color-mix(in srgb,#d9603f 7%,transparent);box-shadow:none}
+:root .workbench .planner-after .overdue-card li>div:first-child:not(#a){flex:1;min-width:0;display:grid;gap:1px}
+:root .workbench .planner-after .overdue-card li strong:not(#a){font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root .workbench .planner-after .overdue-card li small:not(#a){font-size:.75rem;color:var(--wb-ink,#2b2b33)}
+:root .workbench .planner-after .overdue-card li .wb-toolbar:not(#a){display:flex;gap:6px;flex:none;flex-wrap:nowrap;margin:0}
+:root .workbench .planner-after .overdue-card li .wb-toolbar button:not(#a):not(#b){min-height:34px;padding:0 12px;font-size:.8rem;border-radius:999px;box-shadow:none}
+/* Plan my week and reminders: one line each, a small button on the right. */
+:root .workbench .planner-after .planner-plan-card:not(#a){display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
+:root .workbench .planner-after .planner-plan-card>div:not(#a){flex:1;min-width:0;display:grid;gap:2px}
+:root .workbench .planner-after .planner-plan-card b:not(#a){font-size:.92rem}
+:root .workbench .planner-after .planner-plan-card small:not(#a){font-size:.76rem;line-height:1.3;color:var(--wb-muted)}
+:root .workbench .planner-after .planner-plan-card .planner-plan-icon:not(#a){display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;background:color-mix(in srgb,var(--wb-accent) 12%,transparent);color:var(--wb-accent)}
+:root .workbench .planner-after .planner-plan-card>button:not(#a):not(#b){flex:none;min-height:36px;padding:0 14px;font-size:.82rem;border-radius:999px;box-shadow:none}
+:root .workbench #workspace-main .planner-after .reminder-nudge:not(#a):not(#b){display:flex;align-items:flex-start;gap:12px;font-size:.84rem;line-height:1.35}
+:root .workbench .planner-after .reminder-nudge .reminder-nudge-bell:not(#a){display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;background:color-mix(in srgb,#e8a325 14%,transparent);font-size:1.1rem}
+:root .workbench .planner-after .reminder-nudge p:not(#a){margin:0 0 8px}
+:root .workbench .planner-after .reminder-nudge .wb-toolbar button:not(#a):not(#b){min-height:32px;padding:0 12px;font-size:.8rem;border-radius:999px;box-shadow:none}
