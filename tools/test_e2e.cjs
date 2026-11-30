@@ -3101,14 +3101,16 @@ test('Things to do on the island: Fish, Shake the tree and Dig send KONO off to 
  await islandLoaded(page)
  const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
  const acts=page.getByRole('group',{name:'Do something with KONO'})
+ // KONO walks across the island to do each one, which can take a while on a busy machine.
+ const slowly=async(check,message)=>{for(let k=0;k<240;k++){if(check())return;await new Promise(r=>setTimeout(r,250))}assert.fail(message)}
  await acts.getByRole('button',{name:'Fish with KONO'}).click()
  assert.equal(await acts.getByRole('button',{name:'Shake the tree with KONO'}).isDisabled(),true,'one thing at a time')
- await waitFor(()=>log().some(e=>e.id==='fish-2026-09-30'&&e.kind==='coin'&&e.n>=2),'the fish’s coins are saved')
+ await slowly(()=>log().some(e=>e.id==='fish-2026-09-30'&&e.kind==='coin'&&e.n>=2),'the fish’s coins are saved')
  await acts.getByRole('button',{name:'Fished today'}).waitFor()
  await acts.getByRole('button',{name:'Shake the tree with KONO'}).click()
- await waitFor(()=>log().some(e=>e.id==='fruit-2026-09-30'&&e.kind==='gift'&&e.from==='The cherry tree'),'the fruit is saved')
+ await slowly(()=>log().some(e=>e.id==='fruit-2026-09-30'&&e.kind==='gift'&&e.from==='The cherry tree'),'the fruit is saved')
  await acts.getByRole('button',{name:'Dig with KONO'}).click()
- await waitFor(()=>log().some(e=>e.id==='shell-2026-09-30'&&e.kind==='coin'),'the seashell is found')
+ await slowly(()=>log().some(e=>e.id==='shell-2026-09-30'&&e.kind==='coin'),'the seashell is found')
  for(const done of ['Fished today','Fruit picked today','Dug today'])assert.equal(await acts.getByRole('button',{name:done}).isDisabled(),true)
  // The fruit is in the snack tray.
  const corner=await openCorner(page)

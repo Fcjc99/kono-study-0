@@ -454,7 +454,7 @@ export class KonoMascotSystem {
     for (let i = 0; i < 3; i++) {
       const c = this.scene.add.circle(x + Phaser.Math.Between(-8, 8), y, Phaser.Math.FloatBetween(1.8, 3.4), 0xb89a78, 0.75).setDepth((this.sprite?.depth ?? 0) - 0.01)
       this.scene.tweens.add({ targets: c, y: y - Phaser.Math.Between(4, 10), scale: 1.8, alpha: 0, duration: 560, ease: 'Quad.Out', onComplete: () => c.destroy() })
-      this.scene.time.delayedCall(700, () => { if (c.active) c.destroy() })
+      this.scene.time?.delayedCall?.(700, () => { if (c.active) c.destroy() })
     }
   }
 
@@ -568,7 +568,7 @@ export class KonoMascotSystem {
       this.scene.time.delayedCall(650, () => {
         const fruit = this.emoji('🍑', size).setPosition(head.x + size * 0.4, head.y - size * 3).setDepth((this.sprite?.depth ?? 0) + 0.05)
         this.scene.tweens.add({ targets: fruit, y: head.y + size * 0.4, duration: this.reducedMotion ? 1 : 620, ease: 'Bounce.Out', onComplete: () => this.scene.time.delayedCall(500, () => { fruit.destroy(); this.floatUp('💛') }) })
-        this.scene.time.delayedCall(1_800, () => { if (fruit.active) fruit.destroy() })
+        this.scene.time?.delayedCall?.(1_800, () => { if (fruit.active) fruit.destroy() })
       })
     } else if (id === 'dig') {
       for (let k = 0; k < 4; k++) this.scene.time.delayedCall(k * 420, () => { if (this.sprite) this.dust(this.sprite.x + (k % 2 ? 8 : -8), this.sprite.y) })
@@ -749,7 +749,7 @@ export class KonoMascotSystem {
     const head = this.headPoint(), size = Math.max(16, this.sprite.displayHeight * 0.5)
     const icon = this.emoji(text, size).setPosition(head.x + Phaser.Math.Between(-6, 6), head.y).setDepth(this.sprite.depth + 0.02)
     this.scene.tweens.add({ targets: icon, y: head.y - size * 2.2, x: icon.x + Phaser.Math.Between(-10, 10), alpha: { from: 1, to: 0 }, scale: { from: 0.7, to: 1.15 }, duration: 1_100, ease: 'Sine.Out', onComplete: () => icon.destroy() })
-    this.scene.time.delayedCall(1_400, () => { if (icon.active) icon.destroy() })
+    this.scene.time?.delayedCall?.(1_400, () => { if (icon.active) icon.destroy() })
   }
 
   /** Three quick taps: KONO wiggles and giggles. */
