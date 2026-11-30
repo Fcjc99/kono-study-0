@@ -1394,7 +1394,7 @@ function Workspace({store}:{store:Store}){
    {page==='Trash'&&<TrashPage w={w}/>}
    </div>
   </main>
-  <nav className="wb-bottom-nav" aria-label="Mobile navigation">{(['Today','Planner','Sanctuary'] as Page[]).map(p=><button aria-current={page===p?'page':undefined} key={p} onClick={()=>navigate(p)}>{PAGE_LABEL[p]??p}</button>)}<button aria-expanded={more} onClick={()=>setMore(v=>!v)}>More</button></nav>
+  <nav className="wb-bottom-nav" aria-label="Mobile navigation">{(['Today','Planner','Sanctuary'] as Page[]).map(p=><button aria-current={page===p?'page':undefined} key={p} onClick={()=>navigate(p)}><Icon name={p==='Sanctuary'?'kono':p==='Planner'?'planner':'today'}/><span>{PAGE_LABEL[p]??p}</span></button>)}<button aria-expanded={more} onClick={()=>setMore(v=>!v)}><Icon name="more"/><span>More</span></button></nav>
   <div className={'wb-music-bar'+(music.playing?' is-playing':'')}><MusicPlayer controller={music} compact/></div>
   {focusConsole}
   {confirmation&&<Modal title="Confirm change" close={()=>setConfirmation(null)}><p>{confirmation.text}</p><button onClick={()=>{confirmation.action();setConfirmation(null)}}>Confirm</button><button onClick={()=>setConfirmation(null)}>Cancel</button></Modal>}
