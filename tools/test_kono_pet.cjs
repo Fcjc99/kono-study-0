@@ -158,4 +158,16 @@ test('the KONO Times: a headline and stories from the last seven days, and what 
  assert.equal(pet.konoTimes([],[],now,[]).headline,'🌴 A quiet week on the island')
  assert.match(pet.konoTimes([{id:'evolve-adult',kind:'evolve',at:at(9).toISOString(),item:'adult:mochi'}],[],now,[]).headline,/evolves into Mochi/)
 })
+test('things to do on the island: once a day each (fish, shake the tree, dig for the seashell); fishing makes KONO happier; fruit is a gift from the tree',()=>{
+ const day='2026-09-30',empty=pet.islandDone([],day)
+ assert.deepEqual(j(empty),{fish:false,fruit:false,dig:false})
+ const log=[{id:pet.fishId(day),kind:'coin',at:at(10).toISOString(),item:'fish',n:3},{id:pet.fruitId(day),kind:'gift',at:at(11).toISOString(),item:'peach',from:'The cherry tree'},{id:pet.shellId(day),kind:'coin',at:at(12).toISOString(),item:'shell',n:4}]
+ assert.deepEqual(j(pet.islandDone(log,day)),{fish:true,fruit:true,dig:true})
+ assert.deepEqual(j(pet.islandDone(log,'2026-10-01')),{fish:false,fruit:false,dig:false},'a new day, all again')
+ const n=pet.fishCoins('p',day);assert.ok(n>=2&&n<=6);assert.equal(pet.fishCoins('p',day),n)
+ assert.ok(['peach','strawberry'].includes(pet.fruitOf('p',day).id))
+ assert.ok(careMeters([log[0]],[],at(12)).happy>careMeters([],[],at(12)).happy,'fishing together makes KONO happier')
+ assert.match(pet.diary(log,[],at(18),'Alice','p')[0].lines.join(' '),/We went fishing off the bridge/)
+ const {pantry}=load('src/store/konoCare.ts');assert.equal(pantry([],log,at(13)).length,1,'the fruit waits in the snack tray')
+})
 console.log(passed+' KONO pet checks passed.')

@@ -139,7 +139,11 @@ const textureForAction = (action: KonoContextAction): ReactionTexture => {
   return 'kono-excited'
 }
 
-export type KonoMood = { full: number; rested: number; happy: number; asleep: boolean }
+/** How KONO is doing (store/konoCare's meters, and store/konoPet's clean): it walks, bounces and fidgets to match. */
+export type IslandActivity = 'fish' | 'fruit' | 'dig'
+const ACTIVITY_SPOT: Record<IslandActivity, NavNodeId> = { fish: 'bridge', fruit: 'cherry', dig: 'garden' }
+
+export type KonoMood = { full: number; rested: number; happy: number; asleep: boolean; clean?: number }
 
 export class KonoMascotSystem {
   private readonly scene: Phaser.Scene
@@ -172,6 +176,8 @@ export class KonoMascotSystem {
   private petpetId: string | null = null
   private petpetImage: Phaser.GameObjects.Image | null = null
   private petpetAt: { x: number; y: number } | null = null
+  /** Something to do together (the island's Fish, Shake the tree and Dig): KONO walks there, does it, and says when it's done. */
+  private pendingActivity: IslandActivity | null = null
   private outfitId: string | null = null
   // KONO's color (KONO Town › Paint shop): its own frames, loaded the first time it's worn.
   private paint: string | null = null
@@ -241,6 +247,7 @@ export class KonoMascotSystem {
     this.scene.game.events.on(SANCTUARY_EVENTS.outfit, this.setOutfit, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.paint, this.setPaint, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.petpet, this.setPetpet, this)
+    this.scene.game.events.on(SANCTUARY_EVENTS.activity, this.startActivity, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.enterHome, this.enterHome, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.leaveHome, this.leaveHome, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.need, this.setNeed, this)
@@ -346,12 +353,14 @@ export class KonoMascotSystem {
     // A slower, more careful pace picking through rain or snow -- the only weather cue available
     // without new art, but a believable one on its own.
     const weatherSpeed = this.isSheltering() ? phaseSpeed * 0.78 : phaseSpeed
-    const speed = this.reducedMotion ? weatherSpeed * 0.48 : weatherSpeed
+    // Off to do something together, KONO hurries (excited), whatever its mood.
+    const speed = (this.reducedMotion ? weatherSpeed * 0.48 : weatherSpeed) * (this.pendingActivity ? 3.4 : this.moodPace())
     const delta = Number.isFinite(deltaSeconds) ? Phaser.Math.Clamp(deltaSeconds, 0, 0.034) : 0
     const step = Math.min(distance, speed * delta)
 
     // Reach a waypoint only within this frame's travel budget; never snap ahead.
     if (distance <= step) {
+      if (this.hopY !== 0 && !this.scene.tweens.isTweening(this)) this.hopY = 0
       this.position.x = activeTarget.x
       this.position.y = activeTarget.y
 
@@ -367,6 +376,15 @@ export class KonoMascotSystem {
 
       if (this.entering) {
         this.goInside()
+        return
+      }
+
+      if (this.pendingActivity) {
+        const activity = this.pendingActivity
+        this.pendingActivity = null
+        this.destinationNode = null
+        this.doActivity(activity, timeMs)
+        this.positionVisuals()
         return
       }
 
@@ -405,7 +423,39 @@ export class KonoMascotSystem {
     }
     this.walkDirection = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')
     this.applyWalkFrame(timeMs)
+    this.moodWalk(timeMs)
     this.positionVisuals()
+  }
+
+  /** How fast KONO walks for how it feels: dragging its feet when sleepy or hungry, quick when very happy. */
+  private moodPace(): number {
+    const m = this.mood
+    if (!m || m.asleep) return 1
+    if (m.rested < 40) return 0.72
+    if (m.full < 35) return 0.86
+    if (m.happy >= 80) return 1.18
+    return 1
+  }
+
+  /** While walking: a happy KONO bounces along; a messy one leaves little dust puffs. */
+  private nextDustAt = 0
+  private moodWalk(timeMs: number): void {
+    const m = this.mood
+    if (!m || this.reducedMotion || !this.sprite) return
+    if (m.happy >= 80 && m.rested >= 40) this.hopY = -Math.abs(Math.sin(timeMs / 120)) * this.sprite.displayHeight * 0.07
+    else if (this.hopY !== 0 && !this.scene.tweens.isTweening(this)) this.hopY = 0
+    if ((m.clean ?? 100) < 45 && timeMs >= this.nextDustAt) {
+      this.nextDustAt = timeMs + 520
+      this.dust(this.sprite.x, this.sprite.y + this.sprite.displayHeight * 0.08)
+    }
+  }
+
+  private dust(x: number, y: number): void {
+    for (let i = 0; i < 3; i++) {
+      const c = this.scene.add.circle(x + Phaser.Math.Between(-8, 8), y, Phaser.Math.FloatBetween(1.8, 3.4), 0xb89a78, 0.75).setDepth((this.sprite?.depth ?? 0) - 0.01)
+      this.scene.tweens.add({ targets: c, y: y - Phaser.Math.Between(4, 10), scale: 1.8, alpha: 0, duration: 560, ease: 'Quad.Out', onComplete: () => c.destroy() })
+      this.scene.time?.delayedCall?.(700, () => { if (c.active) c.destroy() })
+    }
   }
 
   /** Fired from outside the scene (see GardenCard's celebrateSignal prop) when the student actually
@@ -445,6 +495,7 @@ export class KonoMascotSystem {
     this.scene.game.events.off(SANCTUARY_EVENTS.outfit, this.setOutfit, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.paint, this.setPaint, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.petpet, this.setPetpet, this)
+    this.scene.game.events.off(SANCTUARY_EVENTS.activity, this.startActivity, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.enterHome, this.enterHome, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.leaveHome, this.leaveHome, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.need, this.setNeed, this)
@@ -492,6 +543,40 @@ export class KonoMascotSystem {
       this.pendingReaction = null
       this.beginReaction(reaction ?? 'kono-happy', this.scene.time.now + 1_550)
     }
+  }
+
+  /** Off to do something together: fish from the bridge, shake the cherry tree, dig in the garden. At night or
+   * while KONO is inside, it says it can't. */
+  startActivity(payload: { id: IslandActivity } | null): void {
+    const id = payload?.id
+    if (!id || !(id in ACTIVITY_SPOT)) return
+    if (!this.sprite || this.inside || this.phase === 'night') { this.scene.game.events.emit(SANCTUARY_EVENTS.activityDone, { id, ok: false }); return }
+    this.pendingActivity = id
+    this.pendingReaction = null
+    this.reactionTexture = null
+    this.forcedTarget = true
+    this.navigateToNode(ACTIVITY_SPOT[id])
+  }
+
+  private doActivity(id: IslandActivity, timeMs: number): void {
+    const ms = id === 'fish' ? 3_400 : id === 'fruit' ? 2_000 : 2_200
+    this.beginReaction(id === 'fish' ? 'kono-fishing' : id === 'fruit' ? 'kono-excited' : 'kono-question', timeMs + ms)
+    const head = this.headPoint(), size = Math.max(14, (this.sprite?.displayHeight ?? 40) * 0.42)
+    if (id === 'fruit') {
+      // A shake, then a fruit drops from the tree into KONO's arms.
+      if (this.sprite && !this.reducedMotion) this.scene.tweens.add({ targets: this.sprite, angle: { from: -6, to: 6 }, duration: 110, yoyo: true, repeat: 3, onComplete: () => this.sprite?.setAngle(0) })
+      this.scene.time.delayedCall(650, () => {
+        const fruit = this.emoji('🍑', size).setPosition(head.x + size * 0.4, head.y - size * 3).setDepth((this.sprite?.depth ?? 0) + 0.05)
+        this.scene.tweens.add({ targets: fruit, y: head.y + size * 0.4, duration: this.reducedMotion ? 1 : 620, ease: 'Bounce.Out', onComplete: () => this.scene.time.delayedCall(500, () => { fruit.destroy(); this.floatUp('💛') }) })
+        this.scene.time?.delayedCall?.(1_800, () => { if (fruit.active) fruit.destroy() })
+      })
+    } else if (id === 'dig') {
+      for (let k = 0; k < 4; k++) this.scene.time.delayedCall(k * 420, () => { if (this.sprite) this.dust(this.sprite.x + (k % 2 ? 8 : -8), this.sprite.y) })
+      this.scene.time.delayedCall(1_700, () => this.floatUp('🐚'))
+    } else {
+      this.scene.time.delayedCall(2_600, () => this.floatUp('🐟'))
+    }
+    this.scene.time.delayedCall(ms, () => this.scene.game.events.emit(SANCTUARY_EVENTS.activityDone, { id, ok: true }))
   }
 
   private beginReaction(texture: ReactionTexture, until: number): void {
@@ -623,6 +708,22 @@ export class KonoMascotSystem {
       this.floatUp('🍙')
       return true
     }
+    if ((mood.clean ?? 100) < 45 && Math.random() < 0.6) {
+      // A messy KONO gives itself a shake (and a cloud of dust).
+      this.beginReaction('kono-question', timeMs + 1_400)
+      if (this.sprite) {
+        this.dust(this.sprite.x, this.sprite.y - this.sprite.displayHeight * 0.3)
+        if (!this.reducedMotion) this.scene.tweens.add({ targets: this.sprite, angle: { from: -7, to: 7 }, duration: 90, yoyo: true, repeat: 3, onComplete: () => this.sprite?.setAngle(0) })
+      }
+      this.floatUp('💨')
+      return true
+    }
+    if (mood.happy < 40) {
+      // Lonely: it stops and looks around for you.
+      this.beginReaction('kono-question', timeMs + 2_400)
+      this.floatUp('💭')
+      return true
+    }
     if (mood.happy >= 80) {
       this.beginReaction('kono-excited', timeMs + 1_500)
       this.floatUp('✨')
@@ -648,6 +749,7 @@ export class KonoMascotSystem {
     const head = this.headPoint(), size = Math.max(16, this.sprite.displayHeight * 0.5)
     const icon = this.emoji(text, size).setPosition(head.x + Phaser.Math.Between(-6, 6), head.y).setDepth(this.sprite.depth + 0.02)
     this.scene.tweens.add({ targets: icon, y: head.y - size * 2.2, x: icon.x + Phaser.Math.Between(-10, 10), alpha: { from: 1, to: 0 }, scale: { from: 0.7, to: 1.15 }, duration: 1_100, ease: 'Sine.Out', onComplete: () => icon.destroy() })
+    this.scene.time?.delayedCall?.(1_400, () => { if (icon.active) icon.destroy() })
   }
 
   /** Three quick taps: KONO wiggles and giggles. */

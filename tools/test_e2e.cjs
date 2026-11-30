@@ -3093,6 +3093,35 @@ test('KONO generations: a week after growing up, KONO can graduate; it joins the
  assert.match(await corner.getByRole('article',{name:'The KONO Times'}).innerText(),/The KONO Times[\s\S]*A KONO graduates!/)
 })
 
+test('Things to do on the island: Fish, Shake the tree and Dig send KONO off to do it; each gives something once a day (coins, a fruit for the snack tray, the day’s seashell); none at night',async({context,page})=>{
+ const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId
+ await page.clock.setFixedTime(new Date('2026-09-30T16:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await islandLoaded(page)
+ const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ const acts=page.getByRole('group',{name:'Do something with KONO'})
+ // KONO walks across the island to do each one, which can take a while on a busy machine.
+ const slowly=async(check,message)=>{for(let k=0;k<240;k++){if(check())return;await new Promise(r=>setTimeout(r,250))}assert.fail(message)}
+ await acts.getByRole('button',{name:'Fish with KONO'}).click()
+ assert.equal(await acts.getByRole('button',{name:'Shake the tree with KONO'}).isDisabled(),true,'one thing at a time')
+ await slowly(()=>log().some(e=>e.id==='fish-2026-09-30'&&e.kind==='coin'&&e.n>=2),'the fish’s coins are saved')
+ await acts.getByRole('button',{name:'Fished today'}).waitFor()
+ await acts.getByRole('button',{name:'Shake the tree with KONO'}).click()
+ await slowly(()=>log().some(e=>e.id==='fruit-2026-09-30'&&e.kind==='gift'&&e.from==='The cherry tree'),'the fruit is saved')
+ await acts.getByRole('button',{name:'Dig with KONO'}).click()
+ await slowly(()=>log().some(e=>e.id==='shell-2026-09-30'&&e.kind==='coin'),'the seashell is found')
+ for(const done of ['Fished today','Fruit picked today','Dug today'])assert.equal(await acts.getByRole('button',{name:done}).isDisabled(),true)
+ // The fruit is in the snack tray.
+ const corner=await openCorner(page)
+ assert.match(await corner.getByRole('region',{name:'Snacks'}).getByRole('button',{name:/^Feed KONO a (peach|strawberry)/}).first().getAttribute('aria-label'),/peach|strawberry/)
+ await closeCorner(page)
+ // At night, KONO's asleep: nothing to do.
+ await page.clock.setFixedTime(new Date('2026-09-30T23:00:00'));await page.reload();await heading(page,'Sanctuary')
+ await islandLoaded(page)
+ assert.equal(await page.getByRole('group',{name:'Do something with KONO'}).count(),0)
+})
+
 test('Sanctuary: KONO today is a slim bar right under the island window, inside the island card (focus is full screen now, not beside it); Decorate opened from the sticker tile in KONO’s corner keeps the decorations on the island',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-10-02T15:00:00'))

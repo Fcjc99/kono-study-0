@@ -149,6 +149,7 @@ export function diary(log:CareEvent[],tasks:Done[],now:Date,name:string,profileI
   const gift=of.find(e=>e.kind==='gift');if(gift)lines.push((gift.from||'My family')+' sent me a snack!')
   if(of.some(e=>e.kind==='wish'))lines.push('My wish came true!')
   if(of.some(e=>e.kind==='find'))lines.push('I found something shiny.')
+  if(of.some(e=>e.id===fishId(day)))lines.push('We went fishing off the bridge and caught a little fish!')
   if(of.some(e=>e.id===shellId(day)))lines.push('I found a seashell on the beach.')
   const bought=of.filter(e=>e.kind==='buy'&&!e.item?.startsWith('food:')).length;if(bought)lines.push('We went shopping in KONO Town!')
   if(of.some(e=>e.kind==='sleep'&&new Date(e.at).getHours()<=22))lines.push('Tucked in early. Sweet dreams!')
@@ -343,4 +344,24 @@ export function konoTimes(log:CareEvent[],tasks:Done[],now:Date,family:TimesFrie
  }).filter(Boolean)
  const start=new Date(since+DAY)
  return {week:'Week of '+start.toLocaleDateString(undefined,{month:'short',day:'numeric'}),headline:lead,stories,family:familyLines}
+}
+
+/* ── Things to do on the island ───────────────────────────────────────────────────────────────────────── */
+
+/** Once a day each, KONO goes and does something with you on the island: fishes from the bridge (a few coins,
+ * and a happier KONO), shakes the cherry tree (a fruit for the snack tray, as a 'gift' from the tree), or digs
+ * in the garden (the day's seashell). Fixed IDs per day, so two devices agree. */
+export type IslandActivity='fish'|'fruit'|'dig'
+export const ISLAND_ACTIVITIES:{id:IslandActivity;icon:string;label:string;done:string}[]=[
+ {id:'fish',icon:'🎣',label:'Fish',done:'Fished today'},
+ {id:'fruit',icon:'🍑',label:'Shake the tree',done:'Fruit picked today'},
+ {id:'dig',icon:'✨',label:'Dig',done:'Dug today'},
+]
+export const fishId=(day:string)=>'fish-'+day
+export const fruitId=(day:string)=>'fruit-'+day
+export const fishCoins=(profileId:string,day:string)=>2+hash('fish:'+profileId+day)%5
+const FRUIT=['peach','strawberry'] as const
+export const fruitOf=(profileId:string,day:string)=>ALL_TREATS.find(t=>t.id===FRUIT[hash('fruit:'+profileId+day)%FRUIT.length])!
+export function islandDone(log:CareEvent[],day:string):Record<IslandActivity,boolean>{
+ return {fish:log.some(e=>e.id===fishId(day)),fruit:log.some(e=>e.id===fruitId(day)),dig:log.some(e=>e.id===shellId(day))}
 }
