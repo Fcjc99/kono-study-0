@@ -25,6 +25,7 @@ export const SANCTUARY_EVENTS = {
   mood: 'sanctuary:kono-mood',
   outfit: 'sanctuary:kono-outfit',
   paint: 'sanctuary:kono-paint',
+  petpet: 'sanctuary:kono-petpet',
   enterHome: 'sanctuary:kono-enter-home',
   konoInside: 'sanctuary:kono-inside',
   leaveHome: 'sanctuary:kono-leave-home',
