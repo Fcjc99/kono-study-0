@@ -1,22 +1,22 @@
 /* The Planner's agenda, cleaned up: every row the same shape (time | title, then who and where | ⋯), the menu
    floating (ui-polish), an overlap said gently, and free days as small chips in one strip. */
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c):not(#d){position:relative;padding:12px 52px 12px 16px!important;min-height:0}
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c):not(#d)>.wb-toolbar{position:absolute;top:10px;right:8px;margin:0!important;padding:0!important;display:block!important;width:auto!important}
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-main{display:grid!important;grid-template-columns:4.6em minmax(0,1fr)!important;align-items:start;gap:4px 12px!important}
-.wb-agenda-day .wb-family-event-time{display:grid;align-content:start;line-height:1.15;padding-top:2px}
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-start{font-size:.95rem!important;font-weight:850!important;white-space:nowrap}
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-end{font-size:.74rem!important;font-weight:650!important;opacity:.7;white-space:nowrap}
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-info{display:flex!important;flex-direction:column;gap:3px;min-width:0;border-left:0!important;padding-left:0!important}
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-info>h3{order:0;margin:0!important;font-size:1.02rem!important;font-weight:780!important;line-height:1.25;overflow-wrap:anywhere}
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-info>small:first-child{order:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0!important;text-transform:none!important;letter-spacing:0!important;font-size:.76rem!important;font-weight:700!important}
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c) .person-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 9px 2px 3px!important;border-radius:99px!important;font-size:.74rem!important;font-weight:750!important;text-transform:none!important;letter-spacing:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;writing-mode:horizontal-tb!important;height:auto!important;width:auto!important}
-.wb-agenda-day .person-chip .person-chip-face{width:18px!important;height:18px!important;font-size:.6rem!important}
-.wb-agenda-day .person-chip .person-chip-face+.person-chip-face{margin-left:-8px}
-:root[data-experience] .workbench .wb-agenda-day .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-info>:is(.event-place,.event-driver){order:2;font-size:.76rem!important;margin:0!important}
-.wb-agenda-day .wb-repeat-mark{font-size:.8em;opacity:.6;font-weight:700}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d){position:relative;padding:12px 52px 12px 16px!important;min-height:0}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d)>.wb-toolbar{position:absolute;top:10px;right:8px;margin:0!important;padding:0!important;display:block!important;width:auto!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c):not(#d) .wb-family-event-main{display:grid!important;grid-template-columns:4.6em minmax(0,1fr)!important;align-items:start;gap:4px 12px!important}
+:is(.wb-agenda-day,.planner-day-board) .wb-family-event-time{display:grid;align-content:start;line-height:1.15;padding-top:2px}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-start{font-size:.95rem!important;font-weight:850!important;white-space:nowrap}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-end{font-size:.74rem!important;font-weight:650!important;opacity:.7;white-space:nowrap}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-info{display:flex!important;flex-direction:column;gap:3px;min-width:0;border-left:0!important;padding-left:0!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-info>h3{order:0;margin:0!important;font-size:1.02rem!important;font-weight:780!important;line-height:1.25;overflow-wrap:anywhere}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-info>small:first-child{order:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0!important;text-transform:none!important;letter-spacing:0!important;font-size:.76rem!important;font-weight:700!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c) .person-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 9px 2px 3px!important;border-radius:99px!important;font-size:.74rem!important;font-weight:750!important;text-transform:none!important;letter-spacing:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;writing-mode:horizontal-tb!important;height:auto!important;width:auto!important}
+:is(.wb-agenda-day,.planner-day-board) .person-chip .person-chip-face{width:18px!important;height:18px!important;font-size:.6rem!important}
+:is(.wb-agenda-day,.planner-day-board) .person-chip .person-chip-face+.person-chip-face{margin-left:-8px}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event:not(#a):not(#b):not(#c) .wb-family-event-info>:is(.event-place,.event-driver){order:2;font-size:.76rem!important;margin:0!important}
+:is(.wb-agenda-day,.planner-day-board) .wb-repeat-mark{font-size:.8em;opacity:.6;font-weight:700}
 /* An overlap: a small amber note at the bottom edge, not a badge over the card's top. */
-.wb-agenda-day .wb-draggable.has-overlap{margin-bottom:8px}
-:root .wb-agenda-day .overlap-tag:not(#a){top:auto!important;bottom:-9px!important;right:auto!important;left:calc(4.6em + 32px)!important;padding:1px 9px!important;background:#fff4e2!important;color:#9a4a10!important;border:1px solid #f0c890;font-size:.68rem!important;box-shadow:0 2px 6px -3px rgba(150,80,10,.4)}
+:is(.wb-agenda-day,.planner-day-board) .wb-draggable.has-overlap{margin-bottom:8px}
+:root :is(.wb-agenda-day,.planner-day-board) .overlap-tag:not(#a){top:auto!important;bottom:-9px!important;right:auto!important;left:calc(4.6em + 32px)!important;padding:1px 9px!important;background:#fff4e2!important;color:#9a4a10!important;border:1px solid #f0c890;font-size:.68rem!important;box-shadow:0 2px 6px -3px rgba(150,80,10,.4)}
 /* Free days: one strip of small chips (each still a drop target; tap to add). */
 .wb-agenda-free-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px;padding:8px 10px;border-radius:18px;background:color-mix(in srgb,var(--wb-ink,#333) 3%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wb-ink,#333) 6%,transparent)}
 .wb-agenda-free-label{font-size:.74rem;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--wb-muted,#777);padding-left:4px}
@@ -32,17 +32,27 @@
 :root .workbench .wb-agenda-day.is-chip:not(#a):not(#b):not(#c){flex:none!important;width:auto!important;min-width:52px!important}
 :root .workbench .wb-agenda-day.is-chip .wb-agenda-chip:not(#a):not(#b):not(#c){width:52px!important;min-width:52px!important;flex:none!important}
 /* A class in the agenda reads like an event: the time in the same column, the name, the room; ＋ and ⋯ small. */
-:root[data-experience] .workbench .wb-agenda-day .wb-class-compact:not(#a):not(#b):not(#c){padding:12px 12px 12px 16px!important;border-radius:18px!important}
-:root[data-experience] .workbench .wb-agenda-day .wb-class-compact-row:not(#a):not(#b):not(#c){display:grid!important;grid-template-columns:4.6em minmax(0,1fr) auto!important;align-items:start!important;gap:4px 12px!important}
-:root[data-experience] .workbench .wb-agenda-day .wb-class-compact-row>time:not(#a):not(#b):not(#c){padding:2px 0 0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:.95rem!important;font-weight:850!important;line-height:1.15!important;white-space:normal!important;color:inherit!important;width:auto!important;text-align:left!important}
-:root[data-experience] .workbench .wb-agenda-day .wb-class-compact-copy h3:not(#a):not(#b){margin:0!important;font-size:1.02rem!important;font-weight:780!important}
-:root[data-experience] .workbench .wb-agenda-day .wb-class-compact-copy .wb-class-open:not(#a):not(#b):not(#c){padding:0!important;min-height:0!important;border:0!important;background:none!important;box-shadow:none!important;font:inherit!important;text-decoration:none!important;color:inherit!important;text-align:left!important}
-:root[data-experience] .workbench .wb-agenda-day .wb-class-compact-copy small:not(#a){font-size:.76rem!important;font-weight:650}
-:root[data-experience] .workbench .wb-agenda-day .wb-class-quick:not(#a):not(#b){display:flex;gap:4px;align-items:center}
-:root[data-experience] .workbench .wb-agenda-day .wb-class-quick :is(.wb-class-add,.wb-class-more)>summary:not(#a):not(#b):not(#c){min-height:36px!important;height:36px;padding:0 12px!important;border-radius:99px!important;font-size:.82rem!important;font-weight:800!important;box-shadow:none!important}
-:root[data-experience] .workbench .wb-agenda-day .wb-class-quick :is(.wb-class-add,.wb-class-more)>summary:not(#a):not(#b):not(#c){white-space:nowrap!important;min-width:36px!important;width:auto!important;display:inline-flex!important;align-items:center;justify-content:center;letter-spacing:.04em}
-.wb-agenda-day :is(.wb-class-compact-copy h3,.wb-family-event-info>h3){overflow-wrap:break-word!important;word-break:normal!important;hyphens:auto}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact:not(#a):not(#b):not(#c){padding:12px 12px 12px 16px!important;border-radius:18px!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-row:not(#a):not(#b):not(#c){display:grid!important;grid-template-columns:4.6em minmax(0,1fr) auto!important;align-items:start!important;gap:4px 12px!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-row>time:not(#a):not(#b):not(#c){padding:2px 0 0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;font-size:.95rem!important;font-weight:850!important;line-height:1.15!important;white-space:normal!important;color:inherit!important;width:auto!important;text-align:left!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-copy h3:not(#a):not(#b){margin:0!important;font-size:1.02rem!important;font-weight:780!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-copy .wb-class-open:not(#a):not(#b):not(#c){padding:0!important;min-height:0!important;border:0!important;background:none!important;box-shadow:none!important;font:inherit!important;text-decoration:none!important;color:inherit!important;text-align:left!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-copy small:not(#a){font-size:.76rem!important;font-weight:650}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-quick:not(#a):not(#b){display:flex;gap:4px;align-items:center}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-quick :is(.wb-class-add,.wb-class-more)>summary:not(#a):not(#b):not(#c){min-height:36px!important;height:36px;padding:0 12px!important;border-radius:99px!important;font-size:.82rem!important;font-weight:800!important;box-shadow:none!important}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-quick :is(.wb-class-add,.wb-class-more)>summary:not(#a):not(#b):not(#c){white-space:nowrap!important;min-width:36px!important;width:auto!important;display:inline-flex!important;align-items:center;justify-content:center;letter-spacing:.04em}
+:is(.wb-agenda-day,.planner-day-board) :is(.wb-class-compact-copy h3,.wb-family-event-info>h3){overflow-wrap:break-word!important;word-break:normal!important;hyphens:auto}
 @media(max-width:560px){
- :root[data-experience] .workbench .wb-agenda-day .wb-class-quick .wb-class-add>summary:not(#a):not(#b):not(#c){font-size:0!important;width:36px!important;min-width:36px!important;padding:0!important}
- .wb-agenda-day .wb-class-quick .wb-class-add>summary::before{content:'＋';font-size:1rem;font-weight:800}
+ :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-quick .wb-class-add>summary:not(#a):not(#b):not(#c){font-size:0!important;width:36px!important;min-width:36px!important;padding:0!important}
+ :is(.wb-agenda-day,.planner-day-board) .wb-class-quick .wb-class-add>summary::before{content:'＋';font-size:1rem;font-weight:800}
 }
+/* Phone Day view: the hour grid above already is the day, so the page under it keeps only what the grid
+   can't show (what's due, to-dos, Add) instead of the same events a second time. */
+@media(max-width:700px){
+ :root .workbench .planner-day-paper.is-day-span:not(#a):not(#b) :is(header,.today-schedule-list,.tomorrow-extra-list){display:none!important}
+ :root .workbench .planner-day-paper.is-day-span:not(#a):not(#b) .planner-day-board:not(:has(>:not(.today-schedule-list,.tomorrow-extra-list))){display:none!important}
+ :root .workbench .planner-day-paper:not(#a):not(#b){padding:14px 10px!important;border-radius:20px!important}
+ :root .workbench .planner-day-board:not(#a):not(#b){padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+}
+/* Short hour-grid blocks, and every block in the one-day grid (there is room across, not down): one line ending in "…" rather than a second line cut through the middle. */
+:root[data-experience] .workbench .week-grid:not(:has(.week-grid-day+.week-grid-day)) .week-item-timed:not(#x):not(#y):not(#z) .week-item-title, :root[data-experience] .workbench .week-grid .week-item-timed.is-short:not(#x):not(#y):not(#z) .week-item-title{display:block!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important;-webkit-line-clamp:unset!important}
