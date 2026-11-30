@@ -608,17 +608,17 @@ function Workspace({store}:{store:Store}){
  // Decorate › Stickers and Finds: both are placed once earned (finds as "find-" asset IDs).
  const metFriends=friendsMet(careLog),visitor=visitorToday(ownTasks,careLog,today),stamps=stampCard(sanctuaryProgress.completionDates,today),bond=bondLevel(bondPoints(sanctuaryProgress.totalCredits,careLog))
  // KONO as a pet (store/konoPet): growing up, its needs and personality, the day's checklist and its diary.
- const petGrowth=growth(petPoints),petClean=cleanliness(careLog,careNow)
+ const petGrowth=growth(petPoints),petClean=cleanliness(careLog,careNow),petNeeds=needs(meters,petClean,careLog,careNow,bed.canTuck),petCompanion=petpetNow(careLog)
  const petMoment=(line:string,ms=3800,pose='/garden/kono/excited.webp')=>{const now=new Date();setCareMoment({line,pose,at:now.getTime(),ms})}
  const petCoins=(id:string,item:string,n:number,line:string)=>{const now=new Date();logEvent({id,kind:'coin',at:now.toISOString(),item,n},now);sfx('coin',data.settings.sound);coinBurst(document.querySelector('.kono-corner-face')??document.querySelector('.kono-coins-open'));petMoment(line,4500)}
  const pet:PetInfo={growth:petGrowth,path:petPath,form:evolved.form,forms:[...[evolved.teen,evolved.adult].filter(f=>f!==null),...ancestors(careLog).flatMap(a=>[a.teen,a.form]).filter(f=>f!==null)],look,traits:traits(profile.id,petGen.gen),gen:petGen.gen,ancestors:ancestors(careLog),canGraduate:canGraduate(careLog,petGen.gen,careNow),clean:petClean,
-  needs:needs(meters,petClean,careLog,careNow,bed.canTuck),daily:daily(careLog,ownTasks,careNow),shellCoins:shellCoins(profile.id,today),
+  needs:petNeeds,daily:daily(careLog,ownTasks,careNow),shellCoins:shellCoins(profile.id,today),
   diary:diary(careLog,ownTasks,careNow,profile.name.split(' ')[0]||'You',profile.id),birthday:birthday(careLog),topSnack:topSnack(careLog),hearts:{level:bond.level,title:bond.title},you:profile.name,canTuck:bed.canTuck,
   onBath:()=>{const now=new Date();logEvent({id:uid('care'),kind:'bath',at:now.toISOString()},now);sfx('pop',data.settings.sound);petMoment('🫧 Squeaky clean! KONO shakes off the bubbles and sparkles.')},
   onFetch:()=>{const now=new Date();logEvent({id:uid('care'),kind:'play',at:now.toISOString()},now);petMoment(['⚽ KONO zooms after the ball and brings it back!','⚽ Fetch! KONO tumbles, then bounces back, so proud.','⚽ KONO catches it mid-air! Again, again!'][now.getSeconds()%3])},
   onArcade:()=>{setCornerOpen(false);openTown('arcade')},
   times:konoTimes(careLog,ownTasks,careNow,data.profiles.filter(p=>p.id!==profile.id&&(data.konoCare?.[p.id]?.log?.length??0)>0).map(p=>({name:p.name.split(' ')[0]||p.name,log:data.konoCare[p.id].log}))),
-  petpet:petpetNow(careLog),canPetpet:canHavePetpet(petGrowth.stage.id),
+  petpet:petCompanion,canPetpet:canHavePetpet(petGrowth.stage.id),
   onAdopt:id=>{const now=new Date(),p=PETPETS.find(x=>x.id===id);logEvent({id:uid('petpet'),kind:'petpet',at:now.toISOString(),item:id},now);if(p)petMoment('🐾 '+p.name+' the '+p.kind+' joined KONO! '+p.note,5000)},
   onGraduate:()=>{const now=new Date(),e=graduateEvent(careLog,bondPoints(sanctuaryProgress.totalCredits,careLog),now);if(!e)return;logEvent(e,now);announce({line:graduateLine(evolved.form,petGen.gen),pose:'/garden/kono/excited.webp',at:now.getTime(),ms:12000});setCelebrateSignal(now.getTime())},
   onShell:()=>petCoins(shellId(today),'shell',shellCoins(profile.id,today),'🐚 KONO found a seashell! '+shellCoins(profile.id,today)+' '+COIN_ICON),
@@ -722,7 +722,7 @@ function Workspace({store}:{store:Store}){
  useLinkedCalendars(profile.id,data,save,!store.support)
  useCanvasSync(profile.id,data,save,!store.support)
  // KONO's phone apps: the home-screen widgets and reminders scheduled on the phone (hooks/useNativeApp).
- useNativeApp(data,!isNativeApp()?null:{name:profile.name,next:nextUpList(tasks,today,ownExams).slice(0,3).map(n=>({title:n.step??n.title,why:n.why})),today:{done:ownTasks.filter(t=>t.done&&t.due===today).length,left:ownTasks.filter(t=>!t.done&&t.due<=today).length},kono:{mood:mood.id,line:konoLine,full:meters.full,happy:meters.happy,asleep:meters.asleep,stage:pet.growth.stage.name,form:pet.form?.name??null,need:pet.needs[0]?{icon:pet.needs[0].icon,label:pet.needs[0].label}:null,pet:pet.petpet?.name??null,look,petpet:pet.petpet?.id??null}},!store.support)
+ useNativeApp(data,!isNativeApp()?null:{name:profile.name,next:nextUpList(tasks,today,ownExams).slice(0,3).map(n=>({title:n.step??n.title,why:n.why})),today:{done:ownTasks.filter(t=>t.done&&t.due===today).length,left:ownTasks.filter(t=>!t.done&&t.due<=today).length},kono:{mood:mood.id,line:konoLine,full:meters.full,happy:meters.happy,asleep:meters.asleep,stage:petGrowth.stage.name,form:evolved.form?.name??null,need:petNeeds[0]?{icon:petNeeds[0].icon,label:petNeeds[0].label}:null,pet:petCompanion?.name??null,look,petpet:petCompanion?.id??null}},!store.support)
  const setting=<K extends keyof SettingsData>(key:K,value:SettingsData[K])=>save(d=>({...d,settings:{...d.settings,[key]:value}}))
  // Off by default so a student sharing the app never sees a nav tab meant for a parent managing
  // multiple kids -- turned on from Settings > Family, the same way the schedule-setup flow picker
