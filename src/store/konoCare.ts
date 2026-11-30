@@ -143,6 +143,8 @@ export function careMeters(log:CareEvent[],tasks:Done[],now:Date,away=false):Kon
   // A bath (KONO loves bubbles), and a round in the Arcade together: happier, a little hungrier.
   ...log.filter(e=>e.kind==='bath').map(e=>({at:time(e.at),full:0,happy:8})),
   ...log.filter(arcadeRound).map(e=>({at:time(e.at),full:-3,happy:6})),
+  // Fishing together on the island (store/konoPet › ISLAND_ACTIVITIES).
+  ...log.filter(e=>e.kind==='coin'&&e.id.startsWith('fish-')).map(e=>({at:time(e.at),full:-2,happy:8})),
   ...done.map(at=>({at,full:0,happy:10})),
  ].filter(s=>s.at>start&&s.at<=end).sort((a,b)=>a.at-b.at)
  let full=60,happy=60,at=start

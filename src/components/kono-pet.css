@@ -159,3 +159,9 @@
 .pet-times h4{margin:10px 0 6px;font-size:1.12rem;line-height:1.25}
 .pet-times h5{margin:10px 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;border-top:1px solid #d9cfbd;padding-top:8px}
 .pet-times ul{margin:0;padding-left:18px;font-size:.9rem;line-height:1.45}
+/* KONO in the corner moves the way it feels: drooping when sleepy, bouncing when happy. */
+.kono-corner-face.is-sleepy .kono-corner-facebox>:first-child{animation:kono-droop 3.6s ease-in-out infinite}
+.kono-corner-face.is-bouncy .kono-corner-facebox>:first-child{animation:kono-bounce 1.1s cubic-bezier(.3,1.4,.5,1) infinite}
+@keyframes kono-droop{0%,100%{transform:scale(var(--kono-scale,1)) translateY(0)}50%{transform:scale(var(--kono-scale,1)) translateY(4px) scaleY(.94)}}
+@keyframes kono-bounce{0%,100%{transform:scale(var(--kono-scale,1)) translateY(0)}40%{transform:scale(var(--kono-scale,1)) translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.kono-corner-face :is(.kono-corner-facebox>:first-child){animation:none!important}}

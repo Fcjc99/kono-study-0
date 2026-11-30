@@ -86,7 +86,7 @@ interface GardenCardProps {
   /** A fresh value feeds KONO on the island: the snack drops in and gets eaten. */
   feedSignal?: { at: number; icon: string } | null
   /** How KONO is doing (the KONO bar's meters), so the island's KONO naps, looks hungry or bounces now and then. */
-  konoMood?: { full: number; rested: number; happy: number; asleep: boolean } | null
+  konoMood?: { full: number; rested: number; happy: number; asleep: boolean; clean?: number } | null
   /** The outfit KONO is wearing (Decorate › Wardrobe), or null. */
   outfit?: string | null
   /** KONO's color (KONO Town › Paint shop), or null for classic. */
@@ -98,6 +98,9 @@ interface GardenCardProps {
   /** A fresh value brings KONO back out of the house. */
   leaveHome?: number | null
   onKonoInside?: () => void
+  /** A fresh value sends KONO off to do something together (fish, shake the tree, dig); onActivityDone says when it's done. */
+  activitySignal?: { id: 'fish' | 'fruit' | 'dig'; at: number } | null
+  onActivityDone?: (id: 'fish' | 'fruit' | 'dig', ok: boolean) => void
   /** The friend visiting the island today (store/konoFriends), or null. */
   visitor?: string | null
 }
@@ -132,10 +135,12 @@ const formatDebugTime = (minutes: number) => {
 const debugFromUrl = () =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sanctuaryDebug') === '1'
 
-export default function GardenCard({ phase, weather, reducedMotion, progress, decorations = [], paused, celebrateSignal, focusCompanionActive, onKonoPet, konoNeed = null, feedSignal = null, konoMood = null, outfit = null, paint = null, petpet = null, visitor = null, enterHome = null, leaveHome = null, onKonoInside }: GardenCardProps) {
+export default function GardenCard({ phase, weather, reducedMotion, progress, decorations = [], paused, celebrateSignal, focusCompanionActive, onKonoPet, konoNeed = null, feedSignal = null, konoMood = null, outfit = null, paint = null, petpet = null, activitySignal = null, onActivityDone, visitor = null, enterHome = null, leaveHome = null, onKonoInside }: GardenCardProps) {
   const onPetRef = useRef(onKonoPet)
   const onInsideRef = useRef(onKonoInside)
   useEffect(() => { onInsideRef.current = onKonoInside }, [onKonoInside])
+  const onActivityRef = useRef(onActivityDone)
+  useEffect(() => { onActivityRef.current = onActivityDone }, [onActivityDone])
   useEffect(() => { onPetRef.current = onKonoPet }, [onKonoPet])
   const containerRef = useRef<HTMLDivElement | null>(null)
   const gameRef = useRef<PhaserGameHandle | null>(null)
@@ -267,6 +272,7 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
       game.events.on(SANCTUARY_EVENTS.load,handleLoad)
       game.events.on(SANCTUARY_EVENTS.petted,(tapAt?:number)=>{if(!disposed)onPetRef.current?.(tapAt??Date.now())})
       game.events.on(SANCTUARY_EVENTS.konoInside,()=>{if(!disposed)onInsideRef.current?.()})
+      game.events.on(SANCTUARY_EVENTS.activityDone,(p?:{id:'fish'|'fruit'|'dig';ok:boolean})=>{if(!disposed&&p)onActivityRef.current?.(p.id,p.ok)})
       const handleState = (payload: SanctuaryState) => {
         if (debugEnabledRef.current) {
           setState(payload)
@@ -441,7 +447,7 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
     gameRef.current?.events.emit(SANCTUARY_EVENTS.need, konoNeed)
   }, [konoNeed])
 
-  const moodKey = konoMood ? [konoMood.full, konoMood.rested, konoMood.happy, konoMood.asleep].join() : ''
+  const moodKey = konoMood ? [konoMood.full, konoMood.rested, konoMood.happy, konoMood.asleep, konoMood.clean].join() : ''
   useEffect(() => {
     gameRef.current?.registry.set('sanctuaryMood', konoMood)
     gameRef.current?.events.emit(SANCTUARY_EVENTS.mood, konoMood)
@@ -464,6 +470,10 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
   useEffect(() => {
     if (leaveHome) gameRef.current?.events.emit(SANCTUARY_EVENTS.leaveHome, null)
   }, [leaveHome])
+
+  useEffect(() => {
+    if (activitySignal) gameRef.current?.events.emit(SANCTUARY_EVENTS.activity, { id: activitySignal.id })
+  }, [activitySignal])
 
   useEffect(() => {
     gameRef.current?.registry.set('sanctuaryPetpet', petpet)
