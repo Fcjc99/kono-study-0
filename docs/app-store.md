@@ -4,7 +4,7 @@ KONO's phone apps are a native shell (Capacitor) around the live KONO website: s
 
 | | iPhone | Android |
 |---|---|---|
-| Home-screen widgets: **Next up** (what to work on, today's count) and **KONO** (mood and needs) | ✅ | ✅ (one widget with both) |
+| Home-screen widgets: **Next up** (what to work on, today's count) and **KONO** (KONO in its evolved form with its petpet, its meters and what it would like; small and medium) | ✅ | ✅ (one widget with both) |
 | Focus session on the lock screen and Dynamic Island (Live Activity) | ✅ | — |
 | Reminders scheduled on the phone itself (lock-screen reminders from the website don't reach an app) | ✅ | ✅ |
 
@@ -41,7 +41,7 @@ This writes the address into both apps, lists it as the iPhone app's app-bound d
    - Select `ios/App/App/FocusAttributes.swift` and, in the File inspector, tick **both** App and KONOWidget under Target Membership.
    - KONOWidget target › General: set **Minimum Deployments** to iOS 17.0.
    - KONOWidget target › Signing & Capabilities: the same team, and **App Groups** → the same group.
-   - Optional: add a KONO picture to the KONOWidget's Assets named `kono` (e.g. `public/garden/kono/happy.png`). Without it the widget shows KONO's mood as an emoji.
+   - The app sends the widget KONO's picture (in its paint or evolved form) and its petpet's. Optional: add a KONO picture to the KONOWidget's Assets named `kono` (e.g. `public/garden/kono/happy.png`), shown until the app has sent one.
 4. App icon: replace `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png` with a 1024 × 1024 KONO icon.
 5. Run on your iPhone, then add the widgets from the home screen (long-press › Edit › Add Widget › KONO). Start a focus session and lock the phone to see the Live Activity.
 6. Product › Archive › Distribute App to send it to App Store Connect and TestFlight.

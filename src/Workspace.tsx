@@ -722,7 +722,7 @@ function Workspace({store}:{store:Store}){
  useLinkedCalendars(profile.id,data,save,!store.support)
  useCanvasSync(profile.id,data,save,!store.support)
  // KONO's phone apps: the home-screen widgets and reminders scheduled on the phone (hooks/useNativeApp).
- useNativeApp(data,!isNativeApp()?null:{name:profile.name,next:nextUpList(tasks,today,ownExams).slice(0,3).map(n=>({title:n.step??n.title,why:n.why})),today:{done:ownTasks.filter(t=>t.done&&t.due===today).length,left:ownTasks.filter(t=>!t.done&&t.due<=today).length},kono:{mood:mood.id,line:mood.line,full:meters.full,happy:meters.happy,asleep:meters.asleep}},!store.support)
+ useNativeApp(data,!isNativeApp()?null:{name:profile.name,next:nextUpList(tasks,today,ownExams).slice(0,3).map(n=>({title:n.step??n.title,why:n.why})),today:{done:ownTasks.filter(t=>t.done&&t.due===today).length,left:ownTasks.filter(t=>!t.done&&t.due<=today).length},kono:{mood:mood.id,line:konoLine,full:meters.full,happy:meters.happy,asleep:meters.asleep,stage:pet.growth.stage.name,form:pet.form?.name??null,need:pet.needs[0]?{icon:pet.needs[0].icon,label:pet.needs[0].label}:null,pet:pet.petpet?.name??null,look,petpet:pet.petpet?.id??null}},!store.support)
  const setting=<K extends keyof SettingsData>(key:K,value:SettingsData[K])=>save(d=>({...d,settings:{...d.settings,[key]:value}}))
  // Off by default so a student sharing the app never sees a nav tab meant for a parent managing
  // multiple kids -- turned on from Settings > Family, the same way the schedule-setup flow picker
