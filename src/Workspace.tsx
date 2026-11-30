@@ -636,6 +636,13 @@ function Workspace({store}:{store:Store}){
   else if(id==='fruit'){if(islandToday.fruit)return;const f=fruitOf(profile.id,today);logEvent({id:fruitId(today),kind:'gift',at:now.toISOString(),item:f.id,from:'The cherry tree'},now);petMoment(f.emoji+' A '+f.name+' fell from the tree! It’s in KONO’s snack tray.',5000)}
   else{if(islandToday.dig){petMoment('✨ KONO dug and dug… just a pebble today. (Today’s seashell is already found.)',4000,'/garden/kono/question.webp');return}pet.onShell()}
  }
+ // A card's ⋯ menu floats over the page now, so a tap anywhere else (or Escape) closes it.
+ useEffect(()=>{
+  const close=(t:EventTarget|null)=>document.querySelectorAll<HTMLDetailsElement>('details.card-more[open]').forEach(d=>{if(!(t instanceof Node&&d.contains(t)))d.open=false})
+  const down=(e:globalThis.PointerEvent)=>close(e.target),key=(e:globalThis.KeyboardEvent)=>{if(e.key==='Escape')close(null)}
+  document.addEventListener('pointerdown',down);document.addEventListener('keydown',key)
+  return ()=>{document.removeEventListener('pointerdown',down);document.removeEventListener('keydown',key)}
+ },[])
  // Back after a few hours: what KONO got up to while you were away (this device remembers when you were last here).
  useEffect(()=>{
   const key='kono-last-seen:'+profile.id,mark=()=>{try{localStorage.setItem(key,String(Date.now()))}catch{/* private mode */}}
