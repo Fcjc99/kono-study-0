@@ -1,11 +1,14 @@
 import {useState} from 'react'
 import type {Treat} from '../store/konoCare'
-import {DAILY_BONUS,PATHS,STAGES,type DiaryDay,type DailyItem,type Growth,type Need,type PathId,type Trait} from '../store/konoPet'
+import {paintPose,type LookId} from '../store/konoLooks'
+import {DAILY_BONUS,FORMS,PATHS,STAGES,type DiaryDay,type Form,type DailyItem,type Growth,type Need,type PathId,type Trait} from '../store/konoPet'
 import './kono-pet.css'
 
 /** What KONO's corner needs to show KONO as a pet (worked out in Workspace from store/konoPet). */
 export type PetInfo={
  growth:Growth;path:PathId;traits:[Trait,Trait];clean:number;needs:Need[]
+ /** The form KONO evolved into (none before Teen), every form it has been, and how it looks now (a paint goes on top). */
+ form:Form|null;forms:Form[];look:LookId|null
  daily:{items:DailyItem[];done:number;all:boolean;claimed:boolean;shell:boolean};shellCoins:number
  diary:DiaryDay[];birthday:string|null;topSnack:Treat|null;hearts:{level:number;title:string};you:string
  canTuck:boolean
@@ -62,10 +65,10 @@ export function ProfilePanel({pet}:{pet:PetInfo}){
  const {growth:g}=pet,path=PATHS[pet.path],showPath=g.stage.id!=='baby'&&g.stage.id!=='little'
  return <div className="pet-profile">
   <div className="pet-card">
-   <div className="pet-card-top"><span className="pet-card-stage">{g.stage.icon} {g.stage.id==='grown'&&showPath?path.name+' KONO':g.stage.name}</span><span className="pet-card-hearts" aria-label={pet.hearts.level+' hearts: '+pet.hearts.title}>{'♥'.repeat(Math.min(5,pet.hearts.level))}{pet.hearts.level>5?' +'+(pet.hearts.level-5):''}</span></div>
-   <img className="pet-card-kono" src="/garden/kono/happy.webp" alt="" style={{'--kono-scale':g.stage.scale} as React.CSSProperties}/>
+   <div className="pet-card-top"><span className="pet-card-stage">{pet.form?pet.form.icon+' '+pet.form.name+' · '+g.stage.name:g.stage.icon+' '+g.stage.name}</span><span className="pet-card-hearts" aria-label={pet.hearts.level+' hearts: '+pet.hearts.title}>{'♥'.repeat(Math.min(5,pet.hearts.level))}{pet.hearts.level>5?' +'+(pet.hearts.level-5):''}</span></div>
+   <img className="pet-card-kono" src={paintPose('/garden/kono/happy.webp',pet.look)} alt="" style={{'--kono-scale':g.stage.scale} as React.CSSProperties}/>
    <h3>KONO</h3>
-   <p className="pet-card-note">{g.stage.note}</p>
+   <p className="pet-card-note">{pet.form?.note??g.stage.note}</p>
    <dl>
     <div><dt>Personality</dt><dd>{pet.traits.map(t=><span key={t.id} className="pet-trait">{t.icon} {t.name}</span>)}</dd></div>
     {showPath&&<div><dt>{g.stage.id==='grown'?'Became':'Growing into'}</dt><dd>{path.icon} {path.name}: {path.note}</dd></div>}
@@ -76,9 +79,21 @@ export function ProfilePanel({pet}:{pet:PetInfo}){
    </dl>
   </div>
   <ol className="pet-stages" aria-label="Growing up">{STAGES.map(s=>{const reached=STAGES.indexOf(s)<=STAGES.indexOf(g.stage);return <li key={s.id} className={(reached?'is-reached':'')+(s.id===g.stage.id?' is-now':'')}><span aria-hidden="true">{reached?s.icon:'?'}</span><small>{s.name}</small></li>})}</ol>
+  <FormBook forms={pet.forms}/>
   <button type="button" className="pet-save" onClick={()=>void saveCard(pet)}>📸 Save KONO’s card</button>
   {g.next&&<p className="pet-next">{g.toNext} more bond point{g.toNext===1?'':'s'} until KONO is a {g.next.name.toLowerCase()}. Finish work, care for KONO every day and grant its wishes.</p>}
  </div>
+}
+
+/** Every form KONO can evolve into: the ones it has been in color, the rest as silhouettes with a hint. */
+function FormBook({forms}:{forms:Form[]}){
+ const seen=new Set(forms.map(f=>f.id))
+ return <section className="pet-forms" aria-label="Form book">
+  <h3>Form book <small>{seen.size} of {FORMS.length} found</small></h3>
+  {(['teen','adult'] as const).map(phase=><div key={phase} className="pet-forms-row"><b>{phase==='teen'?'Teen':'Grown-up'}</b><ul>{FORMS.filter(f=>f.phase===phase).map(f=>{const got=seen.has(f.id);return <li key={f.id} className={(got?'is-found':'')+(f.rare?' is-rare':'')} title={got?f.note:f.how}>
+   <img src={paintPose('/garden/kono/happy.webp',f.id)} alt="" loading="lazy"/><span>{got?f.name:'???'}</span><small>{got?f.icon:f.how}</small>
+  </li>})}</ul></div>)}
+ </section>
 }
 
 /** KONO's card as a picture (shared on a phone, downloaded on a computer). */
@@ -87,13 +102,13 @@ async function saveCard(pet:PetInfo){
  const x=c.getContext('2d');if(!x)return
  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#ffe2ef');bg.addColorStop(.6,'#e4dcff');bg.addColorStop(1,'#d4ecff')
  x.fillStyle=bg;x.beginPath();x.roundRect(0,0,W,H,48);x.fill()
- const img=new Image();img.src='/garden/kono/happy.webp'
+ const img=new Image();img.src=paintPose('/garden/kono/happy.webp',pet.look)
  await new Promise(r=>{img.onload=r;img.onerror=r})
  const size=240*pet.growth.stage.scale;x.imageSmoothingEnabled=false
  if(img.complete&&img.naturalWidth)x.drawImage(img,(W-size)/2,60+(240-size),size,size)
- const path=PATHS[pet.path],g=pet.growth,center=(t:string,y:number,font:string,color='#3a2050')=>{x.font=font;x.fillStyle=color;x.textAlign='center';x.fillText(t,W/2,y)}
+ const g=pet.growth,center=(t:string,y:number,font:string,color='#3a2050')=>{x.font=font;x.fillStyle=color;x.textAlign='center';x.fillText(t,W/2,y)}
  center('KONO',360,'800 52px system-ui, sans-serif')
- center(g.stage.icon+' '+(g.stage.id==='grown'?path.name+' KONO':g.stage.name),408,'700 28px system-ui, sans-serif','#6a4fb8')
+ center(pet.form?pet.form.icon+' '+pet.form.name+' · '+g.stage.name:g.stage.icon+' '+g.stage.name,408,'700 28px system-ui, sans-serif','#6a4fb8')
  const rows:[string,string][]=[['Personality',pet.traits.map(t=>t.icon+' '+t.name).join('  ')],['Loves',pet.traits[0].likes],...(pet.topSnack?[['Favorite food',pet.topSnack.emoji+' '+pet.topSnack.name] as [string,string]]:[]),['Best friend',pet.you+' · '+pet.hearts.title]]
  rows.forEach(([k,v],i)=>{const y=450+i*76;x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.roundRect(40,y,W-80,62,18);x.fill()
   x.textAlign='left';x.font='800 16px system-ui, sans-serif';x.fillStyle='#8a6fa8';x.fillText(k.toUpperCase(),62,y+38)

@@ -88,4 +88,31 @@ test('profile: the birthday is the first day cared for; the top snack is the one
  assert.equal(pet.birthday(log),'2026-09-02');assert.equal(pet.birthday([]),null)
  assert.equal(pet.topSnack(log).id,'cookie');assert.equal(pet.topSnack([]),null)
 })
+test('evolving: no form before Teen; Teen is Sprout (cared for most days), Spark (lots of Arcade) or Scruff; Grown-up follows the path, Golden with every snack tried; saved once and never changes',()=>{
+ const now=at(12),days=n=>Array.from({length:n},(_,i)=>({id:'bond-2026-09-'+String(i+1).padStart(2,'0'),kind:'bond',at:at(9,'2026-09-'+String(i+1).padStart(2,'0')).toISOString()}))
+ assert.equal(pet.konoForm('kid',days(20),'scholar',now).form,null)
+ assert.equal(pet.konoForm('kid',days(20),'scholar',now).save,null)
+ let r=pet.konoForm('teen',days(14),'scholar',now);assert.equal(r.form.id,'sprout');assert.equal(r.save.item,'teen:sprout');assert.equal(r.save.id,'evolve-teen')
+ assert.equal(pet.konoForm('teen',Array.from({length:10},(_,i)=>round(at(10),i)),'scholar',now).form.id,'spark')
+ assert.equal(pet.konoForm('teen',days(3),'scholar',now).form.id,'scruff')
+ // Saved: the form stays even when the log changes later.
+ const saved=[r.save];r=pet.konoForm('teen',[...saved,...days(1)],'scholar',now);assert.equal(r.form.id,'sprout');assert.equal(r.save,null)
+ // Grown-up: the adult form from the path, the teen one still in the book.
+ const grown=pet.konoForm('grown',saved,'sporty',now);assert.equal(grown.form.id,'dash');assert.equal(grown.teen.id,'sprout');assert.equal(grown.save.item,'adult:dash')
+ const tasted=pet.FORMS.length&&load('src/store/konoCare.ts').ALL_TREATS.map(t=>({id:'taste-'+t.id,kind:'taste',at:at(9).toISOString(),item:t.id}))
+ assert.equal(pet.konoForm('grown',[...saved,...tasted],'sporty',now).form.id,'golden')
+ for(const path of Object.keys(pet.PATHS))assert.ok(pet.FORMS.some(f=>f.id===pet.konoForm('grown',saved,path,now).form.id&&f.phase==='adult'))
+ assert.deepEqual(j(pet.FORMS.filter(f=>f.phase==='teen').map(f=>f.id)),['sprout','spark','scruff'])
+ // Every form has its art in every pose (tools/draw_kono_forms.py).
+ for(const f of pet.FORMS)for(const pose of ['idle','happy','excited','sleep','walk-left-01','walk-up-01','fishing','pond'])assert.ok(fs.existsSync(path.join(root,'public/garden/kono/colors',f.id,pose+'.webp')),f.id+'/'+pose)
+})
+test('an “evolve” entry is kept for good and read back; a made-up one is dropped',()=>{
+ let s=addCareEvent(undefined,'p',{id:'evolve-teen',kind:'evolve',at:at(9,'2026-06-01').toISOString(),item:'teen:spark'},at(9,'2026-06-01'))
+ s=addCareEvent(s,'p',{id:'evolve-teen',kind:'evolve',at:at(9,'2026-06-02').toISOString(),item:'teen:sprout'},at(9,'2026-06-02'))
+ assert.deepEqual(j(s.log.filter(e=>e.kind==='evolve').map(e=>e.item)),['teen:spark'],'once')
+ s=addCareEvent(s,'p',ev('pet',at(10)),at(10))
+ assert.ok(s.log.some(e=>e.kind==='evolve'),'still there months later')
+ const read=readCareState({log:[...s.log,{id:'x',kind:'evolve',at:at(9).toISOString(),item:'adult:<script>'}]},'p')
+ assert.deepEqual(j(read.log.filter(e=>e.kind==='evolve').map(e=>e.item)),['teen:spark'])
+})
 console.log(passed+' KONO pet checks passed.')

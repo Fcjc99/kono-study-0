@@ -5,7 +5,7 @@ import KonoFace from './KonoFace'
 import {uid} from '../store/model'
 import type {HouseItem} from '../store/konoCare'
 import {ALL_TREATS,type Treat} from '../store/konoCare'
-import {paintPose,type PaintId} from '../store/konoLooks'
+import {paintPose,type LookId} from '../store/konoLooks'
 import {FURNITURE,ROOM_STYLES,roomSrc,SIZES,clampSpot,furnitureSrc,inStorage,spotFor,type FurnitureUse} from '../store/konoFurniture'
 
 const byId=new Map(FURNITURE.map(f=>[f.id,f]))
@@ -31,7 +31,7 @@ export default function KonoHouse({close,visit,room='classic',rooms=[],onRoom,en
  homes?:{id:string;label:string}[];home?:string|null;onHome?:(id:string)=>void
  house:HouseItem[]
  owned:Map<string,number>
- paint:PaintId|null;outfit:string|null
+ paint:LookId|null;outfit:string|null
  night:boolean
  onSave:(items:HouseItem[])=>void
  onPet:()=>void

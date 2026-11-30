@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import KonoIcon from './KonoIcon'
-import {paintPose,type PaintId} from '../store/konoLooks'
+import {paintPose,type LookId} from '../store/konoLooks'
 import './island-mini.css'
 
 /** Home's island tucked away: a strip of meadow where KONO walks back and forth by itself, stops now and then
@@ -12,12 +12,12 @@ const FRAME_MS:Record<Act|'sleep',number>={wave:160,cheer:150,eat:260,breathe:42
 const ACTS:Act[]=['wave','cheer','eat','breathe','blink','breathe']
 const SPEED=34 // px a second: an amble
 const SIZE=64
-const walkSrc=(dir:'left'|'right',f:number,paint:PaintId|null=null)=>paintPose('/garden/kono/walk-'+dir+'-0'+(f+1)+'.webp',paint)
+const walkSrc=(dir:'left'|'right',f:number,paint:LookId|null=null)=>paintPose('/garden/kono/walk-'+dir+'-0'+(f+1)+'.webp',paint)
 // A painted KONO has its own walk and poses but not the little animations: it shows the pose with a bounce.
 const POSE:Record<Act|'sleep',string>={wave:'happy',cheer:'excited',eat:'happy',breathe:'idle',blink:'idle',sleep:'sleep'}
 const animSrc=(a:string)=>'/garden/kono/anim/'+a+'.webp'
 
-export default function IslandMini({paint=null,asleep=false,onArcade,onShow,onTalk,onAsk,onPat}:{asleep?:boolean;onArcade:()=>void;onShow:()=>void;onTalk:()=>void;onAsk:()=>void;onPat:()=>void;paint?:PaintId|null}){
+export default function IslandMini({paint=null,asleep=false,onArcade,onShow,onTalk,onAsk,onPat}:{asleep?:boolean;onArcade:()=>void;onShow:()=>void;onTalk:()=>void;onAsk:()=>void;onPat:()=>void;paint?:LookId|null}){
  const stage=useRef<HTMLDivElement>(null),kono=useRef<HTMLButtonElement>(null),walkImg=useRef<HTMLImageElement>(null)
  const [act,setAct]=useState<Act|null>(null),[menu,setMenu]=useState(false),[dir,setDir]=useState<'left'|'right'>('right'),[bubbleX,setBubbleX]=useState(0)
  const st=useRef({x:40,dir:'right' as 'left'|'right',until:0,frame:0,frameAt:0,acting:false,stopped:false})

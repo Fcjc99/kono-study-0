@@ -3041,6 +3041,26 @@ test('KONO as a pet: KONO’s corner has tabs; a bubble bath and fetch go in the
  await page.getByRole('dialog',{name:'KONO Town'}).waitFor()
 })
 
+test('KONO evolves: grown up after 75 days of care, it turns into a teen form and then an adult form (saved for good), shown in KONO’s corner, its card and the form book, and drawn in that form',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ const days=Array.from({length:75},(_,i)=>{const day=new Date(Date.UTC(2026,6,18)+i*86400000).toISOString().slice(0,10);return {id:'bond-'+day,kind:'bond',at:day+'T12:00:00.000Z'}})
+ d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:days}}
+ await page.clock.setFixedTime(new Date('2026-09-30T16:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ await waitFor(()=>log().some(e=>e.id==='evolve-teen'&&e.item==='teen:sprout')&&log().some(e=>e.id==='evolve-adult'&&e.item==='adult:sage'),'both forms are saved')
+ await (await kono(page)).getByText('KONO is evolving',{exact:false}).first().waitFor()
+ const corner=await openCorner(page)
+ assert.match(await corner.locator('.kono-corner-face img').first().getAttribute('src'),/\/garden\/kono\/colors\/sage\//,'KONO is drawn as Sage')
+ await corner.getByRole('tab',{name:/KONO$/}).click()
+ assert.match(await corner.locator('.pet-card').innerText(),/Sage · Grown-up/)
+ const book=corner.getByRole('region',{name:'Form book'})
+ assert.match(await book.innerText(),/2 of 9 found[\s\S]*Sprout[\s\S]*Sage/)
+ assert.equal(await book.locator('li.is-found').count(),2)
+ const art=await page.evaluate(async()=>(await fetch('/garden/kono/colors/sage/walk-left-01.webp')).status);assert.equal(art,200,'the form’s art is in the build')
+})
+
 test('Sanctuary: KONO today is a slim bar right under the island window, inside the island card (focus is full screen now, not beside it); Decorate opened from the sticker tile in KONO’s corner keeps the decorations on the island',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-10-02T15:00:00'))

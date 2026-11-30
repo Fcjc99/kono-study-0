@@ -168,3 +168,53 @@ export function topSnack(log:CareEvent[]){
  const best=[...counts].sort((a,b)=>b[1]-a[1])[0]
  return best?ALL_TREATS.find(t=>t.id===best[0])??null:null
 }
+
+/* ── Evolving ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** KONO's forms: at Teen it turns into one of three, from how the Kid days went; at Grown-up into one of six,
+ * from what it's growing into (and a golden one, rarely). Each has its own art in every pose
+ * (tools/draw_kono_forms.py, into public/garden/kono/colors/<id>, laid out like the paint shop's colors), so it
+ * shows on the island too. A paint from the shop still goes on top, like dressing up. */
+export type FormId='sprout'|'spark'|'scruff'|'sage'|'dash'|'mochi'|'puff'|'prism'|'golden'
+export type Form={id:FormId;phase:'teen'|'adult';name:string;icon:string;note:string;how:string;rare?:boolean}
+export const FORMS:Form[]=[
+ {id:'sprout',phase:'teen',name:'Sprout',icon:'🌱',note:'Mint-green and thriving, with a leaf on top.',how:'Cared for most days as a kid'},
+ {id:'spark',phase:'teen',name:'Spark',icon:'⚡',note:'Sunny and bouncy, with a lightning tuft.',how:'Played a lot in the Arcade as a kid'},
+ {id:'scruff',phase:'teen',name:'Scruff',icon:'🌀',note:'A free spirit with stormy, scruffy fur.',how:'Went its own way as a kid'},
+ {id:'sage',phase:'adult',name:'Sage',icon:'📚',note:'Lavender, wise, with reading glasses on its head.',how:'Grew up a Scholar'},
+ {id:'dash',phase:'adult',name:'Dash',icon:'⚽',note:'Coral and quick, with racing stripes.',how:'Grew up Sporty'},
+ {id:'mochi',phase:'adult',name:'Mochi',icon:'🍡',note:'Peachy and round, with a cherry on top.',how:'Grew up a Foodie'},
+ {id:'puff',phase:'adult',name:'Puff',icon:'☁️',note:'Cloud-soft, with a heart on its tummy.',how:'Grew up Cuddly'},
+ {id:'prism',phase:'adult',name:'Prism',icon:'🎨',note:'Teal and splashed with paint.',how:'Grew up Artsy'},
+ {id:'golden',phase:'adult',name:'Golden',icon:'✨',note:'Shining gold. Very rare.',how:'Grew up having tried every snack',rare:true},
+]
+const ADULT_FOR:Record<PathId,FormId>={scholar:'sage',sporty:'dash',foodie:'mochi',cuddly:'puff',artsy:'prism'}
+export const evolveEventId=(phase:'teen'|'adult')=>'evolve-'+phase
+const formById=(id:string|undefined)=>FORMS.find(f=>f.id===id)??null
+/** The form KONO turns into for a phase, from the log as it is now. Teen: cared for on 12 or more of the last
+ * 30 days is Sprout, else 10 or more rounds in the Arcade is Spark, else Scruff. Grown-up: every snack tried is
+ * Golden, else the form of its path. */
+export function formFor(phase:'teen'|'adult',log:CareEvent[],path:PathId,now:Date):Form{
+ const since=now.getTime()-30*DAY,recent=log.filter(e=>time(e.at)>=since)
+ if(phase==='teen'){
+  const days=new Set(recent.filter(e=>e.kind==='bond').map(e=>e.id)).size,rounds=recent.filter(arcadeRound).length
+  return formById(days>=12?'sprout':rounds>=10?'spark':'scruff')!
+ }
+ const tried=new Set(log.filter(e=>e.kind==='taste'&&e.item).map(e=>e.item))
+ return formById(ALL_TREATS.every(t=>tried.has(t.id))?'golden':ADULT_FOR[path])!
+}
+/** KONO's form now (none before Teen) and, if it has just reached a phase without its form saved yet, the
+ * entry that saves it (so the form never changes after the day it evolved). */
+export function konoForm(stage:StageId,log:CareEvent[],path:PathId,now:Date):{form:Form|null;teen:Form|null;adult:Form|null;save:CareEvent|null}{
+ const saved=(phase:'teen'|'adult')=>formById(log.find(e=>e.kind==='evolve'&&e.item?.startsWith(phase+':'))?.item?.split(':')[1])
+ const reached=(phase:'teen'|'adult')=>phase==='teen'?stage==='teen'||stage==='grown':stage==='grown'
+ let save:CareEvent|null=null
+ const pick=(phase:'teen'|'adult')=>{
+  if(!reached(phase))return null
+  const was=saved(phase);if(was)return was
+  const f=formFor(phase,log,path,now);save??={id:evolveEventId(phase),kind:'evolve',at:now.toISOString(),item:phase+':'+f.id};return f
+ }
+ const teen=pick('teen'),adult=pick('adult')
+ return {form:adult??teen,teen,adult,save}
+}
+export const evolveLine=(f:Form)=>'✨ KONO is evolving… it’s '+(f.rare?'a rare ':'')+f.name+'! '+f.icon+' '+f.note

@@ -9,7 +9,7 @@ import {LAND_GAMES} from '../store/landGames'
 import type {CareEvent} from '../store/konoCare'
 import {COIN_ICON,coinText,type GameId,type ShopItem} from '../store/konoCoins'
 import {furnitureStock} from '../store/konoShops'
-import {paintPose,type PaintId} from '../store/konoLooks'
+import {paintPose,type LookId} from '../store/konoLooks'
 import {FRIENDS,HOME_SPOT,LANDS,SEA_SPOTS,findSrc,landFind,lightAt,lookedToday,worldSrc,type Friend,type Land,type LandId} from '../store/konoWorld'
 import {LandFx,MapFx} from './WorldFx'
 import {playSfx} from '../konoSounds'
@@ -46,7 +46,7 @@ export default function KonoWorld({onBlastCoins,close,today,hearts,paint,outfit,
  today:string
  /** KONO's bond hearts (store/konoBond): each land opens at a number of them. */
  hearts:number
- paint:PaintId|null;outfit:string|null
+ paint:LookId|null;outfit:string|null
  log:CareEvent[];found:Map<string,number>
  balance:number;owned:Map<string,number>
  onBuy:(item:ShopItem)=>void

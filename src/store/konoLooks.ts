@@ -1,4 +1,5 @@
 import type {CareEvent} from './konoCare'
+import type {FormId} from './konoPet'
 
 /** KONO's colors (KONO Town › Paint shop) and KONO's house (its furniture, from the furniture shop). Both
  * are bought with coins (store/konoCoins) and kept for good: a color as a 'buy' entry "paint:<id>", each
@@ -9,6 +10,8 @@ import type {CareEvent} from './konoCare'
  * public/garden/kono/colors/<id>) and tools/import_kono_house.py (the room and furniture, into
  * public/garden/house). */
 export type PaintId='starry'|'rainbow'|'ghost'|'autumn'|'sakura'
+/** What KONO looks like: a paint from the shop, or the form it evolved into (store/konoPet), drawn the same way. */
+export type LookId=PaintId|FormId
 export type Paint={id:PaintId;name:string;price:number;blurb:string}
 export const PAINTS:Paint[]=[
  {id:'sakura',name:'Sakura',price:250,blurb:'Soft pink with little blossoms'},
@@ -20,7 +23,7 @@ export const PAINTS:Paint[]=[
 /** KONO's frames that come in every color (the island's poses and walks). */
 const PAINTED=new Set(['idle','happy','excited','question','sleep','read','tea','sit','fishing','pond','walk-down-01','walk-down-02','walk-down-03','walk-up-01','walk-up-02','walk-up-03','walk-left-01','walk-left-02','walk-right-01','walk-right-02'])
 /** The picture of KONO in a pose, in its color ('/garden/kono/happy.webp' → '/garden/kono/colors/starry/happy.webp'). */
-export function paintPose(pose:string,paint:PaintId|null):string{
+export function paintPose(pose:string,paint:LookId|null):string{
  const m=pose.match(/^\/garden\/kono\/([\w-]+)\.webp$/)
  return paint&&m&&PAINTED.has(m[1])?'/garden/kono/colors/'+paint+'/'+m[1]+'.webp':pose
 }
