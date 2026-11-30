@@ -120,7 +120,7 @@ def shape(d, mask, ox, oy, rows, palette, z=U, line=None):
             if ch != '.': block(d, mask, ox + i * z, oy + j * z, palette[ch], 1, z)
 
 LEAF = ['..gG.', '.gGg.', 'gGgs.', '..s..', '..s..']
-BOLT = ['..YY', '.YY.', 'YYYY', '..YY', '.YY.', 'YY..']
+BOLT = ['...YY', '..YY.', '.YYYY', '..YY.', '.YY..', 'YY...']
 HEART = ['.PP.PP.', 'PPPPPPP', 'PPPPPPP', '.PPPPP.', '..PPP..', '...P...']
 CHERRY = ['...s.', '..s..', '.RR..', 'RrRR.', 'RRRR.', '.RR..']
 STAR = ['..Y..', '.YYY.', 'YYYYY', '.YYY.', '.Y.Y.']
@@ -140,19 +140,21 @@ def mark(img, mask, form, pose, head):
             shape(d, None, hx - 2.5 * Z, top - Z, LEAF, {'g': (92, 170, 92), 'G': (140, 210, 120), 's': (70, 130, 70)}, Z, (40, 96, 50))
         elif m == 'glasses' and head:
             F = (60, 44, 90); L = (226, 240, 255)
-            shape(d, None, hx - 4.5 * Z, top, ['.FF...FF.', 'FLLF.FLLF', 'FLLFFFLLF', '.FF...FF.'], {'F': F, 'L': L}, Z)
+            shape(d, None, hx - 6.5 * U, top + U, ['.FFFF...FFFF.', 'FLLLLF.FLLLLF', 'FLWLLFFFLWLLF', 'FLLLLF.FLLLLF', '.FFFF...FFFF.'], {'F': F, 'L': L, 'W': (255, 255, 255)}, U, (40, 30, 60))
         elif m == 'cherry' and head:
             shape(d, None, hx - 2 * Z, top - 2 * Z, CHERRY, {'R': (220, 50, 70), 'r': (255, 150, 160), 's': (80, 140, 70)}, Z, (120, 30, 40))
         elif m == 'bolt' and not back:
-            shape(d, None, belly[0] - 2 * U * 1.5, belly[1] - 3 * U * 1.5, BOLT, {'Y': (240, 140, 30)}, 6, (150, 80, 20))
+            shape(d, None, belly[0] - 2.5 * U, belly[1] - 2.5 * U, BOLT, {'Y': (240, 140, 30)}, U, (150, 80, 20))
         elif m == 'heart' and not back:
-            shape(d, None, belly[0] - 3.5 * 6, belly[1] - 3 * 6, HEART, {'P': (244, 120, 165)}, 6, (190, 70, 110))
+            shape(d, None, belly[0] - 3.5 * U, belly[1] - 3 * U, HEART, {'P': (244, 120, 165)}, U, (190, 70, 110))
         elif m == 'star' and not back:
-            shape(d, None, belly[0] - 2.5 * 6, belly[1] - 2.5 * 6, STAR, {'Y': (250, 210, 80)}, 6, (150, 110, 30))
-        elif m == 'stripes' and not back:
-            for k in (0, 1):
-                y = y0 + bh * (0.76 + k * 0.1)
-                for x in range(int(x0), int(x1), U): block(d, mask, x, y, (255, 246, 240))
+            shape(d, None, belly[0] - 2.5 * U, belly[1] - 2.5 * U, STAR, {'Y': (250, 210, 80)}, U, (150, 110, 30))
+        elif m == 'stripes':
+            # Two bold racing stripes over the top of KONO's head, from front-left to back-right.
+            for off in (0, 4):
+                for t in range(14):
+                    for w in range(2):
+                        block(d, mask, x0 + bw * 0.3 + (t + off) * U, y0 + bh * 0.04 + (t + w) * U, (255, 246, 236))
         elif m == 'splats':
             spots = [(0.24, 0.3, (244, 110, 165)), (0.7, 0.24, (250, 205, 70)), (0.42, 0.82, (150, 110, 230)), (0.76, 0.78, (244, 110, 165)), (0.18, 0.74, (250, 205, 70)), (0.55, 0.16, (150, 110, 230))]
             for fx, fy, c in spots: shape(d, mask, x0 + bw * fx, y0 + bh * fy, ['.c.', 'ccc', '.c.'], {'c': c})
