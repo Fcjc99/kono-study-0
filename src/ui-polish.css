@@ -22,11 +22,14 @@
 .card-more{position:relative;display:inline-block}
 .card-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;padding:0 10px;border:1px solid var(--wb-line);border-radius:999px;background:var(--wb-surface);font-weight:700;letter-spacing:.08em;user-select:none}
 .card-more>summary::-webkit-details-marker{display:none}
-/* Opens inline under the card's buttons: cards clip overflow, so a floating menu would be cut off. */
-.card-more[open]{flex-basis:100%;display:block}
-.card-more[open]>summary{margin-left:auto;display:flex;width:max-content}
-.card-more>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding:6px;border:1px dashed var(--wb-line);border-radius:14px}
-.card-more>div button{flex:1 1 auto}
+/* A menu that floats under the ⋯ (it never squeezes the card): while it's open, the card and the rows around it
+   stop clipping so the menu shows in full. */
+.card-more>div{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:grid;gap:2px;min-width:200px;padding:6px;border-radius:16px;background:var(--wb-surface,#fff);box-shadow:0 0 0 1px var(--wb-line,rgba(0,0,0,.08)),0 18px 40px -14px rgba(40,20,50,.45);animation:menu-in .14s ease-out}
+@keyframes menu-in{from{opacity:0;transform:translateY(-4px)}}
+.card-more>div button{width:100%;justify-content:flex-start!important;text-align:left!important;min-height:40px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;font-weight:650!important}
+.card-more>div button:hover{background:color-mix(in srgb,var(--wb-ink,#333) 6%,transparent)!important}
+.card-more>div button:last-child:not(:first-child){color:#b13c2a!important}
+:is(article,li,.wb-draggable,.wb-agenda-day,.wb-agenda-day-wrap,.planner-day-board,.tomorrow-extra-list):has(.card-more[open]){overflow:visible!important;z-index:30;position:relative}
 .cozy-task-actions{align-items:center;flex-wrap:wrap}
 
 .wb-agenda-empty-note{margin:10px 4px 0;font-size:.85rem}
