@@ -14,6 +14,7 @@ import { FRIENDS, friendSrc } from '../../store/konoFriends'
 import { PRESENTS, presentSrc } from '../../store/konoStamps'
 import { GIFTS, giftSrc } from '../../store/konoBond'
 import { HALLOWEEN_DECOR, halloweenDecorTexturePath } from './halloweenDecor'
+import { CHRISTMAS_DECOR, CHRISTMAS_SNOWFALL_SRC, christmasDecorTexturePath } from './christmasDecor'
 
 export type BuildCategory=string
 export type BuildLayer='ground'|'ground-detail'|'terrain'|'water-feature'|'water-decor'|'water-or-bridge'|'bridge'|'border'|'decor'|'structure'|'wildlife-water'|'light-overlay'
@@ -23,10 +24,11 @@ export type BuildSurface='grass'|'water'|'water-edge'|'water-gap'|'cliff-edge'|'
 /** `signArea` (fractions of this asset's own width/height) marks the blank patch of art a player's
  * custom sign text renders over — only a handful of assets (a kiosk's arch sign, a chalkboard menu)
  * have one; everything else is plain decoration with no writable surface. */
-export type BuildAsset={id:string;label:string;category:BuildCategory;categoryLabel:string;src:string|Record<DayPhase,string>;width:number;height:number;defaultScale:number;anchor:{x:number;y:number};surface:BuildSurface;layer:BuildLayer;rotatable:boolean;flippable:boolean;signArea?:{x:number;y:number;width:number;height:number}}
+/** `snowfall` (the Christmas snow globe): a row of `frames` pictures over the whole asset, stepped through at `fps`. */
+export type BuildAsset={snowfall?:{src:string;frames:number;fps:number};id:string;label:string;category:BuildCategory;categoryLabel:string;src:string|Record<DayPhase,string>;width:number;height:number;defaultScale:number;anchor:{x:number;y:number};surface:BuildSurface;layer:BuildLayer;rotatable:boolean;flippable:boolean;signArea?:{x:number;y:number;width:number;height:number}}
 
-export const BUILD_CATEGORIES:BuildCategory[]=['homes','ponds','trees','halloween','paths','bridges','lights','study','signs','stickers','finds','friends','presents']
-export const BUILD_CATEGORY_LABELS:Record<BuildCategory,string>={homes:'Homes',ponds:'Ponds',trees:'Trees',halloween:'Halloween',paths:'Paths & Roads',bridges:'Bridges & Water',lights:'Lights & Lanterns',study:'Study Decor',signs:'Signs',stickers:'Stickers',finds:'Finds',friends:'Friends',presents:'Presents'}
+export const BUILD_CATEGORIES:BuildCategory[]=['homes','ponds','trees','halloween','christmas','paths','bridges','lights','study','signs','stickers','finds','friends','presents']
+export const BUILD_CATEGORY_LABELS:Record<BuildCategory,string>={homes:'Homes',ponds:'Ponds',trees:'Trees',halloween:'Halloween',christmas:'Christmas',paths:'Paths & Roads',bridges:'Bridges & Water',lights:'Lights & Lanterns',study:'Study Decor',signs:'Signs',stickers:'Stickers',finds:'Finds',friends:'Friends',presents:'Presents'}
 
 const phaseSrc=(pathFor:(phase:DayPhase)=>string):Record<DayPhase,string>=>({
  morning:pathFor('morning'),
@@ -158,6 +160,27 @@ const halloweenAssets:BuildAsset[]=HALLOWEEN_DECOR.map(item=>({
  flippable:true,
  ...(item.signArea?{signArea:item.signArea}:{}),
 }))
+// Christmas (tools/import_christmas.py): each piece painted for the four times of day; the outdoor tree fits
+// like the other trees, the rest have their own width on the island. The snow globe snows inside.
+const christmasAssets:BuildAsset[]=CHRISTMAS_DECOR.map(item=>{
+ const scale=item.size==='tree'?contentScale(item.contentWidth,item.contentHeight,TREE_BOX):item.size/item.contentWidth
+ return {
+  id:'christmas-'+item.id,
+  label:item.label,
+  category:'christmas',
+  categoryLabel:'Christmas',
+  src:phaseSrc(phase=>christmasDecorTexturePath(item.id,phase)),
+  width:item.width*scale,
+  height:item.height*scale,
+  defaultScale:1,
+  anchor:{x:0.5,y:item.anchorY},
+  surface:'grass',
+  layer:'decor',
+  rotatable:false,
+  flippable:true,
+  ...(item.snowfall?{snowfall:{src:CHRISTMAS_SNOWFALL_SRC,...item.snowfall}}:{}),
+ }
+})
 /** The Spooky season stickers (store/stickers) are pictures from the Halloween set rather than emoji. */
 const HALLOWEEN_STICKER_ART:Record<string,string>={'halloween-pumpkin':'jack-o-lantern-trio','halloween-ghost':'ghost-friend','halloween-candy':'candy-basket','halloween-bat':'bat-roost'}
 const stickerArt=(stickerId:string)=>{const item=HALLOWEEN_DECOR.find(d=>d.id===HALLOWEEN_STICKER_ART[stickerId]);return item?{src:phaseSrc(phase=>halloweenDecorTexturePath(item.id,phase)),...halloweenSize(item),anchor:{x:0.5,y:item.anchorY}}:null}
@@ -297,7 +320,7 @@ const giftAssets:BuildAsset[]=GIFTS.map(gift=>({
  flippable:true,
 }))
 
-export const BUILD_ASSETS:BuildAsset[]=[...homeAssets,...pondAssets,...treeAssets,...halloweenAssets,...roadAssets,...bridgeAssets,...lightAssets,...studyDecorAssets,...signAssets,...stickerAssets,...findAssets,...friendAssets,...presentAssets,...giftAssets]
+export const BUILD_ASSETS:BuildAsset[]=[...homeAssets,...pondAssets,...treeAssets,...halloweenAssets,...christmasAssets,...roadAssets,...bridgeAssets,...lightAssets,...studyDecorAssets,...signAssets,...stickerAssets,...findAssets,...friendAssets,...presentAssets,...giftAssets]
 export const BUILD_ASSET_BY_ID:Record<string,BuildAsset>=Object.fromEntries(BUILD_ASSETS.map(a=>[a.id,a]))
 
 /** A placed item's box/transform, shared by the interactive Decorate editor and the read-only
@@ -309,6 +332,8 @@ export const buildItemStyle=(asset:BuildAsset,p:{x:number;y:number;rotation:numb
  transformOrigin:`50% ${asset.anchor.y*100}%`,
  transform:`translate(-50%,-${asset.anchor.y*100}%) rotate(${p.rotation}deg) skewX(${p.skewX}deg) scale(${(p.flipX?-1:1)*p.scale},${p.scale})`,
 })
+/** The snow globe's snowfall over the picture (a CSS sprite: `steps()` through the row of frames). */
+export const snowfallStyle=(asset:BuildAsset):Record<string,string>|null=>asset.snowfall?{backgroundImage:`url(${asset.snowfall.src})`,backgroundSize:`${asset.snowfall.frames*100}% 100%`,animationDuration:`${asset.snowfall.frames/asset.snowfall.fps}s`,['--snow-frames' as string]:String(asset.snowfall.frames)}:null
 export const buildAssetSrc=(asset:BuildAsset,phase:DayPhase):string=>typeof asset.src==='string'?asset.src:asset.src[phase]
 /** A sign's writable text has its own optional look (size/color/font, all on the placement itself,
  * independent of the asset's overall scale) — these are the values it falls back to when the player

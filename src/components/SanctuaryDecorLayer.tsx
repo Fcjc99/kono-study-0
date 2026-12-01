@@ -1,5 +1,5 @@
 import type { AppData } from '../store/model'
-import { buildAssetSrc, buildItemStyle, isHomeAsset, resolvePlacements, signTextStyle } from '../game/data/buildAssets'
+import { buildAssetSrc, buildItemStyle, isHomeAsset, resolvePlacements, signTextStyle, snowfallStyle } from '../game/data/buildAssets'
 import { useResolvedDayPhase } from '../hooks/useResolvedDayPhase'
 import type { PhaseMode } from '../game/sanctuary/types'
 import { Suspense, lazy } from 'react'
@@ -27,6 +27,7 @@ export default function SanctuaryDecorLayer({ data, phase, home, onHome }: { dat
         const signStyle = asset.signArea && p.text ? signTextStyle(asset, p) : null
         return <div key={p.id} className="build-item is-static" style={buildItemStyle(asset, p)}>
           <img src={buildAssetSrc(asset, resolvedPhase)} alt="" />
+          {asset.snowfall && <span className="build-snowfall" aria-hidden="true" style={snowfallStyle(asset)!} />}
           {signStyle && <span className="build-sign-text" style={signStyle}>{p.text}</span>}
         </div>
       })}

@@ -18,6 +18,7 @@ export const FURNITURE:Furniture[]=[
  {id:'beanbag',name:'Beanbag',price:80,width:0.13,use:{pose:'tea',dy:-0.05,on:true,line:'KONO is sinking into the beanbag.'}},
  {id:'armchair',name:'Armchair',price:110,width:0.14,use:{pose:'tea',dy:-0.06,on:true,emoji:'☕',line:'KONO is having tea in the armchair.'}},
  {id:'toy-chest',name:'Toy chest',price:90,width:0.14,use:{pose:'excited',dx:0.75,dy:0.02,emoji:'🧸',line:'KONO is playing with its toys.'}},
+ {id:'holiday-bookshelf',name:'Holiday bookshelf',price:160,width:0.15,use:{pose:'read',dx:0.7,dy:0.03,emoji:'🎄',line:'KONO is reading a winter story from the holiday bookshelf.'}},
  {id:'bookshelf',name:'Bookshelf',price:150,width:0.15,use:{pose:'read',dx:0.7,dy:0.03,emoji:'📖',line:'KONO is reading a book from the shelf.'}},
  {id:'desk',name:'Study desk',price:140,width:0.2,use:{pose:'read',dy:0.04,emoji:'✏️',line:'KONO is studying at the desk.'}},
  {id:'window-seat',name:'Window seat',price:160,width:0.22,use:{pose:'tea',dy:-0.06,on:true,line:'KONO is gazing out from the window seat.'}},
@@ -49,8 +50,12 @@ export const furnitureSrc=(id:string)=>'/garden/house/'+id+'.webp'
 export const ROOM_SRC='/garden/house/room.webp'
 /** Room styles: the same room with other walls and floors (furniture stays where it is). Classic is free. */
 export type RoomStyle={id:string;name:string;price:number}
-export const ROOM_STYLES:RoomStyle[]=[{id:'classic',name:'Classic wood',price:0},{id:'mint',name:'Mint cottage',price:200}]
-export const roomSrc=(id:string|undefined)=>id&&id!=='classic'&&ROOM_STYLES.some(r=>r.id===id)?'/garden/house/room-'+id+'.webp':ROOM_SRC
+export const ROOM_STYLES:RoomStyle[]=[{id:'classic',name:'Classic wood',price:0},{id:'mint',name:'Mint cottage',price:200},{id:'christmas',name:'Christmas cottage',price:180}]
+/** December 1 to January 6: the classic room is decked out for Christmas by itself. */
+export const christmasTime=(date:Date)=>date.getMonth()===11||(date.getMonth()===0&&date.getDate()<=6)
+/** The room's picture. The Christmas room (bought, or the classic one at Christmas time) is painted for each
+ * time of day (tools/import_christmas.py); `phase` picks one (afternoon when not given). */
+export const roomSrc=(id:string|undefined,phase='afternoon',date=new Date())=>id==='christmas'||((!id||id==='classic')&&christmasTime(date))?'/garden/house/room-christmas-'+phase+'.webp':id&&id!=='classic'&&ROOM_STYLES.some(r=>r.id===id)?'/garden/house/room-'+id+'.webp':ROOM_SRC
 /** Pieces owned but not in the room (to place from the tray). */
 export function inStorage(owned:Map<string,number>,house:HouseItem[]):{furniture:Furniture;count:number}[]{
  return FURNITURE.map(f=>({furniture:f,count:(owned.get(f.id)??0)-house.filter(h=>h.item===f.id).length})).filter(x=>x.count>0)
