@@ -90,3 +90,8 @@
 /* Free days: quiet chips on one line. */
 .wb-agenda-free-strip{background:none!important;box-shadow:none!important;padding:4px 0!important;margin:4px 0 10px!important}
 :root .workbench .wb-agenda-chip:not(#a):not(#b):not(#c):not(#d){border:1px dashed var(--wb-line)!important;background:none!important;box-shadow:none!important}
+/* Month: each thing a soft chip bordered in the person's color (two colors when shared); on a phone a dot,
+   half-and-half when shared. */
+:root[data-experience] .workbench .month-grid:not(.is-phone) .month-pill:not(.is-class):not(.is-holiday):not(.is-special):not(#a):not(#b){border:1.5px solid transparent!important;border-radius:8px!important;background:linear-gradient(color-mix(in srgb,var(--pill) 12%,var(--wb-surface,#fff)),color-mix(in srgb,var(--pill) 12%,var(--wb-surface,#fff))) padding-box,linear-gradient(100deg,var(--pill),var(--pill-2,var(--pill))) border-box!important}
+:root[data-experience] .workbench .month-grid.is-phone .month-pill:not(.is-class):not(#a):not(#b){background:conic-gradient(var(--pill) 0 50%,var(--pill-2,var(--pill)) 0 100%)!important}
+:root[data-experience] .workbench .month-grid:not(.is-phone) .month-pill.is-class:not(#a):not(#b){border:1.5px dashed color-mix(in srgb,var(--pill) 70%,transparent)!important;border-radius:8px!important;background:none!important;color:var(--wb-ink,inherit)!important;opacity:.85}
