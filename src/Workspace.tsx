@@ -142,6 +142,8 @@ import type {StartStep} from './components/GettingStarted'
 import OverdueCard from './components/OverdueCard'
 import TodayTop,{TodayThen} from './components/TodayTop'
 import Icon from './components/Icon'
+// The day's tiles (Today and the Planner): loaded right after start, outside the startup stylesheet's budget.
+void import('./components/day-tiles.css')
 import {thenList,upNext} from './store/upNext'
 import KonoPlay from './components/KonoPlay'
 import KidsNext from './components/KidsNext'
@@ -1463,7 +1465,7 @@ function RecordCard({cozy,collection,entry,subject,subjectColor,kid,alsoKids=[],
  const start=String(entry.time??''),end=String(entry.endTime??'')
  const happening=isToday&&!!start&&start<=nowHM&&(end?nowHM<end:nowHM<String(Number(start.slice(0,2))+1).padStart(2,'0')+start.slice(2))
  const over=isToday&&!happening&&!!start&&(end||start)<nowHM
- if(collection==='calendarEvents')return <article className={'wb-family-event kid-border-'+borderStyle+(done?' is-complete':'')+(needsReview?' needs-review-record':'')+(happening?' is-now':'')+(over?' is-over':'')} style={{'--kid-color':showKidBorder?kid?.color??'#b47e75':undefined,...(showKidBorder?toneVars(kid?.color??'#b47e75'):{})} as CSSProperties}>
+ if(collection==='calendarEvents')return <article className={'wb-family-event kid-border-'+borderStyle+(done?' is-complete':'')+(needsReview?' needs-review-record':'')+(happening?' is-now':'')+(over?' is-over':'')} style={{'--kid-color':showKidBorder?kid?.color??'#b47e75':undefined,'--kid-color-2':showKidBorder&&alsoKids[0]?.color?alsoKids[0].color:undefined,...(showKidBorder?toneVars(kid?.color??'#b47e75'):{})} as CSSProperties}>
   <div className="wb-family-event-main">
    <div className="wb-family-event-time">{happening&&<span className="wb-family-event-now">Now</span>}{entry.time?<><span className="wb-family-event-start">{classTime(String(entry.time))}</span>{entry.endTime&&<span className="wb-family-event-end">–{classTime(String(entry.endTime))}</span>}</>:<span className="wb-family-event-start">All day</span>}</div>
    <div className="wb-family-event-info">
