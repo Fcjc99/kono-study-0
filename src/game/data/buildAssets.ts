@@ -161,9 +161,9 @@ const halloweenAssets:BuildAsset[]=HALLOWEEN_DECOR.map(item=>({
  ...(item.signArea?{signArea:item.signArea}:{}),
 }))
 // Christmas (tools/import_christmas.py): each piece painted for the four times of day; the outdoor tree fits
-// like the other trees, the rest have their own width on the island. The snow globe snows inside.
+// like the other trees and the North Pole workshop like the homes (KONO can live in it), the rest have their own width on the island. The snow globe snows inside.
 const christmasAssets:BuildAsset[]=CHRISTMAS_DECOR.map(item=>{
- const scale=item.size==='tree'?contentScale(item.contentWidth,item.contentHeight,TREE_BOX):item.size/item.contentWidth
+ const scale=item.size==='tree'?contentScale(item.contentWidth,item.contentHeight,TREE_BOX):item.size==='home'?contentScale(item.contentWidth,item.contentHeight,HOME_BOX):item.size/item.contentWidth
  return {
   id:'christmas-'+item.id,
   label:item.label,
@@ -175,8 +175,8 @@ const christmasAssets:BuildAsset[]=CHRISTMAS_DECOR.map(item=>{
   defaultScale:1,
   anchor:{x:0.5,y:item.anchorY},
   surface:'grass',
-  layer:'decor',
-  rotatable:false,
+  layer:item.path?'ground-detail':'decor',
+  rotatable:!!item.path,
   flippable:true,
   ...(item.snowfall?{snowfall:{src:CHRISTMAS_SNOWFALL_SRC,...item.snowfall}}:{}),
  }

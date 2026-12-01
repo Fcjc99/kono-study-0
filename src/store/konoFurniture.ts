@@ -9,7 +9,8 @@ import type {HouseItem} from './konoCare'
  * a share of the room's height, a share of the piece's width across), a little emoji, and what it says. */
 export type FurnitureUse={pose:string;dx?:number;dy:number;on?:boolean;emoji?:string;line:string}
 /** `land` pieces are sold only at that land's market on the world map (store/konoWorld). */
-export type Furniture={id:string;name:string;price:number;width:number;rug?:boolean;wall?:boolean;use?:FurnitureUse;land?:'beach'|'forest'|'snow'}
+/** `phased` pieces are painted for each time of day (tools/import_christmas.py): <id>-<phase>.webp. */
+export type Furniture={id:string;name:string;price:number;width:number;phased?:boolean;rug?:boolean;wall?:boolean;use?:FurnitureUse;land?:'beach'|'forest'|'snow'}
 export const FURNITURE:Furniture[]=[
  {id:'round-rug',name:'Round rug',price:0,width:0.3,rug:true},
  {id:'bed',name:'Cozy bed',price:120,width:0.24,use:{pose:'sleep',dy:-0.07,on:true,emoji:'💤',line:'KONO is napping in the cozy bed.'}},
@@ -18,6 +19,11 @@ export const FURNITURE:Furniture[]=[
  {id:'beanbag',name:'Beanbag',price:80,width:0.13,use:{pose:'tea',dy:-0.05,on:true,line:'KONO is sinking into the beanbag.'}},
  {id:'armchair',name:'Armchair',price:110,width:0.14,use:{pose:'tea',dy:-0.06,on:true,emoji:'☕',line:'KONO is having tea in the armchair.'}},
  {id:'toy-chest',name:'Toy chest',price:90,width:0.14,use:{pose:'excited',dx:0.75,dy:0.02,emoji:'🧸',line:'KONO is playing with its toys.'}},
+ {id:'cocoa-hutch',name:'Cocoa hutch',price:140,width:0.14,phased:true,use:{pose:'tea',dx:0.75,dy:0.03,emoji:'☕',line:'KONO is pouring a mug of cocoa from the hutch.'}},
+ {id:'quilt-rocker',name:'Quilted rocker',price:150,width:0.15,phased:true,use:{pose:'sleep',dy:-0.06,on:true,emoji:'🧶',line:'KONO is rocking gently under the quilt.'}},
+ {id:'stocking-hearth',name:'Stocking hearth',price:230,width:0.19,phased:true,use:{pose:'tea',dy:0.05,emoji:'🧦',line:'KONO is checking the stockings by the hearth.'}},
+ {id:'evergreen-garland',name:'Evergreen garland',price:60,width:0.2,wall:true,phased:true},
+ {id:'gingerbread-house',name:'Gingerbread house',price:70,width:0.08,phased:true},
  {id:'holiday-bookshelf',name:'Holiday bookshelf',price:160,width:0.15,use:{pose:'read',dx:0.7,dy:0.03,emoji:'🎄',line:'KONO is reading a winter story from the holiday bookshelf.'}},
  {id:'bookshelf',name:'Bookshelf',price:150,width:0.15,use:{pose:'read',dx:0.7,dy:0.03,emoji:'📖',line:'KONO is reading a book from the shelf.'}},
  {id:'desk',name:'Study desk',price:140,width:0.2,use:{pose:'read',dy:0.04,emoji:'✏️',line:'KONO is studying at the desk.'}},
@@ -46,7 +52,7 @@ export function spotFor(h:HouseItem,f:Furniture):{x:number;y:number}{
  const u=f.use!,w=f.width*(h.size??1)
  return {x:Math.min(0.94,Math.max(0.06,h.x+(u.dx??0)*w*(h.flip?-1:1))),y:Math.min(0.97,Math.max(0.2,h.y+u.dy))}
 }
-export const furnitureSrc=(id:string)=>'/garden/house/'+id+'.webp'
+export const furnitureSrc=(id:string,phase='afternoon')=>'/garden/house/'+id+(FURNITURE.find(f=>f.id===id)?.phased?'-'+phase:'')+'.webp'
 export const ROOM_SRC='/garden/house/room.webp'
 /** Room styles: the same room with other walls and floors (furniture stays where it is). Classic is free. */
 export type RoomStyle={id:string;name:string;price:number}

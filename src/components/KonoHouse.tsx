@@ -109,7 +109,7 @@ export default function KonoHouse({close,visit,room='classic',rooms=[],onRoom,en
      return <div role={arranging?'button':'img'} tabIndex={arranging?0:undefined} key={h.id} className={'house-piece'+(f.rug?' is-rug':'')+(h.id===selected&&arranging?' is-selected':'')} aria-label={f.name+(arranging?', drag to move':'')} aria-pressed={arranging?h.id===selected:undefined}
      style={{left:h.x*100+'%',top:h.y*100+'%',width:f.width*(h.size??1)*100+'%',zIndex:f.rug?1:10+Math.round(h.y*1000)}}
      onPointerDown={e=>down(e,h)} onKeyDown={e=>key(e,h)} onFocus={()=>arranging&&setSelected(h.id)}>
-     <img src={furnitureSrc(h.item)} alt="" draggable={false} style={h.flip?{transform:'scaleX(-1)'}:undefined}/>
+     <img src={furnitureSrc(h.item,dayPhase)} alt="" draggable={false} style={h.flip?{transform:'scaleX(-1)'}:undefined}/>
     </div>})}
     {width>0&&<div role="button" tabIndex={arranging||night?-1:0} aria-disabled={arranging||night} className={'house-kono'+(happy?' is-happy':'')} aria-label={night?'KONO is asleep':'Pet KONO'}
      style={{left:spot.x*100+'%',top:spot.y*100+'%',width:konoSize,height:konoSize,zIndex:onPiece?11+Math.round(onPiece.y*1000):12+Math.round(spot.y*1000)}}
