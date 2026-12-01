@@ -58,3 +58,20 @@
  :is(.wb-agenda-day,.planner-day-board,.today-card) .wb-class-quick .wb-class-add>summary::before{content:'＋';font-size:1rem;font-weight:800}
 }
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) .wb-class-quick .wb-class-more>summary:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){white-space:nowrap!important;padding:0!important;width:30px!important;letter-spacing:-.05em}
+/* The hour grid's blocks (Day, 3 days, Week): the same soft card and person-colored border as the tiles,
+   two colors when two people share it. */
+:root[data-experience] .workbench .week-grid .week-item-timed:not(#a):not(#b):not(#c):not(#d){
+ --c1:var(--item-color,var(--wb-accent));--c2:var(--item-color-2,var(--c1));--tile-bg:color-mix(in srgb,var(--c1) 12%,var(--wb-surface,#fff));
+ border:1.5px solid transparent!important;border-radius:10px!important;background:linear-gradient(var(--tile-bg),var(--tile-bg)) padding-box,linear-gradient(100deg,var(--c1),var(--c2)) border-box!important;box-shadow:none!important;color:var(--wb-ink,inherit)!important;padding:4px 6px!important;overflow:hidden}
+:root[data-experience] .workbench .week-grid .week-item-timed:not(#a):not(#b):not(#c):not(#d)::before{display:none!important}
+:root[data-experience] .workbench .week-grid .week-item-timed:not(#a):not(#b):not(#c):not(#d) .week-item-title{color:inherit!important;font-weight:750!important}
+:root[data-experience] .workbench .week-grid .week-item-timed:not(#a):not(#b):not(#c):not(#d) small{color:inherit!important;opacity:.7}
+:root[data-experience] .workbench .week-grid .week-item-timed.is-past:not(#a):not(#b):not(#c):not(#d){--tile-bg:var(--wb-surface,#fff);opacity:.62}
+:root[data-experience] .workbench .week-grid .week-item-timed.is-now:not(#a):not(#b):not(#c):not(#d){--tile-bg:color-mix(in srgb,var(--c1) 22%,var(--wb-surface,#fff));box-shadow:0 0 0 2px color-mix(in srgb,var(--c1) 30%,transparent)!important}
+:root[data-experience] .workbench .week-grid .week-item-timed.is-important:not(#a):not(#b):not(#c):not(#d){--c1:#d24864}
+:root[data-experience] .workbench .week-grid .week-item-timed:not(#a):not(#b):not(#c):not(#d) .week-item-who{background:var(--c1)!important;color:#fff!important}
+/* Today's "This week" (family): a dot per thing in its person's color under each day. */
+.week-ahead-days .wa-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:4px auto 2px;max-width:44px;min-height:7px}
+.week-ahead-days .wa-dots u{display:block;width:7px;height:7px;border-radius:50%}
+.week-ahead-days .wa-dots small{font-size:.6rem;font-weight:700;opacity:.7;line-height:7px}
+.week-ahead-days .wa-marks.is-family:empty{display:none}
