@@ -143,7 +143,7 @@ import OverdueCard from './components/OverdueCard'
 import TodayTop,{TodayThen} from './components/TodayTop'
 import Icon from './components/Icon'
 // The day's tiles (Today and the Planner): loaded right after start, outside the startup stylesheet's budget.
-void import('./components/day-tiles.css')
+void import('./components/day-tiles.css').catch(()=>undefined)
 import {thenList,upNext} from './store/upNext'
 import KonoPlay from './components/KonoPlay'
 import KidsNext from './components/KidsNext'

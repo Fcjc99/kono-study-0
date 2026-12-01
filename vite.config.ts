@@ -21,6 +21,10 @@ function precacheList(manifest:Record<string,ManifestChunk>):string[]{
     for(const dep of chunk.imports??[])walk(dep)
   }
   walk(entryKey)
+  // A stylesheet the startup code loads by itself right after start (src/components/day-tiles.css) is part
+  // of how the first page looks, so it opens offline too.
+  // (The build lists such a stylesheet as its own entry, not under the code that loads it.)
+  for(const key of Object.keys(manifest))if(key.startsWith('src/')&&key.endsWith('.css'))walk(key)
   // Panels split out of the startup bundle (src/lazyPanel.tsx) still open offline: precache them in
   // the background, and the panels they open in turn (Settings screens, the Planner's week grid).
   // Heavy or rare tools (PDF reading, the decorating studio, debug and QA pages) stay runtime-cached only.
