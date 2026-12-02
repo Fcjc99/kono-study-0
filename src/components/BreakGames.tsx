@@ -78,6 +78,19 @@ const GENRES:{id:string;label:string;games:Game[]}[]=[
 const genreOf=(g:Game)=>GENRES.find(x=>x.id!=='all'&&x.games.includes(g))?.label??''
 /** Today's pick: one game a day, the same for everyone that day. */
 const pickOfDay=(day=new Date())=>GAMES[Math.floor((Date.UTC(day.getFullYear(),day.getMonth(),day.getDate())/86_400_000))%GAMES.length]
+/** Trophies, from each game's best on this device: bronze, silver and gold at these bests. */
+const TROPHIES:Record<Game,[number,number,number]>={blast:[300,1000,2500],meow:[5,15,30],gems:[1500,4000,8000],candy:[5,15,30],flow:[2000,8000,20000],beat:[300000,700000,950000],stack:[10,25,50],teeter:[8,15,25],cove:[60,150,300],bloom:[800,2500,6000],flap:[5,15,30],paper:[15,35,60]}
+const MEDALS=['🥉','🥈','🥇']
+const trophyOf=(g:Game,best:number|null)=>best===null?-1:TROPHIES[g].reduce((lv,min,i)=>best>=min?i:lv,-1)
+/** Today's challenge: a score to reach on today's pick, and a streak of days in a row it was done (this device). */
+const CHALLENGE:Record<Game,number>={blast:300,meow:3,gems:1500,candy:3,flow:1500,beat:400000,stack:10,teeter:8,cove:50,bloom:800,flap:5,paper:15}
+const DAILY_KEY='kono-arcade-daily'
+type Daily={day:string;streak:number}
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+const readDaily=():Daily|null=>{try{const v=JSON.parse(localStorage.getItem(DAILY_KEY)??'null');return v&&typeof v.day==='string'&&Number.isFinite(v.streak)?v:null}catch{return null}}
+/** The streak still counts today if the challenge was done today or yesterday. */
+const liveStreak=(d:Daily|null)=>{if(!d)return 0;const y=new Date();y.setDate(y.getDate()-1);return d.day===dayKey()||d.day===dayKey(y)?d.streak:0}
+function markDaily():Daily{const old=readDaily(),today=dayKey();if(old?.day===today)return old;const next={day:today,streak:liveStreak(old)+1};try{localStorage.setItem(DAILY_KEY,JSON.stringify(next))}catch{/* not kept */}return next}
 const LAST_KEY='kono-arcade-last'
 const readLast=():Game|null=>{try{const v=localStorage.getItem(LAST_KEY);return GAMES.some(g=>g.id===v)?v as Game:null}catch{return null}}
 const bestKey=(g:Game)=>'kono-break-best:'+g
@@ -111,6 +124,7 @@ export default function BreakGames({startedAt,onClose,arcade=false,rounds,sound=
  const [blastFace,setBlastFace]=useState(()=>readBlastFace())
  // The Sweet swap level picked on the map (the next one to beat, unless you pick one you've played).
  const [candyPick,setCandyPick]=useState<number|null>(null)
+ const [daily,setDaily]=useState<Daily|null>(readDaily)
  const [genre,setGenre]=useState('all'),[last,setLast]=useState<Game|null>(readLast)
  const [ended,setEnded]=useState<GameResult|null>(null),[round,setRound]=useState(0),[started,setStarted]=useState(false)
  useEffect(()=>arcade?prefetchCove():undefined,[arcade])
@@ -122,7 +136,12 @@ export default function BreakGames({startedAt,onClose,arcade=false,rounds,sound=
  // A finished round: its results card (in the game's screen), the best kept, and coins for it.
  // `coinScore` is what earns coins when it isn't the score kept as a best (Sweet swap keeps the level).
  const finish=(g:Game,score:number,line:string,{title='Nice game!',coinScore=score,scoreText,won=true,behind=false,detail}:{title?:string;coinScore?:number;scoreText?:string;won?:boolean;behind?:boolean;detail?:React.ReactNode}={})=>{
-  const best=score>0&&saveBest(g,score),extra=g==='blast'?null:onScore?.(g,coinScore),info=GAMES.find(x=>x.id===g)!
+  const before=readBest(g),best=score>0&&saveBest(g,score),extra=g==='blast'?null:onScore?.(g,coinScore),info=GAMES.find(x=>x.id===g)!
+  // Today's challenge, on today's pick (arcade only).
+  const challenge=arcade&&g===pickOfDay().id&&score>=CHALLENGE[g]&&readDaily()?.day!==dayKey()?markDaily():null
+  if(challenge)setDaily(challenge)
+  const trophyUp=best&&trophyOf(g,score)>trophyOf(g,before)
+  line=line+(challenge?' Today’s challenge done! 🔥 '+challenge.streak+' day'+(challenge.streak===1?'':'s')+' in a row.':'')+(trophyUp?' New trophy: '+MEDALS[trophyOf(g,score)]+'!':'')
   setResult(line+(best?' New best! 🎉':'')+(extra?' '+extra:''))
   setEnded({emoji:info.emoji,title,line,score:scoreText??info.best(score).replace(/^Best: /,''),best:Boolean(best),coins:extra,won,behind,detail})
  }
@@ -181,7 +200,7 @@ export default function BreakGames({startedAt,onClose,arcade=false,rounds,sound=
  return <section className={'break-games'+(arcade?' is-arcade':'')} aria-label={arcade?'Arcade':'Break games with KONO'}>
   {!arcade&&<header><strong>🎮 Break time with KONO</strong><span role="timer" aria-label="Break time left">{over?'Break’s over':'Break: '+clock(left)}</span>{onClose&&<button type="button" onClick={onClose}>Close</button>}</header>}
   {over?<p className="break-over" role="status">That was a nice reset! KONO’s ready for the next session when you are. 📚</p>
-  :<>{result&&<p className="break-result" role="status">{result}</p>}{arcade?<ArcadeLobby rounds={rounds} genre={genre} onGenre={setGenre} last={last} kept={kept?.score??null} onOpen={open}/>:<div className="break-game-list">{GAMES.map(g=>{const best=readBest(g.id);return <button type="button" key={g.id} onClick={()=>open(g.id)}><GameCover game={g.id}/><strong>{g.name}</strong><small>{g.id==='blast'&&kept?'Carry on your game ('+kept.score+' points so far)':g.id==='meow'&&meowLevel()>1?'Level '+meowLevel()+' is next':g.id==='candy'&&candyLevelNow()>1?'Level '+candyLevelNow()+' is next':g.how}</small>{best!==null&&<small className="break-best">{g.best(best)}</small>}</button>})}</div>}</>}
+  :<>{result&&<p className="break-result" role="status">{result}</p>}{arcade?<ArcadeLobby daily={daily} rounds={rounds} genre={genre} onGenre={setGenre} last={last} kept={kept?.score??null} onOpen={open}/>:<div className="break-game-list">{GAMES.map(g=>{const best=readBest(g.id);return <button type="button" key={g.id} onClick={()=>open(g.id)}><GameCover game={g.id}/><strong>{g.name}</strong><small>{g.id==='blast'&&kept?'Carry on your game ('+kept.score+' points so far)':g.id==='meow'&&meowLevel()>1?'Level '+meowLevel()+' is next':g.id==='candy'&&candyLevelNow()>1?'Level '+candyLevelNow()+' is next':g.how}</small>{best!==null&&<small className="break-best">{g.best(best)}</small>}</button>})}</div>}</>}
   {game&&!over&&info&&<GameScreen title={info.emoji+' '+info.name} tone="blast" game={game} sound={sound} result={ended}
    intro={{emoji:info.emoji,art:<GameCover game={game}/>,name:info.name,how:info.how,best:readBest(game)!==null?info.best(readBest(game)!):null,...(game==='blast'?{...(kept?{start:'Continue ('+kept.score+' points)',alt:{label:'New game',onClick:()=>begin('blast',true)}}:{}),extra:<BlastFacePicker onChange={setBlastFace}/>}:game==='meow'?{start:'Start level '+meowLevel()}:game==='candy'?{start:'Start level '+(candyPick??candyLevelNow()),extra:<CandyMap pick={candyPick??candyLevelNow()} onPick={setCandyPick}/>}:game==='teeter'?{start:teeterPick==='cats'?'Start Cat drop':teeterPick==='race'?'Start the race':teeterPick==='daily'?'Play today’s tower':teeterPick==='puzzle'?'Start level '+teeterLevel():'Start',extra:<Suspense fallback={null}><TeeterModes pick={teeterPick} onPick={setTeeterPick} control={teeterCtl} onControl={pickControl} board={teeter?.board} skins={{owned:teeter?.skins??new Set<SkinId>(['pastel']),chosen:teeterSkin,onChoose:pickSkin,balance:coins?.balance,onBuy:teeter&&coins?buySkin:undefined}}/></Suspense>}:game==='paper'?{start:'Solo',alt:{label:'Team battle',onClick:()=>{setPaperMode('team');begin('paper')}}}:{})}}
    started={started||game==='beat'} onStart={()=>{if(game==='paper')setPaperMode('solo');begin(game)}} onEscape={()=>handle.current?.pause?.()??false} onRestart={game==='beat'?undefined:()=>begin(game,true)} onEnd={game==='beat'?undefined:()=>handle.current?.end()}
@@ -215,7 +234,7 @@ function CandyMap({pick,onPick}:{pick:number;onPick:(n:number)=>void}){
 /** The arcade's lobby (KONO Town › Arcade and the world map's): a marquee with today's coin rounds as tokens,
  * today's pick, shelves by kind, and a cabinet for each game with its best score. Only the cabinets carry a
  * game's name, so each game has one button to open it. */
-function ArcadeLobby({rounds,genre,onGenre,last,kept,onOpen}:{rounds?:{left:number;of:number};genre:string;onGenre:(g:string)=>void;last:Game|null;kept:number|null;onOpen:(g:Game)=>void}){
+function ArcadeLobby({daily,rounds,genre,onGenre,last,kept,onOpen}:{daily:Daily|null;rounds?:{left:number;of:number};genre:string;onGenre:(g:string)=>void;last:Game|null;kept:number|null;onOpen:(g:Game)=>void}){
  const pick=pickOfDay(),shelf=GENRES.find(g=>g.id===genre)??GENRES[0]
  const shown=GAMES.filter(g=>shelf.id==='all'||shelf.games.includes(g.id))
  const note=(g:Game)=>g==='blast'&&kept!==null?'Carry on your game ('+kept+' points so far)':g==='meow'&&meowLevel()>1?'Level '+meowLevel()+' is next':g==='candy'&&candyLevelNow()>1?'Level '+candyLevelNow()+' is next':null
@@ -226,13 +245,14 @@ function ArcadeLobby({rounds,genre,onGenre,last,kept,onOpen}:{rounds?:{left:numb
   </header>
   <section className="arcade-pick" aria-label="Today’s pick">
    <span className="arcade-pick-art" aria-hidden="true"><GameCover game={pick.id}/></span>
-   <div><small>Today’s pick</small><strong>{pick.emoji} {pick.name}</strong><p>{pick.how}</p><button type="button" className="arcade-pick-play" aria-label="Play today’s pick" onClick={()=>onOpen(pick.id)}>▶ Play</button></div>
+   <div><small>Today’s pick</small><strong>{pick.emoji} {pick.name}</strong><p>{pick.how}</p><span className={'arcade-challenge'+(daily?.day===dayKey()?' is-done':'')}>{daily?.day===dayKey()?'✓ Today’s challenge done':'🎯 Challenge: reach '+pick.best(CHALLENGE[pick.id]).replace(/^Best: /,'')}{liveStreak(daily)>0&&<b> · 🔥 {liveStreak(daily)} day{liveStreak(daily)===1?'':'s'}</b>}</span><button type="button" className="arcade-pick-play" aria-label="Play today’s pick" onClick={()=>onOpen(pick.id)}>▶ Play</button></div>
   </section>
+  <section className="arcade-trophies" aria-label="Trophy shelf"><small>Trophies <b>{GAMES.reduce((n,g)=>n+trophyOf(g.id,readBest(g.id))+1,0)}/{GAMES.length*3}</b></small><ul>{GAMES.map(g=>{const t=trophyOf(g.id,readBest(g.id));return <li key={g.id} className={t<0?'is-empty':''} title={g.name+': '+(t<0?'no trophy yet (bronze at '+g.best(TROPHIES[g.id][0]).replace(/^Best: /,'')+')':['Bronze','Silver','Gold'][t]+(t<2?' (next at '+g.best(TROPHIES[g.id][t+1]).replace(/^Best: /,'')+')':''))} aria-label={g.name+': '+(t<0?'no trophy yet':['bronze','silver','gold'][t]+' trophy')}><span aria-hidden="true">{t<0?g.emoji:MEDALS[t]}</span></li>})}</ul></section>
   <div className="arcade-shelves" role="group" aria-label="Kinds of games">{GENRES.map(g=><button type="button" key={g.id} aria-pressed={genre===g.id} onClick={()=>onGenre(g.id)}>{g.label}</button>)}</div>
   <div className="break-game-list arcade-cabinets">{shown.map(g=>{const best=readBest(g.id),n=note(g.id);return <button type="button" key={g.id} className={(g.id===pick.id?'is-pick':'')+(g.id===last?' is-last':'')} onClick={()=>onOpen(g.id)}>
    <span className="arcade-screen"><GameCover game={g.id}/>{g.id===pick.id&&<em className="arcade-badge">Today</em>}{g.id===last&&g.id!==pick.id&&<em className="arcade-badge is-last">Last played</em>}</span>
    <strong>{g.name}</strong><span className="arcade-genre">{genreOf(g.id)}</span>
-   {n?<small className="arcade-next">{n}</small>:<><span className="sr-only">{g.how}</span>{best!==null?<small className="break-best">🏆 {g.best(best)}</small>:<small className="arcade-new">Not played yet</small>}</>}
+   {n?<small className="arcade-next">{n}</small>:<><span className="sr-only">{g.how}</span>{best!==null?<small className="break-best">{trophyOf(g.id,best)>=0?MEDALS[trophyOf(g.id,best)]:'🏆'} {g.best(best)}</small>:<small className="arcade-new">Not played yet</small>}</>}
   </button>})}</div>
  </div>
 }

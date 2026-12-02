@@ -1087,3 +1087,14 @@ dialog.game-screen .game-result{position:relative;box-shadow:0 30px 60px -24px r
 
 /* On the Arcade tab, KONO's quest card steps aside so the games come first. */
 *:has(> .town-quest):has(.arcade-lobby)>.town-quest{display:none}
+/* Today's challenge on the pick, and the trophy shelf. */
+.arcade-challenge{display:inline-block;margin:0 0 10px;padding:4px 10px;border-radius:99px;background:rgb(255 255 255/.08);font-size:.76rem;font-weight:800;color:#ffe9a8}
+.arcade-challenge.is-done{background:#2f6b4a;color:#c8ffd9}
+.arcade-challenge b{color:#ffb38a}
+.arcade-trophies{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:16px;background:rgb(0 0 0/.22);box-shadow:inset 0 0 0 1px rgb(255 255 255/.06);overflow-x:auto;scrollbar-width:none}
+.arcade-trophies>small{flex:none;font-size:.68rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#d9ccff}
+.arcade-trophies>small b{color:#ffd36b}
+.arcade-trophies ul{display:flex;gap:6px;margin:0;padding:0;list-style:none}
+.arcade-trophies li{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgb(255 255 255/.18),rgb(255 255 255/.04));font-size:1rem}
+.arcade-trophies li.is-empty{filter:grayscale(1);opacity:.35}
+@media(max-width:520px){.arcade-pick .arcade-challenge{margin:2px 0 8px;font-size:.7rem}}
