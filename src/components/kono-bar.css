@@ -64,3 +64,38 @@
 :root .workbench .island-acts button.is-done:not(#a):not(#b):not(#c){background:rgba(255,255,255,.55)!important;color:#6a5a6a!important}
 :root .workbench .island-acts button:disabled:not(.is-done):not(#a):not(#b):not(#c){opacity:.7}
 @media(max-width:520px){:root .workbench .island-acts button:not(#a):not(#b):not(#c){min-height:32px!important;padding:0 10px!important;font-size:.76rem!important}}
+/* ---------- KONO, livelier ---------- */
+/* KONO bobs gently, with a soft glow in its mood's color; a tap opens KONO's corner. */
+#workspace-main .sanctuary-stage .kono-bar{--mood:var(--wb-accent)}
+#workspace-main .sanctuary-stage .kono-bar.is-worried{--mood:#e8963a}
+#workspace-main .sanctuary-stage .kono-bar.is-sleepy{--mood:#6a7fd0}
+#workspace-main .sanctuary-stage .kono-bar:is(.is-happy,.is-celebrate){--mood:#e0607a}
+#workspace-main .sanctuary-stage .kono-bar.is-busy{--mood:#4f9a7a}
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-mood-face:not(#x):not(#y):not(#z){width:60px!important;height:60px!important;border-radius:50%!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--mood) 22%,transparent),0 0 22px -4px color-mix(in srgb,var(--mood) 55%,transparent),0 8px 16px -10px rgb(0 0 0/.4)!important;transition:transform .2s}
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-mood-face:not(#x):not(#y):not(#z)>:first-child{animation:kono-bob 3.2s ease-in-out infinite}
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-mood-face:hover:not(#x):not(#y):not(#z){transform:scale(1.06) rotate(-3deg)}
+@keyframes kono-bob{50%{transform:translateY(-3px)}}
+/* The bubble points at KONO. */
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row>p:not(#x):not(#y):not(#z){border-radius:20px!important;font-weight:650}
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row>p:not(#x):not(#y):not(#z)::before{content:'';position:absolute;left:-7px;top:50%;width:14px;height:14px;background:inherit;transform:translateY(-50%) rotate(45deg);border-radius:3px;box-shadow:-1px 1px 0 0 color-mix(in srgb,var(--wb-accent) 14%,transparent)}
+/* Pet and Play: the two warm buttons. */
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-bar-tools>.kono-pet-quick:not(#x):not(#y):not(#z){background:linear-gradient(135deg,#ffd1e0,#ff9fbf)!important;color:#7a1f45!important;box-shadow:0 0 0 1px #f5a3c0,0 8px 16px -10px #e0607a!important}
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-bar-tools>.kono-play-quick:not(#x):not(#y):not(#z){background:linear-gradient(135deg,#5b2a9e,#2c1f52)!important;color:#ffe9a8!important;box-shadow:0 0 0 1px #7a4ac8,0 8px 16px -10px #5b2a9e!important}
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-bar-tools>.kono-pet-quick:active:not(#x):not(#y):not(#z) span{display:inline-block;animation:kono-wave .4s ease-out}
+@keyframes kono-wave{30%{transform:rotate(-25deg)}70%{transform:rotate(18deg)}}
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-bar-tools>button:disabled:not(#x):not(#y):not(#z){opacity:.5}
+/* The buttons in one even row on a phone too (a 60-column grid: five across, or six with the care action). */
+@media(max-width:560px){
+ #workspace-main .sanctuary-stage .kono-bar>.kono-mood-row:not(#x):not(#y):not(#z){grid-template-columns:repeat(60,minmax(0,1fr))!important;column-gap:0!important;row-gap:8px!important;margin:0 -3px}
+ #workspace-main .sanctuary-stage .kono-bar>.kono-mood-row>*:not(#x):not(#y):not(#z),#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row :is(.kono-care,.kono-bar-tools)>*:not(#x):not(#y):not(#z){margin-left:3px!important;margin-right:3px!important}
+ #workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-mood-face:not(#x):not(#y):not(#z){grid-column:span 12!important;width:52px!important;height:52px!important}
+ #workspace-main .sanctuary-stage .kono-bar>.kono-mood-row>p:not(#x):not(#y):not(#z){grid-column:13/-1!important;margin-left:6px!important}
+ #workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-care-meter:not(#x):not(#y):not(#z){grid-column:span 20!important}
+ #workspace-main .sanctuary-stage .kono-bar>.kono-mood-row :is(.kono-care,.kono-bar-tools)>button:not(#x):not(#y):not(#z){grid-column:span 12!important;min-height:44px!important;padding:0 2px!important;font-size:.74rem!important;flex-direction:column;gap:1px}
+ #workspace-main .sanctuary-stage .kono-bar>.kono-mood-row:has(.kono-care>button) :is(.kono-care,.kono-bar-tools)>button:not(#x):not(#y):not(#z){grid-column:span 10!important}
+}
+/* Wider: KONO beside its bubble on the first line. */
+@media(min-width:561px){
+ #workspace-main .sanctuary-stage .kono-bar>.kono-mood-row>p:not(#x):not(#y):not(#z){flex:1 1 calc(100% - 84px)!important;margin-left:6px!important}
+}
+@media(prefers-reduced-motion:reduce){#workspace-main .sanctuary-stage .kono-bar .kono-mood-face>:first-child{animation:none!important}}
