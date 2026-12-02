@@ -218,11 +218,11 @@ function CandyMap({pick,onPick}:{pick:number;onPick:(n:number)=>void}){
 function ArcadeLobby({rounds,genre,onGenre,last,kept,onOpen}:{rounds?:{left:number;of:number};genre:string;onGenre:(g:string)=>void;last:Game|null;kept:number|null;onOpen:(g:Game)=>void}){
  const pick=pickOfDay(),shelf=GENRES.find(g=>g.id===genre)??GENRES[0]
  const shown=GAMES.filter(g=>shelf.id==='all'||shelf.games.includes(g.id))
- const note=(g:Game)=>g==='blast'&&kept!==null?'Carry on: '+kept+' points so far':g==='meow'&&meowLevel()>1?'Level '+meowLevel()+' is next':g==='candy'&&candyLevelNow()>1?'Level '+candyLevelNow()+' is next':null
+ const note=(g:Game)=>g==='blast'&&kept!==null?'Carry on your game ('+kept+' points so far)':g==='meow'&&meowLevel()>1?'Level '+meowLevel()+' is next':g==='candy'&&candyLevelNow()>1?'Level '+candyLevelNow()+' is next':null
  return <div className="arcade-lobby">
   <header className="arcade-marquee">
    <span className="arcade-sign" aria-hidden="true"><b>KONO</b> ARCADE</span>
-   {rounds&&<span className="arcade-tokens" role="img" aria-label={rounds.left+' of '+rounds.of+' coin rounds left today'}>{Array.from({length:rounds.of},(_,i)=><i key={i} className={i<rounds.left?'is-on':''}/>)}<small aria-hidden="true">{rounds.left?rounds.left+' coin round'+(rounds.left===1?'':'s')+' left':'Just for fun now'}</small></span>}
+   {rounds&&<span className="arcade-tokens" role="img" aria-label={rounds.left+' of '+rounds.of+' coin rounds left today'}>{Array.from({length:rounds.of},(_,i)=><i key={i} className={i<rounds.left?'is-on':''}/>)}<small aria-hidden="true">{rounds.left?<><strong>{rounds.left} of {rounds.of}</strong> coin rounds left</>:'Just for fun now'}</small></span>}
   </header>
   <section className="arcade-pick" aria-label="Today’s pick">
    <span className="arcade-pick-art" aria-hidden="true"><GameCover game={pick.id}/></span>
@@ -232,7 +232,7 @@ function ArcadeLobby({rounds,genre,onGenre,last,kept,onOpen}:{rounds?:{left:numb
   <div className="break-game-list arcade-cabinets">{shown.map(g=>{const best=readBest(g.id),n=note(g.id);return <button type="button" key={g.id} className={(g.id===pick.id?'is-pick':'')+(g.id===last?' is-last':'')} onClick={()=>onOpen(g.id)}>
    <span className="arcade-screen"><GameCover game={g.id}/>{g.id===pick.id&&<em className="arcade-badge">Today</em>}{g.id===last&&g.id!==pick.id&&<em className="arcade-badge is-last">Last played</em>}</span>
    <strong>{g.name}</strong><span className="arcade-genre">{genreOf(g.id)}</span>
-   {n?<small className="arcade-next">{n}</small>:best!==null?<small className="break-best">🏆 {g.best(best)}</small>:<small className="arcade-new">Not played yet</small>}
+   {n?<small className="arcade-next">{n}</small>:<><span className="sr-only">{g.how}</span>{best!==null?<small className="break-best">🏆 {g.best(best)}</small>:<small className="arcade-new">Not played yet</small>}</>}
   </button>})}</div>
  </div>
 }
