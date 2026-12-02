@@ -458,6 +458,18 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
     gameRef.current?.events.emit(SANCTUARY_EVENTS.feed, feedSignal)
   }, [feedSignal])
 
+  // A decoration just placed: KONO wanders over to have a look (not on the first load).
+  const seenDecor = useRef<Set<string> | null>(null)
+  const decorKey = (decorations ?? []).map(p => p.id).join()
+  useEffect(() => {
+    const list = decorations ?? []
+    if (seenDecor.current === null) { seenDecor.current = new Set(list.map(p => p.id)); return }
+    const fresh = list.filter(p => !seenDecor.current!.has(p.id))
+    seenDecor.current = new Set(list.map(p => p.id))
+    const newest = fresh[fresh.length - 1]
+    if (newest) gameRef.current?.events.emit(SANCTUARY_EVENTS.goSee, { x: newest.x, y: Math.min(0.95, newest.y + 0.04), icon: '✨' })
+  }, [decorKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     gameRef.current?.registry.set('sanctuaryOutfit', outfit)
     gameRef.current?.events.emit(SANCTUARY_EVENTS.outfit, outfit)
