@@ -1,0 +1,110 @@
+/* Decorate, the studio (SanctuaryBuild): loaded only while decorating. A charm meter with undo/redo and
+   Surprise me on top, a compact toolbar for the piece in hand, search, picture tabs and a roomy catalog.
+   Pieces pop in with a sparkle, go out with a poof, and KONO says something about what you add. */
+.decor-studio{gap:10px!important;margin-top:10px!important}
+.decor-studio .sr-only{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}
+:root .workbench .decor-studio button:not(#a):not(#b){font:inherit;min-height:0;box-shadow:none}
+
+/* ---------- head: charm, undo, redo, surprise ---------- */
+.decor-studio-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:linear-gradient(120deg,color-mix(in srgb,#ffd36b 18%,var(--wb-surface,#fff)),color-mix(in srgb,#ff9fc0 14%,var(--wb-surface,#fff)));border:1px solid color-mix(in srgb,#e8b04a 30%,var(--wb-line,#ddd))}
+.decor-charm{flex:1 1 220px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:5px;align-items:center;min-width:0}
+.decor-charm-stars{grid-row:1/3;display:grid;grid-template-columns:repeat(3,auto);gap:0 1px;font-size:.95rem;line-height:1}
+.decor-charm-stars b{color:color-mix(in srgb,var(--wb-ink,#333) 18%,transparent);transition:color .3s,transform .3s}
+.decor-charm-stars b.is-on{color:#f2b51c;text-shadow:0 1px 0 #b77b0a55;transform:scale(1.08)}
+.decor-charm-text{display:flex;flex-direction:column;min-width:0}
+.decor-charm-text strong{font-size:1rem;font-weight:800;letter-spacing:-.01em}
+.decor-charm-text small{font-size:.74rem;color:var(--wb-muted,#6b6478);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.decor-charm-bar{display:block;height:6px;border-radius:99px;background:color-mix(in srgb,var(--wb-ink,#333) 9%,transparent);overflow:hidden}
+.decor-charm-bar u{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f2b51c,#ff7aa8);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.decor-studio-tools{display:flex;gap:6px;align-items:center;flex:none}
+:root .workbench .decor-studio .decor-studio-tools button:not(#a):not(#b){height:38px;min-width:38px;padding:0 12px;border-radius:999px;border:1px solid var(--wb-line,#ddd);background:var(--wb-surface,#fff);color:inherit;font-size:1.05rem;font-weight:800;cursor:pointer}
+:root .workbench .decor-studio .decor-studio-tools button:disabled:not(#a):not(#b){opacity:.38;cursor:default}
+:root .workbench .decor-studio .decor-studio-tools .decor-surprise:not(#a):not(#b){font-size:.84rem;background:var(--wb-accent);color:var(--wb-accent-ink,#fff);border-color:transparent}
+.decor-surprise:active span{display:inline-block;animation:decor-roll .4s ease-out}
+@keyframes decor-roll{from{transform:rotate(-180deg) scale(.6)}}
+
+/* ---------- the piece in hand ---------- */
+:root .workbench .decor-selection:not(#a){display:grid;gap:10px;padding:12px 14px;border-radius:18px;border:2px solid #ffd54a;background:var(--wb-surface,#fff);box-shadow:0 10px 26px -14px rgb(60 40 10/.45);animation:decor-rise .2s ease-out}
+@keyframes decor-rise{from{opacity:0;transform:translateY(6px)}}
+.decor-selection-top{display:flex;align-items:center;gap:10px;min-width:0}
+.decor-selection-top strong{flex:1;min-width:0;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.decor-selection-thumb{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--wb-accent) 10%,transparent)}
+.decor-selection-thumb img{max-width:34px;max-height:34px;object-fit:contain}
+:root .workbench .decor-studio .decor-selection-done:not(#a):not(#b){height:36px;padding:0 16px;border-radius:999px;border:0;background:var(--wb-accent);color:var(--wb-accent-ink,#fff);font-weight:800;cursor:pointer}
+:root .workbench .decor-studio .build-item-actions:not(#a){justify-content:flex-start;gap:8px}
+:root .workbench .decor-studio .build-item-actions button:not(#a):not(#b){width:44px;height:44px;border-radius:14px}
+:root .workbench .decor-studio .build-item-actions button.is-danger:not(#a):not(#b){margin-left:auto;color:#b13c2a;border-color:color-mix(in srgb,#b13c2a 35%,var(--wb-line,#ddd))}
+.decor-size{display:flex;align-items:center;gap:8px}
+.decor-size label{flex:1;display:flex;align-items:center;gap:8px;font-size:.76rem;font-weight:800}
+.decor-size input[type=range]{flex:1;accent-color:var(--wb-accent)}
+:root .workbench .decor-studio .decor-size button:not(#a):not(#b){width:36px;height:36px;border-radius:50%;border:1px solid var(--wb-line,#ddd);background:var(--wb-surface,#fff);font-size:1.15rem;font-weight:800;cursor:pointer}
+.decor-sign{display:grid;gap:4px;font-size:.76rem;font-weight:800}
+.decor-sign input{min-height:40px;border-radius:12px}
+.decor-more summary{cursor:pointer;font-size:.76rem;font-weight:800;color:var(--wb-muted,#6b6478)}
+.decor-more label{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.76rem;font-weight:800}
+.decor-more input[type=range]{flex:1}
+
+/* ---------- tip and search ---------- */
+.decor-tip{margin:0;font-size:.8rem;color:var(--wb-muted,#6b6478)}
+.decor-search{display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:14px;border:1px solid var(--wb-line,#ddd);background:var(--wb-surface,#fff)}
+.decor-search input{flex:1;min-width:0;min-height:42px;border:0!important;background:none!important;box-shadow:none!important;outline:none;font-size:16px}
+.decor-search:focus-within{border-color:var(--wb-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--wb-accent) 20%,transparent)}
+
+/* ---------- picture tabs ---------- */
+:root .workbench .decor-studio .decor-tabs:not(#a){gap:8px;padding:2px 2px 6px;scroll-snap-type:x proximity;scrollbar-width:none}
+.decor-tabs::-webkit-scrollbar{display:none}
+:root .workbench .decor-studio .decor-tabs button:not(#a):not(#b){scroll-snap-align:start;display:grid;justify-items:center;gap:3px;min-width:76px;padding:7px 8px 6px;border-radius:16px;border:1.5px solid var(--wb-line,#ddd);background:var(--wb-surface,#fff);color:inherit;font-size:.72rem;font-weight:800;white-space:nowrap;transition:transform .15s,background .15s,border-color .15s}
+:root .workbench .decor-studio .decor-tabs button:hover:not(#a):not(#b){transform:translateY(-2px)}
+:root .workbench .decor-studio .decor-tabs button[aria-current]:not(#a):not(#b){background:color-mix(in srgb,var(--wb-accent) 14%,var(--wb-surface,#fff));border-color:var(--wb-accent);color:inherit}
+.decor-tab-art{position:relative;width:40px;height:34px;display:grid;place-items:center}
+.decor-tab-art img{max-width:40px;max-height:34px;object-fit:contain;filter:drop-shadow(0 2px 2px rgb(0 0 0/.18))}
+.decor-tab-art i{position:absolute;top:-6px;right:-10px;font-style:normal;font-size:.8rem;animation:decor-twinkle 1.6s ease-in-out infinite}
+:root .workbench .decor-studio .decor-tabs button.is-season:not(#a):not(#b){border-color:#e8b04a;background:linear-gradient(160deg,#fff7df,var(--wb-surface,#fff))}
+@keyframes decor-twinkle{50%{transform:scale(1.3) rotate(15deg);opacity:.7}}
+
+/* ---------- the catalog: roomy cards ---------- */
+:root .workbench .decor-studio :is(.build-palette,.decor-results):not(#a){display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;overflow:visible;padding:2px 0 8px;align-items:stretch}
+:root .workbench .decor-studio .build-palette-item:not(#a){position:relative;display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 6px 7px;border-radius:16px;border:1.5px solid var(--wb-line,#ddd);background:linear-gradient(180deg,color-mix(in srgb,var(--wb-accent) 5%,var(--wb-surface,#fff)),var(--wb-surface,#fff));transition:transform .15s,box-shadow .15s,border-color .15s;cursor:pointer;min-width:0}
+:root .workbench .decor-studio .build-palette-item:not(.is-locked):hover:not(#a){transform:translateY(-3px) rotate(-1deg);border-color:var(--wb-accent);box-shadow:0 8px 18px -10px rgb(0 0 0/.35)}
+:root .workbench .decor-studio .build-palette-item:not(.is-locked):active:not(#a){transform:scale(.94)}
+:root .workbench .decor-studio .build-palette-thumb:not(#a){height:64px;width:100%}
+:root .workbench .decor-studio .build-palette-thumb img:not(#a){max-width:84px!important;max-height:64px!important;height:auto!important;width:auto!important}
+:root .workbench .decor-studio .build-palette-item small:not(#a){font-size:.7rem;font-weight:700;line-height:1.2;max-width:100%}
+/* On the island already: a small check in the corner. */
+.decor-studio .build-palette-item.is-used::after{content:'✓';position:absolute;top:5px;right:6px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:.6rem;font-weight:900;background:#4caf7a;color:#fff}
+
+/* ---------- on the island ---------- */
+.build-hotspot-layer.is-studio .build-item.is-dragging{z-index:5000!important;filter:drop-shadow(0 14px 10px rgb(0 0 0/.25))}
+.build-hotspot-layer.is-studio .build-item.is-selected{outline:none!important}
+.build-hotspot-layer.is-studio .build-item.is-selected img{filter:drop-shadow(0 0 0 #ffd54a) drop-shadow(0 0 3px #ffd54a) drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+.build-hotspot-layer.is-studio .build-item.is-new img{animation:decor-pop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes decor-pop{0%{transform:scale(.2) translateY(30%);opacity:0}60%{opacity:1}}
+.build-sparkles{position:absolute;inset:0;pointer-events:none}
+.build-sparkles i{position:absolute;left:50%;top:60%;width:8px;height:8px;border-radius:50%;background:#ffd54a;box-shadow:0 0 6px #ffe48a;animation:decor-spark .8s ease-out forwards}
+.build-sparkles i:nth-child(1){--dx:-60px;--dy:-50px}.build-sparkles i:nth-child(2){--dx:55px;--dy:-60px;background:#ff9fc0}.build-sparkles i:nth-child(3){--dx:-35px;--dy:-85px;background:#9fd6ff}
+.build-sparkles i:nth-child(4){--dx:40px;--dy:-20px}.build-sparkles i:nth-child(5){--dx:-70px;--dy:-10px;background:#b7f0a0}.build-sparkles i:nth-child(6){--dx:10px;--dy:-95px;background:#ff9fc0}
+@keyframes decor-spark{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(0);opacity:0}}
+.build-poof{position:absolute;width:0;height:0;pointer-events:none;z-index:4000}
+.build-poof i{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:rgb(255 255 255/.9);box-shadow:0 0 0 1px rgb(0 0 0/.05);animation:decor-poof .6s ease-out forwards}
+.build-poof i:nth-child(1){--dx:-28px;--dy:-18px}.build-poof i:nth-child(2){--dx:26px;--dy:-22px}.build-poof i:nth-child(3){--dx:0;--dy:-36px}.build-poof i:nth-child(4){--dx:-18px;--dy:8px}.build-poof i:nth-child(5){--dx:20px;--dy:10px}
+@keyframes decor-poof{from{transform:scale(.4)}to{transform:translate(var(--dx),var(--dy)) scale(1.4);opacity:0}}
+/* KONO's word on what you added: a bubble at the top of the island. */
+.decor-cheer{position:absolute;left:50%;top:10px;z-index:6000;display:flex;align-items:center;gap:8px;margin:0;padding:5px 14px 5px 6px;border-radius:999px;background:rgb(255 255 255/.94);color:#3a2f45;font-size:.86rem;font-weight:800;box-shadow:0 8px 20px -8px rgb(0 0 0/.35);transform:translateX(-50%);white-space:nowrap;pointer-events:none;animation:decor-cheer 2.6s ease forwards}
+@keyframes decor-cheer{0%{opacity:0;transform:translate(-50%,-10px) scale(.9)}10%,80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-6px)}}
+@media(prefers-reduced-motion:reduce){
+ .build-hotspot-layer.is-studio .build-item.is-new img,.build-sparkles i,.build-poof i,.decor-tab-art i,.decor-surprise:active span{animation:none}
+ .build-sparkles,.build-poof{display:none}
+ .decor-cheer{animation:none}
+}
+@media(max-width:520px){
+ .decor-charm-text small{white-space:normal}
+ :root .workbench .decor-studio :is(.build-palette,.decor-results):not(#a){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* The app's themed button and label skins: the studio's own colors win. */
+:root .workbench .decor-studio .decor-studio-tools .decor-surprise:not(#a):not(#b):not(#c){background:var(--wb-accent,#c06b8a)!important;color:var(--wb-accent-ink,#fff)!important;border-color:transparent!important;-webkit-text-fill-color:currentColor}
+:root .workbench .decor-studio .decor-selection-done:not(#a):not(#b):not(#c){background:var(--wb-accent,#c06b8a)!important;color:var(--wb-accent-ink,#fff)!important;-webkit-text-fill-color:currentColor;width:auto!important}
+:root .workbench .decor-studio .decor-search:not(#a):not(#b){display:flex!important;flex-direction:row!important;align-items:center!important}
+:root .workbench .decor-studio .decor-search input:not(#a):not(#b){flex:1!important;width:auto!important;margin:0!important;padding:0!important}
+:root .workbench .decor-studio .decor-size label:not(#a){display:flex!important;flex-direction:row!important;margin:0!important}
+.decor-cheer>:first-child{width:34px!important;height:34px!important;flex:none;overflow:hidden;border-radius:50%;background:#fff3e0}
+.decor-cheer>:first-child :is(img,canvas,svg){width:100%!important;height:100%!important;object-fit:contain}

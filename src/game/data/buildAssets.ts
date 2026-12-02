@@ -329,6 +329,8 @@ export const buildItemStyle=(asset:BuildAsset,p:{x:number;y:number;rotation:numb
  left:(p.x*100)+'%',
  top:(p.y*100)+'%',
  width:(asset.width/1448*100)+'%',
+ // Depth: what stands lower on the island is in front; flat things (paths, ground) stay under everything.
+ zIndex:String(asset.layer==='ground'||asset.layer==='ground-detail'||asset.layer==='terrain'?1:asset.layer==='border'?2:10+Math.round(p.y*1000)),
  transformOrigin:`50% ${asset.anchor.y*100}%`,
  transform:`translate(-50%,-${asset.anchor.y*100}%) rotate(${p.rotation}deg) skewX(${p.skewX}deg) scale(${(p.flipX?-1:1)*p.scale},${p.scale})`,
 })
