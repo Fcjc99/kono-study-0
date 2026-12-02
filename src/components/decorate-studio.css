@@ -53,7 +53,7 @@
 /* ---------- picture tabs ---------- */
 :root .workbench .decor-studio .decor-tabs:not(#a){gap:8px;padding:2px 2px 6px;scroll-snap-type:x proximity;scrollbar-width:none}
 .decor-tabs::-webkit-scrollbar{display:none}
-:root .workbench .decor-studio .decor-tabs button:not(#a):not(#b){scroll-snap-align:start;display:grid;justify-items:center;gap:3px;min-width:76px;padding:7px 8px 6px;border-radius:16px;border:1.5px solid var(--wb-line,#ddd);background:var(--wb-surface,#fff);color:inherit;font-size:.72rem;font-weight:800;white-space:nowrap;transition:transform .15s,background .15s,border-color .15s}
+:root .workbench .decor-studio .decor-tabs button:not(#a):not(#b){scroll-snap-align:start;display:grid;justify-items:center;gap:3px;min-width:76px;width:auto!important;flex:none;padding:7px 10px 6px;border-radius:16px;border:1.5px solid var(--wb-line,#ddd);background:var(--wb-surface,#fff);color:inherit;font-size:.72rem;font-weight:800;white-space:nowrap;transition:transform .15s,background .15s,border-color .15s}
 :root .workbench .decor-studio .decor-tabs button:hover:not(#a):not(#b){transform:translateY(-2px)}
 :root .workbench .decor-studio .decor-tabs button[aria-current]:not(#a):not(#b){background:color-mix(in srgb,var(--wb-accent) 14%,var(--wb-surface,#fff));border-color:var(--wb-accent);color:inherit}
 .decor-tab-art{position:relative;width:40px;height:34px;display:grid;place-items:center}
@@ -108,3 +108,36 @@
 :root .workbench .decor-studio .decor-size label:not(#a){display:flex!important;flex-direction:row!important;margin:0!important}
 .decor-cheer>:first-child{width:34px!important;height:34px!important;flex:none;overflow:hidden;border-radius:50%;background:#fff3e0}
 .decor-cheer>:first-child :is(img,canvas,svg){width:100%!important;height:100%!important;object-fit:contain}
+
+/* ---------- round two ---------- */
+/* Focus while decorating: KONO's care bar (except in the Wardrobe, to see the outfit on) and the Town card wait. */
+#workspace-main:has(.decor-studio:not(.is-wardrobe)) .kono-bar,#workspace-main:has(.decor-studio) .kono-play{display:none!important}
+/* How much of a category is on the island; a full set gets a star. */
+.decor-tab-count{font-size:.62rem;font-weight:800;line-height:1;padding:2px 6px;border-radius:99px;background:color-mix(in srgb,var(--wb-ink,#333) 7%,transparent);color:var(--wb-muted,#6b6478)}
+.decor-tab-count.is-full{background:#fff1c7;color:#8a5a00}
+/* Ideas: scenes in one tap. */
+.decor-kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:2px 0 8px}
+:root .workbench .decor-studio .decor-kit:not(#a):not(#b){display:grid;gap:3px;justify-items:start;text-align:left;padding:10px 12px 12px;border-radius:18px;border:1.5px solid var(--wb-line,#ddd);background:linear-gradient(160deg,color-mix(in srgb,var(--wb-accent) 8%,var(--wb-surface,#fff)),var(--wb-surface,#fff));color:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+:root .workbench .decor-studio .decor-kit:hover:not(#a):not(#b){transform:translateY(-3px);border-color:var(--wb-accent);box-shadow:0 10px 22px -12px rgb(0 0 0/.35)}
+:root .workbench .decor-studio .decor-kit.is-season:not(#a):not(#b){border-color:#e8b04a;background:linear-gradient(160deg,#fff7df,var(--wb-surface,#fff))}
+.decor-kit-art{display:flex;align-items:flex-end;height:58px;margin-bottom:4px;max-width:100%;overflow:hidden;padding-right:10px}
+.decor-kit-art img{height:52px;width:auto;max-width:60px;object-fit:contain;margin-right:-10px;filter:drop-shadow(0 2px 2px rgb(0 0 0/.2))}
+.decor-kit-art img:nth-child(odd){height:58px}
+.decor-kit strong{font-size:.92rem}
+.decor-kit small{font-size:.72rem;color:var(--wb-muted,#6b6478);line-height:1.3}
+/* Dragging: the piece lifts and its shadow stays on the ground. */
+.build-ground-shadow{position:absolute;left:50%;width:62%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0/.28),transparent);transform:translate(-50%,-50%) translateY(8px);pointer-events:none;z-index:-1}
+.build-hotspot-layer.is-studio .build-item.is-dragging img{transform:translateY(-10px) scale(1.04);transition:transform .12s}
+/* A new charm star: a burst and a banner over the island. */
+.decor-levelup{position:absolute;left:50%;top:44%;z-index:6500;display:grid;justify-items:center;gap:2px;padding:12px 22px;border-radius:22px;background:linear-gradient(135deg,#fff6d6,#ffe1ee);box-shadow:0 18px 40px -14px rgb(120 60 0/.45);color:#6a3b00;text-align:center;transform:translate(-50%,-50%);pointer-events:none;animation:decor-levelup 2.4s cubic-bezier(.2,1.4,.4,1) forwards}
+.decor-levelup strong{font-size:1.25rem;font-weight:900;letter-spacing:-.01em}
+.decor-levelup small{font-size:.78rem;font-weight:700;opacity:.8}
+.decor-levelup-burst{position:absolute;left:50%;top:50%;width:0;height:0}
+.decor-levelup-burst i{position:absolute;width:10px;height:10px;margin:-5px;border-radius:2px;background:#f2b51c;transform:rotate(var(--a)) translateY(0);animation:decor-burst 1.1s ease-out forwards}
+.decor-levelup-burst i:nth-child(3n){background:#ff7aa8}.decor-levelup-burst i:nth-child(3n+1){background:#7cc6ff}
+@keyframes decor-burst{to{transform:rotate(var(--a)) translateY(-120px) rotate(200deg);opacity:0}}
+@keyframes decor-levelup{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}12%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
+@media(prefers-reduced-motion:reduce){.decor-levelup,.decor-levelup-burst i{animation:none}.decor-levelup-burst{display:none}.build-hotspot-layer.is-studio .build-item.is-dragging img{transform:none}}
+
+.decor-tab-ideas .decor-tab-art,.decor-tab-recent .decor-tab-art{font-size:1.5rem}
+:root .workbench .decor-studio .decor-kit:not(#a):not(#b){overflow:hidden;min-width:0}
