@@ -115,7 +115,11 @@ test('KONO’s house is read back safely (odd pieces dropped, numbers kept in ra
 })
 test('room styles: classic is always owned, a style bought is owned, and the room picked is read back safely',()=>{
  assert.equal(JSON.stringify([...looks.ownedRooms([{id:'b',kind:'buy',at:at('2026-10-01'),item:'room:mint',n:200}])]),JSON.stringify(['classic','mint']))
- assert.equal(looks.roomSrc('mint'),'/garden/house/room-mint.webp');assert.equal(looks.roomSrc('classic'),'/garden/house/room.webp');assert.equal(looks.roomSrc('nope'),'/garden/house/room.webp')
+ const oct=new Date('2026-10-22T12:00:00'),dec=new Date('2026-12-15T12:00:00'),jan7=new Date('2027-01-07T12:00:00')
+ assert.equal(looks.roomSrc('mint','afternoon',oct),'/garden/house/room-mint.webp');assert.equal(looks.roomSrc('classic','afternoon',oct),'/garden/house/room.webp');assert.equal(looks.roomSrc('nope','afternoon',oct),'/garden/house/room.webp')
+ // Christmas: the classic room is decked out from December 1 to January 6, painted for the time of day; a bought Christmas cottage stays all year.
+ assert.equal(looks.roomSrc('classic','night',dec),'/garden/house/room-christmas-night.webp');assert.equal(looks.roomSrc('classic','night',jan7),'/garden/house/room.webp')
+ assert.equal(looks.roomSrc('mint','morning',dec),'/garden/house/room-mint.webp','a mint room stays mint');assert.equal(looks.roomSrc('christmas','evening',oct),'/garden/house/room-christmas-evening.webp')
  assert.equal(care.readCareState({log:[],room:'mint'},'p').room,'mint')
  assert.equal(care.readCareState({log:[],room:'../x'},'p').room,undefined)
  const now=new Date('2026-10-22T15:00:00Z')

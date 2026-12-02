@@ -1,17 +1,17 @@
 import Phaser from 'phaser'
-import { WINTER_ISLAND } from '../data/winterIsland'
+import { CHRISTMAS_ISLAND } from '../data/christmasIsland'
 import { RenderLayers } from '../engine/RenderLayers'
 import type { DayPhase } from '../sanctuary/types'
 
 /** The island in winter (December 1 to February 14, see sanctuary/season.ts): the map itself is the
- * snowy one (drawn by tools/draw_winter_island.py); this adds what moves. Soft snowflakes drift down
- * all day, the pine's lights twinkle and the lamp posts glow in the evening and at night, and in
- * Valentine's week (February 1-14) little hearts float up from the snow now and then. With reduced
- * motion only the (still) glows are shown. */
+ * painted Christmas island (tools/import_christmas.py); this adds what moves. Soft snowflakes drift down
+ * all day, it snows inside the snow globe, the string lights twinkle and the cabins' windows glow in the
+ * evening and at night, and in Valentine's week (February 1-14) little hearts float up from the snow now
+ * and then. With reduced motion only the (still) glows are shown. */
 type Point = { x: number; y: number }
 
 const GLOW_ALPHA: Record<DayPhase, number> = { morning: 0, afternoon: 0, evening: 0.45, night: 0.7 }
-const LIGHT_COLORS = ['255,110,110', '255,220,110', '120,200,255', '150,240,150', '255,160,220']
+const LIGHT_COLORS = ['255,214,140', '255,190,110', '255,230,170']
 const HEART_PIXELS = ['.hh.hh.', 'hHhhhhh', 'hhhhhhh', '.hhhhh.', '..hhh..', '...h...']
 
 function glowTexture(scene: Phaser.Scene, key: string, color: string): void {
@@ -65,6 +65,8 @@ export class WinterSystem {
   private valentine = false
   private glows: { image: Phaser.GameObjects.Image; at: Point; r: number; twinkle: boolean; tween?: Phaser.Tweens.Tween }[] = []
   private movers = new Set<Phaser.GameObjects.Image>()
+  private globeShape: Phaser.GameObjects.Graphics | null = null
+  private globeMask: Phaser.Display.Masks.GeometryMask | null = null
   private timers: Phaser.Time.TimerEvent[] = []
 
   constructor(scene: Phaser.Scene) {
@@ -79,18 +81,23 @@ export class WinterSystem {
     glowTexture(this.scene, 'winter-glow-warm', '255,214,140')
     flakeTexture(this.scene, 'winter-flake')
     heartTexture(this.scene, 'winter-heart')
-    WINTER_ISLAND.glows.forEach((g, i) => {
+    CHRISTMAS_ISLAND.glows.forEach((g, i) => {
       const key = g.kind === 'light' ? 'winter-glow-' + (i % LIGHT_COLORS.length) : 'winter-glow-warm'
       const image = this.scene.add.image(0, 0, key).setDepth(RenderLayers.lightingShade + 0.05).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0)
       this.glows.push({ image, at: { x: g.x, y: g.y }, r: g.r, twinkle: g.kind === 'light' })
     })
     this.timers.push(this.scene.time.addEvent({ delay: 260, loop: true, callback: () => this.spawnFlake() }))
+    this.timers.push(this.scene.time.addEvent({ delay: 180, loop: true, callback: () => this.spawnGlobeFlake() }))
     if (valentine) this.timers.push(this.scene.time.addEvent({ delay: 2200, loop: true, callback: () => this.spawnHeart() }))
     this.applyPhase()
   }
 
   resize(bounds: Phaser.Geom.Rectangle): void {
     this.bounds = new Phaser.Geom.Rectangle(bounds.x, bounds.y, bounds.width, bounds.height)
+    // The snow globe's glass: flakes inside it are clipped to this ellipse.
+    const gl = CHRISTMAS_ISLAND.globe
+    if (!this.globeShape) { this.globeShape = this.scene.make.graphics({}, false); this.globeMask = this.globeShape.createGeometryMask() }
+    this.globeShape.clear().fillStyle(0xffffff).fillEllipse(this.px(gl), this.py(gl), gl.w * bounds.width, gl.h * bounds.height)
     for (const g of this.glows) {
       // The map already has a soft halo baked in: these just make it shimmer.
       const size = Math.max(10, g.r * bounds.width * (g.twinkle ? 1.6 : 1.1))
@@ -143,6 +150,17 @@ export class WinterSystem {
       onComplete: () => this.scene.tweens.add({ targets: flake, alpha: 0, duration: 600, onComplete: () => flake.destroy() }) })
   }
 
+  /** Snow inside the snow globe: small flakes drifting down slowly, kept inside its glass. */
+  private spawnGlobeFlake(): void {
+    if (this.reducedMotion || !this.bounds.width || !this.globeMask || this.movers.size > 90) return
+    const gl = CHRISTMAS_ISLAND.globe, w = gl.w * this.bounds.width, h = gl.h * this.bounds.height
+    const x0 = this.px(gl) + Phaser.Math.FloatBetween(-0.42, 0.42) * w, y0 = this.py(gl) - h * 0.5
+    const scale = Phaser.Math.FloatBetween(0.25, 0.55) * Math.max(0.7, this.bounds.width / 1100)
+    const flake = this.track(this.scene.add.image(x0, y0, 'winter-flake').setDepth(RenderLayers.ambientFront).setScale(scale).setAlpha(Phaser.Math.FloatBetween(0.7, 1)).setMask(this.globeMask))
+    this.scene.tweens.add({ targets: flake, y: y0 + h * Phaser.Math.FloatBetween(0.75, 0.95), x: x0 + Phaser.Math.FloatBetween(-0.12, 0.12) * w, duration: Phaser.Math.Between(2600, 4200), ease: 'Sine.InOut',
+      onComplete: () => this.scene.tweens.add({ targets: flake, alpha: 0, duration: 400, onComplete: () => flake.destroy() }) })
+  }
+
   private spawnHeart(): void {
     if (!this.valentine || this.reducedMotion || !this.bounds.width || this.movers.size > 70) return
     const at = { x: Phaser.Math.FloatBetween(0.2, 0.8), y: Phaser.Math.FloatBetween(0.4, 0.75) }
@@ -161,5 +179,9 @@ export class WinterSystem {
     this.glows = []
     this.movers.forEach(m => m.destroy())
     this.movers.clear()
+    this.globeMask?.destroy()
+    this.globeShape?.destroy()
+    this.globeMask = null
+    this.globeShape = null
   }
 }

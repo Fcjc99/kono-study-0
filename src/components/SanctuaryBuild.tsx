@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent} from 'react'
 import {localDate, uid, type AppData, type BuildPlacement, type SignTextFont} from '../store/model'
 import type {PlannerRepository} from '../store/repository'
-import {BUILD_ASSETS, BUILD_ASSET_BY_ID, BUILD_CATEGORIES, BUILD_CATEGORY_LABELS, SIGN_TEXT_DEFAULTS, buildAssetSrc, buildItemStyle, signTextStyle, type BuildAsset, type BuildCategory} from '../game/data/buildAssets'
+import {BUILD_ASSETS, BUILD_ASSET_BY_ID, BUILD_CATEGORIES, BUILD_CATEGORY_LABELS, SIGN_TEXT_DEFAULTS, buildAssetSrc, buildItemStyle, snowfallStyle, signTextStyle, type BuildAsset, type BuildCategory} from '../game/data/buildAssets'
 import {useResolvedDayPhase} from '../hooks/useResolvedDayPhase'
 import type {PhaseMode} from '../game/sanctuary/types'
 import DecorateDebugHUD from './DecorateDebugHUD'
@@ -246,6 +246,7 @@ export default function SanctuaryBuild({data,save,phase,earned=new Set(),startCa
     const signStyle=asset.signArea&&signText?signTextStyle(asset,{flipX:p.flipX,textSize:signTextSize,textColor:signTextColor,textFont:p.textFont}):null
     return <button type="button" key={p.id} className={'build-item'+(isSelected?' is-selected':'')+(dragId===p.id?' is-dragging':'')} style={buildItemStyle(asset,{x:pos.x,y:pos.y,rotation:p.rotation,scale,skewX,flipX:p.flipX})} onPointerDown={e=>itemPointerDown(e,p)} onPointerMove={itemPointerMove} onPointerUp={e=>itemPointerUp(e,p)} aria-label={asset.label}>
      <img src={assetSrc(asset)} alt=""/>
+     {asset.snowfall&&<span className="build-snowfall" aria-hidden="true" style={snowfallStyle(asset)!}/>}
      {signStyle&&<span className="build-sign-text" style={signStyle}>{signText}</span>}
     </button>
    })}

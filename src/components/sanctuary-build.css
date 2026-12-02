@@ -73,3 +73,7 @@
 .build-home-layer{grid-area:1/1;position:relative;z-index:3;pointer-events:none}
 .build-home-door{position:absolute;pointer-events:auto;cursor:pointer;clip-path:inset(22% 18% 4% 18%);-webkit-tap-highlight-color:transparent}
 .build-home-door:focus-visible{clip-path:none;outline:3px solid var(--wb-accent,#c06b8a);outline-offset:-6px;border-radius:12px}
+/* The Christmas snow globe: snow falls inside it (a row of 12 frames stepped through). */
+.build-snowfall{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-position:0 0;animation:build-snowfall 1.2s steps(11,jump-none) infinite}
+@keyframes build-snowfall{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){.build-snowfall{animation:none}}

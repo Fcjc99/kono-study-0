@@ -6,6 +6,7 @@ import {uid} from '../store/model'
 import type {HouseItem} from '../store/konoCare'
 import {ALL_TREATS,type Treat} from '../store/konoCare'
 import {paintPose,type LookId} from '../store/konoLooks'
+import {useResolvedDayPhase} from '../hooks/useResolvedDayPhase'
 import {FURNITURE,ROOM_STYLES,roomSrc,SIZES,clampSpot,furnitureSrc,inStorage,spotFor,type FurnitureUse} from '../store/konoFurniture'
 
 const byId=new Map(FURNITURE.map(f=>[f.id,f]))
@@ -37,6 +38,8 @@ export default function KonoHouse({close,visit,room='classic',rooms=[],onRoom,en
  onPet:()=>void
  onShop:()=>void
 }){
+ // The Christmas room is painted for each time of day.
+ const dayPhase=useResolvedDayPhase('auto')
  const roomRef=useRef<HTMLDivElement>(null)
  const [width,setWidth]=useState(0),[arranging,setArranging]=useState(false),[selected,setSelected]=useState<string|null>(null)
  const [drag,setDrag]=useState<{id:string;x:number;y:number;dx:number;dy:number;moved:boolean}|null>(null)
@@ -101,12 +104,12 @@ export default function KonoHouse({close,visit,room='classic',rooms=[],onRoom,en
  const giftTreat=ALL_TREATS.find(t=>t.id===gift)??ALL_TREATS[0]
  return <Modal title={visit?visit.name+'’s KONO':'KONO’s house'} close={close}>
   <div className={'kono-house'+(arranging?' is-arranging':'')+(night?' is-night':'')+(entering?' is-entering':'')}>
-   <div ref={roomRef} className="house-room" style={{backgroundImage:`url(${roomSrc(room)})`}} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={e=>{if(e.target===e.currentTarget)setSelected(null)}}>
+   <div ref={roomRef} className="house-room" style={{backgroundImage:`url(${roomSrc(room,dayPhase)})`}} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={e=>{if(e.target===e.currentTarget)setSelected(null)}}>
     {order.map(h=>{const f=byId.get(h.item);if(!f)return null;// Not <button>s: the app's button styles (background, padding, hover lift) would change how pieces sit.
      return <div role={arranging?'button':'img'} tabIndex={arranging?0:undefined} key={h.id} className={'house-piece'+(f.rug?' is-rug':'')+(h.id===selected&&arranging?' is-selected':'')} aria-label={f.name+(arranging?', drag to move':'')} aria-pressed={arranging?h.id===selected:undefined}
      style={{left:h.x*100+'%',top:h.y*100+'%',width:f.width*(h.size??1)*100+'%',zIndex:f.rug?1:10+Math.round(h.y*1000)}}
      onPointerDown={e=>down(e,h)} onKeyDown={e=>key(e,h)} onFocus={()=>arranging&&setSelected(h.id)}>
-     <img src={furnitureSrc(h.item)} alt="" draggable={false} style={h.flip?{transform:'scaleX(-1)'}:undefined}/>
+     <img src={furnitureSrc(h.item,dayPhase)} alt="" draggable={false} style={h.flip?{transform:'scaleX(-1)'}:undefined}/>
     </div>})}
     {width>0&&<div role="button" tabIndex={arranging||night?-1:0} aria-disabled={arranging||night} className={'house-kono'+(happy?' is-happy':'')} aria-label={night?'KONO is asleep':'Pet KONO'}
      style={{left:spot.x*100+'%',top:spot.y*100+'%',width:konoSize,height:konoSize,zIndex:onPiece?11+Math.round(onPiece.y*1000):12+Math.round(spot.y*1000)}}

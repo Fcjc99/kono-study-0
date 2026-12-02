@@ -319,7 +319,7 @@ test('the island’s seasons: Halloween all October, snow from December 1 to Feb
  assert.equal(at('2027-05-21'),'semester');assert.equal(at('2027-06-20'),'semester');assert.equal(at('2027-06-21'),null);assert.equal(at('2027-08-01'),null)
  assert.equal(seasonMod.islandMapPath('morning','spring'),'/garden/terrace-23.0/spring/morning');assert.equal(seasonMod.islandMapPath('morning','semester'),'/garden/terrace-23.0/semester/morning')
  assert.equal(seasonOn('2027-04-02').id,'spring');assert.equal(seasonOn('2027-06-02').id,'semester')
- assert.equal(seasonMod.islandMapPath('night','valentine'),'/garden/terrace-23.0/winter/night','Valentine’s week uses the winter island')
+ assert.equal(seasonMod.islandMapPath('night','valentine'),'/garden/terrace-23.0/christmas/night','Valentine’s week uses the winter (Christmas) island')
  assert.equal(seasonMod.islandMapPath('night',null),'/garden/terrace-23.0/night')
  assert.equal(seasonOn('2027-02-10').id,'valentine');assert.equal(seasonOn('2027-02-15'),null)
  const got=[...earnedStickers({...none,today:'2027-02-12',tasks:[task('2027-02-12',true,'2027-02-09')]})].filter(id=>id.startsWith('valentine-')).sort()

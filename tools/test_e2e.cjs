@@ -2747,7 +2747,7 @@ test('Winter island: from December 1 the island is under snow (with its own quic
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await islandLoaded(page)
- assert.ok(maps.some(([p,st])=>p==='/garden/terrace-23.0/winter/night.webp'&&st===200),'the winter night island loads: '+JSON.stringify(maps))
+ assert.ok(maps.some(([p,st])=>p==='/garden/terrace-23.0/christmas/night.webp'&&st===200),'the winter night island loads: '+JSON.stringify(maps))
  assert.ok(!maps.some(([p])=>p==='/garden/terrace-23.0/night.webp'),'not the regular one')
  if(process.env.KONO_SHOTS){await page.waitForTimeout(5000);await (await kono(page)).locator('.sanctuary-viewport').screenshot({path:process.env.KONO_SHOTS+'/winter-island-night.png'})}
  await (await kono(page)).getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'Decorate'}).click()
@@ -2759,7 +2759,7 @@ test('Winter island: from December 1 the island is under snow (with its own quic
  await page.clock.setFixedTime(new Date('2027-02-10T15:00:00'))
  await page.reload();await heading(page,'Sanctuary')
  await islandLoaded(page)
- assert.ok(maps.some(([p,st])=>p==='/garden/terrace-23.0/winter/afternoon.webp'&&st===200),'Valentine’s week keeps the snow: '+JSON.stringify(maps))
+ assert.ok(maps.some(([p,st])=>p==='/garden/terrace-23.0/christmas/afternoon.webp'&&st===200),'Valentine’s week keeps the snow: '+JSON.stringify(maps))
  await (await openCorner(page)).getByText(/Valentine’s week: 0\/4 special stickers until Feb 14/).waitFor()
  await closeCorner(page)
  if(process.env.KONO_SHOTS){await page.waitForTimeout(4000);await (await kono(page)).locator('.sanctuary-viewport').screenshot({path:process.env.KONO_SHOTS+'/valentine-island.png'})}
