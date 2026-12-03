@@ -68,24 +68,5 @@ await test('Coins: a stack and a garden earn coins like the other games',()=>{
  assert.equal(coins.gameCoins('stack',0),0);assert.equal(coins.gameCoins('stack',20),20);assert.equal(coins.gameCoins('stack',300),50,'capped')
  assert.equal(coins.gameCoins('bloom',600),20);assert.equal(coins.gameCoins('bloom',10),5,'at least 5 for any score')
 })
-await test('Snowball Fight: snowmen pop up, a snowball at one is a point, gold is five, penguins cost three, the round ends at 45 seconds',()=>{
- const sb=load('src/store/snowball.ts')
- let r=sb.newRound(7);assert.equal(sb.secondsLeft(r),45)
- // Play a whole round aiming at whatever is up the moment it's all the way up.
- let aimed=0,penguins=0,golds=0
- while(!r.over){r=sb.step(r,1);for(const t of r.targets)if(!t.hit&&t.age===sb.RISE+2&&r.balls.length<3){if(t.kind==='penguin'){penguins++;continue}if(t.kind==='gold')golds++;const c=sb.targetAt(r,t);r=sb.toss(r,c.x,c.y);aimed++}
-  assert.ok(r.t<sb.ROUND_SECONDS*sb.FPS+60,'the round ends')}
- assert.ok(aimed>=20,'plenty of snowmen in a round: '+aimed);assert.ok(penguins>0,'penguins show up')
- assert.equal(r.hits,aimed,'every aimed throw hits (the target is still up when the ball lands)')
- assert.ok(r.score>=aimed,'at least a point a hit');assert.equal(r.best,aimed,'one long streak')
- // A throw at empty snow is a miss and ends a streak.
- let m=sb.newRound(3);m={...m,streak:4};m=sb.toss(m,0.5,0.05);m=sb.step(m,sb.FLIGHT);assert.equal(m.streak,0);assert.equal(m.score,0)
- // A penguin hit costs three (never below zero).
- let p=sb.newRound(3);p={...p,score:5,streak:2,targets:[{id:99,fort:4,kind:'penguin',age:30,life:200,hit:0}]};const c=sb.targetAt(p,p.targets[0]);p=sb.step(sb.toss(p,c.x,c.y),sb.FLIGHT)
- assert.equal(p.score,2);assert.equal(p.streak,0)
- // No more than three snowballs in the air.
- let q=sb.newRound(1);for(let i=0;i<5;i++)q=sb.toss(q,0.5,0.5);assert.equal(q.balls.length,3);assert.equal(q.throws,3)
- assert.equal(load('src/store/konoCoins.ts').gameCoins('snowball',30),30)
-})
-console.log(passed+'/5 KONO Stack, KONO Bloom and Snowball Fight groups passed.')
+console.log(passed+'/4 KONO Stack and KONO Bloom groups passed.')
 })().catch(error=>{console.error('FAIL',error);process.exit(1)})

@@ -5254,7 +5254,7 @@ test('KONO Teeter Tower: drag a block and let go and it drops where you put it; 
  await game.getByRole('img',{name:/^Your cat tower, \d+ (foot|feet) high$/}).waitFor()
 })
 
-test('accessibility: the newer screens pass an axe scan in light and dark (weekly reset, advent calendar, KONO’s corner, the arcade, Snowball Fight, Decorate)',async({context,page})=>{
+test('accessibility: the newer screens pass an axe scan in light and dark (weekly reset, the KONO page, KONO’s corner, the arcade, a game’s start card, Decorate)',async({context,page})=>{
  const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
  await page.clock.install({time:new Date('2026-12-06T10:00:00')})
  const cloud=fakeCloud();cloud.users.alice.plan.data.settings.parentMode=true;await signInAs(context,cloud,'alice')
@@ -5267,12 +5267,12 @@ test('accessibility: the newer screens pass an axe scan in light and dark (weekl
   const sheet=page.getByRole('dialog',{name:'Weekly reset with KONO'})
   for(const [i,label] of ['Next','Next','Next','Finish up',null].entries()){await sheet.getByRole('heading').nth(1).waitFor();await scan(scheme+' weekly reset step '+(i+1),sheetSel);if(label)await sheet.getByRole('button',{name:label,exact:true}).click()}
   await sheet.getByRole('button',{name:'Finish'}).click()
-  await go(page,'Sanctuary');await page.getByRole('region',{name:'KONO’s advent calendar'}).or(page.getByRole('region',{name:"KONO's advent calendar"})).waitFor();await scan(scheme+' KONO page with the advent calendar')
+  await go(page,'Sanctuary');await page.getByRole('region',{name:'Play'}).waitFor();await scan(scheme+' KONO page')
   await openCorner(page);await page.waitForTimeout(400);await scan(scheme+' KONO’s corner',sheetSel);await closeCorner(page)
   await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
   const town=page.getByRole('dialog',{name:'KONO Town'})
   await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('region',{name:'Trophy shelf'}).waitFor();await scan(scheme+' arcade',sheetSel)
-  await town.getByRole('button',{name:/Snowball Fight/}).click();await page.getByRole('dialog',{name:'⛄ Snowball Fight'}).getByRole('region',{name:'Start'}).waitFor();await scan(scheme+' Snowball Fight',sheetSel)
+  await town.getByRole('button',{name:/KONO Stack/}).click();await page.getByRole('dialog',{name:'🏢 KONO Stack'}).getByRole('region',{name:'Start'}).waitFor();await scan(scheme+' KONO Stack start card',sheetSel)
   await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary');await page.getByRole('button',{name:/^Decorate/}).first().click();await page.locator('.build-palette').first().waitFor();await page.waitForTimeout(400)
   await scan(scheme+' Decorate')
  }
@@ -5303,27 +5303,6 @@ test('Weekly reset with KONO: on a Sunday Today offers it; last week, leftovers 
  await go(page,'Planner');await page.getByRole('button',{name:'✓ Weekly reset'}).click()
  for(const label of ['Next','Next','Next','Finish up'])await sheet.getByRole('button',{name:label}).click()
  await sheet.getByText('You already had this week’s thank-you coins. 🪙').waitFor()
-})
-test('Snowball Fight: snowmen pop up behind the forts, a snowball thrown at one scores, End gives the results and a trophy shelf spot',async({context,page})=>{
- const cloud=fakeCloud()
- await signInAs(context,cloud,'alice')
- await page.goto(BASE);await heading(page,'Sanctuary')
- await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
- const town=page.getByRole('dialog',{name:'KONO Town'})
- await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click()
- await town.getByRole('list',{name:/Trophy/}).or(town.getByRole('region',{name:'Trophy shelf'})).getByLabel('Snowball Fight: no trophy yet').waitFor()
- await town.getByRole('button',{name:/Snowball Fight/}).click()
- const game=await startGame(page,'⛄ Snowball Fight')
- await game.getByRole('img',{name:/^Snowball Fight: 0 points, 4\d seconds left$/}).waitFor()
- await game.getByText('Tap a snowman').waitFor()
- // Throw at whichever fort has a snowman (keys 1–6) until one lands.
- await page.waitForFunction(()=>document.querySelector('.snowball-frame')?.getAttribute('aria-label')?.includes('seconds left'))
- for(let i=0;i<60;i++){await page.keyboard.press(String(1+i%6));await page.waitForTimeout(120);if(/: [1-9]\d* points?,/.test(await game.locator('.snowball-frame').getAttribute('aria-label')))break}
- assert.match(await game.locator('.snowball-frame').getAttribute('aria-label'),/: [1-9]\d* points?,/,'a snowball hit a snowman')
- assert.equal(await game.getByText('Tap a snowman').count(),0,'the hint goes after the first throw')
- await game.getByRole('button',{name:'■ End'}).click()
- await game.getByText(/^KONO’s snowballs hit \d+ snowm(a|e)n/).waitFor()
- await game.getByRole('button',{name:'Done'}).click()
 })
 test('New arcade games: KONO Stack (a floor set down as it lines up builds the tower, End gives the results) and KONO Bloom (tap to drop fruit into the jar, power-ups Shake and Pop, End gives what you grew)',async({context,page})=>{
  const cloud=fakeCloud()

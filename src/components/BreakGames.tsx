@@ -8,7 +8,6 @@ import FlowGame from './FlowGame'
 import FlappyKono from './FlappyKono'
 import PaperKono from './PaperKono'
 import KonoStack from './KonoStack'
-import SnowballFight from './SnowballFight'
 import {LADDER} from '../store/bloom'
 // KONO Beat brings its charts (every song, three levels): loaded when it's opened.
 const RhythmGame=lazy(()=>import('./RhythmGame'))
@@ -52,7 +51,7 @@ import type {ShopItem} from '../store/konoCoins'
  * ("Take a short break"): the break lasts five minutes, and when it's over the games stop and KONO says it's
  * time for the next session. Best scores are kept on this device only. Loaded only when opened, so it never
  * adds to the app's startup. */
-type Game='blast'|'meow'|'gems'|'candy'|'flap'|'paper'|'flow'|'beat'|'stack'|'teeter'|'bloom'|'cove'|'snowball'
+type Game='blast'|'meow'|'gems'|'candy'|'flap'|'paper'|'flow'|'beat'|'stack'|'teeter'|'bloom'|'cove'
 export const BREAK_MINUTES=5
 const GAMES:{id:Game;emoji:string;name:string;how:string;best:(n:number)=>string}[]=[
  {id:'blast',emoji:'🧱',name:'KONO blast',how:'Fit the pieces on the board; fill a row or column to clear it.',best:n=>'Best: '+n+' points'},
@@ -65,7 +64,6 @@ const GAMES:{id:Game;emoji:string;name:string;how:string;best:(n:number)=>string
  {id:'teeter',emoji:'🗼',name:'KONO Teeter Tower',how:'Stack blocks on a tiny floating island with real physics, and keep the tower standing. Classic, today’s tower, puzzles, a race or Cat drop.',best:n=>'Best: '+n+' row'+(n===1?'':'s')+' high'},
  {id:'cove',emoji:'🪙',name:'KONO Medal Cove',how:'Drop medals down KONO’s pin board and push the pile off the dock. Light all 5 lamps for the BIG BONUS and chase the JACKPOT!',best:n=>'Best: '+n+' medals'},
  {id:'bloom',emoji:'🌸',name:'KONO Bloom',how:'Drop fruit into KONO’s jar: two the same grow into the next one, all the way to the Rainbow Fruit. Stay under the dashed line!',best:n=>'Best: '+n.toLocaleString()+' points'},
- {id:'snowball',emoji:'⛄',name:'Snowball Fight',how:'Snowmen pop up from behind the snow forts: tap them to throw a snowball. Golden snowmen are worth 5, and don’t hit the penguins! 45 seconds.',best:n=>'Best: '+n+' point'+(n===1?'':'s')},
  {id:'flap',emoji:'🐤',name:'KONO Hop',how:'Tap to hop KONO through the gaps in the pipes.',best:n=>'Best: '+n+' pipe'+(n===1?'':'s')},
  {id:'paper',emoji:'🟦',name:'KONO.io',how:'Leave your land, loop around and come home to claim it. Don’t let anyone cut your trail! Solo, or Blue against Red.',best:n=>'Best: '+n+'% of the map'},
 ]
@@ -73,7 +71,7 @@ const GAMES:{id:Game;emoji:string;name:string;how:string;best:(n:number)=>string
 const GENRES:{id:string;label:string;games:Game[]}[]=[
  {id:'all',label:'All',games:[]},
  {id:'puzzle',label:'Puzzle',games:['blast','meow','gems','candy','flow','bloom']},
- {id:'action',label:'Action',games:['snowball','flap','paper','stack','teeter']},
+ {id:'action',label:'Action',games:['flap','paper','stack','teeter']},
  {id:'music',label:'Music',games:['beat']},
  {id:'lucky',label:'Lucky',games:['cove']},
 ]
@@ -81,11 +79,11 @@ const genreOf=(g:Game)=>GENRES.find(x=>x.id!=='all'&&x.games.includes(g))?.label
 /** Today's pick: one game a day, the same for everyone that day. */
 const pickOfDay=(day=new Date())=>GAMES[Math.floor((Date.UTC(day.getFullYear(),day.getMonth(),day.getDate())/86_400_000))%GAMES.length]
 /** Trophies, from each game's best on this device: bronze, silver and gold at these bests. */
-const TROPHIES:Record<Game,[number,number,number]>={blast:[300,1000,2500],meow:[5,15,30],gems:[1500,4000,8000],candy:[5,15,30],flow:[2000,8000,20000],beat:[300000,700000,950000],stack:[10,25,50],snowball:[15,30,50],teeter:[8,15,25],cove:[60,150,300],bloom:[800,2500,6000],flap:[5,15,30],paper:[15,35,60]}
+const TROPHIES:Record<Game,[number,number,number]>={blast:[300,1000,2500],meow:[5,15,30],gems:[1500,4000,8000],candy:[5,15,30],flow:[2000,8000,20000],beat:[300000,700000,950000],stack:[10,25,50],teeter:[8,15,25],cove:[60,150,300],bloom:[800,2500,6000],flap:[5,15,30],paper:[15,35,60]}
 const MEDALS=['🥉','🥈','🥇']
 const trophyOf=(g:Game,best:number|null)=>best===null?-1:TROPHIES[g].reduce((lv,min,i)=>best>=min?i:lv,-1)
 /** Today's challenge: a score to reach on today's pick, and a streak of days in a row it was done (this device). */
-const CHALLENGE:Record<Game,number>={blast:300,meow:3,gems:1500,candy:3,flow:1500,beat:400000,stack:10,snowball:15,teeter:8,cove:50,bloom:800,flap:5,paper:15}
+const CHALLENGE:Record<Game,number>={blast:300,meow:3,gems:1500,candy:3,flow:1500,beat:400000,stack:10,teeter:8,cove:50,bloom:800,flap:5,paper:15}
 const DAILY_KEY='kono-arcade-daily'
 type Daily={day:string;streak:number}
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
@@ -164,7 +162,6 @@ export default function BreakGames({startedAt,onClose,arcade=false,rounds,sound=
  :game==='meow'&&meow?<Meowdoku key={round} ref={handle} level={meow.level} puzzle={meow.puzzle} sound={sound} onEnd={(level,seconds,solved,extra)=>solved?finish('meow',level,'Solved in '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+(extra?.best?' — a new best for '+meow.puzzle.n+' × '+meow.puzzle.n+'!':'.')+(extra?.hints?' ('+extra.hints+' hint'+(extra.hints===1?'':'s')+')':'')+' Next up: level '+(level+1)+'.',{title:'Purr-fect!',coinScore:meow.puzzle.n,scoreText:'Level '+level}):finish('meow',0,(extra?.lives===0?'Three wrong cats. ':'')+'This one stays at level '+level+'. Play again for a new puzzle.',{title:extra?.lives===0?'Out of hearts 💔':'Puzzle skipped',coinScore:0,scoreText:'Level '+level,won:false})}/>
   :game==='flap'?<FlappyKono key={round} ref={handle} best={readBest('flap')} sound={sound} onEnd={n=>{const medal=flapMedal(n);finish('flap',n,(medal?medal.emoji+' '+medal.name+' medal! ':'')+'KONO flew through '+n+' pipe'+(n===1?'':'s')+'.',{title:medal?medal.name+' medal!':n>0?'Nice flying!':'Bonk!',scoreText:n+' pipe'+(n===1?'':'s'),won:n>0})}}/>
   :game==='stack'?<KonoStack key={round} ref={handle} best={readBest('stack')} sound={sound} onEnd={(n,perfects)=>finish('stack',n,'KONO’s tower is '+n+' floor'+(n===1?'':'s')+' tall'+(perfects?', with '+perfects+' Perfect'+(perfects===1?'':'s'):'')+'. 🏢',{title:n>=50?'Sky-high!':n>=20?'What a tower!':n>0?'Nice building!':'Missed the base',coinScore:n,scoreText:n+' floor'+(n===1?'':'s'),won:n>0,behind:true})}/>
-  :game==='snowball'?<SnowballFight key={round} ref={handle} best={readBest('snowball')} sound={sound} onEnd={(n,hits,streak)=>finish('snowball',n,'KONO’s snowballs hit '+hits+' snowm'+(hits===1?'an':'en')+(streak>=5?', with '+streak+' in a row':'')+'. ⛄',{title:n>=50?'Snow champion!':n>=30?'What an arm!':n>=10?'Nice throwing!':n>0?'Snow fun!':'All missed!',coinScore:n,scoreText:n+' point'+(n===1?'':'s'),won:n>0})}/>
   :game==='teeter'?<Suspense fallback={<p role="status">Building the island…</p>}><KonoTeeter key={round} ref={handle} best={readBest('teeter')} sound={sound} mode={teeterMode} skin={teeterSkin} control={teeterCtl} onEnd={r=>{
    const shot=r.snapshot&&r.blocks>0?<img className="teeter-shot" src={r.snapshot} alt={'Your tower, '+r.height+' row'+(r.height===1?'':'s')+' high'}/>:undefined
    const perf=r.perfects?' '+r.perfects+' Perfect'+(r.perfects===1?'':'s')+'!':'',rows=(n:number)=>n+' row'+(n===1?'':'s')
