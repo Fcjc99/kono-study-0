@@ -14,7 +14,8 @@ import {classifyVoiceInput} from './store/voiceIntake'
 import {useSpeechToText} from './hooks/useSpeechToText'
 import {syncCurrentTaskCompletion,createSanctuaryProgress} from './game/progression/progressionEngine'
 import {konoMood} from './store/konoMood'
-import {AWAY_DAYS,addCareEvent,ALL_TREATS,waitingGifts,treatFor,type Treat,ASLEEP_LINE,AWAY_LINE,bedtime,careMeters,favoriteSnack,fedLine,HELLO_LINE,HIGH_FIVE_MS,highFiveLine,isAwayVisit,nextPlayAt,pantry,PET_EVERY_MS,PET_LINES,PLAY_LINES,tasted,tasteEventId,tasteLine,TICKLE_LINES,type CareEvent} from './store/konoCare'
+import {adventSeason,doorEvents,doorLine,type AdventDoor} from './store/advent'
+import {AWAY_DAYS,addCareEvent,localDay,ALL_TREATS,waitingGifts,treatFor,type Treat,ASLEEP_LINE,AWAY_LINE,bedtime,careMeters,favoriteSnack,fedLine,HELLO_LINE,HIGH_FIVE_MS,highFiveLine,isAwayVisit,nextPlayAt,pantry,PET_EVERY_MS,PET_LINES,PLAY_LINES,tasted,tasteEventId,tasteLine,TICKLE_LINES,type CareEvent} from './store/konoCare'
 import {dayGlance,daySummary} from './store/dayGlance'
 import {upcomingSpecial,daysAwayLabel} from './store/specialDays'
 import {leaveBy,mapsLink} from './store/leaveBy'
@@ -65,6 +66,7 @@ const KonoTown=lazy(()=>import('./components/KonoTown'))
 const KonoHouse=lazy(()=>import('./components/KonoHouse'))
 const KonoVisit=lazy(()=>import('./components/KonoVisit'))
 const KonoWorld=lazy(()=>import('./components/KonoWorld'))
+const AdventCalendar=lazy(()=>import('./components/AdventCalendar'))
 import {ownedFurniture,ownedPaints,ownedRooms,paintPose,wornPaint,type LookId,type PaintId} from './store/konoLooks'
 import type {HouseItem} from './store/konoCare'
 import type {TownTab} from './components/KonoTown'
@@ -686,6 +688,11 @@ function Workspace({store}:{store:Store}){
  const collectSurprise=()=>{if(!surprise||!surpriseWaiting)return;const now=new Date();logEvent(surpriseEvent(today,surprise,now),now);sfx('coin',data.settings.sound);coinBurst(document.querySelector('.kono-coins-open'));setSurpriseShown(false);setCareMoment({line:surprise.emoji+' +'+coinText(surprise.n)+'! '+COIN_ICON,pose:'/garden/kono/excited.webp',at:now.getTime(),ms:4500});setCelebrateSignal(now.getTime())}
  // A room style bought goes straight into the house.
  const buyItem=(item:ShopItem)=>{if(item.price>coins)return;const now=new Date();logEvent(buyEvent(uid('buy'),item,now),now);if(item.kind==='room')setRoom(item.id)}
+ // KONO's advent calendar: a door's coins (and a snack, or something to keep) go in KONO's care log.
+ const finishedToday=ownTasks.some(t=>t.done&&t.completedAt&&localDay(new Date(t.completedAt))===today)||!ownTasks.some(t=>!t.done)
+ const openAdventDoor=(door:AdventDoor)=>{const now=new Date(),events=doorEvents(door.day,today,now);if(!events.length||careLog.some(e=>e.id===events[0].id))return
+  void save(d=>({...d,konoCare:{...d.konoCare,[profile.id]:events.reduce((care,ev)=>addCareEvent(care,profile.id,ev,now),d.konoCare?.[profile.id])}}),{undoable:false})
+  setCareMoment({line:doorLine(door),pose:'/garden/kono/excited.webp',at:now.getTime(),ms:7000});setCelebrateSignal(now.getTime())}
  const spinWheel=()=>{if(spunToday(careLog,today))return null;const now=new Date(),slice=wheelSlice(Math.random());logEvent(spinEvent(today,slice,now),now);return slice}
  const blastPaid=(lines:number,streak:number)=>{const now=new Date(),event=blastEvent(careLog,today,lines,streak,now);if(!event)return null;logEvent(event,now);return event.n??0}
  // KONO Teeter Tower in the arcade: block skins owned, today's family board, and posting today's best.
@@ -1380,6 +1387,7 @@ function Workspace({store}:{store:Store}){
     {id==='focus'&&!familyLean&&<section className="wb-panel focus-launch" aria-label="Focus"><img className="focus-launch-kono" src="/garden/kono/read.webp" alt="" aria-hidden="true" width={64} height={64}/><div><h2>Focus</h2><p className="wb-muted">A timer with KONO beside you, full screen.</p></div><button type="button" className="primary" onClick={()=>startFocusSession('')}>▶ Start a focus session</button></section>}
     </Fragment>)}
     </div>)}
+    {page==='Sanctuary'&&adventSeason(today)&&<Suspense fallback={null}><AdventCalendar log={careLog} today={today} finishedToday={finishedToday} onOpen={openAdventDoor}/></Suspense>}
     {page==='Sanctuary'&&<KonoPlay onTown={()=>openTown('shops')} onArcade={()=>openTown('arcade')} onDecorate={()=>{setDecorateStart(undefined);openDecorate();window.scrollTo({top:0,behavior:reduced?'auto':'smooth'})}} onWorld={()=>setWorldOpen(true)} coins={coins} townOnly={islandSetting==='full'&&!(islandMin&&islandMode==='view'&&!expanded)}/>}
     {page==='Today'&&<p className="home-customize"><button type="button" onClick={()=>setCustomizing(true)}><Icon name="pencil" size={18}/> Customize Home</button></p>}
     {customizing&&<Suspense fallback={null}><HomeCustomize layout={homeLayout} available={homeAvailable} close={()=>setCustomizing(false)} onChange={l=>setHomeLine(isDefault(l)?'':writeLayout(l))}/></Suspense>}
