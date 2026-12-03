@@ -165,6 +165,8 @@ export class KonoMascotSystem {
   private reactionTexture: ReactionTexture | null = null
   private reactionUntil = 0
   private pendingReaction: ReactionTexture | null = null
+  /** What floats up when KONO gets where it was asked to go (a tap on the island, a new decoration). */
+  private pendingIcon: string | null = null
   private forcedTarget = false
   private lastFrameIndex = -1
   private destinationNode: NavNodeId | null = null
@@ -252,6 +254,9 @@ export class KonoMascotSystem {
     this.scene.game.events.on(SANCTUARY_EVENTS.leaveHome, this.leaveHome, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.need, this.setNeed, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.feed, this.feed, this)
+    this.scene.game.events.on(SANCTUARY_EVENTS.goSee, this.goSee, this)
+    // A tap on open ground (not KONO, a landmark or a drag): KONO comes over to see.
+    this.scene.input?.on?.('pointerup', this.onGroundTap, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.mood, this.setMood, this)
     this.setMood((this.scene.registry?.get('sanctuaryMood') as KonoMood | null | undefined) ?? null)
     this.nextMoodAt = this.scene.time.now + 8_000
@@ -392,6 +397,7 @@ export class KonoMascotSystem {
         const reaction = this.pendingReaction
         this.pendingReaction = null
         this.beginReaction(reaction, timeMs + (reaction === 'kono-sleep' ? 2_450 : 1_550))
+        if (this.pendingIcon) { this.floatUp(this.pendingIcon); this.pendingIcon = null }
       } else if (this.destinationNode) {
         const idleReaction = idleReactionForNode(this.destinationNode, this.phase)
         const atFocusSpot = this.focusCompanion && this.destinationNode === 'cherry'
@@ -500,6 +506,8 @@ export class KonoMascotSystem {
     this.scene.game.events.off(SANCTUARY_EVENTS.leaveHome, this.leaveHome, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.need, this.setNeed, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.feed, this.feed, this)
+    this.scene.game.events.off(SANCTUARY_EVENTS.goSee, this.goSee, this)
+    this.scene.input?.off?.('pointerup', this.onGroundTap, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.mood, this.setMood, this)
     this.tickleTween?.remove()
     this.needBubble?.destroy()
@@ -543,6 +551,36 @@ export class KonoMascotSystem {
       this.pendingReaction = null
       this.beginReaction(reaction ?? 'kono-happy', this.scene.time.now + 1_550)
     }
+  }
+
+  /** Come and see: KONO walks over to a spot on the island (0..1 across it) and looks pleased there, with
+   * `icon` floating up. A tap on the island, or a decoration you just placed. Not at night or while inside. */
+  goSee(payload: { x: number; y: number; icon?: string } | null): void {
+    if (!payload || !this.sprite || this.inside || this.phase === 'night' || this.pendingActivity) return
+    const point = { x: Phaser.Math.Clamp(payload.x, 0.05, 0.95), y: Phaser.Math.Clamp(payload.y, 0.05, 0.95) }
+    const spot = this.isWalkablePoint(point) ? point : { ...NAV_NODES[this.closestNode(point)] }
+    this.pendingReaction = 'kono-happy'
+    this.pendingIcon = payload.icon ?? null
+    this.forcedTarget = true
+    this.navigateTo(spot)
+    if (this.reducedMotion) {
+      this.position = { ...spot }
+      this.route = []
+      this.pendingReaction = null
+      this.pendingIcon = null
+      this.beginReaction('kono-happy', this.scene.time.now + 1_550)
+    }
+  }
+
+  private onGroundTap(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
+    if (over.length || pointer.getDistance() > 10 || pointer.getDuration() > 600) return
+    this.goSeeScreen(pointer.x, pointer.y)
+  }
+
+  /** A tap on the island at a screen point: KONO comes over. */
+  goSeeScreen(x: number, y: number): void {
+    if (!this.bounds.width || !this.bounds.height) return
+    this.goSee({ x: (x - this.bounds.x) / this.bounds.width, y: (y - this.bounds.y) / this.bounds.height, icon: '❗' })
   }
 
   /** Off to do something together: fish from the bridge, shake the cherry tree, dig in the garden. At night or
@@ -698,6 +736,12 @@ export class KonoMascotSystem {
   private moodMoment(timeMs: number): boolean {
     const mood = this.mood
     if (!mood || mood.asleep || this.phase === 'night') return false
+    // The weather: KONO catches snowflakes, or holds up a paw against the rain.
+    if ((this.weather === 'snow' || this.weather === 'rain') && Math.random() < 0.3) {
+      this.beginReaction(this.weather === 'snow' ? 'kono-excited' : 'kono-question', timeMs + 1_600)
+      this.floatUp(this.weather === 'snow' ? (Math.random() < 0.5 ? '❄️' : '⛄') : '☔')
+      return true
+    }
     if (mood.rested < 35) {
       this.beginReaction('kono-sleep', timeMs + 3_600)
       this.floatUp('💤')

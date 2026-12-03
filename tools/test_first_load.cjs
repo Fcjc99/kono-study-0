@@ -53,6 +53,12 @@ test('the sign-in code downloads alongside the main script (low priority), not a
  assert.ok(size<=65*1024,'sign-in code is '+kb(size))
 })
 
+test('every KONO pose the empty states use is in the build',()=>{
+ const src=fs.readFileSync(path.join(ROOT,'src','components','KonoEmpty.tsx'),'utf8')
+ const poses=src.match(/pose\?:([^;]+);/)[1].match(/'([a-z]+)'/g).map(x=>x.slice(1,-1))
+ assert.ok(poses.includes('sit'))
+ for(const pose of poses)assert.ok(fs.existsSync(path.join(CLIENT,'garden','kono',pose+'.webp')),pose+'.webp missing from the build (tools/public-allowlist.json)')
+})
 test('the island shows a small picture first (the full one and Phaser load behind it)',()=>{
  const card=fs.readFileSync(path.join(ROOT,'src','components','GardenCard.tsx'),'utf8')
  assert.match(card,/-poster\.webp/)
@@ -94,4 +100,4 @@ test('one game\'s stylesheet never restyles every game\'s screen (a bare .game-s
  }
 })
 
-console.log(`${passed}/8 first-load groups passed.`)
+console.log(`${passed}/9 first-load groups passed.`)
