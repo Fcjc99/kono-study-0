@@ -1369,8 +1369,8 @@ test('Phone app: inside the iPhone/Android app the widgets get the plan, reminde
  assert.ok(snap.updated&&snap.kono&&typeof snap.kono.full==='number'&&Array.isArray(snap.next)&&snap.today,'the widget data has next up, today and KONO')
  await until(c=>c.some(x=>x.method==='checkPermissions'),'reminders checked permission')
  // Turning on a timer shows it on the lock screen; pausing ends it.
- // Focus is full screen: Today's Focus card opens it, with the assignment, the length and Start in view.
- await go(page,'Today');await page.getByRole('region',{name:'Focus',exact:true}).getByRole('button',{name:/Start a focus session/}).click()
+ // Focus is full screen: Up next's Focus opens it, with the assignment, the length and Start in view.
+ await go(page,'Today');await page.locator('.today-top').getByRole('button',{name:/^Focus on: |Focus anyway/}).first().click()
  const focus=page.getByRole('dialog',{name:'Focus'})
  await focus.getByRole('button',{name:'Start timer'}).waitFor()
  await focus.getByLabel('Minutes').fill('25');await focus.getByLabel('Seconds').fill('0')
@@ -3452,8 +3452,8 @@ test('Focus finds: when a focus session runs all the way down, KONO (who read be
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  const today=(await kono(page)).getByRole('region',{name:'KONO today'})
- // Focus is full screen: Today's Focus card opens it, with the assignment, the length and Start in view.
- await go(page,'Today');await page.getByRole('region',{name:'Focus',exact:true}).getByRole('button',{name:/Start a focus session/}).click()
+ // Focus is full screen: Up next's Focus opens it, with the assignment, the length and Start in view.
+ await go(page,'Today');await page.locator('.today-top').getByRole('button',{name:/^Focus on: |Focus anyway/}).first().click()
  const focus=page.getByRole('dialog',{name:'Focus'})
  await focus.getByRole('button',{name:'Start timer'}).waitFor()
  await focus.getByLabel('Minutes').fill('25');await focus.getByLabel('Seconds').fill('0')
@@ -3573,8 +3573,8 @@ test('Break games: after a focus session KONO offers the arcade’s games for a 
  await page.clock.install({time:new Date('2026-09-15T15:00:00')})
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
- // Focus is full screen: Today's Focus card opens it, with the assignment, the length and Start in view.
- await go(page,'Today');await page.getByRole('region',{name:'Focus',exact:true}).getByRole('button',{name:/Start a focus session/}).click()
+ // Focus is full screen: Up next's Focus opens it, with the assignment, the length and Start in view.
+ await go(page,'Today');await page.locator('.today-top').getByRole('button',{name:/^Focus on: |Focus anyway/}).first().click()
  const focus=page.getByRole('dialog',{name:'Focus'})
  await focus.getByRole('button',{name:'Start timer'}).waitFor()
  assert.equal(await focus.getByRole('button',{name:/Break game with KONO/}).count(),0,'no games while studying')

@@ -111,3 +111,4 @@
 :root:not([data-dark]) .workbench .up-next .up-next-links button:not(#x):not(#y):not(#z){color:#5f5158!important;opacity:1!important}
 :root[data-dark] .workbench .up-next .up-next-links button:not(#x):not(#y):not(#z){color:#b3a9b2!important;opacity:1!important}
 :root:not([data-dark]) .workbench .today-summary .is-calm:not(#x):not(#y){color:#275a32!important;opacity:1!important}
+.up-next-free{margin:4px 0 0!important;font-size:.85rem;font-weight:700;opacity:.92}
