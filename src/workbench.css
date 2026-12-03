@@ -339,9 +339,9 @@ html[data-theme] .brand:has(.kono-weather-chip):after,html[data-theme] .sidebar:
 .wb-draggable:active{cursor:grabbing}
 .workbench .wb-calendar button.drop-target{outline:3px dashed var(--wb-accent);outline-offset:-3px;background:color-mix(in srgb,var(--wb-accent) 12%,transparent)}
 .wb-agenda-day.drop-target,.planner-day-board.drop-target{outline:3px dashed var(--wb-accent);outline-offset:-3px;border-radius:12px}
-.login-digest{align-items:flex-start;justify-content:space-between}
-.login-digest ul{margin:6px 0 0;padding-left:18px}
-.login-digest small{color:var(--wb-muted)}
+
+
+
 .review-digest{align-items:center;justify-content:flex-start;border-color:#dc2626}
 .review-digest>div{display:flex;flex-direction:column;gap:2px;margin-right:auto}
 .review-digest small{color:var(--wb-muted)}

@@ -58,8 +58,8 @@ html[data-theme='sakura'] .task:hover{transform:translateY(-1px);border-color:#e
 html[data-theme='sakura'] .task.done{background:#faf7f8;opacity:.76}
 html[data-theme='sakura'] .subject-label{border-radius:999px;background:#fff0f6;color:var(--kono-pink-deep);border:1px solid #efc6d6}
 html[data-theme='sakura'] .exam-paper,html[data-theme='sakura'] .exam-sticky{border:1px solid rgba(92,62,74,.10);box-shadow:0 8px 16px rgba(68,44,52,.15);border-radius:5px 5px 12px 5px}
-html[data-theme='sakura'] .subject-tabs button{border-radius:16px;border:1px solid transparent}
-html[data-theme='sakura'] .subject-tabs button.active{background:#fff;border-color:#ebc5d4;box-shadow:var(--kono-shadow-1)}
+
+
 html[data-theme='sakura'] .mobile-nav{background:rgba(255,250,252,.93);border-top:1px solid var(--kono-line);backdrop-filter:blur(18px)}
 html[data-theme='sakura'] .mobile-nav button.active{color:var(--kono-pink-deep)}
 html[data-theme='sakura'] :focus-visible{outline:3px solid rgba(219,111,153,.45);outline-offset:3px}
@@ -145,7 +145,7 @@ html[data-theme='sakura'] .page-stack>*{min-width:0}
 html[data-theme='sakura'] .eyebrow{color:#a24d6d;letter-spacing:.16em}
 
 /* Remove dashboard/card overload; make sections resemble bound paper */
-html[data-theme='sakura'] .card,html[data-theme='sakura'] .subject-card,html[data-theme='sakura'] .profile-form,html[data-theme='sakura'] .settings-list,html[data-theme='sakura'] .danger-zone{
+html[data-theme='sakura'] .card,html[data-theme='sakura'] .profile-form,html[data-theme='sakura'] .settings-list,html[data-theme='sakura'] .danger-zone{
  position:relative;border:1px solid rgba(106,70,80,.13);border-radius:20px;
  background:linear-gradient(180deg,rgba(255,253,248,.98),rgba(255,249,241,.96));
  box-shadow:var(--shadow-soft);text-align:left;
@@ -243,7 +243,7 @@ html[data-theme='sakura'] .search input{width:100%;min-width:0;color:var(--k-ink
 /* Page banners: clean illustrated paper banner with one branch motif */
 
 /* Core paper sections and typography */
-html[data-theme='sakura'] .card,html[data-theme='sakura'] .subject-card{padding:26px;border:1px solid var(--k-line);border-radius:20px;background:linear-gradient(180deg,#fffdf9,#fffaf4);box-shadow:var(--k-shadow)}
+html[data-theme='sakura'] .card{padding:26px;border:1px solid var(--k-line);border-radius:20px;background:linear-gradient(180deg,#fffdf9,#fffaf4);box-shadow:var(--k-shadow)}
 html[data-theme='sakura'] .card:before{display:none}
 html[data-theme='sakura'] .card-head{margin-bottom:19px;align-items:center}
 html[data-theme='sakura'] .card-head h3{font:700 27px/1.08 Newsreader,Georgia,serif;color:#4e3741;margin:3px 0}
@@ -268,12 +268,12 @@ html[data-theme='sakura'] .task.done{opacity:.58}.task.done strong{text-decorati
 html[data-theme='sakura'] .task-subject-mark{width:33px;height:33px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--subject) 16%,#fff);color:var(--subject);font-size:15px}
 
 html[data-theme='sakura'] .subjects-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start}
-html[data-theme='sakura'] .subject-tabs{position:sticky;top:20px;padding:10px;border-radius:19px;background:#efe2d5;border:1px solid var(--k-line);display:grid;gap:6px}
-html[data-theme='sakura'] .subject-tabs button{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:11px;width:100%;min-height:57px;padding:9px 11px;border:0;border-radius:12px;background:transparent;text-align:left!important;color:#665158}
-html[data-theme='sakura'] .subject-tabs button:after{content:"›";color:#b1949e;font-size:18px}
-html[data-theme='sakura'] .subject-tabs button.active{background:#fffaf4;box-shadow:0 7px 16px rgba(76,45,56,.08);color:#9f4266}
-html[data-theme='sakura'] .subject-tabs i{width:7px;height:34px;border-radius:999px}
-html[data-theme='sakura'] .subject-tabs strong,html[data-theme='sakura'] .subject-tabs small{display:block;min-width:0}.subject-tabs strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.subject-tabs small{margin-top:3px;font-size:10px;color:#9c848c}
+
+
+
+
+
+
 html[data-theme='sakura'] .subject-workspace{padding:30px}
 html[data-theme='sakura'] .subject-workspace>h1{margin:10px 0 5px;font:700 42px/1 Newsreader,Georgia,serif;color:#4d3740}
 html[data-theme='sakura'] .subject-label{display:inline-flex;align-items:center;min-height:28px;padding:4px 11px;border-radius:999px;color:#fff;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
@@ -301,8 +301,8 @@ html[data-theme='sakura'] .settings-list label{display:grid;grid-template-column
 
 /* Responsive audit */
 @media(max-width:1100px){html[data-theme='sakura'] .sidebar{width:230px}}
-@media(max-width:900px){.sidebar{display:none!important}.topbar{align-items:flex-start!important;gap:13px}.search{min-width:0!important;flex:1}.subjects-layout{grid-template-columns:1fr!important}.subject-tabs{position:static!important;grid-template-columns:repeat(2,minmax(0,1fr))}.theme-assurance{grid-template-columns:1fr!important}}
-@media(max-width:680px){html[data-theme='sakura'] .topbar{display:block!important}.profile-form{grid-template-columns:1fr!important}.task{grid-template-columns:34px 5px minmax(0,1fr)!important}.task>div,.task-copy{grid-template-columns:1fr!important}.task small{grid-column:1!important;text-align:left!important;margin-top:3px!important}.theme-name-list,.profile-grid{grid-template-columns:1fr!important}.subject-tabs{grid-template-columns:1fr!important}}
+@media(max-width:900px){.sidebar{display:none!important}.topbar{align-items:flex-start!important;gap:13px}.search{min-width:0!important;flex:1}.subjects-layout{grid-template-columns:1fr!important}.theme-assurance{grid-template-columns:1fr!important}}
+@media(max-width:680px){html[data-theme='sakura'] .topbar{display:block!important}.profile-form{grid-template-columns:1fr!important}.task{grid-template-columns:34px 5px minmax(0,1fr)!important}.task>div,.task-copy{grid-template-columns:1fr!important}.task small{grid-column:1!important;text-align:left!important;margin-top:3px!important}.theme-name-list,.profile-grid{grid-template-columns:1fr!important}}
 
 html[data-motion='reduced'] *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 

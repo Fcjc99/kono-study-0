@@ -111,7 +111,7 @@
 
 /* ---------- round two ---------- */
 /* Focus while decorating: KONO's care bar (except in the Wardrobe, to see the outfit on) and the Town card wait. */
-#workspace-main:has(.decor-studio:not(.is-wardrobe)) .kono-bar,#workspace-main:has(.decor-studio) .kono-play{display:none!important}
+#workspace-main:has(.decor-studio:not(.is-wardrobe)) .kono-bar,#workspace-main:has(.decor-studio) .kono-play,#workspace-main:has(.decor-studio) .advent{display:none!important}
 /* How much of a category is on the island; a full set gets a star. */
 .decor-tab-count{font-size:.62rem;font-weight:800;line-height:1;padding:2px 6px;border-radius:99px;background:color-mix(in srgb,var(--wb-ink,#333) 7%,transparent);color:var(--wb-muted,#6b6478)}
 .decor-tab-count.is-full{background:#fff1c7;color:#8a5a00}

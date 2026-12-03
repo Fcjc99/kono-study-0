@@ -19,55 +19,12 @@
  * the placement's own textSize/textColor/textFont) -- the values here are only a fallback for the
  * rare case nothing was passed. */
 .build-sign-text{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;pointer-events:none;color:#4b342a;font-weight:700;font-size:1em;line-height:1.15;word-break:break-word;padding:2px}
-.build-sign-style-controls{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--wb-line);border-radius:10px;background:color-mix(in srgb,var(--wb-ink) 4%,var(--wb-surface))}
-.build-sign-style-controls input[type="color"]{width:44px;height:32px;padding:2px;flex:none}
-.build-sign-style-controls select{flex:1;min-height:36px}
-/* Sits below the map in normal document flow, not floating over the canvas — the previous
- * on-canvas/floating controls could cover most of a narrow phone screen and, worse, their custom
- * pointer-drag handling for size/skew didn't register reliably on real touch devices. Every control
- * here is a plain native input or button instead. */
-.build-item-panel{display:flex;flex-direction:column;gap:6px;background:var(--wb-surface);border:1px solid var(--wb-line);box-shadow:0 2px 8px #00000018;padding:10px 12px;border-radius:14px}
-.build-item-panel label{display:flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700}
-.build-item-panel input[type="range"]{flex:1;height:28px}
-.build-item-actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:1px}
-/* At least a 40px touch target (below this, real-finger taps start missing) — this panel is the
- * thing people interact with most in Decorate mode, so it's exempt from the otherwise-condensed
- * sizing everywhere else in this file. */
-.build-item-actions button{width:40px;height:40px;border-radius:50%;border:1px solid var(--wb-line);background:var(--wb-surface);font-size:1.05rem;cursor:pointer;display:grid;place-items:center}
-.build-item-actions button[aria-pressed="true"]{background:var(--wb-accent);color:var(--wb-accent-ink);border-color:var(--wb-accent)}
 .sanctuary-build{display:grid;gap:6px;margin-top:8px}
-.build-category-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-.build-category-tabs button{white-space:nowrap;padding:5px 11px;border-radius:999px;border:1px solid var(--wb-line);background:var(--wb-surface);cursor:pointer;font-weight:700;font-size:.78rem}
-.build-category-tabs button[aria-current]{background:var(--wb-accent);color:var(--wb-accent-ink);border-color:var(--wb-accent)}
-.build-palette{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;padding:4px 2px 8px}
-.build-palette-item{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px;border:1px solid var(--wb-line);border-radius:11px;background:var(--wb-surface);cursor:grab}
-.build-palette-thumb{display:flex;align-items:center;justify-content:center;height:46px}
 /* !important beats coral's mobile-width reset (html[data-theme='coral'] img{max-width:100%;height:auto},
  * a general anti-overflow safety net) — without it, that rule's higher specificity (two type selectors
  * plus the theme attribute) wins over this one's single class, and a palette thumbnail renders at its
  * own native pixel size instead of the small icon this list needs. */
 .build-palette-thumb img{display:block;height:100%!important;width:auto!important;max-width:78px!important;object-fit:contain}
-.build-palette-item small{font-size:.62rem;text-align:center;line-height:1.1;max-width:76px}
-/* Decorate › Stickers: unearned ones show greyed with a lock and how to earn them. */
-.build-sticker-note{margin:4px 0;font-size:.82rem;color:var(--wb-muted)}
-.build-palette-item.is-locked{cursor:default}
-.build-palette-item.is-locked small{color:var(--wb-muted)}
-.build-palette-item.is-locked .build-palette-thumb{position:relative}
-.build-palette-item.is-locked img{filter:grayscale(1) opacity(.7)}
-.build-palette-item.is-locked i{position:absolute;inset:auto 0 0 auto;font-style:normal;font-size:.9rem}
-/* Decorate › Presents: KONO's stamp card (store/konoStamps), a paw stamp per day something got finished. */
-.stamp-card{margin:6px 0 2px;padding:10px 12px;border-radius:16px;border:2px dashed color-mix(in srgb,var(--wb-accent,#c987a2) 45%,transparent);background:color-mix(in srgb,var(--wb-accent,#c987a2) 7%,var(--wb-card,#fff))}
-.stamp-card ol{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
-.stamp-card li{aspect-ratio:1;max-width:46px;width:100%;justify-self:center;display:grid;place-items:center;border-radius:50%;border:2px dotted color-mix(in srgb,var(--wb-muted,#8a7a80) 55%,transparent);font-size:.78rem;color:var(--wb-muted)}
-.stamp-card li.is-stamped{border:2px solid color-mix(in srgb,#e0607a 70%,transparent);background:color-mix(in srgb,#e0607a 12%,transparent);font-size:1.25rem;transform:rotate(-8deg)}
-.stamp-card li:nth-child(even).is-stamped{transform:rotate(7deg)}
-.stamp-card p{margin:8px 0 0;font-size:.82rem;color:var(--wb-muted)}
-.stamp-card .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-/* Decorate › Presents: KONO's bond hearts (store/konoBond). */
-.kono-bond{margin:6px 0 2px;padding:8px 12px;border-radius:16px;background:color-mix(in srgb,#e0607a 6%,var(--wb-card,#fff))}
-.kono-bond-hearts{margin:0;display:flex;flex-wrap:wrap;gap:2px;font-size:1.1rem;line-height:1.2}
-.kono-bond-hearts span:not(.is-full){opacity:.55}
-.kono-bond p:last-child{margin:4px 0 0;font-size:.82rem;color:var(--wb-muted)}
 /* Houses on the island can be tapped to go in (SanctuaryDecorLayer › onHome). Only the house itself is the
    target, not the clear space around it in its picture. */
 .build-home-layer{grid-area:1/1;position:relative;z-index:3;pointer-events:none}

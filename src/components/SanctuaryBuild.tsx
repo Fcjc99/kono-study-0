@@ -46,6 +46,7 @@ const readRecent=():string[]=>{try{const v=JSON.parse(localStorage.getItem(RECEN
 /** Decorate › Wardrobe: KONO's outfits (store/konoWardrobe). */
 export type WardrobeProps={offered:Outfit[];unlocked:Set<OutfitId>;worn:OutfitId|null;stats:WardrobeStats;onWear:(id:OutfitId|null)=>void}
 import './sanctuary-build.css'
+import './sanctuary-build-studio.css'
 import './decorate-studio.css'
 
 const nextRotation=(r:0|90|180|270):0|90|180|270=>r===0?90:r===90?180:r===180?270:0

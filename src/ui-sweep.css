@@ -84,9 +84,9 @@ html :is(.workbench,.wb-dialog) button:is(.primary,.secondary){font-size:inherit
 
 @media(max-width:760px){
  /* Planner: the page title already says what this is; the two buttons share one row. */
- .workbench .planner-settings-link>span{display:none}
- .workbench .planner-settings-link>.wb-toolbar{margin-left:0;width:100%;flex-wrap:nowrap;gap:8px}
- .workbench .planner-settings-link>.wb-toolbar>button{flex:1 1 0;white-space:nowrap;font-size:.9rem;padding:8px 10px}
+ 
+ 
+ 
 }
 
 /* Daily-page rows: the pin is a small dot at the left edge, never the full push-pin graphic that

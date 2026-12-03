@@ -42,11 +42,7 @@
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 
 /* Phones: a compact console (it leads the page), and a shorter brand band above the title. */
-@media (max-width:760px){
- .workbench .focus-console{padding:16px!important;gap:12px}
- .workbench .focus-time,.workbench .focus-time-edit{font-size:2.8rem}
- .workbench .focus-timer{padding:14px 12px!important}
-}
+
 
 /* The island's toolbar in the narrower column beside the console: one tidy row that wraps cleanly. */
 #workspace-main .wb-scene-toolbar{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px!important;grid-template-areas:none!important}
@@ -91,9 +87,9 @@ html:is([data-theme='coral'],[data-theme='sakura']) .workbench[data-experience='
 html:is([data-theme='coral'],[data-theme='sakura']) .workbench[data-experience='cozy'] .sidebar:not(#x):not(#y) .profile-dock *{color:inherit}
 
 /* ── Planner: the calendar leads; Plan my week and Add sit together in its header. */
-#workspace-main .planner-settings-link{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-#workspace-main .planner-settings-hint{color:var(--wb-muted);font-size:.9rem}
-#workspace-main .planner-plan-week:not(#x){min-height:40px;padding:0 14px!important;font-weight:750;color:var(--wb-ink)!important;background:var(--wb-surface)!important;border:1px solid var(--wb-line)!important;border-radius:10px!important;box-shadow:none!important}
+
+
+
 /* Plan my week as a drawer down the right on a wide screen (a sheet from the bottom on a phone, as before). */
 @media (min-width:761px){
  dialog.wb-dialog.is-drawer:not(#x){position:fixed;inset:0 0 0 auto;margin:0;width:min(480px,100vw);max-width:none;height:100dvh;max-height:none;border-radius:0!important;border:0;border-left:1px solid var(--wb-line,#eadfd5);padding:0;overflow:auto}
@@ -113,8 +109,8 @@ dialog.wb-dialog.is-drawer>header{padding:16px 20px}
 #workspace-main .reminder-nudge:not(#x) button{min-height:34px!important;padding:0 12px!important;font-size:.85rem!important}
 /* The calendar's own header: the date, the views and Wall mode on one tidy row, so the grid starts higher. */
 #workspace-main .calendar-hero:not(#x){display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 10px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
-#workspace-main .calendar-hero-date:not(#x) :is(h2,h3,strong,b){font:650 1.35rem/1.2 Newsreader,Georgia,serif!important;margin:0!important}
-#workspace-main .calendar-hero-date:not(#x) small{font-size:.75rem!important;letter-spacing:.08em}
+
+
 #workspace-main .calendar-hero-tools:not(#x){display:flex!important;flex-wrap:wrap;align-items:center;gap:8px!important}
 #workspace-main .calendar-wall:not(#x){min-height:36px!important;padding:0 12px!important;font-size:.85rem!important;font-weight:700!important;box-shadow:none!important}
 #workspace-main .calendar-views:not(#x) button{min-height:34px!important;padding:0 12px!important;font-size:.88rem!important}
@@ -133,11 +129,11 @@ dialog.wb-dialog.is-drawer>header{padding:16px 20px}
 #workspace-main .notes-cards-note{margin:8px 0 12px;font-size:.85rem}
 
 /* ── K-Quiz: the four steps, and one way to add a source at a time. */
-#workspace-main .kquiz-steps{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#workspace-main .kquiz-steps li{padding:8px 12px;border:1px solid var(--wb-line);border-radius:12px;font-size:.78rem;color:var(--wb-muted);background:var(--wb-surface)}
-#workspace-main .kquiz-steps li b{display:block;font-size:.9rem;color:var(--wb-ink)}
-#workspace-main .kquiz-steps li.is-on{border-color:var(--wb-accent);background:color-mix(in srgb,var(--wb-accent) 8%,var(--wb-surface))}
-@media (max-width:760px){#workspace-main .kquiz-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+
+
+
 #workspace-main .kquiz-entry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
 @media (max-width:760px){#workspace-main .kquiz-entry{grid-template-columns:1fr}}
 #workspace-main .kquiz-entry button:not(#x){display:grid;gap:2px;justify-items:start;text-align:left;min-height:64px;padding:12px 14px!important;border-radius:14px!important;border:1px solid var(--wb-line)!important;background:var(--wb-surface)!important;box-shadow:none!important;color:var(--wb-ink)!important;font:inherit!important}
@@ -196,7 +192,7 @@ html:is([data-theme='coral'],[data-theme='sakura']) .workbench[data-experience='
 .star-chore-add input{flex:1 1 160px;min-height:38px;padding:6px 10px;border:1px solid var(--wb-line,#eadfd5);border-radius:10px;font:inherit}
 .star-chore-add select{min-height:38px;border-radius:10px;font:inherit}
 .star-chore-add button{min-height:38px;padding:0 14px}
-.star-chore-repeat{color:var(--wb-muted,#6c6170)}
+
 
 /* Phones: the Planner's views (Day … Schedule, and 🧸 Kids for a family) don't fit one row at 390px, so the
  * last ones ran off the card and Kids couldn't be reached. They sit in a 3-across grid instead. */

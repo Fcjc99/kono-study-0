@@ -31,7 +31,7 @@ html[data-theme='sakura'] .task-row-v2:hover{transform:translateY(-1px);box-shad
 html[data-theme='sakura'] .task-title-v2{font-size:15px!important;line-height:1.25!important;color:#43363d!important} html[data-theme='sakura'] .task-meta-v2{margin-top:4px!important;font-size:11px!important;color:#88767c!important}
 html[data-theme='sakura'] .task.done{opacity:.66}.task.done .task-title-v2{text-decoration:line-through}
 html[data-theme='sakura'] .subject-workspace{background:linear-gradient(90deg,#f1d9cc 0 28px,#fffdf8 28px)!important;border:1px solid #d9c0b3!important;border-radius:20px!important;box-shadow:var(--kono-shadow)!important}
-html[data-theme='sakura'] .subject-tabs button{border-radius:12px 12px 5px 5px!important;box-shadow:0 3px 0 rgba(89,56,45,.18)}
+
 html[data-theme='sakura'] .exam-compose{background:linear-gradient(180deg,#fffdf8,#f9eee6)!important;border-color:#ddc8bb!important}
 html[data-theme='sakura'] input,html[data-theme='sakura'] select,html[data-theme='sakura'] textarea{border:1px solid #dfcec5;border-radius:12px;background:#fffefb;color:#44363d;box-shadow:inset 0 1px 2px rgba(76,50,42,.04)}
 html[data-theme='sakura'] .primary{background:linear-gradient(180deg,#df7fa3,#c85f89)!important;border:1px solid #ad5073!important;box-shadow:0 3px 0 #8e405e!important;color:white!important}.secondary{border-radius:11px!important}
