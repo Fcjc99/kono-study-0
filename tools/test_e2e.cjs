@@ -5254,6 +5254,27 @@ test('KONO Teeter Tower: drag a block and let go and it drops where you put it; 
  await game.getByRole('img',{name:/^Your cat tower, \d+ (foot|feet) high$/}).waitFor()
 })
 
+test('Snowball Fight: snowmen pop up behind the forts, a snowball thrown at one scores, End gives the results and a trophy shelf spot',async({context,page})=>{
+ const cloud=fakeCloud()
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click()
+ await town.getByRole('list',{name:/Trophy/}).or(town.getByRole('region',{name:'Trophy shelf'})).getByLabel('Snowball Fight: no trophy yet').waitFor()
+ await town.getByRole('button',{name:/Snowball Fight/}).click()
+ const game=await startGame(page,'⛄ Snowball Fight')
+ await game.getByRole('img',{name:/^Snowball Fight: 0 points, 4\d seconds left$/}).waitFor()
+ await game.getByText('Tap a snowman').waitFor()
+ // Throw at whichever fort has a snowman (keys 1–6) until one lands.
+ await page.waitForFunction(()=>document.querySelector('.snowball-frame')?.getAttribute('aria-label')?.includes('seconds left'))
+ for(let i=0;i<60;i++){await page.keyboard.press(String(1+i%6));await page.waitForTimeout(120);if(/: [1-9]\d* points?,/.test(await game.locator('.snowball-frame').getAttribute('aria-label')))break}
+ assert.match(await game.locator('.snowball-frame').getAttribute('aria-label'),/: [1-9]\d* points?,/,'a snowball hit a snowman')
+ assert.equal(await game.getByText('Tap a snowman').count(),0,'the hint goes after the first throw')
+ await game.getByRole('button',{name:'■ End'}).click()
+ await game.getByText(/^KONO’s snowballs hit \d+ snowm(a|e)n/).waitFor()
+ await game.getByRole('button',{name:'Done'}).click()
+})
 test('New arcade games: KONO Stack (a floor set down as it lines up builds the tower, End gives the results) and KONO Bloom (tap to drop fruit into the jar, power-ups Shake and Pop, End gives what you grew)',async({context,page})=>{
  const cloud=fakeCloud()
  await signInAs(context,cloud,'alice')

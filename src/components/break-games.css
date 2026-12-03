@@ -1098,3 +1098,25 @@ dialog.game-screen .game-result{position:relative;box-shadow:0 30px 60px -24px r
 .arcade-trophies li{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgb(255 255 255/.18),rgb(255 255 255/.04));font-size:1rem}
 .arcade-trophies li.is-empty{filter:grayscale(1);opacity:.35}
 @media(max-width:520px){.arcade-pick .arcade-challenge{margin:2px 0 8px;font-size:.7rem}}
+
+/* Snowball Fight (SnowballFight.tsx) */
+.snowball-fight{display:grid;gap:10px;justify-items:center;width:min(440px,100%);margin:0 auto}
+.snowball-frame{position:relative;width:min(100%,calc((100dvh - 250px) * 440 / 600));aspect-ratio:440/600;border-radius:24px;overflow:hidden;cursor:crosshair;touch-action:manipulation;user-select:none;box-shadow:inset 0 0 0 2px rgb(255 255 255/.5),0 12px 30px rgb(10 20 60/.35)}
+.snowball-frame canvas{display:block;width:100%;height:100%}
+.snowball-score{position:absolute;z-index:3;top:12px;left:0;right:0;text-align:center;font-size:2.8rem;font-weight:900;color:#fff;-webkit-text-stroke:2px rgb(30 40 90/.55);text-shadow:0 3px 0 rgb(30 40 90/.35);pointer-events:none}
+.snowball-time{position:absolute;z-index:3;top:16px;right:14px;padding:4px 10px;border-radius:999px;background:rgb(20 30 80/.55);color:#fff;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none}
+.snowball-time.is-low{background:#c0394b;animation:stack-pulse .8s ease-in-out infinite}
+.snowball-fight .stack-hint{top:16%;color:#fff;text-shadow:0 2px 6px rgb(20 30 80/.7)}
+.snowball-frame.is-over{filter:saturate(.8)}
+.game-screen:has(.snowball-fight){background:radial-gradient(ellipse at 50% 0,#8aa6ff,#3d4f9c 60%,#1f2560)}
+@media(prefers-reduced-motion:reduce){.snowball-time.is-low{animation:none}}
+.game-cover.is-snowball{background:linear-gradient(#3a4a96 0 45%,#eaf1ff 45%)}
+.gc-snowball{position:absolute;inset:0}
+.gc-fort{position:absolute;z-index:2;left:50%;bottom:24%;width:40%;height:20%;border-radius:40% 40% 8px 8px;background:#fff;box-shadow:inset 0 -6px 0 #c7d5ef}
+.gc-snowman{position:absolute;left:63%;bottom:36%;height:24%;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #a9bbdc;animation:gc-peek 2.4s ease-in-out infinite}
+.gc-snowman::before{content:'';position:absolute;left:10%;right:10%;top:-38%;height:40%;background:#2b2b3a;border-radius:3px 3px 0 0;box-shadow:0 4px 0 -1px #c0394b}
+.gc-ball{position:absolute;z-index:3;left:22%;bottom:24%;height:12%;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #a9bbdc;animation:gc-throw 2.4s ease-in infinite}
+.gc-snowball img{position:absolute;z-index:3;left:4%;bottom:4%;height:40%}
+@keyframes gc-peek{0%,15%,85%,100%{translate:0 70%}30%,70%{translate:0 0}}
+@keyframes gc-throw{0%,30%{translate:0 0;opacity:0}35%{opacity:1}55%{translate:220% -170%}70%{translate:400% -110%;opacity:1}75%,100%{translate:400% -110%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.gc-snowman,.gc-ball{animation:none}}
