@@ -1120,3 +1120,4 @@ dialog.game-screen .game-result{position:relative;box-shadow:0 30px 60px -24px r
 @keyframes gc-peek{0%,15%,85%,100%{translate:0 70%}30%,70%{translate:0 0}}
 @keyframes gc-throw{0%,30%{translate:0 0;opacity:0}35%{opacity:1}55%{translate:220% -170%}70%{translate:400% -110%;opacity:1}75%,100%{translate:400% -110%;opacity:0}}
 @media(prefers-reduced-motion:reduce){.gc-snowman,.gc-ball{animation:none}}
+.arcade-trophies:focus-visible{outline:3px solid #ffd36b;outline-offset:3px;border-radius:12px}

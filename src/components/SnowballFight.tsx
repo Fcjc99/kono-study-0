@@ -27,6 +27,8 @@ export default function SnowballFight({ref,best,sound,onEnd}:{ref:Ref<GameHandle
   // 1–3 are the far forts, 4–6 the near ones (left to right), for playing with a keyboard.
   const key=(e:KeyboardEvent)=>{const n=Number(e.key);if(n>=1&&n<=6&&!e.metaKey&&!e.ctrlKey){e.preventDefault();const r=round.current,f=r.forts[n-1],up=r.targets.find(x=>x.fort===n-1);const c=up?targetAt(r,up):{x:f.x,y:f.y-0.08*f.scale};throwRef.current(c.x,c.y)}}
   window.addEventListener('keydown',key)
+  // The falling snow is only decoration: it stays still when motion is turned down (the app's setting, or the device's).
+  const motion=document.documentElement.dataset.motion,calm=motion==='reduced'||(motion!=='full'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   let raf=0,last=performance.now(),acc=0
   const loop=(now:number)=>{
    acc+=Math.min(100,now-last)/(1000/60);last=now
@@ -41,7 +43,7 @@ export default function SnowballFight({ref,best,sound,onEnd}:{ref:Ref<GameHandle
     setHud(h=>h.score===after.score&&h.left===secondsLeft(after)&&h.streak===after.streak?h:{score:after.score,left:secondsLeft(after),streak:after.streak})
    }
    cheer.current=Math.max(0,cheer.current-0.04*n)
-   for(const f of flakes.current){f.y+=0.0012*f.s*Math.max(1,n);f.x+=Math.sin(now/900+f.s*7)*0.0006;if(f.y>1)f.y=0}
+   if(!calm)for(const f of flakes.current){f.y+=0.0012*f.s*Math.max(1,n);f.x+=Math.sin(now/900+f.s*7)*0.0006;if(f.y>1)f.y=0}
    draw(canvas.current,round.current,kono.current,cheer.current,flakes.current)
    raf=requestAnimationFrame(loop)
   }

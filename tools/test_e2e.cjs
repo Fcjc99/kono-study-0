@@ -5254,6 +5254,29 @@ test('KONO Teeter Tower: drag a block and let go and it drops where you put it; 
  await game.getByRole('img',{name:/^Your cat tower, \d+ (foot|feet) high$/}).waitFor()
 })
 
+test('accessibility: the newer screens pass an axe scan in light and dark (weekly reset, advent calendar, KONO’s corner, the arcade, Snowball Fight, Decorate)',async({context,page})=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ await page.clock.install({time:new Date('2026-12-06T10:00:00')})
+ const cloud=fakeCloud();cloud.users.alice.plan.data.settings.parentMode=true;await signInAs(context,cloud,'alice')
+ const scan=async(label,sel)=>{await page.addScriptTag({content:axeSrc});const found=await page.evaluate(async s=>(await axe.run(s?[...document.querySelectorAll(s)].at(-1)??document:document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' ×'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | ')),sel);assert.deepEqual(found,[],label)}
+ const sheetSel='dialog[open],[role=dialog]'
+ for(const scheme of ['light','dark']){
+  await page.emulateMedia({colorScheme:scheme});await page.setViewportSize({width:390,height:844})
+  await page.goto(BASE);await heading(page,'Today');await scan(scheme+' Today')
+  if(scheme==='light')await page.getByRole('region',{name:'Weekly reset'}).getByRole('button',{name:'Start'}).click();else{await go(page,'Planner');await page.getByRole('button',{name:/Weekly reset/}).click()}
+  const sheet=page.getByRole('dialog',{name:'Weekly reset with KONO'})
+  for(const [i,label] of ['Next','Next','Next','Finish up',null].entries()){await sheet.getByRole('heading').nth(1).waitFor();await scan(scheme+' weekly reset step '+(i+1),sheetSel);if(label)await sheet.getByRole('button',{name:label,exact:true}).click()}
+  await sheet.getByRole('button',{name:'Finish'}).click()
+  await go(page,'Sanctuary');await page.getByRole('region',{name:'KONO’s advent calendar'}).or(page.getByRole('region',{name:"KONO's advent calendar"})).waitFor();await scan(scheme+' KONO page with the advent calendar')
+  await openCorner(page);await page.waitForTimeout(400);await scan(scheme+' KONO’s corner',sheetSel);await closeCorner(page)
+  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+  const town=page.getByRole('dialog',{name:'KONO Town'})
+  await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('region',{name:'Trophy shelf'}).waitFor();await scan(scheme+' arcade',sheetSel)
+  await town.getByRole('button',{name:/Snowball Fight/}).click();await page.getByRole('dialog',{name:'⛄ Snowball Fight'}).getByRole('region',{name:'Start'}).waitFor();await scan(scheme+' Snowball Fight',sheetSel)
+  await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary');await page.getByRole('button',{name:/^Decorate/}).first().click();await page.locator('.build-palette').first().waitFor();await page.waitForTimeout(400)
+  await scan(scheme+' Decorate')
+ }
+})
 test('Weekly reset with KONO: on a Sunday Today offers it; last week, leftovers (Done), next week day by day, who’s doing what, then KONO’s thank-you coins once a week',async({context,page})=>{
  await page.clock.install({time:new Date('2026-12-06T10:00:00')})
  const cloud=fakeCloud();cloud.users.alice.plan.data.settings.parentMode=true
