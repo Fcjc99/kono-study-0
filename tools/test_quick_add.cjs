@@ -94,4 +94,17 @@ test('a typed time: "3:30 pm", "330p", "1530", a bare hour read the likely way, 
  assert.equal(showTime('15:30'),'3:30 PM');assert.equal(showTime('00:15'),'12:15 AM');assert.equal(showTime(''),'')
 })
 
-console.log(`${passed}/7 quick-add groups passed.`)
+test('ordinal days, dangling little words, and homework that repeats',()=>{
+ assert.equal(q('spanish quiz on the 15th'),'exams | Quiz | span | 2026-10-15 | ')
+ assert.equal(q('essay due the 2nd'),'tasks | Essay |  | 2026-10-02 | ')
+ assert.equal(q('worksheet due the 20th'),'tasks | Worksheet |  | 2026-10-20 | ','this month while it is still to come')
+ assert.equal(q('read chapter 4 for English tomorrow'),'tasks | Read chapter 4 | eng | 2026-10-01 | ')
+ assert.equal(q('3rd period bio lab'),'tasks | 3rd period lab | bio | 2026-10-01 | ','a period is not a date')
+ const weekly=parseQuickAdd('bio hw every fri',subjects,today)
+ assert.equal(weekly.title,'Homework');assert.equal(weekly.subjectId,'bio');assert.equal(weekly.repeatLabel,'Every Fri')
+ assert.equal(weekly.repeatDates.join(),'2026-10-02,2026-10-09,2026-10-16,2026-10-23');assert.equal(weekly.due,'2026-10-02')
+ const daily=parseQuickAdd('reading log every weekday',subjects,today)
+ assert.equal(daily.key,'tasks');assert.equal(daily.repeatDates.length,20);assert.ok(daily.repeatDates.every(d=>![0,6].includes(new Date(d+'T12:00:00').getDay())))
+ assert.equal(parseQuickAdd('essay due fri',subjects,today).repeatDates,undefined)
+})
+console.log(`${passed}/8 quick-add groups passed.`)
