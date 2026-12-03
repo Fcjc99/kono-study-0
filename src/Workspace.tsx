@@ -14,6 +14,7 @@ import {classifyVoiceInput} from './store/voiceIntake'
 import {useSpeechToText} from './hooks/useSpeechToText'
 import {syncCurrentTaskCompletion,createSanctuaryProgress} from './game/progression/progressionEngine'
 import {konoMood} from './store/konoMood'
+import {resetDone,resetEvent,resetRange} from './store/weeklyReset'
 import {adventSeason,doorEvents,doorLine,type AdventDoor} from './store/advent'
 import {AWAY_DAYS,addCareEvent,localDay,ALL_TREATS,waitingGifts,treatFor,type Treat,ASLEEP_LINE,AWAY_LINE,bedtime,careMeters,favoriteSnack,fedLine,HELLO_LINE,HIGH_FIVE_MS,highFiveLine,isAwayVisit,nextPlayAt,pantry,PET_EVERY_MS,PET_LINES,PLAY_LINES,tasted,tasteEventId,tasteLine,TICKLE_LINES,type CareEvent} from './store/konoCare'
 import {dayGlance,daySummary} from './store/dayGlance'
@@ -67,6 +68,7 @@ const KonoHouse=lazy(()=>import('./components/KonoHouse'))
 const KonoVisit=lazy(()=>import('./components/KonoVisit'))
 const KonoWorld=lazy(()=>import('./components/KonoWorld'))
 const AdventCalendar=lazy(()=>import('./components/AdventCalendar'))
+const WeeklyReset=lazy(()=>import('./components/WeeklyReset'))
 import {ownedFurniture,ownedPaints,ownedRooms,paintPose,wornPaint,type LookId,type PaintId} from './store/konoLooks'
 import type {HouseItem} from './store/konoCare'
 import type {TownTab} from './components/KonoTown'
@@ -410,7 +412,7 @@ function Workspace({store}:{store:Store}){
  const [startSkipRaw,setStartSkipRaw]=useLocalSetting('kono-getting-started:'+profile.id,''),[pushOn,setPushOn]=useState(false)
  // Reminders count as on once this device has a push subscription (checked when the page changes).
  useEffect(()=>{let live=true;currentPushSubscription().then(sub=>{if(live)setPushOn(!!sub)}).catch(()=>undefined);return()=>{live=false}},[page])
- const [recapHiddenFor,setRecapHiddenFor]=useLocalSetting('kono-recap-hidden:'+profile.id,''),[weekPlanOpen,setWeekPlanOpen]=useState(false),[specialOpen,setSpecialOpen]=useState(false),[dayOffFor,setDayOffFor]=useState<string|null>(null),[lateOpen,setLateOpen]=useState(false),[familySetupOpen,setFamilySetupOpen]=useState(()=>{try{return localStorage.getItem('kono-family-setup')==='1'}catch{return false}}),[addOpen,setAddOpen]=useState(false),[addChoice,setAddChoice]=useState<AddChoiceId|null>(null)
+ const [recapHiddenFor,setRecapHiddenFor]=useLocalSetting('kono-recap-hidden:'+profile.id,''),[weekPlanOpen,setWeekPlanOpen]=useState(false),[resetOpen,setResetOpen]=useState(false),[specialOpen,setSpecialOpen]=useState(false),[dayOffFor,setDayOffFor]=useState<string|null>(null),[lateOpen,setLateOpen]=useState(false),[familySetupOpen,setFamilySetupOpen]=useState(()=>{try{return localStorage.getItem('kono-family-setup')==='1'}catch{return false}}),[addOpen,setAddOpen]=useState(false),[addChoice,setAddChoice]=useState<AddChoiceId|null>(null)
  const recap=page==='Today'||page==='Planner'?weekRecap(data,today,sanctuaryProgress):null
  const openWeekPlan=()=>{setWeekPlanOpen(true);navigate('Planner')}
  const weekStart=addDays(today,-6)
@@ -938,6 +940,10 @@ function Workspace({store}:{store:Store}){
   move:(id,date)=>void run(()=>saveTodos(list=>list.map(x=>x.id===id?{...x,due:date}:x)),'Moved “'+(todoNamed(id)?.title??'the to-do')+'” to '+dateLabel(date)+'.',true),
  }
  const tickKidTodo=(id:string)=>todoOps.tick(id)
+ // The weekly reset with KONO: its week, whether this week's is done, and what its steps change.
+ const resetWeek=resetRange(today),resetThisWeek=resetDone(careLog,resetWeek.from)
+ const finishReset=()=>{if(resetDone(data.konoCare?.[profile.id]?.log??[],resetWeek.from))return;const now=new Date();logEvent(resetEvent(resetWeek.from,now),now)}
+ const assignTodo=(id:string,kidId:string)=>{const kid=profileKids.find(k=>k.id===kidId);void run(()=>saveTodos(list=>list.map(x=>x.id===id?{...x,forKidId:kidId}:x)),'Gave “'+(todoNamed(id)?.title??'the to-do')+'” to '+(kid?.name??'them')+'.',true)}
  // A to-do opened from search.
  const editingTodo=todoEditing?(data.familyTodos??[]).find(x=>x.id===todoEditing):undefined
  const removeEditingTodo=()=>{todoOps.remove(todoEditing);setTodoEditing('')}
@@ -1225,7 +1231,7 @@ function Workspace({store}:{store:Store}){
  const homeAvailable:HomeWidget[]=homeLayout.order.filter(id=>id==='sanctuary'?false:id==='family'?familyHome:id==='todos'?kidTodos.length>0||(parentMode&&profileKids.length>0):id==='meals'?profileKids.length>0&&!profile.kidId:id==='focus'?!familyLean:true)
  const todayCount=overdue.length+pastReminders.length+todayClasses.length+todayLoose.length,tomorrowCount=tomorrowClasses.length+tomorrowLoose.length
  const setupLeft=startSkipped.has('all')?0:startSteps.filter(st=>!st.done).length
- const w:PageContext={store,repository,data,view,profile,experience,islandSetting,simpleView,parentMode,reduced,lockedPlan,releaseLabel,draftScope,today,tasks,viewTasks,ownTasks,notes,subjects,profileKids,plans,recap,classmatesOn,peopleFilter,overdueCard,addChoices,plannerMoreRef,subject,setSubject,subjectTab,setSubjectTab,boardView,setBoardView,selectedDate,setSelectedDate,settingsTab,setSettingsTab,addOpen,addChoice,setAddChoice,recapOpen,setRecapOpen,weekPlanOpen,setWeekPlanOpen,planRequest,setPlanRequest,setSpecialOpen,setPickupsOpen,setWallOpen:openWall,setDayOffFor,setConfirmation,save,run,setting,navigate,openSettings,openAdd,closeAdd,openWeather,create,edit,remove,patch,reschedule,planAt,stretchTo,quickAddFamilyEvent,todoOps:parentMode&&profileKids.length>0?todoOps:undefined,personShown,card,focusOn:(id,m)=>startFocusSession(id,m),hiddenPages,celebrate:celebrateDone,renderClass,renderCompactClass}
+ const w:PageContext={store,repository,data,view,profile,experience,islandSetting,simpleView,parentMode,reduced,lockedPlan,releaseLabel,draftScope,today,tasks,viewTasks,ownTasks,notes,subjects,profileKids,plans,recap,classmatesOn,peopleFilter,overdueCard,addChoices,plannerMoreRef,subject,setSubject,subjectTab,setSubjectTab,boardView,setBoardView,selectedDate,setSelectedDate,settingsTab,setSettingsTab,addOpen,addChoice,setAddChoice,recapOpen,setRecapOpen,weekPlanOpen,setWeekPlanOpen,openReset:()=>setResetOpen(true),resetDone:resetThisWeek,planRequest,setPlanRequest,setSpecialOpen,setPickupsOpen,setWallOpen:openWall,setDayOffFor,setConfirmation,save,run,setting,navigate,openSettings,openAdd,closeAdd,openWeather,create,edit,remove,patch,reschedule,planAt,stretchTo,quickAddFamilyEvent,todoOps:parentMode&&profileKids.length>0?todoOps:undefined,personShown,card,focusOn:(id,m)=>startFocusSession(id,m),hiddenPages,celebrate:celebrateDone,renderClass,renderCompactClass}
  // The light of the day over the whole app (the island's Sanctuary time, or the clock): a warm morning, a
  // golden evening, a cool night (cozy-craft.css).
  const hr=careNow.getHours(),daylight=phase!=='auto'?phase:hr<5||hr>20?'night':hr<9?'morning':hr>16?'evening':'afternoon'
@@ -1261,6 +1267,7 @@ function Workspace({store}:{store:Store}){
    {(page==='Today'||page==='Sanctuary')&&<div className={'home-grid home-widgets'+(parentMode&&profileKids.length?' is-parent':'')+(islandSetting!=='full'?' no-island':'')+(page==='Sanctuary'?' is-kono-page':' is-today')}>
     {page==='Today'&&<>{classmatesOn&&<SharedWithMe repository={repository} data={data} save={save}/>}
     {setupOpen&&setupLeft>0&&<GettingStarted steps={startSteps} onSkip={skipStart} onHide={()=>{skipStart('all');setSetupOpen(false)}}/>}
+    {resetWeek.weekend&&!resetThisWeek&&<section className="wb-panel focus-launch reset-launch" aria-label="Weekly reset"><img className="focus-launch-kono" src="/garden/kono/happy.webp" alt="" aria-hidden="true" width={64} height={64}/><div><h2>Weekly reset with KONO</h2><p className="wb-muted">A few minutes: last week, leftovers, and next week{parentMode&&profileKids.length?' for everyone':''}. +15 🪙</p></div><button type="button" className="primary" onClick={()=>setResetOpen(true)}>Start</button></section>}
     {reviewShown&&recap&&<div className="wb-panel week-recap-sunday"><WeekRecap recap={recap} onPlanWeek={openWeekPlan} onDismiss={()=>setRecapHiddenFor(recap.from)}/></div>}
     {parentMode&&!profileKids.length&&<section className="wb-panel family-setup-card" aria-label="Set up your family"><h2>👪 Set up your family</h2><p className="wb-muted">Add your kids and their weekly activities in about two minutes.</p><button type="button" className="primary" onClick={()=>setFamilySetupOpen(true)}>Start</button></section>}
 </>}
@@ -1419,6 +1426,10 @@ function Workspace({store}:{store:Store}){
   {reviewOpen&&<Modal title="Needs review" close={()=>setReviewOpen(false)}><p className="wb-muted">Added automatically from a scanned photo. Check each one — confirming it (or just opening and saving it) clears the flag.</p>{needsReviewEntries.length===0?<p>All caught up.</p>:<>{needsReviewEntries.length>1&&<button type="button" className="primary" onClick={()=>void confirmAllReviews()}>Confirm all {needsReviewEntries.length} items</button>}{needsReviewEntries.map(({key,entry})=>card(key,entry))}</>}</Modal>}
   {familySetupOpen&&<FamilySetup data={data} profileId={profile.id} today={today} save={save} close={()=>{setFamilySetupOpen(false);try{localStorage.removeItem('kono-family-setup')}catch{/* best effort */}}} next={{schools:()=>{setFamilySetupOpen(false);openSettings('Schedules')},birthdays:()=>{setFamilySetupOpen(false);setSpecialOpen(true)},wall:()=>{setFamilySetupOpen(false);setWallOpen(true)},share:()=>{setFamilySetupOpen(false);openSettings('Family')}}}/>}
   {dayOffFor&&<DayOffPanel data={data} profileId={profile.id} kids={profileKids} date={dayOffFor} save={save} close={()=>setDayOffFor(null)}/>}
+  {resetOpen&&<Modal title="Weekly reset with KONO" drawer close={()=>setResetOpen(false)}><Suspense fallback={<p role="status">Getting your week…</p>}><WeeklyReset data={data} profileId={profile.id} me={myName==='Me'?'You':myName} today={today} tasks={ownTasks} exams={ownExams} recap={recap} family={parentMode} rewarded={resetThisWeek}
+   onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}
+   onMove={(id,date)=>void run(()=>save(d=>({...d,tasks:d.tasks.map(t=>t.id===id&&t.profileId===profile.id?{...t,due:date,plannedTime:undefined}:t)})),'Moved to '+dateLabel(date)+'.',true)}
+   onAssign={assignTodo} onFinish={finishReset} onPlan={()=>{setResetOpen(false);openWeekPlan()}} close={()=>setResetOpen(false)}/></Suspense></Modal>}
   {specialOpen&&<SpecialDaysPanel data={data} profileId={profile.id} kids={profileKids} today={today} save={save} close={()=>setSpecialOpen(false)}/>}
   {wallOpen&&<FamilyHub data={view} save={save} me={{id:'me',name:myName,emoji:profile.avatar,photo:profile.photo,color:profile.color??'#c76b8f'}} familyName={profile.label&&!/^my (study )?plan$/i.test(profile.label)?profile.label:(myName==='Me'?'Our family':myName+'’s family')} weather={weather.reading?.daily??[]} todoOps={todoOps} refresh={repository.refresh} startTapped={wallTapped} onAdd={()=>openAdd()} onOpen={item=>{const key:Collection=item.kind==='task'?'tasks':item.kind==='exam'?'exams':'calendarEvents';const entry=records(data,key).find(r=>r.id===item.id);if(entry)edit(key,entry)}} close={()=>{setWallOpen(false);setWallTapped(false);if(urlFlag('wall')){const url=new URL(location.href);url.searchParams.delete('wall');history.replaceState(null,'',url)}}}/>}
   {editingTodo&&<Modal title="Change to-do" close={()=>setTodoEditing('')}><Suspense fallback={null}><TodoEditor todo={editingTodo} kids={profileKids} onCancel={()=>setTodoEditing('')} onDelete={removeEditingTodo} onSave={saveEditingTodo}/></Suspense></Modal>}

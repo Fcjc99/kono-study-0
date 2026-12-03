@@ -51,7 +51,7 @@ export type PageContext={
  addOpen:boolean
  addChoice:AddChoiceId|null;setAddChoice:SetState<AddChoiceId|null>
  recapOpen:boolean;setRecapOpen:SetState<boolean>
- weekPlanOpen:boolean;setWeekPlanOpen:SetState<boolean>
+ weekPlanOpen:boolean;setWeekPlanOpen:SetState<boolean>;openReset:()=>void;resetDone:boolean
  planRequest:number;setPlanRequest:SetState<number>
  setSpecialOpen:SetState<boolean>
  setPickupsOpen:SetState<boolean>

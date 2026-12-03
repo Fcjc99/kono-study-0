@@ -483,4 +483,15 @@ test('advent calendar: today’s door opens once something is finished, earlier 
  const d24=adv.doorEvents(24,'2026-12-24',new Date('2026-12-24T10:00:00Z'));assert.ok(load('src/store/konoLooks.ts').ownedRooms(d24).has('christmas'))
  assert.equal(coinBalance(0,adv.doorEvents(1,'2026-12-03',new Date())),20);assert.equal(coinBalance(0,d24),50,'free things cost nothing')
 })
+test('weekly reset: weekends look at next week, weekdays at the next seven days; leftovers are what’s open before; coins once a week',()=>{
+ const wr=load('src/store/weeklyReset.ts')
+ const sun=wr.resetRange('2026-12-06'),sat=wr.resetRange('2026-12-05'),wed=wr.resetRange('2026-12-02')
+ assert.equal(sun.from,'2026-12-07');assert.equal(sun.to,'2026-12-13');assert.ok(sun.weekend)
+ assert.equal(sat.from,'2026-12-07');assert.equal(wed.from,'2026-12-02');assert.equal(wed.to,'2026-12-08');assert.ok(!wed.weekend)
+ const tasks=[{id:'a',done:false,due:'2026-12-01'},{id:'b',done:true,due:'2026-11-30'},{id:'c',done:false,due:'2026-12-07'},{id:'d',done:false,due:'2026-11-20'}]
+ assert.equal(wr.leftovers(tasks,'2026-12-07').map(t=>t.id).join(),'d,a')
+ const ev=wr.resetEvent('2026-12-07',new Date('2026-12-06T10:00:00Z'))
+ assert.ok(wr.resetDone([ev],'2026-12-07'));assert.ok(!wr.resetDone([ev],'2026-12-14'))
+ assert.equal(coinBalance(0,[ev]),wr.RESET_COINS);assert.equal(care.readCareState({log:[ev]},'p').log.length,1)
+})
 console.log(passed+'/'+passed+' coin checks passed.')

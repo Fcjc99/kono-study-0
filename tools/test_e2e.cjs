@@ -5254,6 +5254,33 @@ test('KONO Teeter Tower: drag a block and let go and it drops where you put it; 
  await game.getByRole('img',{name:/^Your cat tower, \d+ (foot|feet) high$/}).waitFor()
 })
 
+test('Weekly reset with KONO: on a Sunday Today offers it; last week, leftovers (Done), next week day by day, who’s doing what, then KONO’s thank-you coins once a week',async({context,page})=>{
+ await page.clock.install({time:new Date('2026-12-06T10:00:00')})
+ const cloud=fakeCloud();cloud.users.alice.plan.data.settings.parentMode=true
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Today')
+ const card=page.getByRole('region',{name:'Weekly reset'});await card.getByRole('button',{name:'Start'}).click()
+ const sheet=page.getByRole('dialog',{name:'Weekly reset with KONO'})
+ await sheet.getByRole('heading',{name:'Last week'}).waitFor()
+ await sheet.getByRole('button',{name:'Next'}).click()
+ await sheet.getByRole('heading',{name:/^Leftovers/}).waitFor()
+ await sheet.getByRole('button',{name:'Done: Read chapter 3'}).click()
+ await sheet.getByText('✓ Nothing left over').waitFor()
+ await sheet.getByRole('button',{name:'Next'}).click()
+ await sheet.getByRole('heading',{name:/^Next week/}).waitFor()
+ assert.match(await sheet.getByRole('heading',{name:/^Next week/}).textContent(),/Mon, Dec 7/)
+ await sheet.getByRole('button',{name:'Next'}).click()
+ await sheet.getByRole('heading',{name:'Who’s doing what'}).waitFor()
+ await sheet.getByText('Emma',{exact:true}).waitFor()
+ await sheet.getByRole('button',{name:'Finish up'}).click()
+ await sheet.getByText('Thank-you from KONO:').waitFor()
+ await sheet.getByRole('button',{name:'Finish'}).click()
+ await page.getByRole('region',{name:'Weekly reset'}).waitFor({state:'detached'})
+ // Doing it again the same week is fine, but the coins are once a week.
+ await go(page,'Planner');await page.getByRole('button',{name:'✓ Weekly reset'}).click()
+ for(const label of ['Next','Next','Next','Finish up'])await sheet.getByRole('button',{name:label}).click()
+ await sheet.getByText('You already had this week’s thank-you coins. 🪙').waitFor()
+})
 test('Snowball Fight: snowmen pop up behind the forts, a snowball thrown at one scores, End gives the results and a trophy shelf spot',async({context,page})=>{
  const cloud=fakeCloud()
  await signInAs(context,cloud,'alice')
