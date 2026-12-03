@@ -1,5 +1,6 @@
 import KonoIcon,{type KonoIconName} from './KonoIcon'
-import type {TeeterHub} from '../store/teeter'
+import {dailyScoreEvent,dailySeed,familyBoard,skinsOwned,type TeeterHub} from '../store/teeter'
+import type {CareEvent} from '../store/konoCare'
 import './kono-town.css'
 import {useState,type ReactNode} from 'react'
 import Modal from './Modal'
@@ -29,8 +30,9 @@ function flyToPurse(el?:Element){
  const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2)
  c.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.45}px,${dy*.45-70}px) scale(1.15) rotate(-12deg)`,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.2) rotate(20deg)`,opacity:.2}],{duration:700,easing:'cubic-bezier(.45,0,.55,1)'}).onfinish=()=>c.remove()
 }
-export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab='shops',today,outfitsOwned,found,paints,furniture,rooms,onBuy,roundsLeft,onGame,teeter}:{
- teeter?:TeeterHub
+export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab='shops',today,outfitsOwned,found,paints,furniture,rooms,onBuy,roundsLeft,onGame,teeterIn}:{
+ /** What KONO Teeter Tower needs: skins bought, today's family board, and saving today's best. */
+ teeterIn?:{profiles:{id:string;name:string;avatar?:string}[];care:Record<string,{log:{id:string;kind:string;n?:number}[]}|undefined>;profileId:string;log:CareEvent[];onEvent:(e:CareEvent)=>void}
  close:()=>void
  /** Settings › Sounds: KONO Town's little sounds. */
  sound?:boolean
@@ -53,6 +55,7 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
 }){
  const food=foodStock(today),outfits=outfitStock(outfitsOwned,today),treasures=treasureStock(found,today)
  const [tab,setTab]=useState<TownTab>(startTab),[note,setNote]=useState('')
+ const teeter:TeeterHub|undefined=teeterIn&&{skins:skinsOwned(teeterIn.log),board:familyBoard(teeterIn.profiles,teeterIn.care,dailySeed(),teeterIn.profileId),onDaily:(seed,height)=>teeterIn.onEvent(dailyScoreEvent(seed,height,new Date()))}
  const buy=(item:ShopItem,el?:Element)=>{if(item.price>balance)return;onBuy(item);setNote(boughtLine(item));playSfx('buy',sound);coinBurst(el??null);flyToPurse(el)}
  const shop=(title:string,blurb:string,items:ShopItem[],empty:string,owned?:(item:ShopItem)=>ReactNode,after?:ReactNode)=><section className="town-shop" aria-label={title}>
   <h3>{title} <small>{blurb}</small></h3>

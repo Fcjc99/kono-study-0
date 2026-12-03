@@ -1,5 +1,4 @@
 import {Fragment,Suspense,lazy,useCallback,useEffect,useMemo,useRef,useState,type CSSProperties,type PointerEvent,type ReactNode,type SetStateAction,type TouchEvent} from 'react'
-import {dailyScoreEvent,dailySeed,familyBoard,skinsOwned,type TeeterHub} from './store/teeter'
 import {flushSync} from 'react-dom'
 import {toneVars} from './store/tones'
 import {sound,setSoundOn} from './sound/prefs'
@@ -652,7 +651,8 @@ function Workspace({store}:{store:Store}){
  const buyItem=(item:ShopItem)=>{if(item.price>coins)return;const now=new Date();logEvent(buyEvent(uid('buy'),item,now),now);if(item.kind==='room')setRoom(item.id)}
  const blastPaid=(lines:number,streak:number)=>{const now=new Date(),event=blastEvent(careLog,today,lines,streak,now);if(!event)return null;logEvent(event,now);return event.n??0}
  // KONO Teeter Tower in the arcade: block skins owned, today's family board, and posting today's best.
- const teeterSeed=dailySeed(),teeterHub:TeeterHub={skins:skinsOwned(careLog),board:familyBoard(data.profiles,data.konoCare??{},teeterSeed,profile.id),onDaily:(seed,height)=>{const now=new Date();logEvent(dailyScoreEvent(seed,height,now),now)}}
+ // (KONO Town works out the skins and the family board itself, so the Teeter rules load with it.)
+ const teeterIn={profiles:data.profiles,care:data.konoCare??{},profileId:profile.id,log:careLog,onEvent:(e:CareEvent)=>logEvent(e,new Date())}
  const playedGame=(game:GameId,score:number)=>{const now=new Date(),event=gameEvent(careLog,today,game,score,now);if(!event)return null;logEvent(event,now);return event.n??0}
  // School days off and early releases in the next week (store/schoolHeadsUp); "Got it" hides each one on this device.
  // Your own Home (store/homeLayout): the widgets' order and which are hidden, on this device for this plan.
@@ -1278,7 +1278,7 @@ function Workspace({store}:{store:Store}){
      {townOpen&&<Suspense fallback={null}><KonoTown close={()=>setTownOpen(null)} sound={data.settings.sound} startTab={townOpen} balance={coins}
       today={today} outfitsOwned={unlockedOutfitIds} found={found} onBuy={buyItem}
       paints={{owned:paints,worn:paint,onWear:wearPaint}} rooms={{owned:rooms,current:roomStyle,onUse:setRoom}} furniture={{owned:furnitureOwned,onOpenHouse:()=>{setTownOpen(null);setHouseOpen(true)}}}
-     roundsLeft={roundsLeft(careLog,today)} onGame={playedGame} onBlastCoins={blastPaid} teeter={teeterHub}/></Suspense>}
+     roundsLeft={roundsLeft(careLog,today)} onGame={playedGame} onBlastCoins={blastPaid} teeterIn={teeterIn}/></Suspense>}
      {visitPick&&<Suspense fallback={null}><KonoVisit data={data} profileId={profile.id} coins={coins} sound={data.settings.sound} save={update=>save(update)} close={()=>setVisitPick(false)} onGave={line=>announce({line,pose:'/garden/kono/happy.webp',at:Date.now(),ms:5000})}/></Suspense>}
      {houseOpen&&<Suspense fallback={null}><KonoHouse close={closeHouse} room={roomStyle} rooms={[...rooms]} onRoom={setRoom} entering={enteredHouse} homes={homes.map(h=>({id:h.placement.id,label:h.asset.label}))} home={konoHome?.placement.id??null} onHome={setHome} house={house} owned={furnitureOwned} paint={look} outfit={shownOutfit} night={bed.tucked||meters.asleep} onSave={saveHouse} onPet={()=>petKono()} onShop={()=>{setHouseOpen(false);openTown('home')}}/></Suspense>}
      {askOpen&&<AskKono data={data} today={today} name={profile.name} pose={konoPose} onClose={()=>setAskOpen(false)}/>}{nextUpOpen&&<Suspense fallback={null}><NextUp items={nextUpList(tasks,today,ownExams)} onClose={()=>setNextUpOpen(false)} onStart={item=>{setNextUpOpen(false);startFocusSession(item.exam?'':item.id,item.minutes,item.exam?item.title:undefined)}} onDone={item=>void run(()=>save(d=>completeTask(d,item.id)),'Done: '+item.title,true,item.exam?undefined:item.id)}/></Suspense>}
