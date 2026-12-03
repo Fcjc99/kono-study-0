@@ -13,7 +13,7 @@ const EXAMPLES=['soccer every Tue and Thu 4pm','piano every Wed 4:30pm','swim ev
 
 /** Family setup in about two minutes: the kids' names, then each one's weekly activities typed in plain
  * words ("soccer every Tue and Thu 4pm"), then where to go next. Everything is saved at the end, at once. */
-export default function FamilySetup({data,profileId,today,save,close,next}:{data:AppData;profileId:string;today:string;save:PlannerRepository['update'];close:()=>void;next:{schools:()=>void;birthdays:()=>void;wall:()=>void;share:()=>void}}){
+export default function FamilySetup({data,profileId,today,save,close,next}:{data:AppData;profileId:string;today:string;save:PlannerRepository['update'];close:()=>void;next:{schools:()=>void;birthdays:()=>void;share:()=>void}}){
  const existing=data.kids.filter(k=>k.profileId===profileId)
  const [step,setStep]=useState(existing.length?2:1),[kids,setKids]=useState<Kid[]>(existing),[name,setName]=useState('')
  const [lines,setLines]=useState<Line[]>([]),[drafts,setDrafts]=useState<Record<string,string>>({}),[error,setError]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState('')
@@ -67,7 +67,6 @@ export default function FamilySetup({data,profileId,today,save,close,next}:{data
    <div className="family-setup-next">
     <button type="button" onClick={next.schools}>🏫 Add school schedules</button>
     <button type="button" onClick={next.birthdays}>🎂 Add birthdays</button>
-    <button type="button" onClick={next.wall}>📺 Try the wall display</button>
     <button type="button" onClick={next.share}>👵 Share with grandparents</button>
    </div>
    <div className="wb-toolbar"><button type="button" className="primary" onClick={close}>Done</button></div>

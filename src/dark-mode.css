@@ -30,7 +30,6 @@
 /* Fixed dark label colors in some looks (Sakura's board ribbon, Zen Ink's tabs). */
 :root[data-dark] .workbench .board-ribbon :is(strong,small,span){color:var(--wb-ink)!important}
 /* Zen Ink's accent is a dark indigo made for paper; on a dark page it needs to be lighter. */
-:root[data-dark][data-experience='sumi'][data-theme]{--wb-accent:#9fb4cf;--wb-accent-ink:#16131a}
 :root[data-dark] .workbench .week-grid-head .is-today strong{color:var(--wb-accent-ink,#16131a)!important}
 /* Found with axe (WCAG AA) in dark mode: the current page's name in the sidebar was dark-on-dark, and the
    rose accent used as text, the Planner's today label and an event's time read too faintly. */
@@ -45,4 +44,3 @@
 :root[data-dark] .start-focus-button:not(#x):not(#y):not(.is-icon){color:color-mix(in srgb,var(--wb-accent) 35%,#fff)!important;border-color:color-mix(in srgb,var(--wb-accent) 45%,#fff 10%)!important}
 :root[data-dark] :is(.brand,.mobile-brand-lockup) p:not(#x){color:var(--wb-muted)!important}
 /* On a light accent (Midnight's periwinkle), the selected tab's text is the palette's own dark ink. */
-:root[data-dark][data-experience=simplified] .workbench :is(nav[aria-label="Settings sections"],.subject-section-tabs) button[aria-current]:not(#x):not(#y):not(#z){color:var(--wb-accent-ink,#182238)!important}

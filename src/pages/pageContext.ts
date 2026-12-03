@@ -55,7 +55,6 @@ export type PageContext={
  planRequest:number;setPlanRequest:SetState<number>
  setSpecialOpen:SetState<boolean>
  setPickupsOpen:SetState<boolean>
- setWallOpen:SetState<boolean>
  setDayOffFor:SetState<string|null>
  setConfirmation:SetState<{text:string;action:()=>void}|null>
  // Actions.

@@ -548,5 +548,5 @@ button .kono-icon,a .kono-icon{margin-right:2px}
    their ink is darker to make up for it; the notes board's link reads in a deeper rose on the cork. */
 :root:not([data-dark]) .home-notes .wb-section-head .link-button{color:#5c1f3b}
 /* Midnight's periwinkle accent is light: counts on it use the palette's dark ink, and links take the accent. */
-:root[data-theme=midnight] .today-card-count:not(#x){color:var(--wb-accent-ink,#182238)!important}
-:root[data-theme=midnight] .home-notes .link-button:not(#x){color:var(--wb-accent,#b7c6ff)!important}
+
+

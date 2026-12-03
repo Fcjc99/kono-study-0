@@ -118,7 +118,7 @@ html[data-motion=reduced] .lazy-panel-loading::after{animation:none}
 .family-todo-empty .kono-empty-art{width:40px!important;margin:0!important}
 
 /* Clean: one sans typeface everywhere (the brand, plan names and day tabs were falling back to a serif). */
-:root[data-experience=modern] :is(.wb-sidebar,.workbench,.wb-dialog) :is(strong,h1,h2,h3,button,select,.wb-profile-title){font-family:'DM Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
+
 
 /* Dark mode: the phone tab bar's open tab and the chips stay readable on the dark surface. */
 :root[data-dark] .mobile-nav.is-tabbar button.active{color:color-mix(in srgb,var(--wb-accent) 55%,#fff)!important}
@@ -382,7 +382,7 @@ html[data-motion=reduced] .lazy-panel-loading::after{animation:none}
 :root[data-dark] .profile-grid button.active{background:color-mix(in srgb,var(--wb-accent,#c76b8f) 22%,var(--wb-surface,#221d27))!important;color:var(--wb-ink,#f3e9ee)!important}
 :root[data-dark] .profile-grid button.active :is(strong,span,small){color:inherit}
 :root[data-dark] .workbench button[aria-current=page]>span:nth-child(2){color:color-mix(in srgb,var(--wb-accent,#c76b8f) 45%,#fff)!important}
-:root[data-experience=sumi]:not([data-dark]) .radio-mini-copy small{color:#5e574d}
+
 /* Home › Coming up: birthdays and countdowns. */
 .coming-up ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .coming-up li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--rf-tint,color-mix(in srgb,var(--wb-accent,#c76b8f) 9%,var(--wb-surface,#fff)));font-weight:600}
@@ -491,7 +491,7 @@ html[data-motion=reduced] .lazy-panel-loading::after{animation:none}
 /* Icon + label buttons get a gap. */
 .wb-scene-toolbar button{gap:6px}
 /* Clean (modern) uses its own colors, not cozy amber and plum. */
-:root[data-experience=modern] .crunch-digest{border-color:var(--wb-line,#d2d2d7)}
+
 
 /* Dark mode: note stickies dim instead of glowing pastel, and buttons on them aren't heavy black. */
 :root[data-dark] .kono-sticky{filter:brightness(.82) saturate(.9)}

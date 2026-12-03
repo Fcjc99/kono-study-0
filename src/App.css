@@ -119,8 +119,8 @@ button{cursor:pointer}
 [data-theme='sakura'] .secondary{background:#fff5f8;border-color:#ffd6e4;color:#9f3564}
 [data-theme='sakura'] .progress{background:#f6e7ee}
 .progress i{background:linear-gradient(90deg,#f25d94,#a76bd4)}
-[data-theme='professional'] .card:before{display:none}
-[data-theme='professional'] .nav-button.active{background:#e7eee9;color:#274c3b}
+
+
 .theme-choice.active{outline:3px solid color-mix(in srgb,var(--accent) 70%,white);background:linear-gradient(160deg,var(--surface),color-mix(in srgb,var(--accent) 8%,var(--surface)))}
 .theme-radio{font-size:27px;color:var(--accent)}
 .theme-assurance{margin-top:22px;padding:18px;border-radius:18px;background:var(--surface2);display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
@@ -176,16 +176,13 @@ h1,h2,h3,h4,.eyebrow{font-family:var(--font-display)}
 [data-theme='sakura'] .eyebrow{letter-spacing:.12em;color:#cf4f83}
 [data-theme='sakura'] .card{border:1px solid rgba(242,190,213,.9)}
 /* Professional: entire application, clean and Apple-like */
-[data-theme='professional']{
- --font-ui:Inter,"SF Pro Text","Segoe UI",system-ui,-apple-system,sans-serif;
- --font-display:Inter,"SF Pro Display","Segoe UI",system-ui,-apple-system,sans-serif;
-}
-[data-theme='professional'] body{background:#f5f5f7;color:#1d1d1f}
-[data-theme='professional'] .card{background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.08);box-shadow:0 1px 2px rgba(0,0,0,.03),0 10px 35px rgba(0,0,0,.045);border-radius:22px}
-[data-theme='professional'] .primary{background:#1d1d1f;color:#fff;border:0;box-shadow:none}
-[data-theme='professional'] .secondary{background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;box-shadow:none}
-[data-theme='professional'] .eyebrow{color:#6e6e73;letter-spacing:.08em}
-[data-theme='professional'] .push-pin{display:none}
+
+
+
+
+
+
+
 .cloud{position:absolute;color:rgba(255,255,255,.76);font-size:clamp(46px,7vw,94px);filter:drop-shadow(0 8px 8px rgba(77,116,147,.12));animation:cloud-drift 28s linear infinite}
 @keyframes cloud-drift{to{transform:translateX(130vw)}}
 @keyframes bird-flight{to{transform:translate(115vw,-45px)}}

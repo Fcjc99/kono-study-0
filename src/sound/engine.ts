@@ -67,27 +67,10 @@ export async function saveClip(event:'done'|'timer'|'start',file:Blob){
  const old=urls.get(event);if(old)URL.revokeObjectURL(old);urls.delete(event)
 }
 export async function deleteClip(event:'done'|'timer'|'start'){await tx('readwrite',s=>s.delete(event));const old=urls.get(event);if(old)URL.revokeObjectURL(old);urls.delete(event)}
-async function clipUrl(event:string){
- const hit=urls.get(event);if(hit)return hit
- const blob=await tx<Blob>('readonly',s=>s.get(event));if(!blob)return null
- const url=URL.createObjectURL(blob);urls.set(event,url);return url
-}
-let playing:HTMLAudioElement|null=null
-async function playClip(event:'done'|'timer'|'start',volume:number,maxSeconds:number){
- const url=await clipUrl(event);if(!url)return false
- playing?.pause()
- const a=new Audio(url);a.volume=Math.min(1,volume);playing=a
- await a.play()
- window.setTimeout(()=>{if(playing===a){a.pause()}},maxSeconds*1000)
- return true
-}
 
-/** Play `event` the way these prefs say: your uploaded sound if there is one, else the pack's. */
+/** Play `event` the way these prefs say, from the chosen pack. */
 export async function playEvent(event:SoundEvent,p:SoundPrefs=readSoundPrefs(),level=0){
  const volume=p.volume
- if((event==='done'||event==='timer'||event==='start')&&p.custom[event]){
-  try{if(await playClip(event,volume,event==='timer'?12:4))return}catch{/* fall back to the pack */}
- }
  if(p.pack==='kono'&&(event==='done'||event==='dayDone')){
   try{const a=new Audio('/audio/completion.wav') as HTMLAudioElement&{preservesPitch?:boolean};a.preservesPitch=false;a.playbackRate=event==='dayDone'?1.12:Math.min(1.6,1+level*.08);a.volume=Math.min(1,.55*volume);await a.play()
    if(event==='dayDone')playTune('dayDone','bells',volume*.6)

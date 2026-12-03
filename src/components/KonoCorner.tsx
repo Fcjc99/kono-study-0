@@ -5,8 +5,7 @@ import Modal from './Modal'
 import {lazyPanel} from '../lazyPanel'
 import './kono-corner.css'
 import type {PantryItem,Treat} from '../store/konoCare'
-import {petpetSrc} from '../store/konoPet'
-import {DiaryPanel,NeedChips,PetpetPicker,ProfilePanel,StageBadge,TodayPanel,type PetInfo} from './KonoPetPanels'
+import {NeedChips,ProfilePanel,StageBadge,TodayPanel,type PetInfo} from './KonoPetPanels'
 
 const BreakGames=lazyPanel(()=>import('./BreakGames'))
 const SNACK_TYPE='application/x-kono-snack'
@@ -43,7 +42,7 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
  const canPlay=!asleep&&now>=playAt
  const play=()=>{setPlaying(Date.now());onPlay()}
  // KONO as a pet: which tab, which tool is in your hand (pat, or the sponge), the bubbles, the ball, a care game.
- const [tab,setTab]=useState<'care'|'today'|'diary'|'profile'>('care'),[tool,setTool]=useState<'pet'|'bath'>('pet')
+ const [tab,setTab]=useState<'care'|'today'|'profile'>('care'),[tool,setTool]=useState<'pet'|'bath'>('pet')
  const [suds,setSuds]=useState(0),[bubbles,setBubbles]=useState<{id:number;x:number;y:number}[]>([]),[ball,setBall]=useState(0)
  const rub=useRef({x:0,y:0,d:0,on:false}),bubbleSeq=useRef(0)
  // Hearts where your finger is when you pat or rub KONO; a snack flying in when KONO eats.
@@ -59,8 +58,6 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
  const snackDown=(e:PointerEvent<HTMLButtonElement>,taskId:string,emoji:string)=>{if(e.pointerType==='mouse')return;carryStart.current={x:e.clientX,y:e.clientY,taskId,emoji,moved:false}}
  const snackMove=(e:PointerEvent<HTMLButtonElement>)=>{const c=carryStart.current;if(!c)return;if(!c.moved&&Math.hypot(e.clientX-c.x,e.clientY-c.y)<10)return;if(!c.moved){c.moved=true;e.currentTarget.setPointerCapture(e.pointerId)}setCarry({taskId:c.taskId,emoji:c.emoji,x:e.clientX,y:e.clientY});setDropping(overFace(e.clientX,e.clientY))}
  const snackUp=(e:PointerEvent<HTMLButtonElement>)=>{const c=carryStart.current;carryStart.current=null;setCarry(null);setDropping(false);if(c?.moved){e.preventDefault();if(overFace(e.clientX,e.clientY))feed(c.taskId,c.emoji)}}
- const [petpetSays,setPetpetSays]=useState<{at:number;text:string}|null>(null)
- const tapPetpet=()=>{if(!pet?.petpet)return;const taps=pet.petpet.taps,at=Date.now();setPetpetSays({at,text:taps[at%taps.length]});window.setTimeout(()=>setPetpetSays(s=>s?.at===at?null:s),2600)}
  const scrub=(amount:number,x=50,y=50)=>{
   if(!pet)return
   setBubbles(b=>[...b.slice(-14),{id:++bubbleSeq.current,x:x+(Math.random()-.5)*30,y:y+(Math.random()-.5)*30}])
@@ -81,9 +78,8 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
  const messy=pet&&pet.clean<45
  return <Modal title="KONO’s corner" close={close}>
   <div className="kono-corner">
-   {pet&&<div className="pet-tabs" role="tablist" aria-label="KONO’s corner">{([['care','🐾','Care'],['today','☀️','Today'],['diary','📔','Diary'],['profile','💳','KONO']] as const).map(([id,icon,label])=><button type="button" role="tab" key={id} aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}><span aria-hidden="true">{icon}</span>{label}{id==='today'&&pet.daily.all&&!pet.daily.claimed&&<i className="pet-dot" aria-label="(bonus ready)"/>}</button>)}</div>}
+   {pet&&<div className="pet-tabs" role="tablist" aria-label="KONO’s corner">{([['care','🐾','Care'],['today','☀️','Today'],['profile','💳','KONO']] as const).map(([id,icon,label])=><button type="button" role="tab" key={id} aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}><span aria-hidden="true">{icon}</span>{label}{id==='today'&&pet.daily.all&&!pet.daily.claimed&&<i className="pet-dot" aria-label="(bonus ready)"/>}</button>)}</div>}
    {pet&&tab==='today'&&<TodayPanel pet={pet}/>}
-   {pet&&tab==='diary'&&<DiaryPanel pet={pet}/>}
    {pet&&tab==='profile'&&<ProfilePanel pet={pet}/>}
    {(!pet||tab==='care')&&<>
    <div className="kono-corner-hero">
@@ -91,7 +87,6 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
     {/* The same line is announced by the KONO bar's live line, so here it's only drawn. */}
     <p className="kono-corner-line" data-line={line} aria-hidden="true"/>
     {pet&&<StageBadge growth={pet.growth}/>}
-    {pet?.petpet&&<button type="button" className={'pet-petpet'+(asleep?' is-asleep':'')} aria-label={'Pet '+pet.petpet.name} onClick={tapPetpet}><img src={petpetSrc(pet.petpet.id)} alt=""/>{petpetSays&&<span key={petpetSays.at} className="pet-petpet-says" role="status">{petpetSays.text}</span>}</button>}
     <span className="pet-fx is-love" aria-hidden="true">{hearts.map(h=><i key={h.id} className="pet-heart" style={{left:h.x+'%',top:h.y+'%'}}>💗</i>)}{nom&&<i key={nom.at} className="pet-nom">{nom.emoji}</i>}{nom&&<span key={'c'+nom.at} className="pet-crumbs"><i/><i/><i/><i/></span>}</span>
     {pet&&<span className="pet-fx" aria-hidden="true">{bubbles.map(b=><i key={b.id} className="pet-bubble" style={{left:b.x+'%',top:b.y+'%'}}/>)}{ball>0&&<i key={ball} className="pet-ball">⚽</i>}{suds>=100&&<i className="pet-sparkle">✨</i>}</span>}
    </div>
@@ -101,7 +96,6 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
     <button type="button" disabled={ball>0} onClick={fetch}><span aria-hidden="true">⚽</span> Fetch</button>
     {tool==='bath'&&<span className="pet-suds" role="meter" aria-label="Bubbles" aria-valuemin={0} aria-valuemax={100} aria-valuenow={suds}><i style={{width:suds+'%'}}/></span>}
    </div>}
-   {pet&&<PetpetPicker pet={pet}/>}
    {pet&&<NeedChips needs={pet.needs} onArcade={()=>{close();pet.onArcade()}}/>}
    <div className="kono-corner-meters" role="group" aria-label="KONO’s needs">
     {meters.map(m=><div key={m.key} className={'kono-corner-meter is-'+m.key+(m.low?' is-low':'')+(m.gain?' is-up':'')}>

@@ -126,3 +126,4 @@
 :root :is(.wb-agenda-day,.planner-day-board) .overlap-tag:not(#a):not(#b):not(#c){right:42px!important}
 @media(max-width:560px){:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-quick .wb-class-add>summary:not(#a):not(#b):not(#c):not(#d):not(#e){font-size:0!important;width:30px!important;padding:0!important}}
 :root .workbench .planner-after .planner-plan-buttons:not(#a){display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){:root .workbench .planner-after .planner-plan-card:not(#a){flex-wrap:wrap}:root .workbench .planner-after .planner-plan-buttons:not(#a){flex:1 1 100%;justify-content:stretch}:root .workbench .planner-after .planner-plan-buttons:not(#a)>button{flex:1}}
