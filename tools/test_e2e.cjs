@@ -3455,6 +3455,7 @@ test('Wardrobe and daily wish: finishing work grants KONO’s wish, which earns 
 
 test('Focus finds: when a focus session runs all the way down, KONO (who read beside you) shares a find in its line; it unlocks in Decorate › Finds and can go on the island',async({context,page})=>{
  const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId
+ cloud.users.alice.plan.data.settings.parentMode=false // a student's focus session (a parent's Today leads with rides)
  await page.clock.install({time:new Date('2026-09-15T15:00:00')})
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
@@ -3577,6 +3578,7 @@ test('Bond hearts: KONO’s bond grows with what you do together; at 2 hearts a 
 })
 test('Break games: after a focus session KONO offers the arcade’s games for a break; one plays full screen and ends on its results, and the games stop when the five-minute break is over',async({context,page})=>{
  const cloud=fakeCloud()
+ cloud.users.alice.plan.data.settings.parentMode=false // a student's focus session (a parent's Today leads with rides)
  await page.clock.install({time:new Date('2026-09-15T15:00:00')})
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
