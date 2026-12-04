@@ -835,7 +835,8 @@ function Workspace({store}:{store:Store}){
  // Past their due date and not done (study-plan units move forward on their own, so never show here).
  const onPhone=usePhoneWidth()
  // Sundays and Mondays: last week's full review, unless hidden (the week-ahead card then sums it up).
- const reviewShown=!!recap&&recapDay(today)&&recapHiddenFor!==recap.from
+ // The week in review only once there's a week to look back on (a brand-new plan doesn't open on a row of zeros).
+ const reviewShown=!!recap&&recapDay(today)&&recapHiddenFor!==recap.from&&(recap.assignmentsDone>0||recap.studySessions>0||recap.activeDays>0)
  // KONO Town opens over KONO's page (its island and bar are there): from anywhere else, go there first.
  const openTown=(tab:TownTab)=>{if(page!=='Sanctuary')navigate('Sanctuary');setTownOpen(tab)}
  const openDecorate=()=>{setIslandMode('decorate')}
@@ -1232,7 +1233,7 @@ function Workspace({store}:{store:Store}){
      {page==='Today'&&col===0&&<TodayTop name={profile.name} hour={Number(nowClock.slice(0,2))} mood={mood} lateCount={overdue.length} coins={coins} coinLabel={'KONO Town: '+coinText(Math.max(0,coins))} showKono={islandSetting!=='off'} onKono={()=>navigate('Sanctuary')} onTown={()=>openTown('shops')}
      day={(()=>{const due=tasks.filter(t=>t.due===today),ex=ownExams.filter(e=>!e.done&&e.due>=today).sort((a,b)=>a.due.localeCompare(b.due))[0];return {due:due.length,done:due.filter(t=>t.done).length,test:ex?{title:ex.title||'Test',days:Math.round((Date.parse(ex.due+'T12:00:00')-Date.parse(today+'T12:00:00'))/864e5)}:null}})()}
      overdue={overdue.length&&(!familyLean||lateOpen)?<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onLater={()=>setOverdueHiddenOn(localDate())} onFocus={(id,m)=>startFocusSession(id,m)}/>:null}
-     next={todayNext} free={freeNow} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} today={today} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)}
+     next={todayNext} free={freeNow} firstStep={parentMode||profile.kidId?null:!data.studySeasons.some(x=>x.profileId===profile.id)&&!subjects.length?{kind:'classes',onAction:()=>openAdd('school')}:!data.tasks.some(t=>t.profileId===profile.id)&&!ownExams.length?{kind:'homework',onAction:()=>setAdding(true)}:null} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} today={today} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)}
      onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}/>}
      {page==='Today'&&col===1&&<TodayThen items={thenList(tasks,ownExams,today,overdue.length?undefined:todayNext?.task?.id??todayNext?.exam?.id)} today={today} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}/>}
      {ids.map(id=><Fragment key={id}>

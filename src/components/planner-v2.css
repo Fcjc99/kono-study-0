@@ -58,7 +58,7 @@
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-compact-copy h3:not(#a):not(#b):not(#c):not(#d){font-size:1rem!important;font-weight:720!important;white-space:normal}
 /* Done or over: the dot hollow, the words quieter. */
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) :is(.wb-family-event.is-over,.wb-family-event.is-complete,.wb-class.is-complete)::after{background:var(--wb-surface,#fff);box-shadow:inset 0 0 0 2px var(--kid-color,var(--class-accent,var(--wb-accent))),0 0 0 3px var(--wb-surface,#fff)}
-:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) :is(.wb-family-event.is-over,.wb-family-event.is-complete,.wb-class.is-complete):not(#a) :is(h3,.wb-family-event-time,time){opacity:.5}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) :is(.wb-family-event.is-complete,.wb-class.is-complete):not(#a) :is(h3,.wb-family-event-time,time){opacity:.5}
 /* Now: the dot pulses. */
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-family-event.is-now::after{animation:pl-now 1.8s ease-in-out infinite}
 @keyframes pl-now{50%{box-shadow:0 0 0 3px var(--wb-surface,#fff),0 0 0 7px color-mix(in srgb,var(--kid-color,var(--wb-accent)) 30%,transparent)}}

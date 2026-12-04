@@ -1801,6 +1801,9 @@ test('Weekly recap: the Sunday card on the Sanctuary page shares the week as a p
  await page.clock.setFixedTime(new Date('2026-09-27T10:00:00'))
  await createPlan(page)
  const sunday=page.locator('.week-recap-sunday')
+ // A brand-new plan has nothing to look back on, so there's no recap until something's done this week.
+ await page.waitForTimeout(500);assert.equal(await sunday.count(),0,'no row of zeros for a new plan')
+ await page.getByRole('button',{name:'Done: Try completing an assignment'}).first().click()
  await sunday.getByRole('region',{name:'Your week in review'}).waitFor()
  assert.match(await sunday.innerText(),/YOUR WEEK · SEP 21 – SEP 27/)
  assert.equal(await sunday.locator('.week-recap-days li').count(),7)
@@ -1929,7 +1932,7 @@ test('School setup guide: find the school, answer the grade, save, and land on t
  await page.getByLabel('Upload my schedule').waitFor()
  await page.getByRole('button',{name:'Skip for now: save the school calendar'}).click()
  await page.getByRole('heading',{name:'Check your classes'}).waitFor()
- await page.getByRole('button',{name:'Save to my calendar'}).click()
+ await page.getByRole('button',{name:'Save to my calendar'}).first().click()
  // Saved: the guide closes and the Planner is showing.
  await page.getByRole('region',{name:'Add a schedule'}).waitFor({state:'detached'})
  await page.locator('details.planner-more').waitFor()
@@ -2125,7 +2128,7 @@ test('Duxbury Middle School: the school’s 14-day Rotation of Periods (1a–7b,
  assert.match(await days.getByRole('row',{name:/^Day 11/}).innerText(),/French - Grade 6[\s\S]+Science 6[\s\S]+Geography[\s\S]+MATH 6[\s\S]+ASP6-01[\s\S]+STEM 6/)
  if(process.env.KONO_SHOTS){await mine.screenshot({path:process.env.KONO_SHOTS+'/dms-periods.png'})}
  await mine.getByRole('button',{name:'Build all 14 days'}).click()
- await page.getByRole('button',{name:'Save to my calendar'}).click()
+ await page.getByRole('button',{name:'Save to my calendar'}).first().click()
  await page.getByRole('region',{name:'Add a schedule'}).waitFor({state:'detached'})
  await waitFor(()=>{const s=cloud.users.alice.plan.data.studySeasons?.find(x=>x.school?.name==='Duxbury Middle School');return s&&Object.values(s.week).flat().length===14*7},'all 14 days (5 blocks, lunch and ASP) reach the account')
  const saved=cloud.users.alice.plan.data.studySeasons.find(x=>x.school?.name==='Duxbury Middle School')
@@ -2195,7 +2198,7 @@ test('Rotating school: Duxbury High’s 7 classes rotate through 5 blocks; KONO�
  for(const text of ['Ceramics','Free','Chemistry I','US History II','Lunch 2','English 10'])assert.ok(day2.includes(text),'Day 2 is missing '+text+': '+day2)
  assert.equal(await built.getByRole('row',{name:/^Day 2/}).getByRole('cell').last().innerText(),'English 10','ASP goes with the Period 5 class')
  assert.match(await built.locator('thead').innerText(),/Period 1\s+8:20 AM/)
- await page.getByRole('button',{name:'Save to my calendar'}).click()
+ await page.getByRole('button',{name:'Save to my calendar'}).first().click()
  await page.getByRole('region',{name:'Add a schedule'}).waitFor({state:'detached'})
  await waitFor(()=>{const s=cloud.users.alice.plan.data.studySeasons?.find(x=>x.school?.name==='Duxbury High School');return s&&Object.values(s.week).flat().length===49},'all 7 days (5 blocks, lunch, ASP) reach the account')
  // Second semester, from My schedules: US History II becomes Economics on every day it meets, lunch included.

@@ -34,8 +34,8 @@
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) .wb-class-quick:not(#a):not(#b):not(#c){padding:2px 4px 0 0!important}
 /* Over or done: quieter, still readable. Happening now: a stronger card and a pulsing dot. */
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) :is(.wb-family-event.is-over,.wb-family-event.is-complete,.wb-class.is-complete):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){--tile-bg:var(--wb-surface,#fff)}
-:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) :is(.wb-family-event.is-over,.wb-family-event.is-complete,.wb-class.is-complete) :is(.wb-family-event-main,.wb-class-compact-row)::before{opacity:.55}
-:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) :is(.wb-family-event.is-over,.wb-family-event.is-complete,.wb-class.is-complete):not(#a) :is(.wb-family-event-time,.wb-family-event-info,.wb-class-compact-row>*){opacity:.72}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) :is(.wb-family-event.is-complete,.wb-class.is-complete) :is(.wb-family-event-main,.wb-class-compact-row)::before{opacity:.55}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) :is(.wb-family-event.is-complete,.wb-class.is-complete):not(#a) :is(.wb-family-event-time,.wb-family-event-info,.wb-class-compact-row>*){opacity:.72}
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) .wb-family-event.is-now:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){--tile-bg:color-mix(in srgb,var(--c1) 16%,var(--wb-surface,#fff))}
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) .wb-family-event.is-now:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g)::after{animation:tile-now 1.8s ease-in-out infinite!important}
 @keyframes tile-now{50%{box-shadow:0 0 0 3px var(--wb-surface,#fff),0 0 0 7px color-mix(in srgb,var(--c1) 35%,transparent)}}
@@ -75,3 +75,7 @@
 .week-ahead-days .wa-dots u{display:block;width:7px;height:7px;border-radius:50%}
 .week-ahead-days .wa-dots small{font-size:.6rem;font-weight:700;opacity:.7;line-height:7px}
 .week-ahead-days .wa-marks.is-family:empty{display:none}
+
+/* Over: an event or class that has ended steps back as a whole (faded, a little grey) but stays readable; pointing at it brings it forward. */
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) :is(.wb-family-event.is-over,.wb-class.is-over):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h){opacity:.55!important;filter:saturate(.5);transition:opacity .4s,filter .4s}
+:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board,.today-card) :is(.wb-family-event.is-over,.wb-class.is-over):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):is(:hover,:focus-within){opacity:.92!important;filter:none}

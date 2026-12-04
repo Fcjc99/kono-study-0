@@ -16,3 +16,4 @@ html[data-motion=reduced] *,html[data-motion=reduced] *::before,html[data-motion
 .other-sign-in .sign-in-apple{background:#000;color:#fff;border:1px solid #000}
 .other-sign-in button:disabled{opacity:.55}
 .startup-late{margin-top:18px;font-size:.95rem}.startup-late button{margin-left:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700}
+.onboarding-plan-name{margin:14px 0}.onboarding-plan-name>summary{cursor:pointer;font-size:.9rem;color:var(--wb-muted,#6a5560)}.onboarding-plan-name label{margin-top:8px!important}

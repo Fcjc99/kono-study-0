@@ -65,3 +65,4 @@
 .share-invite{display:grid;gap:8px;margin:0 0 16px;border:2px solid var(--wb-accent,#e0705c)!important;border-radius:14px;background:color-mix(in srgb,var(--wb-accent,#e0705c) 6%,transparent)}
 .share-invite h3,.share-invite p{margin:0}
 .rotation-grid .rotation-key{display:block;font-size:.72em;opacity:.6;font-weight:700}
+.school-save-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:8px 0 12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 10%,var(--wb-surface,#fff));border:1px solid color-mix(in srgb,var(--wb-accent,#c06b8a) 30%,transparent)}.school-save-top span{flex:1 1 180px;font-size:.88rem;font-weight:600}
