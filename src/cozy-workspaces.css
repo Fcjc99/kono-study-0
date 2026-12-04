@@ -1,12 +1,12 @@
 /* Reuse the original notebook and memory-board surfaces with touch-sized controls. */
 .workbench .restored-subjects{grid-template-columns:minmax(180px,240px) minmax(0,1fr);align-items:start}
 .workbench .restored-subjects>*{min-width:0}
-.workbench .subject-page-tools{margin:1rem 0}
-.workbench .subject-tabs{padding:12px;background:#eee2d5;border:1px solid #dec9bd;border-radius:20px}
-.workbench .subject-tabs button{min-width:0;width:100%;border-radius:10px;box-shadow:0 3px 0 #d6c2b4;background:#f8eee4;min-height:70px}
-.workbench .subject-tabs i{flex:0 0 7px}
-.workbench .subject-tabs strong{font-size:1rem;overflow-wrap:anywhere}
-.workbench .subject-tabs small{font-size:.875rem}
+
+
+
+
+
+
 .workbench .subject-workspace{min-width:0;padding:clamp(18px,3vw,40px);border-left:18px solid #efd4c5;background:#fffaf4;border-radius:24px}
 .workbench .subject-workspace-title{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
 .workbench .subject-workspace-title h2{font-family:var(--kono-display,Georgia);font-size:clamp(1.8rem,3vw,2.8rem);margin:14px 0;overflow-wrap:anywhere}
@@ -22,21 +22,21 @@
 .workbench .cozy-task-copy p{font-size:.875rem;margin:0}
 .workbench .cozy-task-row.is-complete h3{text-decoration:line-through}
 .workbench .cozy-complete{width:46px;height:46px;min-width:46px;border-radius:50%;background:linear-gradient(#ffe3ef,#e6a3c0);border:2px solid white;box-shadow:0 2px 5px #91546a55,inset 0 0 0 1px #e8b3c9;color:#7b3456;font-size:24px;padding:0}
-:root .workbench[data-experience='modern'] .subject-tabs{background:#f5f5f7;border-radius:980px;padding:4px}
-:root .workbench[data-experience='modern'] .subject-tabs button{background:transparent;border-radius:980px;box-shadow:none;font-weight:590}
-:root .workbench[data-experience='modern'] .subject-tabs button[aria-current='page']{background:#fff;box-shadow:0 1px 3px #00000014}
-:root .workbench[data-experience='modern'] .subject-workspace{background:#fff;border-radius:18px;border:1px solid #e5e5e7;border-left:1px solid #e5e5e7}
-:root .workbench[data-experience='modern'] .subject-quick-add{background:#f5f5f7;border-radius:14px}
-:root .workbench[data-experience='sumi'] .subject-tabs{background:transparent;border:1px solid var(--wb-line);border-radius:2px;padding:0}
-:root .workbench[data-experience='sumi'] .subject-tabs button{background:transparent;border:0;border-bottom:1px solid var(--wb-line);border-radius:0;box-shadow:none}
-:root .workbench[data-experience='sumi'] .subject-tabs button:last-child{border-bottom:0}
-:root .workbench[data-experience='sumi'] .subject-tabs button.active,:root .workbench[data-experience='sumi'] .subject-tabs button[aria-current='page']{background:color-mix(in srgb,var(--wb-accent) 10%,transparent);box-shadow:none}
-:root .workbench[data-experience='sumi'] .subject-workspace{background:var(--wb-surface);border-radius:2px;border:1px solid var(--wb-line)}
-:root .workbench[data-experience='sumi'] .subject-quick-add{background:var(--wb-bg);border-radius:2px}
+
+
+
+
+
+
+
+
+
+
+
 @media(max-width:760px){
  .workbench .restored-subjects{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
- .workbench .restored-subjects .subject-tabs{display:flex;overflow-x:auto;gap:10px;padding:12px;max-width:100%;scroll-snap-type:x proximity}
- .workbench .restored-subjects .subject-tabs button{width:175px;min-width:175px;flex-shrink:0;scroll-snap-align:start}
+ 
+ 
  .workbench .subject-workspace{border-left-width:7px;padding:16px 12px}
  .workbench .subject-section-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .workbench .subject-quick-add{padding:12px}
@@ -50,25 +50,16 @@
  .workbench .wb-header{flex-wrap:wrap}
 }
 /* Override inherited legacy tab sizing: keep the label out of the color-strip column. */
-:root .workbench .restored-subjects .subject-tabs button{display:flex!important;grid-template-columns:none!important;gap:12px!important}
-:root .workbench .restored-subjects .subject-tabs button>div{flex:1;min-width:0;width:auto!important}
-:root .workbench .restored-subjects .subject-tabs strong{white-space:normal!important;overflow:visible!important}
-@media(max-width:760px){
- :root .workbench .restored-subjects .subject-tabs{width:100%!important;max-width:100%!important;box-sizing:border-box}
- :root .workbench .restored-subjects .subject-tabs button{width:190px!important;min-width:190px!important;max-width:190px!important;flex:0 0 190px!important}
-}
+
+
+
+
 :root .workbench[data-experience='cozy'] .wb-board{border:10px solid #a56e4c!important;background:linear-gradient(#ad7956,#845139)!important;box-shadow:inset 0 0 0 3px #d7a47f,0 7px 0 #613c2c!important;border-radius:22px!important}
 :root .workbench[data-experience='cozy'] .wb-board .wb-board-canvas{background-color:#d1a276!important;background-image:radial-gradient(circle at 1px 1px,#5a331d2e 1px,transparent 1.2px),radial-gradient(circle at 4px 4px,#ffffff26 .8px,transparent 1px)!important;background-size:7px 7px,11px 11px!important;padding:26px 16px!important}
 :root .workbench[data-experience='cozy'] .wb-board .wb-board-empty{background:#d1a276;color:#523929;padding:30px 16px;font-size:1rem}
 :root .workbench .subject-label{color:#fff!important}
 
-@media(max-width:760px){
- :root .workbench .restored-subjects .subject-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;overflow:visible!important;padding:8px!important}
- :root .workbench .restored-subjects .subject-tabs button{width:auto!important;min-width:0!important;max-width:none!important;min-height:52px!important;flex:auto!important;padding:7px 8px!important;gap:7px!important}
- :root .workbench .restored-subjects .subject-tabs i{width:30px!important;height:30px!important;border-radius:9px!important;font-size:.85rem!important}
- :root .workbench .restored-subjects .subject-tabs strong{font-size:.83rem!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
- :root .workbench .restored-subjects .subject-tabs small{font-size:.75rem!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-}
+
 
 /* Home's Notes & reminders is a little cork pin board too: a wood frame, a cream title strip, the notes
  * pinned on cork (the sticky notes bring their own pins) and a gentle tilt, like the Notes page's board. */

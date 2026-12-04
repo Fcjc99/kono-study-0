@@ -14,16 +14,13 @@ import {KID_COLORS} from './store/kids'
 import {type AppData,type CalendarEventKind,type Kid,type KidBorderStyle,type SettingsData} from './store/model'
 import {planForKid} from './store/familyPlans'
 import type {Collection,Entry} from './store/workspace'
-import {TEAM_THEMES,teamThemeIds} from './teamThemes'
-import {PREMIUM_THEMES,premiumIsDark} from './premiumThemes'
-import {cozyPalette,cozyPalettes,experienceOptions,fixedPaletteExperiences,type Page,type SettingsTab} from './workspaceShared'
+import {cozyPalette,cozyPalettes,type Page,type SettingsTab} from './workspaceShared'
 import TimeField from './components/TimeField'
 import {useLocalSetting} from './hooks/useLocalSetting'
 import {haptic,readHaptics,saveHaptics} from './game/haptics'
 
 /* The Kids page, the family settings and Look & feel (experience, palettes, team colors). These load
  * the first time one of them is shown, so they stay out of KONO's startup download. */
-function ExperienceIcon({id}:{id:string}){return <span className="theme-picker-glyph" aria-hidden="true">{experienceOptions.find(o=>o.id===id)?.glyph??'✦'}</span>}
 const QUICK_KIND_OPTIONS=[['personal','Event','🗓️','#7a5cc0'],['appointment','Appointment','🩺','#3f7fb0'],['sports','Sports','⚽','#2f8f5a'],['lesson','Lesson','📖','#b5772a'],['work','Work','💼','#6b7280']] as const
 const toMin=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3,5)),toClock=(m:number)=>{const x=Math.max(0,Math.min(23*60+59,m));return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}
 const START_PICKS=[['08:00','8 AM'],['12:00','Noon'],['15:30','3:30'],['17:00','5 PM'],['19:00','7 PM']] as const,LENGTHS=[30,60,90,120] as const
@@ -195,25 +192,12 @@ function KidAppearanceEditor({kid,patch,tabbed,others=[]}:{kid:Kid;patch:(key:Co
   </div>
  </div>
 }
-/** Look & feel › Team colors: school and team palettes. They work in Cozy and Simplified, so picking one
- * from Modern or Zen Ink (which have their own fixed colors) switches to Cozy. Folded away unless a team
- * is in use, since most people never need it. */
-export function TeamColors({settings,setting}:{settings:SettingsData;setting:<K extends keyof SettingsData>(key:K,value:SettingsData[K])=>Promise<boolean>}){
- const fixed=fixedPaletteExperiences.includes(settings.experience??'cozy')
- const pick=async(id:string)=>{if(fixed&&!await setting('experience','cozy'))return;await setting('theme',id)}
- const [open]=useState(()=>teamThemeIds.includes(settings.theme))
- return <details className="wb-panel team-colors-panel settings-group" open={open}><summary>Team colors <small>School and sports team palettes</small></summary><p>Show your school or team colors across KONO: the sidebar, buttons, headers and the top bar on your phone. They work with the Cozy and Simplified looks{fixed?'; picking one switches you to Cozy':''}.</p>
-  <div className="team-color-grid" role="group" aria-label="Team colors">{TEAM_THEMES.map(t=><button key={t.id} type="button" aria-pressed={!fixed&&settings.theme===t.id} onClick={()=>void pick(t.id)}><span className={'team-swatch theme-'+t.id} aria-hidden="true"/><strong>{t.label}{!fixed&&settings.theme===t.id?' ✓':''}</strong><small>{t.note}</small></button>)}</div>
-  <p className="wb-muted">To go back to a regular palette, pick one under Color palette above.</p></details>
-}
 export function Appearance({settings,setting}:{settings:SettingsData;setting:<K extends keyof SettingsData>(key:K,value:SettingsData[K])=>Promise<boolean>}){
- const activePalette=settings.experience==='cozy'?cozyPalette(settings.theme):settings.theme
- const paletteLabel=(theme:string)=>({coral:'Coral · Colorful',sakura:'Sakura · Colorful',lavender:'Lavender Dream',mint:'Mint Study',honey:'Honey Desk',zen:'Zen Garden · Minimal',floral:'Floral Chic',ocean:'Ocean Breeze · Beachy',professional:'Professional · Muted',...Object.fromEntries(TEAM_THEMES.map(t=>[t.id,t.label]))}[theme]??theme[0].toUpperCase()+theme.slice(1))
- const active=settings.experience??'cozy'
+ const activePalette=cozyPalette(settings.theme)
+ const paletteLabel=(theme:string)=>({coral:'Coral · Colorful',sakura:'Sakura · Colorful',lavender:'Lavender Dream',mint:'Mint Study',honey:'Honey Desk',zen:'Zen Garden · Minimal',floral:'Floral Chic',ocean:'Ocean Breeze · Beachy',professional:'Professional · Muted'}[theme]??theme[0].toUpperCase()+theme.slice(1))
  const swatch=(t:string)=>{const [name,note]=paletteLabel(t).split(' · ');return <button className={'theme-'+t} key={t} aria-pressed={activePalette===t} onClick={()=>void setting('theme',t)}><span/><strong>{name}</strong>{note&&<small>{note}</small>}</button>}
- const activeOption=experienceOptions.find(o=>o.id===active)
- return <section className="wb-panel"><h2>Choose your KONO experience</h2><div className="theme-picker-grid">{experienceOptions.map(option=><button key={option.id} type="button" className={'theme-picker-tile experience-'+option.id} aria-pressed={active===option.id} title={option.description} onClick={()=>void setting('experience',option.id)}><ExperienceIcon id={option.id}/><strong>{option.title}</strong></button>)}</div>{activeOption&&<p className="theme-picker-description">{activeOption.description}</p>}{!fixedPaletteExperiences.includes(settings.experience??'cozy')&&<><h3>Color palette</h3><div className="wb-themes">{(settings.experience==='cozy'?cozyPalettes:['coral','sakura','professional','forest','ocean','midnight','paper']).map(swatch)}</div>{(settings.experience??'cozy')==='cozy'&&<><h3 className="premium-heading">Premium <small>Whole looks: background, cards, sidebar and buttons</small></h3><div className="premium-themes">{PREMIUM_THEMES.map(t=><button key={t.id} type="button" className={'premium-tile premium-tile-'+t.id} aria-pressed={activePalette===t.id} onClick={()=>void setting('theme',t.id)}><span className="premium-tile-preview" style={{background:t.swatch}} aria-hidden="true"/><strong>{t.label}</strong><small>{t.note}{t.dark?' · always dark':''}</small></button>)}</div></>}{teamThemeIds.includes(settings.theme)&&<p className="wb-muted">You’re using team colors. Pick a palette here to switch back, or change teams under Team colors below.</p>}</>}
-  <h3>Dark mode</h3>{(settings.experience??'cozy')==='cozy'&&premiumIsDark(settings.theme)&&<p className="wb-muted">{PREMIUM_THEMES.find(t=>t.id===settings.theme)?.label} is always dark; this applies when you pick another look.</p>}<div className="dark-mode-choice" role="group" aria-label="Dark mode">{([['light','☀️ Light'],['phone','📱 Match my phone'],['dark','🌙 Dark']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={(settings.darkMode??'phone')===id} onClick={()=>void setting('darkMode',id)}>{label}</button>)}</div>
+ return <section className="wb-panel"><h2>Color palette</h2><div className="wb-themes">{cozyPalettes.map(swatch)}</div>
+  <h3>Dark mode</h3><div className="dark-mode-choice" role="group" aria-label="Dark mode">{([['light','☀️ Light'],['phone','📱 Match my phone'],['dark','🌙 Dark']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={(settings.darkMode??'phone')===id} onClick={()=>void setting('darkMode',id)}>{label}</button>)}</div>
   <p className="wb-muted">“Match my phone” turns dark when your phone or computer is set to dark mode (on iPhone: Settings › Display &amp; Brightness).</p>
   <div className="look-choices"><div className="look-choice" role="group" aria-label="Text size"><b>Text size</b><div>{([["normal","Normal"],["large","Large"]] as const).map(([v,l])=><button key={v} type="button" aria-pressed={(settings.textSize??"normal")===v} onClick={()=>void setting("textSize",v)}><span className={"look-aa is-"+v} aria-hidden="true">Aa</span>{l}</button>)}</div></div><div className="look-choice" role="group" aria-label="Spacing"><b>Spacing</b><div>{([["comfortable","Comfortable"],["compact","Compact"]] as const).map(([v,l])=><button key={v} type="button" aria-pressed={(settings.density??"comfortable")===v} onClick={()=>void setting("density",v)}><span className={"look-rows is-"+v} aria-hidden="true"><i/><i/><i/></span>{l}</button>)}</div></div><div className="look-choice" role="group" aria-label="Board background"><b>Board background</b><div>{([["paper","Cream paper"],["cork","Cork"],["plain","Plain"]] as const).map(([v,l])=><button key={v} type="button" aria-pressed={(settings.boardStyle??"paper")===v} onClick={()=>void setting("boardStyle",v)}><span className={"look-board is-"+v} aria-hidden="true"/>{l}</button>)}</div></div></div><div className="wb-form-grid"><label className="wb-check"><input type="checkbox" checked={settings.decoration!==false} onChange={e=>void setting('decoration',e.target.checked)}/>Decorative details</label><HapticsSwitch/></div><p>Interface themes never recolor your Sanctuary artwork.</p></section>
 }

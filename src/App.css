@@ -68,12 +68,12 @@ button{cursor:pointer}
 @media(max-width:1050px){.sidebar{width:88px;padding:25px 12px}.brand>div:last-child,.nav-button>span:last-child,.season-card{display:none}.brand{padding:0 10px 25px}.nav-button{justify-content:center}}
 @media(max-width:720px){.sidebar{display:none}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:50;background:var(--surface);border-top:1px solid var(--line);justify-content:space-around;padding:7px 3px calc(7px + env(safe-area-inset-bottom))}.mobile-nav button{border:0;background:transparent;color:var(--muted);display:grid;gap:2px;place-items:center;font-size:18px}.mobile-nav button.active{color:var(--accent)}.mobile-nav small{font-size:8px}.topbar{align-items:flex-start}.topbar h2{font-size:26px}.search{display:none}.countdown{padding:23px}}
 .subjects-layout{display:grid;grid-template-columns:280px 1fr;gap:18px}
-.subject-tabs{display:grid;align-content:start;gap:8px}
-.subject-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;padding:14px;text-align:left;display:flex;gap:12px;align-items:center}
-.subject-tabs button.active{outline:2px solid var(--accent)}
-.subject-tabs i{width:12px;height:44px;border-radius:8px}
-.subject-tabs strong,.subject-tabs small{display:block}
-.subject-tabs small{color:var(--muted);margin-top:3px}
+
+
+
+
+
+
 .subject-workspace h1{font-family:Newsreader;font-size:42px;margin:4px 0}
 .exam-compose input,.exam-compose select,.exam-compose textarea,.profile-form input,.profile-form select{border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:12px;border-radius:12px}
 .task-list.spacious .task{padding:15px 4px}
@@ -85,13 +85,13 @@ button{cursor:pointer}
 .profile-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
 .profile-form>div{grid-column:1/-1}
 .danger-zone p{color:var(--muted)}
-@media(max-width:980px){.subjects-layout{grid-template-columns:1fr}.subject-tabs{grid-template-columns:repeat(2,1fr)}.profile-form{grid-template-columns:1fr 1fr}.profile-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:720px){.subjects-layout{display:block}.subject-tabs{display:flex;overflow:auto;margin-bottom:12px}.subject-tabs button{min-width:190px}.exam-compose,.profile-form{grid-template-columns:1fr}.profile-grid{grid-template-columns:1fr}}
+@media(max-width:980px){.subjects-layout{grid-template-columns:1fr}.profile-form{grid-template-columns:1fr 1fr}.profile-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.subjects-layout{display:block}.exam-compose,.profile-form{grid-template-columns:1fr}.profile-grid{grid-template-columns:1fr}}
 .check{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
 [data-motion='reduced'] *{animation-duration:.001ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
 
 .subject-label{display:inline-flex;color:white;border-radius:999px;padding:6px 12px;font-size:11px;font-weight:800;margin-bottom:12px;box-shadow:0 6px 16px color-mix(in srgb,var(--subject-color) 25%,transparent)}
-@media(max-width:900px){.subjects-layout{grid-template-columns:1fr}.subject-tabs{display:flex;overflow:auto}}
+@media(max-width:900px){.subjects-layout{grid-template-columns:1fr}}
 /* v0.7.4 — two complete visual personalities (color variables now come from the :root alias above) */
 [data-theme='sakura'] body{
  background:
@@ -119,8 +119,8 @@ button{cursor:pointer}
 [data-theme='sakura'] .secondary{background:#fff5f8;border-color:#ffd6e4;color:#9f3564}
 [data-theme='sakura'] .progress{background:#f6e7ee}
 .progress i{background:linear-gradient(90deg,#f25d94,#a76bd4)}
-[data-theme='professional'] .card:before{display:none}
-[data-theme='professional'] .nav-button.active{background:#e7eee9;color:#274c3b}
+
+
 .theme-choice.active{outline:3px solid color-mix(in srgb,var(--accent) 70%,white);background:linear-gradient(160deg,var(--surface),color-mix(in srgb,var(--accent) 8%,var(--surface)))}
 .theme-radio{font-size:27px;color:var(--accent)}
 .theme-assurance{margin-top:22px;padding:18px;border-radius:18px;background:var(--surface2);display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
@@ -176,16 +176,13 @@ h1,h2,h3,h4,.eyebrow{font-family:var(--font-display)}
 [data-theme='sakura'] .eyebrow{letter-spacing:.12em;color:#cf4f83}
 [data-theme='sakura'] .card{border:1px solid rgba(242,190,213,.9)}
 /* Professional: entire application, clean and Apple-like */
-[data-theme='professional']{
- --font-ui:Inter,"SF Pro Text","Segoe UI",system-ui,-apple-system,sans-serif;
- --font-display:Inter,"SF Pro Display","Segoe UI",system-ui,-apple-system,sans-serif;
-}
-[data-theme='professional'] body{background:#f5f5f7;color:#1d1d1f}
-[data-theme='professional'] .card{background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.08);box-shadow:0 1px 2px rgba(0,0,0,.03),0 10px 35px rgba(0,0,0,.045);border-radius:22px}
-[data-theme='professional'] .primary{background:#1d1d1f;color:#fff;border:0;box-shadow:none}
-[data-theme='professional'] .secondary{background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;box-shadow:none}
-[data-theme='professional'] .eyebrow{color:#6e6e73;letter-spacing:.08em}
-[data-theme='professional'] .push-pin{display:none}
+
+
+
+
+
+
+
 .cloud{position:absolute;color:rgba(255,255,255,.76);font-size:clamp(46px,7vw,94px);filter:drop-shadow(0 8px 8px rgba(77,116,147,.12));animation:cloud-drift 28s linear infinite}
 @keyframes cloud-drift{to{transform:translateX(130vw)}}
 @keyframes bird-flight{to{transform:translate(115vw,-45px)}}
@@ -207,8 +204,8 @@ html[data-theme='sakura'] .task strong{display:block!important;width:100%;font-s
 html[data-theme='sakura'] .task small{display:block!important;width:100%;font-size:14px!important;line-height:1.3!important;color:#8d7886!important;text-align:left!important;margin:0!important}
 html[data-theme='sakura'] .subject-workspace>.subject-label{display:inline-flex!important;vertical-align:middle;margin-right:10px}
 html[data-theme='sakura'] .subject-workspace>.eyebrow{display:inline-flex!important;vertical-align:middle;line-height:38px}
-html[data-theme='sakura'] .subject-tabs button{min-height:88px;border-radius:0 22px 22px 0!important;border-left:0!important;transform-origin:left center;transition:.18s ease}
-html[data-theme='sakura'] .subject-tabs button.active{transform:translateX(8px);background:#fff8f3!important;box-shadow:5px 6px 0 rgba(216,91,142,.13)!important}
+
+
 /* Corkboard 2.0: physical object */
 /* floating cassette radio. Coral and Sakura draw their own bespoke cassette art
  * (html[data-theme='coral'/'sakura'] .cassette-shell etc, in coral.css/foundation.css) that

@@ -7,7 +7,7 @@
 .workbench[data-page=sanctuary] .wb-header>div>small{display:none}
 /* KONO's line and Today's schedule already say what's due, so the separate due strip isn't needed
  * here (it stays on Planner). */
-.workbench[data-page=sanctuary] .login-digest{display:none}
+
 
 /* The rest of Home shares one card look. */
 .workbench[data-page=sanctuary] .wb-panel{border-radius:24px}

@@ -1,7 +1,5 @@
 import {Fragment,Suspense,lazy,useCallback,useEffect,useMemo,useRef,useState,type CSSProperties,type PointerEvent,type ReactNode,type SetStateAction,type TouchEvent} from 'react'
-import {dailyScoreEvent,dailySeed,familyBoard,skinsOwned,type TeeterHub} from './store/teeter'
 import {flushSync} from 'react-dom'
-import {enterFullscreen} from './store/fullscreen'
 import {toneVars} from './store/tones'
 import {sound,setSoundOn} from './sound/prefs'
 import {usePlannerRepository} from './store/repository'
@@ -14,6 +12,7 @@ import {classifyVoiceInput} from './store/voiceIntake'
 import {useSpeechToText} from './hooks/useSpeechToText'
 import {syncCurrentTaskCompletion,createSanctuaryProgress} from './game/progression/progressionEngine'
 import {konoMood} from './store/konoMood'
+import {resetDone,resetEvent,resetRange} from './store/weeklyReset'
 import {AWAY_DAYS,addCareEvent,ALL_TREATS,waitingGifts,treatFor,type Treat,ASLEEP_LINE,AWAY_LINE,bedtime,careMeters,favoriteSnack,fedLine,HELLO_LINE,HIGH_FIVE_MS,highFiveLine,isAwayVisit,nextPlayAt,pantry,PET_EVERY_MS,PET_LINES,PLAY_LINES,tasted,tasteEventId,tasteLine,TICKLE_LINES,type CareEvent} from './store/konoCare'
 import {dayGlance,daySummary} from './store/dayGlance'
 import {upcomingSpecial,daysAwayLabel} from './store/specialDays'
@@ -64,12 +63,12 @@ const KonoCorner=lazy(()=>import('./components/KonoCorner'))
 const KonoTown=lazy(()=>import('./components/KonoTown'))
 const KonoHouse=lazy(()=>import('./components/KonoHouse'))
 const KonoVisit=lazy(()=>import('./components/KonoVisit'))
-const KonoWorld=lazy(()=>import('./components/KonoWorld'))
+const WeeklyReset=lazy(()=>import('./components/WeeklyReset'))
 import {ownedFurniture,ownedPaints,ownedRooms,paintPose,wornPaint,type LookId,type PaintId} from './store/konoLooks'
 import type {HouseItem} from './store/konoCare'
 import type {TownTab} from './components/KonoTown'
 import {isDefault,readLayout,writeLayout,type HomeWidget} from './store/homeLayout'
-import {PER_FINISHED,blastEvent,boughtOutfits,buyEvent,coinBalance,coinText,gameEvent,questEventId,questLine,questEvent,questToday,roundsLeft,spinEvent,spunToday,surpriseEvent,surpriseEventId,surpriseText,surpriseToday,wheelSlice,COIN_ICON,type GameId,type ShopItem} from './store/konoCoins'
+import {PER_FINISHED,blastEvent,boughtOutfits,buyEvent,coinBalance,coinText,gameEvent,roundsLeft,COIN_ICON,type GameId,type ShopItem} from './store/konoCoins'
 const RotationToday=lazy(()=>import('./components/RotationToday'))
 const ClassSheet=lazy(()=>import('./components/ClassSheet'))
 const PlanSwitcher=lazy(()=>import('./components/PlanSwitcher'))
@@ -88,7 +87,6 @@ const Onboarding=lazy(()=>import('./components/Welcome').then(m=>({default:m.Onb
 import './day-agenda.css'
 // The search panel groups plan items under these headings.
 const SEARCH_GROUP:Partial<Record<Collection,string>>={tasks:'Assignments',exams:'Exams',calendarEvents:'Events',notes:'Notes',subjects:'Subjects',kids:'Kids'}
-const FamilyHub=lazyPanel(()=>import('./components/FamilyHub'))
 const FamilySetup=lazyPanel(()=>import('./components/FamilySetup'),null)
 const SpecialDaysPanel=lazyPanel(()=>import('./components/SpecialDaysPanel'),null)
 const DayOffPanel=lazyPanel(()=>import('./components/DayOffPanel'),null)
@@ -135,7 +133,7 @@ import ActionIcon from './components/ActionIcon'
 import BrandLogo from './components/BrandLogo'
 import {currentStreak as streakFrom,recapDay,weekRecap} from './store/weekRecap'
 import {useLocalSetting} from './hooks/useLocalSetting'
-import {ancestors,awayStory,birthday,fishCoins,fishId,fruitId,fruitOf,islandDone,ISLAND_ACTIVITIES,type IslandActivity,konoTimes,canGraduate,canHavePetpet,petpetNow,PETPETS,cleanliness,daily,generation,graduateEvent,graduateLine,dailyBonusId,DAILY_BONUS,diary,evolveLine,growth,grewLine,konoForm,konoPath,needs,shellCoins,shellId,STAGES,topSnack,traits} from './store/konoPet'
+import {ancestors,awayStory,birthday,cleanliness,daily,generation,dailyBonusId,DAILY_BONUS,evolveLine,growth,grewLine,konoForm,konoPath,needs,shellCoins,shellId,STAGES,topSnack,traits} from './store/konoPet'
 import type {PetInfo} from './components/KonoPetPanels'
 import type {QuickDayItem} from './components/QuickDayAdd'
 import type {StartStep} from './components/GettingStarted'
@@ -146,7 +144,7 @@ import Icon from './components/Icon'
 void import('./components/day-tiles.css').catch(()=>undefined)
 /** A tap's time, for KONO's pat (three quick taps tickle). */
 const tapNow=()=>Date.now()
-import {thenList,upNext} from './store/upNext'
+import {fitFirst,freeWindow,thenList,upNext} from './store/upNext'
 import KonoPlay from './components/KonoPlay'
 import KidsNext from './components/KidsNext'
 import SwipeRow from './components/SwipeRow'
@@ -161,8 +159,6 @@ import {weekDrop} from './store/weekDrop'
 import {shiftAt} from './store/workShifts'
 import {repeatCopy,weekdayDates} from './store/eventRepeat'
 import {addKidPlan,familyView,kidPlanView,moveToWhose} from './store/familyPlans'
-import {isPremiumTheme,premiumIsDark} from './premiumThemes'
-import {teamJersey} from './teamThemes'
 import type {AddChoice,AddChoiceId} from './components/AddToCalendar'
 // Panels that aren't needed on first paint load on demand.
 const ScheduleImport=lazyPanel(()=>import('./components/ScheduleImport'))
@@ -194,7 +190,7 @@ const ExamsPage=lazyPage(()=>import('./pages/ExamsPage'))
 const SettingsPage=lazyPage(()=>import('./pages/SettingsPage'))
 const TrashPage=lazyPage(()=>import('./pages/TrashPage'))
 const pageCode:Partial<Record<Page,()=>Promise<unknown>>>={Planner:PlannerPage.preload,Kids:()=>import('./WorkspaceSettings'),Subjects:SubjectsPage.preload,Study:StudyPage.preload,Notes:NotesPage.preload,'K-Quiz':KQuizPage.preload,Exams:ExamsPage.preload,Settings:SettingsPage.preload,Trash:TrashPage.preload}
-import {SETTINGS_TABS,PAGE_LABEL,PAGE_TITLE,STUDY_PAGES,cozyPalette,fixedPaletteExperiences,own,pages,dateLabel,daysUntil,countdown,entryDate,isAssignmentKind,isImportantEntry,tracksDone,type Page,type SettingsTab} from './workspaceShared'
+import {SETTINGS_TABS,PAGE_LABEL,PAGE_TITLE,STUDY_PAGES,cozyPalette,own,pages,dateLabel,daysUntil,countdown,entryDate,isAssignmentKind,isImportantEntry,tracksDone,type Page,type SettingsTab} from './workspaceShared'
 import AssignmentProgress from './components/AssignmentProgress'
 import Avatar from './components/Avatar'
 import KonoIcon from './components/KonoIcon'
@@ -241,17 +237,12 @@ function StartupWait(){
 function SplashOff(){useEffect(()=>splashDone(),[]);return null}
 export default function WorkspaceApp(){
  const store=usePlannerRepository()
- useEffect(()=>{const {experience='cozy',theme}=store.data.settings,root=document.documentElement;root.dataset.experience=experience;root.dataset.theme=experience==='cozy'?(isPremiumTheme(theme)?'coral':cozyPalette(theme)):fixedPaletteExperiences.includes(experience)?experience:theme
-  // Team colors (team-themes.css) key off data-team: "dark" or "light" jersey.
-  const jersey=teamJersey(root.dataset.theme);if(jersey){void import('./team-themes.css');root.dataset.team=jersey}else delete root.dataset.team /* (its stylesheet loads when a team's colors are on, not at startup) */},[store.data.settings])
+ useEffect(()=>{const {theme}=store.data.settings,root=document.documentElement;root.dataset.experience='cozy';root.dataset.theme=cozyPalette(theme)
+  delete root.dataset.team},[store.data.settings])
  // Dark mode (dark-mode.css): always, never, or following the phone's own setting.
- const phoneDark=usePrefersDark(),darkMode=store.data.settings.darkMode??'phone',dark=darkMode==='dark'||(darkMode==='phone'&&phoneDark)||((store.data.settings.experience??'cozy')==='cozy'&&premiumIsDark(store.data.settings.theme))
+ const phoneDark=usePrefersDark(),darkMode=store.data.settings.darkMode??'phone',dark=darkMode==='dark'||(darkMode==='phone'&&phoneDark)
  useEffect(()=>{const root=document.documentElement;if(dark)root.dataset.dark='true';else delete root.dataset.dark;if(store.ready)rememberSplashDark(darkMode)},[dark,darkMode,store.ready])
- // A premium theme (premium.css, data-premium) is a whole look drawn over Coral's layout (data-theme stays coral): a light one steps aside in dark mode (dark mode's
- // own colors take over), a dark one is always on.
- const premium=(store.data.settings.experience??'cozy')==='cozy'&&isPremiumTheme(store.data.settings.theme)&&(!dark||premiumIsDark(store.data.settings.theme))?store.data.settings.theme:''
- // Its stylesheet loads the first time one is on (it isn't in the startup CSS).
- useEffect(()=>{const root=document.documentElement;if(premium){void import('./premium.css');root.dataset.premium=premium}else delete root.dataset.premium},[premium])
+ useEffect(()=>{delete document.documentElement.dataset.premium},[])
  if(!store.ready)return <main className="startup-card"><h1>KONO</h1><p role="status">Opening your study plan…</p><section className="kono-skel" aria-hidden="true"><i/><i/><i/><i/></section><StartupWait/></main>
  // AccountPanel (rendered inside Onboarding) shows its own SaveStatus in context -- a second
  // one floating above the welcome card duplicated the exact same "Build X · This device only"
@@ -276,7 +267,7 @@ function Workspace({store}:{store:Store}){
   if(ok&&recent&&repository.changeCount!==before&&!ownConfirmation.current&&Date.now()>quietUntil.current)setSavedToast(n=>n+1)
   return ok
  },[repository])
- const experience=data.settings.experience??'cozy'
+ const experience='cozy' as NonNullable<typeof data.settings.experience>
  const profile=data.profiles.find(p=>p.id===data.activeProfileId)??data.profiles[0]
  // Island & KONO (Look & feel, per plan): the whole island, just KONO in a card, or a plain planner.
  // Without the island its picture and game engine never load, so Home opens faster.
@@ -291,10 +282,6 @@ function Workspace({store}:{store:Store}){
   const settled=()=>new Promise<void>(done=>{const t0=performance.now();const check=()=>{if(gone)return;if(!document.querySelector('#root .lazy-panel-loading, #root [aria-busy="true"]')||performance.now()-t0>4000){done();return}window.setTimeout(check,80)};check()})
   void ready.then(settled).then(()=>{if(!gone)requestAnimationFrame(()=>requestAnimationFrame(splashDone))})
   return()=>{gone=true;splashDone()}},[]) // eslint-disable-line react-hooks/exhaustive-deps -- once, on opening
- // Wall display (Planner › 📺, or ?wall in the address so a fridge tablet can open straight to it).
- const [wallOpen,setWallOpen]=useState(()=>urlFlag('wall')),[wallTapped,setWallTapped]=useState(false)
- // Opened with a tap (not from the address): that tap is what lets an iPad keep the screen on.
- const openWall:typeof setWallOpen=v=>{setWallTapped(true);setWallOpen(v);if(v)enterFullscreen()}
  const [page,setPage]=useState<Page>(pageFromURL),[more,setMore]=useState(false),[search,setSearch]=useState(false),[adding,setAdding]=useState(()=>!!readIncoming()||urlFlag('new')),[incoming]=useState(readIncoming),[pasting,setPasting]=useState(false),[pasted,setPasted]=useState(''),[scanningPlan,setScanningPlan]=useState(false),[editor,setEditor]=useState<Edit|null>(null),[message,setMessage]=useState('')
  const dismissMessage=useCallback(()=>setMessage(''),[setMessage])
  // Today view: just KONO and today's list, the island one tap away. The installed app opens to it on a
@@ -308,7 +295,7 @@ function Workspace({store}:{store:Store}){
  const [phase,setPhase]=useState<'auto'|'morning'|'afternoon'|'evening'|'night'>('auto'),[expanded,setExpanded]=useState(false)
  const [quickDayOpen,setQuickDayOpen]=useState<'today'|'tomorrow'|null>(null)
  // Home's one Today card shows today or tomorrow; KONO's corner and the setup steps open on request.
- const [cornerOpen,setCornerOpen]=useState(false),[townOpen,setTownOpen]=useState<TownTab|null>(null),[houseOpen,setHouseOpen]=useState(false),[visitPick,setVisitPick]=useState(false),[worldOpen,setWorldOpen]=useState(false),[entering,setEntering]=useState<{at:number;x:number;y:number;ox:number;oy:number;zoom:boolean}|null>(null),[leaveSignal,setLeaveSignal]=useState<number|null>(null),[enteredHouse,setEnteredHouse]=useState(false),[setupOpen,setSetupOpen]=useState(false)
+ const [cornerOpen,setCornerOpen]=useState(false),[townOpen,setTownOpen]=useState<TownTab|null>(null),[houseOpen,setHouseOpen]=useState(false),[visitPick,setVisitPick]=useState(false),[entering,setEntering]=useState<{at:number;x:number;y:number;ox:number;oy:number;zoom:boolean}|null>(null),[leaveSignal,setLeaveSignal]=useState<number|null>(null),[enteredHouse,setEnteredHouse]=useState(false),[setupOpen,setSetupOpen]=useState(false)
  const [islandMode,setIslandMode]=useState<'view'|'decorate'>('view'),[decorateStart,setDecorateStart]=useState<string|undefined>(),[nextUpOpen,setNextUpOpen]=useState(false),[askOpen,setAskOpen]=useState(false)
  // View-only: Decorate mode has its own per-item Size control, and zooming the whole stage there
  // would resize the same Phaser canvas GardenCard already goes out of its way to keep paused and
@@ -349,7 +336,7 @@ function Workspace({store}:{store:Store}){
   e.preventDefault()
   if(gesture.mode==='pinch'&&e.touches.length===2){
    const ratio=touchDistance(e.touches[0],e.touches[1])/gesture.distance
-   if(gesture.zoom*ratio<0.7){touchGesture.current=null;resetIslandView();setWorldOpen(true);return}
+   if(gesture.zoom*ratio<0.7){touchGesture.current=null;resetIslandView();return}
    setIslandZoom(Math.min(MAX_ISLAND_ZOOM,Math.max(MIN_ISLAND_ZOOM,+(gesture.zoom*ratio).toFixed(2))))
   }else if(gesture.mode==='pan'&&e.touches.length===1){
    setIslandPan(clampIslandPan(gesture.pan.x+e.touches[0].clientX-gesture.x,gesture.pan.y+e.touches[0].clientY-gesture.y,islandZoom))
@@ -357,7 +344,7 @@ function Workspace({store}:{store:Store}){
  }
  const onIslandTouchEnd=(e:TouchEvent<HTMLDivElement>)=>{if(e.touches.length===0)touchGesture.current=null}
  // A trackpad pinch (or Ctrl + scroll) zooms the island the same way; plain scrolling still scrolls the page.
- const wheelOut=useRef(0),wheelZoom=useRef(1)
+ const wheelZoom=useRef(1)
  useEffect(()=>{wheelZoom.current=islandZoom},[islandZoom])
  useEffect(()=>{
   const el=islandStageRef.current
@@ -366,8 +353,7 @@ function Workspace({store}:{store:Store}){
    if(!e.ctrlKey||islandMode!=='view')return
    e.preventDefault()
    const z=wheelZoom.current
-   if(e.deltaY>0&&z<=MIN_ISLAND_ZOOM){wheelOut.current+=e.deltaY;if(wheelOut.current>160){wheelOut.current=0;setWorldOpen(true)}return}
-   wheelOut.current=0
+   if(e.deltaY>0&&z<=MIN_ISLAND_ZOOM)return
    const next=Math.min(MAX_ISLAND_ZOOM,Math.max(MIN_ISLAND_ZOOM,+(z*Math.exp(-e.deltaY*0.01)).toFixed(2)))
    wheelZoom.current=next;setIslandZoomRaw(next);setIslandPan(p=>{const box=islandStageRef.current;if(!box||next<=1)return {x:0,y:0};const mx=box.clientWidth*(next-1)/2,my=box.clientHeight*(next-1)/2;return {x:Math.max(-mx,Math.min(mx,p.x)),y:Math.max(-my,Math.min(my,p.y))}})
   }
@@ -408,7 +394,7 @@ function Workspace({store}:{store:Store}){
  const [startSkipRaw,setStartSkipRaw]=useLocalSetting('kono-getting-started:'+profile.id,''),[pushOn,setPushOn]=useState(false)
  // Reminders count as on once this device has a push subscription (checked when the page changes).
  useEffect(()=>{let live=true;currentPushSubscription().then(sub=>{if(live)setPushOn(!!sub)}).catch(()=>undefined);return()=>{live=false}},[page])
- const [recapHiddenFor,setRecapHiddenFor]=useLocalSetting('kono-recap-hidden:'+profile.id,''),[weekPlanOpen,setWeekPlanOpen]=useState(false),[specialOpen,setSpecialOpen]=useState(false),[dayOffFor,setDayOffFor]=useState<string|null>(null),[lateOpen,setLateOpen]=useState(false),[familySetupOpen,setFamilySetupOpen]=useState(()=>{try{return localStorage.getItem('kono-family-setup')==='1'}catch{return false}}),[addOpen,setAddOpen]=useState(false),[addChoice,setAddChoice]=useState<AddChoiceId|null>(null)
+ const [recapHiddenFor,setRecapHiddenFor]=useLocalSetting('kono-recap-hidden:'+profile.id,''),[weekPlanOpen,setWeekPlanOpen]=useState(false),[resetOpen,setResetOpen]=useState(false),[specialOpen,setSpecialOpen]=useState(false),[dayOffFor,setDayOffFor]=useState<string|null>(null),[lateOpen,setLateOpen]=useState(false),[familySetupOpen,setFamilySetupOpen]=useState(()=>{try{return localStorage.getItem('kono-family-setup')==='1'}catch{return false}}),[addOpen,setAddOpen]=useState(false),[addChoice,setAddChoice]=useState<AddChoiceId|null>(null)
  const recap=page==='Today'||page==='Planner'?weekRecap(data,today,sanctuaryProgress):null
  const openWeekPlan=()=>{setWeekPlanOpen(true);navigate('Planner')}
  const weekStart=addDays(today,-6)
@@ -612,33 +598,17 @@ function Workspace({store}:{store:Store}){
  // Decorate › Stickers and Finds: both are placed once earned (finds as "find-" asset IDs).
  const metFriends=friendsMet(careLog),visitor=visitorToday(ownTasks,careLog,today),stamps=stampCard(sanctuaryProgress.completionDates,today),bond=bondLevel(bondPoints(sanctuaryProgress.totalCredits,careLog))
  // KONO as a pet (store/konoPet): growing up, its needs and personality, the day's checklist and its diary.
- const petGrowth=growth(petPoints),petClean=cleanliness(careLog,careNow),petNeeds=needs(meters,petClean,careLog,careNow,bed.canTuck),petCompanion=petpetNow(careLog)
+ const petGrowth=growth(petPoints),petClean=cleanliness(careLog,careNow),petNeeds=needs(meters,petClean,careLog,careNow,bed.canTuck)
  const petMoment=(line:string,ms=3800,pose='/garden/kono/excited.webp')=>{const now=new Date();setCareMoment({line,pose,at:now.getTime(),ms})}
  const petCoins=(id:string,item:string,n:number,line:string)=>{const now=new Date();logEvent({id,kind:'coin',at:now.toISOString(),item,n},now);sfx('coin',data.settings.sound);coinBurst(document.querySelector('.kono-corner-face')??document.querySelector('.kono-coins-open'));petMoment(line,4500)}
- const pet:PetInfo={growth:petGrowth,path:petPath,form:evolved.form,forms:[...[evolved.teen,evolved.adult].filter(f=>f!==null),...ancestors(careLog).flatMap(a=>[a.teen,a.form]).filter(f=>f!==null)],look,traits:traits(profile.id,petGen.gen),gen:petGen.gen,ancestors:ancestors(careLog),canGraduate:canGraduate(careLog,petGen.gen,careNow),clean:petClean,
+ const pet:PetInfo={growth:petGrowth,path:petPath,form:evolved.form,forms:[...[evolved.teen,evolved.adult].filter(f=>f!==null),...ancestors(careLog).flatMap(a=>[a.teen,a.form]).filter(f=>f!==null)],look,traits:traits(profile.id,petGen.gen),clean:petClean,
   needs:petNeeds,daily:daily(careLog,ownTasks,careNow),shellCoins:shellCoins(profile.id,today),
-  diary:diary(careLog,ownTasks,careNow,profile.name.split(' ')[0]||'You',profile.id),birthday:birthday(careLog),topSnack:topSnack(careLog),hearts:{level:bond.level,title:bond.title},you:profile.name,canTuck:bed.canTuck,
+  birthday:birthday(careLog),topSnack:topSnack(careLog),hearts:{level:bond.level,title:bond.title},you:profile.name,canTuck:bed.canTuck,
   onBath:()=>{const now=new Date();logEvent({id:uid('care'),kind:'bath',at:now.toISOString()},now);sfx('pop',data.settings.sound);petMoment('🫧 Squeaky clean! KONO shakes off the bubbles and sparkles.')},
   onFetch:()=>{const now=new Date();logEvent({id:uid('care'),kind:'play',at:now.toISOString()},now);petMoment(['⚽ KONO zooms after the ball and brings it back!','⚽ Fetch! KONO tumbles, then bounces back, so proud.','⚽ KONO catches it mid-air! Again, again!'][now.getSeconds()%3])},
   onArcade:()=>{setCornerOpen(false);openTown('arcade')},
-  times:konoTimes(careLog,ownTasks,careNow,data.profiles.filter(p=>p.id!==profile.id&&(data.konoCare?.[p.id]?.log?.length??0)>0).map(p=>({name:p.name.split(' ')[0]||p.name,log:data.konoCare[p.id].log}))),
-  petpet:petCompanion,canPetpet:canHavePetpet(petGrowth.stage.id),
-  onAdopt:id=>{const now=new Date(),p=PETPETS.find(x=>x.id===id);logEvent({id:uid('petpet'),kind:'petpet',at:now.toISOString(),item:id},now);if(p)petMoment('🐾 '+p.name+' the '+p.kind+' joined KONO! '+p.note,5000)},
-  onGraduate:()=>{const now=new Date(),e=graduateEvent(careLog,bondPoints(sanctuaryProgress.totalCredits,careLog),now);if(!e)return;logEvent(e,now);announce({line:graduateLine(evolved.form,petGen.gen),pose:'/garden/kono/excited.webp',at:now.getTime(),ms:12000});setCelebrateSignal(now.getTime())},
   onShell:()=>petCoins(shellId(today),'shell',shellCoins(profile.id,today),'🐚 KONO found a seashell! '+shellCoins(profile.id,today)+' '+COIN_ICON),
   onClaim:()=>petCoins(dailyBonusId(today),'daily',DAILY_BONUS,'🎁 KONO’s day, all done! '+DAILY_BONUS+' '+COIN_ICON+' for you two.'),
- }
- // Things to do on the island (store/konoPet › ISLAND_ACTIVITIES): KONO walks there and does it, then this
- // saves what came of it, once a day each.
- const [activity,setActivity]=useState<{id:IslandActivity;at:number}|null>(null)
- const islandToday=islandDone(careLog,today)
- const activityDone=(id:IslandActivity,ok:boolean)=>{
-  setActivity(null)
-  if(!ok){petMoment(bed.tucked||meters.asleep?'Shh… KONO is sleeping. 💤':'KONO can’t go right now. Try again in a moment!',3000,'/garden/kono/question.webp');return}
-  const now=new Date()
-  if(id==='fish'){if(islandToday.fish)return;const n=fishCoins(profile.id,today);petCoins(fishId(today),'fish',n,'🎣 KONO caught a little fish! +'+n+' '+COIN_ICON+' KONO is beaming.')}
-  else if(id==='fruit'){if(islandToday.fruit)return;const f=fruitOf(profile.id,today);logEvent({id:fruitId(today),kind:'gift',at:now.toISOString(),item:f.id,from:'The cherry tree'},now);petMoment(f.emoji+' A '+f.name+' fell from the tree! It’s in KONO’s snack tray.',5000)}
-  else{if(islandToday.dig){petMoment('✨ KONO dug and dug… just a pebble today. (Today’s seashell is already found.)',4000,'/garden/kono/question.webp');return}pet.onShell()}
  }
  // A card's ⋯ menu floats over the page now, so a tap anywhere else (or Escape) closes it.
  useEffect(()=>{
@@ -652,7 +622,7 @@ function Workspace({store}:{store:Store}){
   const key='kono-last-seen:'+profile.id,mark=()=>{try{localStorage.setItem(key,String(Date.now()))}catch{/* private mode */}}
   let last=NaN;try{last=Number(localStorage.getItem(key))}catch{/* private mode */}
   const now=new Date(),hours=Number.isFinite(last)&&last>0?(now.getTime()-last)/3_600_000:0
-  const story=hours<AWAY_DAYS*24&&!bed.tucked?awayStory(hours,traits(profile.id,petGen.gen),petpetNow(careLog),now,profile.id+':'+last):null
+  const story=hours<AWAY_DAYS*24&&!bed.tucked?awayStory(hours,traits(profile.id,petGen.gen),null,now,profile.id+':'+last):null
   mark();const timer=story?window.setTimeout(()=>announce({line:story,pose:'/garden/kono/happy.webp',at:Date.now(),ms:9000}),1500):0
   const onHide=()=>{if(document.visibilityState==='hidden')mark()},beat=window.setInterval(mark,60_000)
   document.addEventListener('visibilitychange',onHide)
@@ -675,25 +645,15 @@ function Workspace({store}:{store:Store}){
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[petGrowth.stage.id,profile.id])
  const decorEarned=new Set([...earned,...[...found.keys()].map(id=>'find-'+id),...[...metFriends.keys()].map(id=>'friend-'+id),...stamps.presents.map(p=>'present-'+p.id),...giftsAt(bond.level).map(g=>'gift-'+g.id)])
- // KONO's coins and KONO Town (store/konoCoins): shops, the prize wheel, the arcade, today's quest, a
- // surprise about every other day, and the album of everything to collect (store/konoAlbum).
+ // KONO's coins and KONO Town (store/konoCoins): the shops and the arcade.
  const coins=coinBalance(sanctuaryProgress.totalCredits,careLog)
- const quest=questToday(profile.id,today),questDone=careLog.some(e=>e.id===questEventId(today)),questSnack=snacks.find(s=>s.treat.id===quest.treat.id)
- const surprise=surpriseToday(profile.id,today),surpriseWaiting=!!surprise&&!careLog.some(e=>e.id===surpriseEventId(today))
- // A surprise turns up a few seconds into the visit, not the moment the page opens.
- const [surpriseShown,setSurpriseShown]=useState(false)
- useEffect(()=>{if(!surpriseWaiting||page!=='Sanctuary')return;const timer=window.setTimeout(()=>setSurpriseShown(true),4000);return ()=>window.clearTimeout(timer)},[surpriseWaiting,page])
- const collectSurprise=()=>{if(!surprise||!surpriseWaiting)return;const now=new Date();logEvent(surpriseEvent(today,surprise,now),now);sfx('coin',data.settings.sound);coinBurst(document.querySelector('.kono-coins-open'));setSurpriseShown(false);setCareMoment({line:surprise.emoji+' +'+coinText(surprise.n)+'! '+COIN_ICON,pose:'/garden/kono/excited.webp',at:now.getTime(),ms:4500});setCelebrateSignal(now.getTime())}
  // A room style bought goes straight into the house.
  const buyItem=(item:ShopItem)=>{if(item.price>coins)return;const now=new Date();logEvent(buyEvent(uid('buy'),item,now),now);if(item.kind==='room')setRoom(item.id)}
- const spinWheel=()=>{if(spunToday(careLog,today))return null;const now=new Date(),slice=wheelSlice(Math.random());logEvent(spinEvent(today,slice,now),now);return slice}
  const blastPaid=(lines:number,streak:number)=>{const now=new Date(),event=blastEvent(careLog,today,lines,streak,now);if(!event)return null;logEvent(event,now);return event.n??0}
  // KONO Teeter Tower in the arcade: block skins owned, today's family board, and posting today's best.
- const teeterSeed=dailySeed(),teeterHub:TeeterHub={skins:skinsOwned(careLog),board:familyBoard(data.profiles,data.konoCare??{},teeterSeed,profile.id),onDaily:(seed,height)=>{const now=new Date();logEvent(dailyScoreEvent(seed,height,now),now)}}
+ // (KONO Town works out the skins and the family board itself, so the Teeter rules load with it.)
+ const teeterIn={profiles:data.profiles,care:data.konoCare??{},profileId:profile.id,log:careLog,onEvent:(e:CareEvent)=>logEvent(e,new Date())}
  const playedGame=(game:GameId,score:number)=>{const now=new Date(),event=gameEvent(careLog,today,game,score,now);if(!event)return null;logEvent(event,now);return event.n??0}
- // The world map (components/KonoWorld): one look around a day in each land, kept like a focus find.
- const lookInLand=(land:string,findId:string)=>{const now=new Date();logEvent({id:'land-'+land+'-'+today,kind:'find',at:now.toISOString(),item:findId},now)}
- const giveQuest=()=>{if(!questSnack||questDone)return;const now=new Date();feedKono(questSnack.taskId);logEvent(questEvent(today,quest,now),now);announce({line:questLine(quest),pose:'/garden/kono/excited.webp',at:now.getTime(),ms:6000})}
  // School days off and early releases in the next week (store/schoolHeadsUp); "Got it" hides each one on this device.
  // Your own Home (store/homeLayout): the widgets' order and which are hidden, on this device for this plan.
  const [homeLine,setHomeLine]=useLocalSetting('kono-home-layout:'+profile.id,''),[customizing,setCustomizing]=useState(false)
@@ -745,7 +705,7 @@ function Workspace({store}:{store:Store}){
  useLinkedCalendars(profile.id,data,save,!store.support)
  useCanvasSync(profile.id,data,save,!store.support)
  // KONO's phone apps: the home-screen widgets and reminders scheduled on the phone (hooks/useNativeApp).
- useNativeApp(data,!isNativeApp()?null:{name:profile.name,next:nextUpList(tasks,today,ownExams).slice(0,3).map(n=>({title:n.step??n.title,why:n.why})),today:{done:ownTasks.filter(t=>t.done&&t.due===today).length,left:ownTasks.filter(t=>!t.done&&t.due<=today).length},kono:{mood:mood.id,line:konoLine,full:meters.full,happy:meters.happy,asleep:meters.asleep,stage:petGrowth.stage.name,form:evolved.form?.name??null,need:petNeeds[0]?{icon:petNeeds[0].icon,label:petNeeds[0].label}:null,pet:petCompanion?.name??null,look,petpet:petCompanion?.id??null}},!store.support)
+ useNativeApp(data,!isNativeApp()?null:{name:profile.name,next:nextUpList(tasks,today,ownExams).slice(0,3).map(n=>({title:n.step??n.title,why:n.why})),today:{done:ownTasks.filter(t=>t.done&&t.due===today).length,left:ownTasks.filter(t=>!t.done&&t.due<=today).length},kono:{mood:mood.id,line:konoLine,full:meters.full,happy:meters.happy,asleep:meters.asleep,stage:petGrowth.stage.name,form:evolved.form?.name??null,need:petNeeds[0]?{icon:petNeeds[0].icon,label:petNeeds[0].label}:null,pet:null,look,petpet:null}},!store.support)
  const setting=<K extends keyof SettingsData>(key:K,value:SettingsData[K])=>save(d=>({...d,settings:{...d.settings,[key]:value}}))
  // Off by default so a student sharing the app never sees a nav tab meant for a parent managing
  // multiple kids -- turned on from Settings > Family, the same way the schedule-setup flow picker
@@ -931,6 +891,10 @@ function Workspace({store}:{store:Store}){
   move:(id,date)=>void run(()=>saveTodos(list=>list.map(x=>x.id===id?{...x,due:date}:x)),'Moved “'+(todoNamed(id)?.title??'the to-do')+'” to '+dateLabel(date)+'.',true),
  }
  const tickKidTodo=(id:string)=>todoOps.tick(id)
+ // The weekly reset with KONO: its week, whether this week's is done, and what its steps change.
+ const resetWeek=resetRange(today),resetThisWeek=resetDone(careLog,resetWeek.from)
+ const finishReset=()=>{if(resetDone(data.konoCare?.[profile.id]?.log??[],resetWeek.from))return;const now=new Date();logEvent(resetEvent(resetWeek.from,now),now)}
+ const assignTodo=(id:string,kidId:string)=>{const kid=profileKids.find(k=>k.id===kidId);void run(()=>saveTodos(list=>list.map(x=>x.id===id?{...x,forKidId:kidId}:x)),'Gave “'+(todoNamed(id)?.title??'the to-do')+'” to '+(kid?.name??'them')+'.',true)}
  // A to-do opened from search.
  const editingTodo=todoEditing?(data.familyTodos??[]).find(x=>x.id===todoEditing):undefined
  const removeEditingTodo=()=>{todoOps.remove(todoEditing);setTodoEditing('')}
@@ -1174,7 +1138,7 @@ function Workspace({store}:{store:Store}){
  const openWeather=()=>setWeatherOpen(true)
  const weatherIcon={rain:'🌧️',snow:'🌨️',wind:'🌬️',cloudy:'☁️',clear:'☀️'}[weather.weather]??'⛅'
  const weatherChip=<button type="button" className="kono-weather-chip" onClick={openWeather} title="Sanctuary weather" aria-label={'Sanctuary weather'+(weather.reading?': '+weather.reading.condition+', '+weather.reading.temperatureF+'°F':'')}><span aria-hidden="true">{weatherIcon}</span>{weather.reading&&data.settings.sanctuaryWeatherMode==='live'&&<small>{Math.round(weather.reading.temperatureF)}°</small>}</button>
- const commands=[...visiblePages.map(p=>({label:'Open '+p,hint:'Page',run:()=>navigate(p)})),{label:'Add a schedule',hint:'Planner',run:()=>openAdd()},...(profileKids.length?[{label:'Out sick or a snow day',hint:'Family',run:()=>setDayOffFor(today)}]:[]),...SETTINGS_TABS.map(tab=>({label:'Settings › '+tab,hint:'Settings',run:()=>openSettings(tab)})),...(store.isAdmin&&!store.support?[{label:'KONO support: all accounts',hint:'Settings',run:()=>openSettings('KONO support')}]:[]),{label:'Sanctuary weather',hint:'Sanctuary',run:openWeather},{label:'Wall & tablet mode',hint:'Planner',run:()=>{setWallTapped(true);setWallOpen(true)}},{label:'Birthdays & countdowns',hint:'Planner',run:()=>setSpecialOpen(true)},...(parentMode?[{label:'Family setup (kids and their activities)',hint:'Kids',run:()=>setFamilySetupOpen(true)}]:[]),{label:'AI helper (API key)',hint:'Settings › Import & export',run:()=>openSettings('Import & export')},...(parentMode?[{label:"Kids' appearance",hint:'Settings › Family',run:()=>openSettings('Family')}]:[]),...(['tasks','notes','exams','calendarEvents','subjects',...(parentMode?['kids'] as const:[])] as Collection[]).flatMap(key=>own(data,key).map(entry=>({label:titleOf(entry),hint:(key==='exams'?'Test':labels[key])+' · '+(()=>{const d=String(entry.due??entry.date??'');return /^\d{4}-\d{2}-\d{2}$/.test(d)?new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):String(entry.body??entry.notes??'').replace(/<[^>]*>/g,' ')})().slice(0,160),run:()=>edit(key,entry),group:SEARCH_GROUP[key],date:typeof (entry.due??entry.date)==='string'?String(entry.due??entry.date):undefined,kidIds:peopleOf(entry as {kidId?:string;kidIds?:string[]}),done:key==='tasks'||key==='exams'?Boolean(entry.done):undefined}))),
+ const commands=[...visiblePages.map(p=>({label:'Open '+p,hint:'Page',run:()=>navigate(p)})),{label:'Add a schedule',hint:'Planner',run:()=>openAdd()},...(profileKids.length?[{label:'Out sick or a snow day',hint:'Family',run:()=>setDayOffFor(today)}]:[]),...SETTINGS_TABS.map(tab=>({label:'Settings › '+tab,hint:'Settings',run:()=>openSettings(tab)})),...(store.isAdmin&&!store.support?[{label:'KONO support: all accounts',hint:'Settings',run:()=>openSettings('KONO support')}]:[]),{label:'Sanctuary weather',hint:'Sanctuary',run:openWeather},{label:'Birthdays & countdowns',hint:'Planner',run:()=>setSpecialOpen(true)},...(parentMode?[{label:'Family setup (kids and their activities)',hint:'Kids',run:()=>setFamilySetupOpen(true)}]:[]),{label:'AI helper (API key)',hint:'Settings › Import & export',run:()=>openSettings('Import & export')},...(parentMode?[{label:"Kids' appearance",hint:'Settings › Family',run:()=>openSettings('Family')}]:[]),...(['tasks','notes','exams','calendarEvents','subjects',...(parentMode?['kids'] as const:[])] as Collection[]).flatMap(key=>own(data,key).map(entry=>({label:titleOf(entry),hint:(key==='exams'?'Test':labels[key])+' · '+(()=>{const d=String(entry.due??entry.date??'');return /^\d{4}-\d{2}-\d{2}$/.test(d)?new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):String(entry.body??entry.notes??'').replace(/<[^>]*>/g,' ')})().slice(0,160),run:()=>edit(key,entry),group:SEARCH_GROUP[key],date:typeof (entry.due??entry.date)==='string'?String(entry.due??entry.date):undefined,kidIds:peopleOf(entry as {kidId?:string;kidIds?:string[]}),done:key==='tasks'||key==='exams'?Boolean(entry.done):undefined}))),
   // The family's to-dos: a match opens the to-do to change it.
   ...(profileKids.length?(data.familyTodos??[]).filter(t=>t.profileId===profile.id&&!t.done).map(t=>({label:t.title,hint:'Family to-do'+(t.due?' · '+dateLabel(t.due):' · any day')+(t.repeat?' · '+repeatLabel(t.repeat).toLowerCase():''),run:()=>setTodoEditing(t.id),group:'To-dos',date:t.due,kidIds:t.forKidId?[t.forKidId]:[]})):[])]
  // Weekly schools (Monday–Friday) keep their one-line label; rotation schools get RotationToday.
@@ -1218,7 +1182,7 @@ function Workspace({store}:{store:Store}){
  const homeAvailable:HomeWidget[]=homeLayout.order.filter(id=>id==='sanctuary'?false:id==='family'?familyHome:id==='todos'?kidTodos.length>0||(parentMode&&profileKids.length>0):id==='meals'?profileKids.length>0&&!profile.kidId:id==='focus'?!familyLean:true)
  const todayCount=overdue.length+pastReminders.length+todayClasses.length+todayLoose.length,tomorrowCount=tomorrowClasses.length+tomorrowLoose.length
  const setupLeft=startSkipped.has('all')?0:startSteps.filter(st=>!st.done).length
- const w:PageContext={store,repository,data,view,profile,experience,islandSetting,simpleView,parentMode,reduced,lockedPlan,releaseLabel,draftScope,today,tasks,viewTasks,ownTasks,notes,subjects,profileKids,plans,recap,classmatesOn,peopleFilter,overdueCard,addChoices,plannerMoreRef,subject,setSubject,subjectTab,setSubjectTab,boardView,setBoardView,selectedDate,setSelectedDate,settingsTab,setSettingsTab,addOpen,addChoice,setAddChoice,recapOpen,setRecapOpen,weekPlanOpen,setWeekPlanOpen,planRequest,setPlanRequest,setSpecialOpen,setPickupsOpen,setWallOpen:openWall,setDayOffFor,setConfirmation,save,run,setting,navigate,openSettings,openAdd,closeAdd,openWeather,create,edit,remove,patch,reschedule,planAt,stretchTo,quickAddFamilyEvent,todoOps:parentMode&&profileKids.length>0?todoOps:undefined,personShown,card,focusOn:(id,m)=>startFocusSession(id,m),hiddenPages,celebrate:celebrateDone,renderClass,renderCompactClass}
+ const w:PageContext={store,repository,data,view,profile,experience,islandSetting,simpleView,parentMode,reduced,lockedPlan,releaseLabel,draftScope,today,tasks,viewTasks,ownTasks,notes,subjects,profileKids,plans,recap,classmatesOn,peopleFilter,overdueCard,addChoices,plannerMoreRef,subject,setSubject,subjectTab,setSubjectTab,boardView,setBoardView,selectedDate,setSelectedDate,settingsTab,setSettingsTab,addOpen,addChoice,setAddChoice,recapOpen,setRecapOpen,weekPlanOpen,setWeekPlanOpen,openReset:()=>setResetOpen(true),resetDone:resetThisWeek,planRequest,setPlanRequest,setSpecialOpen,setPickupsOpen,setDayOffFor,setConfirmation,save,run,setting,navigate,openSettings,openAdd,closeAdd,openWeather,create,edit,remove,patch,reschedule,planAt,stretchTo,quickAddFamilyEvent,todoOps:parentMode&&profileKids.length>0?todoOps:undefined,personShown,card,focusOn:(id,m)=>startFocusSession(id,m),hiddenPages,celebrate:celebrateDone,renderClass,renderCompactClass}
  // The light of the day over the whole app (the island's Sanctuary time, or the clock): a warm morning, a
  // golden evening, a cool night (cozy-craft.css).
  const hr=careNow.getHours(),daylight=phase!=='auto'?phase:hr<5||hr>20?'night':hr<9?'morning':hr>16?'evening':'afternoon'
@@ -1226,7 +1190,10 @@ function Workspace({store}:{store:Store}){
   // its own place in your Home order. Always open: the assignment, the length and Start are in view.
   // Focus: a full-screen timer (FocusSession), opened from Up next, the Focus card, an assignment or a
   // time-block reminder. Closing it ends the session; finishing the assignment from it ticks it off.
-  const todayNext=upNext(tasks,ownExams,today)
+  // Up next, time-aware: the free time before the next event or class today, and what fits in it (store/upNext).
+  const freeNow=freeWindow([...view.calendarEvents.filter(e=>e.profileId===profile.id&&!e.done&&eventOnDate(e,today)).map(e=>({title:e.title,time:e.time})),...scheduleClasses(today).map(c=>({title:c.block.label,time:c.displayStart??c.block.start}))],nowClock)
+  const plainNext=upNext(tasks,ownExams,today),fitNext=plainNext?.task?fitFirst(tasks,today,plainNext.task,freeNow):undefined
+  const todayNext=fitNext&&fitNext!==plainNext?.task?{task:fitNext}:plainNext
   const focusConsole=focusOpen&&<FocusSession subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onClose={()=>setFocusOpen(false)} draftKey={draftScope+':focus'} tasks={tasks} notes={notes} focusRequest={focusRequest} onComplete={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onSaveNote={body=>save(d=>({...d,notes:[...d.notes,{id:uid('note'),profileId:profile.id,subjectId:'',title:'Study session',body,created:new Date().toISOString(),pinned:true}]}))} onFocusActiveChange={setFocusCompanionActive} onSessionComplete={focusDone}/>
  return <div data-daylight={daylight} className={'workbench density-'+(data.settings.density??'comfortable')+' text-'+(data.settings.textSize??'normal')+(simpleView?' is-simple':'')} data-page={page.toLowerCase()} data-island={islandSetting} data-experience={experience} data-decoration={data.settings.decoration!==false}>
   <a className="skip-link" href="#workspace-main">Skip to content</a>
@@ -1254,6 +1221,7 @@ function Workspace({store}:{store:Store}){
    {(page==='Today'||page==='Sanctuary')&&<div className={'home-grid home-widgets'+(parentMode&&profileKids.length?' is-parent':'')+(islandSetting!=='full'?' no-island':'')+(page==='Sanctuary'?' is-kono-page':' is-today')}>
     {page==='Today'&&<>{classmatesOn&&<SharedWithMe repository={repository} data={data} save={save}/>}
     {setupOpen&&setupLeft>0&&<GettingStarted steps={startSteps} onSkip={skipStart} onHide={()=>{skipStart('all');setSetupOpen(false)}}/>}
+    {resetWeek.weekend&&!resetThisWeek&&<section className="wb-panel focus-launch reset-launch" aria-label="Weekly reset"><img className="focus-launch-kono" src="/garden/kono/happy.webp" alt="" aria-hidden="true" width={64} height={64}/><div><h2>Weekly reset with KONO</h2><p className="wb-muted">A few minutes: last week, leftovers, and next week{parentMode&&profileKids.length?' for everyone':''}. +15 🪙</p></div><button type="button" className="primary" onClick={()=>setResetOpen(true)}>Start</button></section>}
     {reviewShown&&recap&&<div className="wb-panel week-recap-sunday"><WeekRecap recap={recap} onPlanWeek={openWeekPlan} onDismiss={()=>setRecapHiddenFor(recap.from)}/></div>}
     {parentMode&&!profileKids.length&&<section className="wb-panel family-setup-card" aria-label="Set up your family"><h2>👪 Set up your family</h2><p className="wb-muted">Add your kids and their weekly activities in about two minutes.</p><button type="button" className="primary" onClick={()=>setFamilySetupOpen(true)}>Start</button></section>}
 </>}
@@ -1264,7 +1232,7 @@ function Workspace({store}:{store:Store}){
      {page==='Today'&&col===0&&<TodayTop name={profile.name} hour={Number(nowClock.slice(0,2))} mood={mood} lateCount={overdue.length} coins={coins} coinLabel={'KONO Town: '+coinText(Math.max(0,coins))} showKono={islandSetting!=='off'} onKono={()=>navigate('Sanctuary')} onTown={()=>openTown('shops')}
      day={(()=>{const due=tasks.filter(t=>t.due===today),ex=ownExams.filter(e=>!e.done&&e.due>=today).sort((a,b)=>a.due.localeCompare(b.due))[0];return {due:due.length,done:due.filter(t=>t.done).length,test:ex?{title:ex.title||'Test',days:Math.round((Date.parse(ex.due+'T12:00:00')-Date.parse(today+'T12:00:00'))/864e5)}:null}})()}
      overdue={overdue.length&&(!familyLean||lateOpen)?<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onLater={()=>setOverdueHiddenOn(localDate())} onFocus={(id,m)=>startFocusSession(id,m)}/>:null}
-     next={todayNext} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} today={today} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)}
+     next={todayNext} free={freeNow} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} today={today} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)}
      onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}/>}
      {page==='Today'&&col===1&&<TodayThen items={thenList(tasks,ownExams,today,overdue.length?undefined:todayNext?.task?.id??todayNext?.exam?.id)} today={today} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}/>}
      {ids.map(id=><Fragment key={id}>
@@ -1273,7 +1241,7 @@ function Workspace({store}:{store:Store}){
     {showTour&&islandSetting==='full'&&<Suspense fallback={<TourPlaceholder/>}><WelcomeTour family={parentMode} onAdd={()=>setAdding(true)} onDone={()=>setTourDone('1')}/></Suspense>}
     {islandSetting!=='full'?null
     :islandMin&&islandMode==='view'&&!expanded?<Suspense fallback={null}><IslandMini paint={look} asleep={bed.tucked||meters.asleep} onArcade={()=>openTown('arcade')} onShow={()=>setIslandMin('')} onTalk={()=>setCornerOpen(true)} onAsk={()=>setAskOpen(true)} onPat={()=>petKono()}/></Suspense>
-    :<section className={'wb-island '+(expanded?'is-expanded':'')} data-kono-need={konoNeed??undefined}><div className="wb-scene-toolbar"><div className="wb-scene-left"><nav className="island-mode-tabs" aria-label="Sanctuary view">{islandMode==='decorate'?<button type="button" aria-pressed="true" onClick={()=>setIslandMode('view')}>✓ Done decorating</button>:<button type="button" aria-pressed="false" onClick={()=>{setDecorateStart(undefined);openDecorate()}}><KonoIcon name="decorate"/> Decorate</button>}{islandMode==='view'&&<button type="button" className="wb-scene-arcade" title="Arcade: KONO Flow, candy crush and more" aria-haspopup="dialog" onClick={()=>openTown('arcade')}><KonoIcon name="arcade"/> Arcade</button>}{islandMode==='view'&&<button type="button" className="wb-scene-world" title="World map: beach, forest and snowy village" onClick={()=>setWorldOpen(true)}><KonoIcon name="map"/> World map</button>}</nav></div>{expanded&&<div className="wb-scene-controls"><label className="wb-scene-time" title="Sanctuary time"><span aria-hidden="true">🕐</span><select aria-label="Sanctuary time" value={phase} onChange={e=>setPhase(e.target.value as typeof phase)}>{['auto','morning','afternoon','evening','night'].map(p=><option key={p} value={p}>{p==='auto'?'Live time':p[0].toUpperCase()+p.slice(1)}</option>)}</select></label>{islandMode==='view'&&islandZoom!==1&&<button type="button" className="wb-island-reset" onClick={resetIslandView}>Reset zoom</button>}{islandMode==='view'&&<button type="button" className="wb-scene-photo" title="Island photo" aria-label="Take a photo of your island" onClick={()=>setPhotoStage(islandStageRef.current)}><KonoIcon name="camera"/></button>}{!expanded&&islandMode==='view'&&<button type="button" className="wb-scene-hide" title="Tuck the island away" aria-label="Minimize the island" onClick={()=>setIslandMin('1')}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<button type="button" className="wb-scene-expand" title={expanded?'Close full screen':'Expand'} onClick={()=>setExpanded(v=>!v)}><KonoIcon name={expanded?'close':'expand'}/><span className="wb-btn-label">{expanded?'Close full screen':'Expand'}</span></button></div>}</div><div className="wb-sanctuary-stage"><div ref={islandStageRef} className={'wb-sanctuary-zoom-wrap'+(entering?.zoom?' is-entering':'')} style={entering?{['--door-x' as string]:entering.ox+'%',['--door-y' as string]:entering.oy+'%'}:undefined} onTouchStart={onIslandTouchStart} onTouchMove={onIslandTouchMove} onTouchEnd={onIslandTouchEnd} onPointerDown={onIslandPointerDown} onPointerMove={onIslandPointerMove} onPointerUp={onIslandPointerUp} onPointerCancel={onIslandPointerUp}><div className={'wb-sanctuary-zoom'+(islandMode==='view'&&islandZoom!==1?' is-zoomed':'')} style={islandMode==='view'?{transform:`translate(${islandPan.x}px, ${islandPan.y}px) scale(${islandZoom})`}:undefined}><div ref={islandSlotRef} className={'wb-sanctuary-backdrop'+(islandMode==='decorate'?' is-decorating':'')}>{!islandLive?<article className="sanctuary-card"><div className="sanctuary-viewport" role="img" aria-label="Your island" style={{backgroundImage:`url(${islandPosterSrc(islandPhase==='auto'?autoIslandPhase():islandPhase)})`}}/></article>:<GardenCard phase={islandPhase} weather={weather.weather} reducedMotion={reduced} progress={sanctuaryProgress} decorations={data.sanctuaryDecor[profile.id]?.placements} paused={islandMode==='decorate'||wallOpen||townOpen!==null||worldOpen||houseOpen} celebrateSignal={celebrateSignal} focusCompanionActive={focusCompanionActive} onKonoPet={islandPat} konoNeed={konoNeed} feedSignal={feedSignal} konoMood={meters.away?null:{full:meters.full,rested:meters.rested,happy:meters.happy,asleep:meters.asleep,clean:petClean}} outfit={shownOutfit} paint={look} petpet={petpetNow(careLog)?.id??null} activitySignal={activity} onActivityDone={activityDone} visitor={visitor?.id??null} enterHome={entering} leaveHome={leaveSignal} onKonoInside={openFromDoor}/>}</div>{islandMode==='view'&&<SanctuaryDecorLayer data={data} phase={islandPhase} home={konoHome?.placement.id??null} onHome={tapHome}/>}{islandMode==='view'&&islandLive&&!bed.tucked&&!meters.asleep&&islandPhase!=='night'&&<div className="island-acts" role="group" aria-label="Do something with KONO">{ISLAND_ACTIVITIES.map(a=>{const done=islandToday[a.id];return <button type="button" key={a.id} className={done?'is-done':''} disabled={!!activity||done} aria-label={done?a.done:a.label+' with KONO'} onClick={()=>setActivity({id:a.id,at:Date.now()})}><span aria-hidden="true">{done?'✓':a.icon}</span>{activity?.id===a.id?'…':done?a.done:a.label}</button>})}</div>}</div></div>{islandMode==='decorate'&&<SanctuaryBuild data={data} save={save} phase={phase} earned={decorEarned} today={today} startCategory={decorateStart} wardrobe={{offered:outfitsOffered(unlockedOutfitIds,today),unlocked:unlockedOutfitIds,worn,stats:wardrobe,onWear:wearOutfit}} stamps={stamps} bond={bond}/>}</div></section>}
+    :<section className={'wb-island '+(expanded?'is-expanded':'')} data-kono-need={konoNeed??undefined}><div className="wb-scene-toolbar"><div className="wb-scene-left"><nav className="island-mode-tabs" aria-label="Sanctuary view">{islandMode==='decorate'?<button type="button" aria-pressed="true" onClick={()=>setIslandMode('view')}>✓ Done decorating</button>:<button type="button" aria-pressed="false" onClick={()=>{setDecorateStart(undefined);openDecorate()}}><KonoIcon name="decorate"/> Decorate</button>}{islandMode==='view'&&<button type="button" className="wb-scene-arcade" title="Arcade: KONO Flow, candy crush and more" aria-haspopup="dialog" onClick={()=>openTown('arcade')}><KonoIcon name="arcade"/> Arcade</button>}</nav></div>{expanded&&<div className="wb-scene-controls"><label className="wb-scene-time" title="Sanctuary time"><span aria-hidden="true">🕐</span><select aria-label="Sanctuary time" value={phase} onChange={e=>setPhase(e.target.value as typeof phase)}>{['auto','morning','afternoon','evening','night'].map(p=><option key={p} value={p}>{p==='auto'?'Live time':p[0].toUpperCase()+p.slice(1)}</option>)}</select></label>{islandMode==='view'&&islandZoom!==1&&<button type="button" className="wb-island-reset" onClick={resetIslandView}>Reset zoom</button>}{islandMode==='view'&&<button type="button" className="wb-scene-photo" title="Island photo" aria-label="Take a photo of your island" onClick={()=>setPhotoStage(islandStageRef.current)}><KonoIcon name="camera"/></button>}{!expanded&&islandMode==='view'&&<button type="button" className="wb-scene-hide" title="Tuck the island away" aria-label="Minimize the island" onClick={()=>setIslandMin('1')}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg></button>}<button type="button" className="wb-scene-expand" title={expanded?'Close full screen':'Expand'} onClick={()=>setExpanded(v=>!v)}><KonoIcon name={expanded?'close':'expand'}/><span className="wb-btn-label">{expanded?'Close full screen':'Expand'}</span></button></div>}</div><div className="wb-sanctuary-stage"><div ref={islandStageRef} className={'wb-sanctuary-zoom-wrap'+(entering?.zoom?' is-entering':'')} style={entering?{['--door-x' as string]:entering.ox+'%',['--door-y' as string]:entering.oy+'%'}:undefined} onTouchStart={onIslandTouchStart} onTouchMove={onIslandTouchMove} onTouchEnd={onIslandTouchEnd} onPointerDown={onIslandPointerDown} onPointerMove={onIslandPointerMove} onPointerUp={onIslandPointerUp} onPointerCancel={onIslandPointerUp}><div className={'wb-sanctuary-zoom'+(islandMode==='view'&&islandZoom!==1?' is-zoomed':'')} style={islandMode==='view'?{transform:`translate(${islandPan.x}px, ${islandPan.y}px) scale(${islandZoom})`}:undefined}><div ref={islandSlotRef} className={'wb-sanctuary-backdrop'+(islandMode==='decorate'?' is-decorating':'')}>{!islandLive?<article className="sanctuary-card"><div className="sanctuary-viewport" role="img" aria-label="Your island" style={{backgroundImage:`url(${islandPosterSrc(islandPhase==='auto'?autoIslandPhase():islandPhase)})`}}/></article>:<GardenCard phase={islandPhase} weather={weather.weather} reducedMotion={reduced} progress={sanctuaryProgress} decorations={data.sanctuaryDecor[profile.id]?.placements} paused={islandMode==='decorate'||townOpen!==null||houseOpen} celebrateSignal={celebrateSignal} focusCompanionActive={focusCompanionActive} onKonoPet={islandPat} konoNeed={konoNeed} feedSignal={feedSignal} konoMood={meters.away?null:{full:meters.full,rested:meters.rested,happy:meters.happy,asleep:meters.asleep,clean:petClean}} outfit={shownOutfit} paint={look} visitor={visitor?.id??null} enterHome={entering} leaveHome={leaveSignal} onKonoInside={openFromDoor}/>}</div>{islandMode==='view'&&<SanctuaryDecorLayer data={data} phase={islandPhase} home={konoHome?.placement.id??null} onHome={tapHome}/>}</div></div>{islandMode==='decorate'&&<SanctuaryBuild data={data} save={save} phase={phase} earned={decorEarned} today={today} startCategory={decorateStart} wardrobe={{offered:outfitsOffered(unlockedOutfitIds,today),unlocked:unlockedOutfitIds,worn,stats:wardrobe,onWear:wearOutfit}} stamps={stamps} bond={bond}/>}</div></section>}
     {/* KONO today: the bottom strip of the island card, inside its border. KONO, its line, how it's
         doing, one care action, stickers, and "do next" / "ask". The day's wish (and an island season)
         sit in a small line under it; Ask KONO and What should I do now? open below when asked. */}
@@ -1286,7 +1254,7 @@ function Workspace({store}:{store:Store}){
       {careAction}
      </div>
      <div className="kono-bar-tools"><button type="button" className="kono-pet-quick" aria-label="Pet KONO" disabled={bed.tucked} onClick={()=>petKono(tapNow())}><span aria-hidden="true">✋</span> Pet</button><button type="button" className="kono-play-quick" aria-label="Play in the arcade" aria-haspopup="dialog" onClick={()=>openTown('arcade')}><span aria-hidden="true"><KonoIcon name="arcade" size={18}/></span> Play</button><button type="button" className="kono-coins-open" aria-label={'KONO Town: '+coinText(Math.max(0,coins))} aria-haspopup="dialog" onClick={()=>openTown('shops')}><span aria-hidden="true">{COIN_ICON}</span> {Math.max(0,coins).toLocaleString()}</button><button type="button" className="next-up-open" aria-label="What should I do now?" aria-expanded={nextUpOpen} onClick={()=>{setAskOpen(false);setNextUpOpen(v=>!v)}}><span aria-hidden="true"><KonoIcon name="next" size={18}/></span> Next</button><button type="button" className="ask-kono-open" aria-label="Ask KONO" aria-expanded={askOpen} onClick={()=>{setNextUpOpen(false);setKonoPhrase(null);setAskOpen(v=>!v)}}><span aria-hidden="true"><KonoIcon name="ask" size={18}/></span> Ask</button></div></div>
-     <p className="kono-bar-notes">{surpriseShown&&surpriseWaiting&&surprise&&<span className="kono-note is-surprise" role="status"><strong>✨ Something has happened!</strong> {surprise.emoji} {surpriseText(surprise)}<span className="kono-note-choices"><button type="button" onClick={collectSurprise}>Collect</button></span></span>}{gift&&<span className="kono-note is-gift" role="status">🎁 {gift.from||'Your family'} sent KONO {giftTreat?(giftTreat.name==='boba tea'?'':'a ')+giftTreat.name+' '+giftTreat.emoji:'a snack'}{gift.note?': “'+gift.note+'”':''}</span>}{note&&<span className={'kono-note is-'+note.kind} role="status">{noteText(note)}{note.kind==='ask'&&<span className="kono-note-choices" role="group" aria-label={'How did '+note.test.title+' go?'}>{MOODS.map(m=><button type="button" key={m.mood} aria-label={m.label} title={m.label} onClick={()=>answerTest(note.test,m.mood)}>{m.emoji}</button>)}</span>}{note.kind==='nudge'&&<span className="kono-note-choices"><button type="button" onClick={()=>{answerNudge(true);startFocusSession(note.item.exam?'':note.item.id,note.item.minutes,note.item.exam?note.item.title:undefined)}}>Start</button><button type="button" onClick={()=>answerNudge(false)}>Not now</button></span>}</span>}<span className={'kono-wish'+(wishGranted?' is-granted':'')}>{wishGranted?'✨ Today’s wish came true.':'✨ KONO wishes you’d '+wishText(wish)+(wish.goal>1?' · '+wishDone+'/'+wish.goal:'')}</span>{!note&&!snacks.length&&meters.full<45&&!bed.tucked&&<span className="kono-care-hint">🍙 Finish something to earn KONO a snack</span>}</p>
+     <p className="kono-bar-notes">{gift&&<span className="kono-note is-gift" role="status">🎁 {gift.from||'Your family'} sent KONO {giftTreat?(giftTreat.name==='boba tea'?'':'a ')+giftTreat.name+' '+giftTreat.emoji:'a snack'}{gift.note?': “'+gift.note+'”':''}</span>}{note&&<span className={'kono-note is-'+note.kind} role="status">{noteText(note)}{note.kind==='ask'&&<span className="kono-note-choices" role="group" aria-label={'How did '+note.test.title+' go?'}>{MOODS.map(m=><button type="button" key={m.mood} aria-label={m.label} title={m.label} onClick={()=>answerTest(note.test,m.mood)}>{m.emoji}</button>)}</span>}{note.kind==='nudge'&&<span className="kono-note-choices"><button type="button" onClick={()=>{answerNudge(true);startFocusSession(note.item.exam?'':note.item.id,note.item.minutes,note.item.exam?note.item.title:undefined)}}>Start</button><button type="button" onClick={()=>answerNudge(false)}>Not now</button></span>}</span>}<span className={'kono-wish'+(wishGranted?' is-granted':'')}>{wishGranted?'✨ Today’s wish came true.':'✨ KONO wishes you’d '+wishText(wish)+(wish.goal>1?' · '+wishDone+'/'+wish.goal:'')}</span>{!note&&!snacks.length&&meters.full<45&&!bed.tucked&&<span className="kono-care-hint">🍙 Finish something to earn KONO a snack</span>}</p>
      {cornerOpen&&<Suspense fallback={null}><KonoCorner close={()=>setCornerOpen(false)} pose={konoPose} outfit={shownOutfit} costume={shownOutfit?undefined:islandEvent?.emoji} line={konoLine}
       faceClass={(careMoment&&!careMoment.pose.includes('sleep')?' is-reacting':'')+(careMoment?.react?' is-'+careMoment.react:'')}
       reaction={careMoment?.react&&careMoment.react!=='tickle'?<span key={careMoment.at} className={'kono-react is-'+careMoment.react} aria-hidden="true">{careMoment.react==='wave'?'👋':careMoment.react==='heart'?'💗':'✋'}</span>:null}
@@ -1302,19 +1270,15 @@ function Workspace({store}:{store:Store}){
        {id:'stamps',icon:'🐾',label:'Stamp card',detail:stamps.stamped.length+' of '+CARD_SIZE+' stamps',ariaLabel:'Stamp card: '+stamps.stamped.length+' of '+CARD_SIZE+' stamps',onOpen:()=>{setDecorateStart('presents');openDecorate()}},
        {id:'wardrobe',icon:'🎀',label:'Wardrobe',detail:unlockedOutfitIds.size+' of '+outfitsOffered(unlockedOutfitIds,today).length+' outfits',onOpen:()=>{setDecorateStart('wardrobe');openDecorate()}},
        {id:'bond',icon:'💗',label:'Bond',detail:bond.level+' heart'+(bond.level===1?'':'s')+' · '+bond.title,onOpen:()=>{setDecorateStart('presents');openDecorate()}},
-       {id:'town',icon:'🏪',label:'KONO Town',detail:coinText(Math.max(0,coins)),ariaLabel:'KONO Town: shops, prize wheel and arcade. '+coinText(Math.max(0,coins)),onOpen:()=>openTown('shops')},
+       {id:'town',icon:'🏪',label:'KONO Town',detail:coinText(Math.max(0,coins)),ariaLabel:'KONO Town: shops and arcade. '+coinText(Math.max(0,coins)),onOpen:()=>openTown('shops')},
        {id:'house',icon:'🏠',label:'KONO’s house',detail:house.length?house.length+' piece'+(house.length===1?'':'s')+' of furniture':'Empty for now',onOpen:openHouse},
        ...(visitable.length?[{id:'visit',icon:'🧳',label:'Visit family',detail:visitable.length===1?visitable[0].name+'’s KONO':visitable.length+' KONOs to visit',onOpen:()=>setVisitPick(true)}]:[]),
-       {id:'world',icon:'🗺️',label:'World map',detail:'Beach, forest and snowy village',onOpen:()=>setWorldOpen(true)},
-       {id:'album',icon:'📖',label:'Album',detail:'Everything to collect',onOpen:()=>openTown('album')},
       ]}
       notes={<>{islandEvent&&<span className="kono-season">{islandEvent.emoji} <strong>{islandEvent.label}:</strong> {islandEvent.stickers.filter(t=>earned.has(t.id)).length}/{islandEvent.stickers.length} special stickers until {islandEvent.until}</span>}</>}/></Suspense>}
      {townOpen&&<Suspense fallback={null}><KonoTown close={()=>setTownOpen(null)} sound={data.settings.sound} startTab={townOpen} balance={coins}
-      quest={{treat:quest.treat,reward:quest.reward,done:questDone,canGive:!!questSnack}} onGiveQuest={giveQuest}
       today={today} outfitsOwned={unlockedOutfitIds} found={found} onBuy={buyItem}
       paints={{owned:paints,worn:paint,onWear:wearPaint}} rooms={{owned:rooms,current:roomStyle,onUse:setRoom}} furniture={{owned:furnitureOwned,onOpenHouse:()=>{setTownOpen(null);setHouseOpen(true)}}}
-      spin={spunToday(careLog,today)?.n??null} onSpin={spinWheel} roundsLeft={roundsLeft(careLog,today)} onGame={playedGame} onBlastCoins={blastPaid} teeter={teeterHub} album={{today,outfits:unlockedOutfitIds,found,met:metFriends,tried,paints,furniture:furnitureOwned,stickers:earned,presents:new Set(stamps.presents.map(p=>p.id)),gifts:new Set(giftsAt(bond.level).map(g=>g.id))}}/></Suspense>}
-     {worldOpen&&<Suspense fallback={null}><KonoWorld close={()=>setWorldOpen(false)} today={today} hearts={bond.level} paint={look} outfit={shownOutfit} log={careLog} found={found} balance={coins} owned={furnitureOwned} onBuy={buyItem} onLook={lookInLand} roundsLeft={roundsLeft(careLog,today)} onGame={playedGame} onBlastCoins={blastPaid} teeter={teeterHub} sound={data.settings.sound} onOpenHouse={()=>{setWorldOpen(false);setHouseOpen(true)}}/></Suspense>}
+     roundsLeft={roundsLeft(careLog,today)} onGame={playedGame} onBlastCoins={blastPaid} teeterIn={teeterIn}/></Suspense>}
      {visitPick&&<Suspense fallback={null}><KonoVisit data={data} profileId={profile.id} coins={coins} sound={data.settings.sound} save={update=>save(update)} close={()=>setVisitPick(false)} onGave={line=>announce({line,pose:'/garden/kono/happy.webp',at:Date.now(),ms:5000})}/></Suspense>}
      {houseOpen&&<Suspense fallback={null}><KonoHouse close={closeHouse} room={roomStyle} rooms={[...rooms]} onRoom={setRoom} entering={enteredHouse} homes={homes.map(h=>({id:h.placement.id,label:h.asset.label}))} home={konoHome?.placement.id??null} onHome={setHome} house={house} owned={furnitureOwned} paint={look} outfit={shownOutfit} night={bed.tucked||meters.asleep} onSave={saveHouse} onPet={()=>petKono()} onShop={()=>{setHouseOpen(false);openTown('home')}}/></Suspense>}
      {askOpen&&<AskKono data={data} today={today} name={profile.name} pose={konoPose} onClose={()=>setAskOpen(false)}/>}{nextUpOpen&&<Suspense fallback={null}><NextUp items={nextUpList(tasks,today,ownExams)} onClose={()=>setNextUpOpen(false)} onStart={item=>{setNextUpOpen(false);startFocusSession(item.exam?'':item.id,item.minutes,item.exam?item.title:undefined)}} onDone={item=>void run(()=>save(d=>completeTask(d,item.id)),'Done: '+item.title,true,item.exam?undefined:item.id)}/></Suspense>}
@@ -1380,7 +1344,7 @@ function Workspace({store}:{store:Store}){
     {id==='focus'&&!familyLean&&<section className="wb-panel focus-launch" aria-label="Focus"><img className="focus-launch-kono" src="/garden/kono/read.webp" alt="" aria-hidden="true" width={64} height={64}/><div><h2>Focus</h2><p className="wb-muted">A timer with KONO beside you, full screen.</p></div><button type="button" className="primary" onClick={()=>startFocusSession('')}>▶ Start a focus session</button></section>}
     </Fragment>)}
     </div>)}
-    {page==='Sanctuary'&&<KonoPlay onTown={()=>openTown('shops')} onArcade={()=>openTown('arcade')} onDecorate={()=>{setDecorateStart(undefined);openDecorate();window.scrollTo({top:0,behavior:reduced?'auto':'smooth'})}} onWorld={()=>setWorldOpen(true)} coins={coins} townOnly={islandSetting==='full'&&!(islandMin&&islandMode==='view'&&!expanded)}/>}
+    {page==='Sanctuary'&&<KonoPlay onTown={()=>openTown('shops')} onArcade={()=>openTown('arcade')} onDecorate={()=>{setDecorateStart(undefined);openDecorate();window.scrollTo({top:0,behavior:reduced?'auto':'smooth'})}} coins={coins} townOnly={islandSetting==='full'&&!(islandMin&&islandMode==='view'&&!expanded)}/>}
     {page==='Today'&&<p className="home-customize"><button type="button" onClick={()=>setCustomizing(true)}><Icon name="pencil" size={18}/> Customize Home</button></p>}
     {customizing&&<Suspense fallback={null}><HomeCustomize layout={homeLayout} available={homeAvailable} close={()=>setCustomizing(false)} onChange={l=>setHomeLine(isDefault(l)?'':writeLayout(l))}/></Suspense>}
    </div>}
@@ -1409,10 +1373,13 @@ function Workspace({store}:{store:Store}){
   {weatherOpen&&<Modal title="Sanctuary weather" close={()=>setWeatherOpen(false)}><WeatherSettings data={data} setData={save} weatherState={weather}/></Modal>}
   {scanningPlan&&<Modal title="Update entire plan" close={()=>setScanningPlan(false)}><UpdatePlanScanner profileId={profile.id} subjects={subjects} kids={profileKids} save={save} close={()=>setScanningPlan(false)} onOpenAiSettings={()=>{setScanningPlan(false);openSettings('Import & export')}}/></Modal>}
   {reviewOpen&&<Modal title="Needs review" close={()=>setReviewOpen(false)}><p className="wb-muted">Added automatically from a scanned photo. Check each one — confirming it (or just opening and saving it) clears the flag.</p>{needsReviewEntries.length===0?<p>All caught up.</p>:<>{needsReviewEntries.length>1&&<button type="button" className="primary" onClick={()=>void confirmAllReviews()}>Confirm all {needsReviewEntries.length} items</button>}{needsReviewEntries.map(({key,entry})=>card(key,entry))}</>}</Modal>}
-  {familySetupOpen&&<FamilySetup data={data} profileId={profile.id} today={today} save={save} close={()=>{setFamilySetupOpen(false);try{localStorage.removeItem('kono-family-setup')}catch{/* best effort */}}} next={{schools:()=>{setFamilySetupOpen(false);openSettings('Schedules')},birthdays:()=>{setFamilySetupOpen(false);setSpecialOpen(true)},wall:()=>{setFamilySetupOpen(false);setWallOpen(true)},share:()=>{setFamilySetupOpen(false);openSettings('Family')}}}/>}
+  {familySetupOpen&&<FamilySetup data={data} profileId={profile.id} today={today} save={save} close={()=>{setFamilySetupOpen(false);try{localStorage.removeItem('kono-family-setup')}catch{/* best effort */}}} next={{schools:()=>{setFamilySetupOpen(false);openSettings('Schedules')},birthdays:()=>{setFamilySetupOpen(false);setSpecialOpen(true)},share:()=>{setFamilySetupOpen(false);openSettings('Family')}}}/>}
   {dayOffFor&&<DayOffPanel data={data} profileId={profile.id} kids={profileKids} date={dayOffFor} save={save} close={()=>setDayOffFor(null)}/>}
+  {resetOpen&&<Modal title="Weekly reset with KONO" drawer close={()=>setResetOpen(false)}><Suspense fallback={<p role="status">Getting your week…</p>}><WeeklyReset data={data} profileId={profile.id} me={myName==='Me'?'You':myName} today={today} tasks={ownTasks} exams={ownExams} recap={recap} family={parentMode} rewarded={resetThisWeek}
+   onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}
+   onMove={(id,date)=>void run(()=>save(d=>({...d,tasks:d.tasks.map(t=>t.id===id&&t.profileId===profile.id?{...t,due:date,plannedTime:undefined}:t)})),'Moved to '+dateLabel(date)+'.',true)}
+   onAssign={assignTodo} onFinish={finishReset} onPlan={()=>{setResetOpen(false);openWeekPlan()}} close={()=>setResetOpen(false)}/></Suspense></Modal>}
   {specialOpen&&<SpecialDaysPanel data={data} profileId={profile.id} kids={profileKids} today={today} save={save} close={()=>setSpecialOpen(false)}/>}
-  {wallOpen&&<FamilyHub data={view} save={save} me={{id:'me',name:myName,emoji:profile.avatar,photo:profile.photo,color:profile.color??'#c76b8f'}} familyName={profile.label&&!/^my (study )?plan$/i.test(profile.label)?profile.label:(myName==='Me'?'Our family':myName+'’s family')} weather={weather.reading?.daily??[]} todoOps={todoOps} refresh={repository.refresh} startTapped={wallTapped} onAdd={()=>openAdd()} onOpen={item=>{const key:Collection=item.kind==='task'?'tasks':item.kind==='exam'?'exams':'calendarEvents';const entry=records(data,key).find(r=>r.id===item.id);if(entry)edit(key,entry)}} close={()=>{setWallOpen(false);setWallTapped(false);if(urlFlag('wall')){const url=new URL(location.href);url.searchParams.delete('wall');history.replaceState(null,'',url)}}}/>}
   {editingTodo&&<Modal title="Change to-do" close={()=>setTodoEditing('')}><Suspense fallback={null}><TodoEditor todo={editingTodo} kids={profileKids} onCancel={()=>setTodoEditing('')} onDelete={removeEditingTodo} onSave={saveEditingTodo}/></Suspense></Modal>}
   {search&&<CommandPalette commands={commands} people={parentMode?profileKids.map(k=>({id:k.id,name:k.name,emoji:k.emoji,photo:k.photo,color:k.color})):[]} onClose={()=>setSearch(false)}/>}
   {editor&&<EntryEditor key={editor.entry.id} edit={editor} data={data} save={save} onFocus={editor.key==='tasks'&&editor.original&&!editor.original.done?()=>{const t=editor.original!;setEditor(null);startFocusSession(t.id,t.estimatedMinutes as number|undefined)}:undefined} onDelete={editor.original&&editor.key!=='kids'?()=>remove(editor.key,editor.original!):undefined} onDeleteSeries={editor.original?.recurringId?()=>removeSeries(editor.key,editor.original!):undefined} share={classmatesOn?repository:null} photoCloud={photoCloud} draftScope={draftScope} close={(saved,discarded,quiet)=>{setEditor(null);setHasDraft(!saved);if(saved&&!quiet)setMessage(discarded?'Draft discarded.':'Saved.')}}/>}

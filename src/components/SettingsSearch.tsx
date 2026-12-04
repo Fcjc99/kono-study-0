@@ -4,13 +4,12 @@ import type {SettingsTab} from '../workspaceShared'
 /** What lives on each Settings tab, so "dark", "pin" or "backup" finds its place. `find` is text on the
  * page to scroll to once the tab opens. */
 const INDEX:{label:string;tab:SettingsTab;find:string;words:string}[]=[
- {label:'KONO experience (Cozy, Simplified, Clean, Zen Ink)',tab:'Look & feel',find:'experience',words:'look style theme design clean modern zen cozy simplified'},
+ {label:'Color palette',tab:'Look & feel',find:'palette',words:'look style theme design colors palette coral sakura lavender mint honey'},
  {label:'Island & KONO (turn the island off)',tab:'Look & feel',find:'island & kono',words:'island sanctuary kono pet hide off turn plain planner game'},
  {label:'Color palette',tab:'Look & feel',find:'color palette',words:'colors colour theme coral sakura lavender mint ocean'},
- {label:'Team colors',tab:'Look & feel',find:'team colors',words:'school team jersey colors sports'},
  {label:'Dark mode',tab:'Look & feel',find:'dark mode',words:'dark night light black'},
  {label:'Text size',tab:'Look & feel',find:'text size',words:'font bigger larger small read'},
- {label:'Sound',tab:'Sound',find:'sound',words:'sound sounds ambient island volume pack chime music audio upload ringtone soundscape rain noise haptics vibrate chatter'},{label:'Motion',tab:'Look & feel',find:'motion',words:'motion animation reduce'},
+ {label:'Sound',tab:'Sound',find:'sound',words:'sound sounds ambient island volume pack chime music audio haptics vibrate chatter'},{label:'Motion',tab:'Look & feel',find:'motion',words:'motion animation reduce'},
  {label:'Sanctuary weather',tab:'Look & feel',find:'sanctuary weather',words:'weather rain snow island location zip'},
  {label:'Reminders and notifications',tab:'Notifications',find:'notifications',words:'reminders alerts notify lock screen push phone due'},
  {label:'Kids',tab:'Family',find:'kids',words:'children family kid add rename names'},

@@ -463,4 +463,15 @@ test('K-Quiz Play: 2 coins a right answer, more on a streak, up to 60 a day; a r
  assert.equal(roundFrom([],cards.slice(0,3),1).length,0,'too few cards for wrong answers')
  assert.equal(roundFrom([],Array.from({length:30},(_,i)=>({id:'c'+i,question:'q'+i,answer:'a'+i})),1).length,10,'ten a round')
 })
+test('weekly reset: weekends look at next week, weekdays at the next seven days; leftovers are what’s open before; coins once a week',()=>{
+ const wr=load('src/store/weeklyReset.ts')
+ const sun=wr.resetRange('2026-12-06'),sat=wr.resetRange('2026-12-05'),wed=wr.resetRange('2026-12-02')
+ assert.equal(sun.from,'2026-12-07');assert.equal(sun.to,'2026-12-13');assert.ok(sun.weekend)
+ assert.equal(sat.from,'2026-12-07');assert.equal(wed.from,'2026-12-02');assert.equal(wed.to,'2026-12-08');assert.ok(!wed.weekend)
+ const tasks=[{id:'a',done:false,due:'2026-12-01'},{id:'b',done:true,due:'2026-11-30'},{id:'c',done:false,due:'2026-12-07'},{id:'d',done:false,due:'2026-11-20'}]
+ assert.equal(wr.leftovers(tasks,'2026-12-07').map(t=>t.id).join(),'d,a')
+ const ev=wr.resetEvent('2026-12-07',new Date('2026-12-06T10:00:00Z'))
+ assert.ok(wr.resetDone([ev],'2026-12-07'));assert.ok(!wr.resetDone([ev],'2026-12-14'))
+ assert.equal(coinBalance(0,[ev]),wr.RESET_COINS);assert.equal(care.readCareState({log:[ev]},'p').log.length,1)
+})
 console.log(passed+'/'+passed+' coin checks passed.')

@@ -4,7 +4,7 @@ import type {TodoRepeat} from './model'
 /** "＋ Add" › Type it: one line like "bio worksheet due fri" or "math test thursday at 9" becomes an
  * assignment or exam with its class, date and (for assignments) a planned time. What's left after
  * taking those out is the title. Nothing is saved until the person presses Add, after seeing this. */
-export type QuickAddGuess={key:'tasks'|'exams'|'calendarEvents'|'familyTodos';title:string;subjectId:string;subjectName:string;due:string;time?:string;dateFound:boolean;event?:QuickEvent;todo?:QuickTodo}
+export type QuickAddGuess={key:'tasks'|'exams'|'calendarEvents'|'familyTodos';title:string;subjectId:string;subjectName:string;due:string;time?:string;dateFound:boolean;event?:QuickEvent;todo?:QuickTodo;repeatDates?:string[];repeatLabel?:string}
 /** A family to-do in one line: "clean house every sat", "pay rent on the 1st every month". due is '' for any day. */
 export type QuickTodo={repeat?:TodoRepeat;kidId?:string;kidName?:string;monthDay?:number}
 /** An event in one line: "soccer every Tue and Thu 4-5:30pm for Emma at Riverside Park". */
@@ -30,6 +30,15 @@ export function parseQuickAdd(text:string,subjects:{id:string;name:string}[],tod
  if(event)return event
  let rest=' '+text.replace(/\s+/g,' ').trim()+' '
  const take=(re:RegExp)=>{const m=rest.match(re);if(m)rest=rest.replace(m[0],' ');return m}
+ // Homework that comes back ("math hw every fri", "reading log every weekday"): one for each of those days
+ // over the next four weeks, added together (assignments themselves don't repeat).
+ let repeatDates:string[]|undefined,repeatLabel:string|undefined
+ const every=take(new RegExp(String.raw`\bevery\s+(weekday|school\s*day|day|${DAY_WORD}(?:\s*(?:,|and|&)\s*${DAY_WORD})*)`,'i'))
+ if(every){
+  const w=every[1].toLowerCase(),days=/weekday|school/.test(w)?[1,2,3,4,5]:w==='day'?[0,1,2,3,4,5,6]:[...new Set((w.match(new RegExp(DAY_WORD,'gi'))??[]).map(dayIndex))]
+  repeatDates=Array.from({length:28},(_,i)=>plus(today,i+1)).filter(d=>days.includes(new Date(d+'T12:00:00').getDay())).slice(0,20)
+  repeatLabel=/weekday|school/.test(w)?'Every weekday':w==='day'?'Every day':'Every '+days.map(d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]).join(' & ')
+ }
  // When: today, tonight, tomorrow, (next) weekday, in N days, next week, 10/12, Oct 12, 2026-10-12.
  let due='',m:RegExpMatchArray|null
  if(take(/\b(?:due\s+|on\s+|by\s+)?(?:today|tonight)\b/i))due=today
@@ -41,6 +50,11 @@ export function parseQuickAdd(text:string,subjects:{id:string;name:string}[],tod
   let ahead=(want-now+7)%7||7 // the same weekday means next week's
   if(m[1]&&/next/i.test(m[1])&&ahead<7&&now!==0&&want>now)ahead+=7 // "next Fri" on a Tuesday: the Friday after this one
   due=plus(today,ahead)
+ }else if((m=take(/\b(?:due\s+|on\s+|by\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b(?!\s*(?:period|grade|block|hour))/i))&&Number(m[1])>=1&&Number(m[1])<=31){
+  // "on the 15th": this month's, or next month's once it has gone by.
+  const day=Number(m[1]),d=new Date(today+'T12:00:00')
+  if(day<d.getDate())d.setMonth(d.getMonth()+1,1)
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));due=iso(d)
  }else{
   const dateText=rest.match(/\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}(?:\/\d{4})?\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b/i)
   const found=dateText?dateFrom(dateText[0].replace(/sept/i,'sep'),today,plus(today,365),'mdy'):''
@@ -72,14 +86,18 @@ export function parseQuickAdd(text:string,subjects:{id:string;name:string}[],tod
   if(hit){subjectId=hit.id;subjectName=hit.name;rest=rest.replace(new RegExp(String.raw`\b${short}\b`,'i'),' ');break}
  }
  const key=isExam(text)?'exams':'tasks'
+ // Little words left dangling once the class and the day are taken out ("read chapter 4 for English").
  let title=rest.replace(/\s+/g,' ').replace(/^[\s,:;-]+|[\s,:;-]+$/g,'').trim()
+ for(let i=0;i<3;i++)title=title.replace(/\s+(?:for|on|at|by|due|in|the|of|to)$/i,'').replace(/^(?:for|on|by|due)\s+/i,'').trim()
  if(!title)title=(subjectName||'New')+' '+(key==='exams'?'test':'assignment')
  title=title[0].toUpperCase()+title.slice(1)
+ title=title.replace(/\bhw\b/i,'homework');title=title[0].toUpperCase()+title.slice(1)
+ if(repeatDates?.length)return {key,title:title.slice(0,200),subjectId,subjectName,due:repeatDates[0],...(time&&key==='tasks'?{time}:{}),dateFound:true,repeatDates,repeatLabel}
  return {key,title:title.slice(0,200),subjectId,subjectName,due:due||plus(today,1),...(time&&key==='tasks'?{time}:{}),dateFound:!!due}
 }
 
 const DAY_WORD=String.raw`(?:sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)(?:nesday|rsday|urday|sday|day)?s?\.?(?![a-z])`
-const HOMEWORK=/\b(homework|worksheet|essay|assignment|due|read(?:ing)?\s+ch|chapter|project|study(?:\s+for)?|flashcards?|problems?|packet|lab|review|pages?)\b/i
+const HOMEWORK=/\b(homework|hw|reading\s+log|worksheet|essay|assignment|due|read(?:ing)?\s+ch|chapter|project|study(?:\s+for)?|flashcards?|problems?|packet|lab|review|pages?)\b/i
 const KINDS:[QuickEvent['kind'],RegExp][]=[
  ['sports',/\b(soccer|football|basketball|baseball|softball|hockey|lacrosse|tennis|volleyball|swim(?:ming)?|track|gymnastics|cheer|wrestling|practice|game|match|tournament|meet|karate|martial arts)\b/i],
  ['lesson',/\b(lessons?|piano|violin|guitar|cello|drums?|tutor(?:ing)?|ballet|dance class|art class|music class)\b/i],

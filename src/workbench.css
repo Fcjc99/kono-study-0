@@ -14,11 +14,11 @@
 /* Interface-only themes. Scene textures retain their native phase colors. */
 :root {--wb-bg:#f7f2ec;--wb-surface:#fffdf9;--wb-ink:#352d31;--wb-muted:#665b60;--wb-accent:#a74358;--wb-accent-ink:#fff;--wb-line:#dfcfd0;--wb-nav:#643d32;--wb-nav-ink:#fff6ec;--wb-radius:18px}
 :root[data-theme="sakura"]{--wb-bg:#fff0f6;--wb-surface:#fffafd;--wb-accent:#973862;--wb-nav:#643453;--wb-line:#e6bfd0}
-:root[data-theme="professional"]{--wb-bg:#edf1f5;--wb-surface:#fff;--wb-ink:#233244;--wb-muted:#536174;--wb-accent:#285a83;--wb-nav:#22394c;--wb-line:#cad5df;--wb-radius:10px}
-:root[data-theme="forest"]{--wb-bg:#e8f0e9;--wb-surface:#f9fcf7;--wb-ink:#203b30;--wb-muted:#53685d;--wb-accent:#286247;--wb-nav:#203e32;--wb-line:#bccfc1}
+
+
 :root[data-theme="ocean"]{--wb-bg:#e8f4fb;--wb-surface:#fafdff;--wb-ink:#193e54;--wb-muted:#496979;--wb-accent:#14678a;--wb-nav:#154960;--wb-line:#b5d6e3}
-:root[data-theme="midnight"]{--wb-bg:#131b2b;--wb-surface:#202c40;--wb-ink:#f0f3fc;--wb-muted:#c1cbe0;--wb-accent:#b7c6ff;--wb-accent-ink:#182238;--wb-nav:#0e1522;--wb-line:#455773}
-:root[data-theme="paper"]{--wb-bg:#f1f0ec;--wb-surface:#fffefa;--wb-ink:#252523;--wb-muted:#595954;--wb-accent:#414f54;--wb-nav:#343d3a;--wb-line:#cccac2;--wb-radius:8px}
+
+
 /* Modern (experiences.css) — a fixed, non-swappable palette, since it's one whole art-directed look
  * rather than a color applied over the same shapes. Apple.com's own register: off-white, near-black
  * text, one quiet blue, hairline dividers, generous rounding. */
@@ -339,9 +339,9 @@ html[data-theme] .brand:has(.kono-weather-chip):after,html[data-theme] .sidebar:
 .wb-draggable:active{cursor:grabbing}
 .workbench .wb-calendar button.drop-target{outline:3px dashed var(--wb-accent);outline-offset:-3px;background:color-mix(in srgb,var(--wb-accent) 12%,transparent)}
 .wb-agenda-day.drop-target,.planner-day-board.drop-target{outline:3px dashed var(--wb-accent);outline-offset:-3px;border-radius:12px}
-.login-digest{align-items:flex-start;justify-content:space-between}
-.login-digest ul{margin:6px 0 0;padding-left:18px}
-.login-digest small{color:var(--wb-muted)}
+
+
+
 .review-digest{align-items:center;justify-content:flex-start;border-color:#dc2626}
 .review-digest>div{display:flex;flex-direction:column;gap:2px;margin-right:auto}
 .review-digest small{color:var(--wb-muted)}

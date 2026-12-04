@@ -247,77 +247,14 @@ test('every Settings tab opens, and a theme choice survives a reload',async({pag
   assert.equal(await page.locator('.lazy-panel-error').count(),0,`a panel on ${tab} failed to load`)
  }
  await settingsTab(page,'Look & feel')
- await page.getByRole('button',{name:/Clean/}).first().click()
- const experience=()=>page.evaluate(()=>document.documentElement.dataset.experience??document.documentElement.className)
+ await page.getByRole('button',{name:/^Lavender/}).first().click()
+ const experience=()=>page.evaluate(()=>document.documentElement.dataset.theme)
  const chosen=await experience()
- assert.match(chosen,/modern/i)
- await flushSave(page,'"experience":"modern"')
+ assert.equal(chosen,'lavender')
+ await flushSave(page,'"theme":"lavender"')
  await page.reload()
  await mainHeading(page).waitFor()
  assert.equal(await experience(),chosen)
-})
-
-test('Team colors have their own section in Look & feel: each team sets its jersey, one from Modern switches to Cozy, and the choice survives a reload',async({page})=>{
- await createPlan(page)
- await go(page,'Settings')
- const root=()=>page.evaluate(()=>[document.documentElement.dataset.experience,document.documentElement.dataset.theme,document.documentElement.dataset.team??''].join(' '))
- // Starting from Modern (fixed colors): picking a team switches to Cozy.
- await settingsTab(page,'Look & feel')
- await page.getByRole('button',{name:/Clean/}).first().click()
- // Folded away until it's opened (most people never need it).
- await page.locator('summary').filter({hasText:'Team colors'}).click()
- const teams=page.getByRole('group',{name:'Team colors'})
- assert.equal(await teams.getByRole('button').count(),8)
- await page.getByText('picking one switches you to Cozy',{exact:false}).waitFor()
- await teams.getByRole('button',{name:/Hanover High · Navy & Gold/}).click()
- await page.waitForFunction(()=>document.documentElement.dataset.theme==='hanover')
- assert.equal(await root(),'cozy hanover dark')
- assert.equal(await teams.getByRole('button',{pressed:true}).innerText().then(t=>t.split('\n')[0]),'Hanover High · Navy & Gold ✓')
- await teams.getByRole('button',{name:/Notre Dame Academy/}).click()
- await page.waitForFunction(()=>document.documentElement.dataset.theme==='nda')
- assert.equal(await root(),'cozy nda light','Notre Dame Academy is a white (light) jersey')
- // Look & feel says team colors are on, and a regular palette turns them off.
- await page.getByText('You’re using team colors.',{exact:false}).waitFor()
- await teams.getByRole('button',{name:/Duxbury · Black & Green/}).click()
- await page.waitForFunction(()=>document.documentElement.dataset.theme==='dragonsblack')
- await flushSave(page,'"theme":"dragonsblack"')
- await page.reload()
- await mainHeading(page).waitFor()
- assert.equal(await root(),'cozy dragonsblack dark')
- await go(page,'Settings');await settingsTab(page,'Look & feel')
- await page.locator('.wb-themes button.theme-ocean').click()
- await page.waitForFunction(()=>document.documentElement.dataset.theme==='ocean')
- assert.equal(await root(),'cozy ocean ','a regular palette clears data-team')
-})
-
-test('Premium themes: four whole looks in Look & feel; Obsidian is always dark, a light one steps aside in dark mode, and the choice is saved',async({page})=>{
- await createPlan(page)
- const state=()=>page.evaluate(()=>{const d=document.documentElement.dataset;return [d.theme,d.premium??'',d.dark??''].join(' ')})
- await go(page,'Settings');await settingsTab(page,'Look & feel')
- const tiles=page.locator('.premium-themes .premium-tile')
- await tiles.first().waitFor()
- assert.equal(await tiles.count(),4)
- assert.deepEqual(await tiles.locator('strong').allInnerTexts(),['Obsidian','Aurora','Champagne','Verdant'])
- await tiles.filter({hasText:'Obsidian'}).click()
- await page.waitForFunction(()=>document.documentElement.dataset.premium==='obsidian')
- assert.equal(await state(),'coral obsidian true','Obsidian draws over Coral\'s layout and is dark')
- await page.getByText('Obsidian is always dark',{exact:false}).waitFor()
- assert.equal(await tiles.filter({hasText:'Obsidian'}).getAttribute('aria-pressed'),'true')
- await flushSave(page,'"theme":"obsidian"')
- await page.reload();await mainHeading(page).waitFor()
- assert.equal(await state(),'coral obsidian true','kept after a reload')
- await go(page,'Settings');await settingsTab(page,'Look & feel')
- await tiles.filter({hasText:'Champagne'}).click()
- await page.waitForFunction(()=>document.documentElement.dataset.premium==='champagne')
- assert.equal(await state(),'coral champagne ','a light premium look')
- await page.getByRole('group',{name:'Dark mode'}).getByRole('button',{name:/Dark/}).click()
- await page.waitForFunction(()=>document.documentElement.dataset.dark==='true')
- assert.equal(await state(),'coral  true','in dark mode a light premium look steps aside')
- await page.getByRole('group',{name:'Dark mode'}).getByRole('button',{name:/Light/}).click()
- await page.waitForFunction(()=>document.documentElement.dataset.premium==='champagne')
- await page.locator('.wb-themes button.theme-ocean').click()
- await page.waitForFunction(()=>document.documentElement.dataset.theme==='ocean')
- assert.equal(await state(),'ocean  ','a regular palette clears the premium look')
 })
 
 test('panels that load on demand (K-Quiz, Flashcards) open without errors',async({page})=>{
@@ -541,7 +478,7 @@ test('Home: the island tucks into a slim bar (remembered on this device) and one
  await (await kono(page)).locator('.wb-island').waitFor();assert.equal(await bar.count(),0)
 })
 
-test('wall calendar People view: one day, a column for each person with only their things; two kids in nearly the same color get a heads-up',async({context,page})=>{
+test('kids in nearly the same color get a heads-up in Kids › Appearance',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
  d.settings.parentMode=true
  await page.clock.setFixedTime(new Date('2026-11-08T09:00:00'))
@@ -549,36 +486,6 @@ test('wall calendar People view: one day, a column for each person with only the
  d.calendarEvents.push(ev('pe1','15:00','Swim lesson','kid-emma'),ev('pe2','16:00','Soccer','kid-leo'))
  const leo=d.kids.find(k=>k.id==='kid-leo'),emma=d.kids.find(k=>k.id==='kid-emma');emma.color='#8a2be2';leo.color='#9030e0'
  await signInAs(context,cloud,'alice')
- await page.goto(BASE+'?wall');await page.getByRole('button',{name:/Tap to start wall mode/}).click()
- const hub=page.getByRole('dialog',{name:'Family hub'});await hub.waitFor()
- await hub.getByRole('button',{name:'Calendar',exact:true}).click()
- await hub.getByRole('group',{name:'Days shown'}).getByRole('button',{name:'People'}).click()
- // Times (the default): each person's column of hours.
- const emmaCol=hub.getByRole('group',{name:/^Emma, Today, by the hour/}),leoCol=hub.getByRole('group',{name:/^Leo, Today, by the hour/})
- await emmaCol.getByRole('button',{name:/^Swim lesson/}).waitFor()
- assert.equal(await emmaCol.getByRole('button',{name:/^Soccer/}).count(),0)
- await leoCol.getByRole('button',{name:/^Soccer/}).waitFor()
- // The hour grid passes an axe scan in light and dark (contrast, labels).
- const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
- for(const scheme of ['light','dark']){
-  await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(300)
-  await page.addScriptTag({content:axeSrc})
-  const found=await page.evaluate(async()=>(await axe.run(document.querySelector('.hub-calendar'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' ×'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | ')))
-  assert.deepEqual(found,[],scheme+' wall hour grid')
- }
- await page.emulateMedia({colorScheme:'light'})
- // The hours fit the screen: on an iPad-sized screen the whole day shows without scrolling.
- // (Wall mode is full screen now; a browser window can't be resized while it is.)
- await page.evaluate(()=>document.fullscreenElement?document.exitFullscreen():null);await page.waitForFunction(()=>!document.fullscreenElement)
- await page.setViewportSize({width:1080,height:810})
- await hub.getByRole('group',{name:'Days shown'}).getByRole('button',{name:'Week'}).click()
- await page.waitForFunction(()=>{const b=document.querySelector('.hub-tgrid-body');return b&&b.scrollHeight<=b.clientHeight+1})
- await hub.getByRole('group',{name:'Days shown'}).getByRole('button',{name:'People'}).click()
- await page.setViewportSize({width:1280,height:900})
- // Remembered on this device.
- await page.reload();await page.getByRole('button',{name:/Tap to start wall mode/}).click()
- await hub.getByRole('button',{name:'Calendar',exact:true}).click()
- assert.equal(await hub.getByRole('group',{name:'Days shown'}).getByRole('button',{name:'People'}).getAttribute('aria-pressed'),'true')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await go(page,'Kids')
  await familyMenu(page,'Appearance')
@@ -588,7 +495,7 @@ test('wall calendar People view: one day, a column for each person with only the
  await panel.getByRole('status').filter({hasText:'Close to'}).waitFor({state:'detached'})
 })
 
-test('a trip or camp week: Last day makes one event show every day through it, all day, on the Planner, the month and the wall',async({context,page})=>{
+test('a trip or camp week: Last day makes one event show every day through it, all day, on the Planner and the month',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
  await page.clock.setFixedTime(new Date('2026-11-09T09:00:00'))
  d.calendarEvents.push({id:'camp',profileId:pid,date:'2026-11-10',time:'09:00',title:'Science camp',kind:'activity',notes:''})
@@ -607,15 +514,9 @@ test('a trip or camp week: Last day makes one event show every day through it, a
  await waitFor(()=>cloud.users.alice.plan.data.calendarEvents.find(e=>e.id==='camp')?.endDate==='2026-11-12','the last day never reached the account')
  await page.getByRole('button',{name:'Month',exact:true}).first().click()
  await page.waitForFunction(()=>[...document.querySelectorAll('.month-grid .month-pill')].filter(b=>b.getAttribute('aria-label')?.includes('Science camp')).length===3)
- // The wall shows it on each day too.
- await page.goto(BASE+'?wall');await page.getByRole('button',{name:/Tap to start wall mode/}).click()
- const hub=page.getByRole('dialog',{name:'Family hub'});await hub.waitFor()
- await hub.getByRole('button',{name:'Calendar',exact:true}).click()
- await hub.getByRole('group',{name:'Days shown'}).getByRole('button',{name:'5 days'}).click()
- await page.waitForFunction(()=>[...document.querySelectorAll('.family-hub .hub-card')].filter(b=>b.textContent.includes('Science camp')).length===3)
 })
 
-test('the island rests while something covers it (the wall, KONO Town) and picks up again after, so an older iPad isn\'t drawing it out of sight',async({context,page})=>{
+test('the island rests while something covers it (KONO Town) and picks up again after, so an older iPad isn\'t drawing it out of sight',async({context,page})=>{
  const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  const island=(await kono(page)).locator('.sanctuary-viewport[data-running]')
@@ -626,10 +527,6 @@ test('the island rests while something covers it (the wall, KONO Town) and picks
  await page.waitForFunction(()=>document.querySelector('.sanctuary-viewport')?.dataset.running==='false')
  await page.keyboard.press('Escape');await page.getByRole('dialog',{name:'KONO Town'}).waitFor({state:'detached'})
  await page.waitForFunction(()=>document.querySelector('.sanctuary-viewport')?.dataset.running==='true')
- // The wall opened straight from its address: Home loads underneath it, and its island stays asleep.
- await page.goto(BASE+'?wall');await page.getByRole('button',{name:/Tap to start wall mode/}).click()
- await page.getByRole('dialog',{name:'Family hub'}).waitFor();await page.waitForTimeout(1500)
- await page.waitForFunction(()=>{const v=document.querySelector('.sanctuary-viewport');return !v||v.dataset.running==='false'})
 })
 
 test('opening never hangs: storage that never answers (an iPhone Safari bug) leads to Try again within seconds, and a stalled download offers Reload',async()=>{
@@ -1046,54 +943,6 @@ test('Planner › Kids view: picture day per person, a routine earns a star, a s
  await page.getByLabel('Stickers: 🏆').first().waitFor()
 })
 
-test('Wall & tablet mode: a grown-up PIN locks it (kids can still tick, not add), a reward waits for a grown-up’s OK, setup keeps Home’s panels, Lists add a to-do and groceries',async({context,page})=>{
- const cloud=fakeCloud(),plan=cloud.users.alice.plan.data,pid=plan.activeProfileId
- plan.starLog=[{id:'s1',profileId:pid,kidId:'kid-emma',at:new Date().toISOString(),n:5,note:'Chores'}]
- plan.starRewards=[{id:'rw',profileId:pid,title:'Pick dessert',cost:3,emoji:'🍦'}]
- plan.settings.rewardApproval=true
- await signInAs(context,cloud,'alice')
- await page.goto(BASE);await mainHeading(page).waitFor()
- await go(page,'Planner')
- await plannerMenu(page,'Wall & tablet mode')
- const hub=page.getByRole('dialog',{name:'Family hub'})
- // Setup: a PIN and Home's panels.
- await hub.getByRole('button',{name:'Setup',exact:true}).click()
- const setup=page.getByRole('dialog',{name:'Wall mode setup'})
- await setup.getByLabel('New PIN').fill('2468');await setup.getByRole('button',{name:'Save PIN'}).click()
- await setup.getByText('PIN saved on this tablet.').waitFor()
- await setup.getByRole('checkbox',{name:'Counting down'}).uncheck()
- await setup.getByRole('button',{name:'Done'}).click()
- assert.equal(await hub.getByRole('region',{name:'Counting down'}).count(),0,'a hidden panel stays hidden')
- // Lists: a to-do and groceries.
- await hub.getByRole('button',{name:'Lists',exact:true}).click()
- await hub.getByLabel('New to-do').fill('Call the plumber');await hub.getByLabel('New to-do').press('Enter')
- await hub.getByLabel('Add groceries').fill('Milk, bread');await hub.getByLabel('Add groceries').press('Enter')
- await waitFor(()=>{const d=cloud.users.alice.plan.data;return d.familyTodos?.some(t=>t.title==='Call the plumber')&&(d.groceries??[]).length===2},'the to-do and groceries reach the account')
- // Lock: no Add, and unlocking takes the PIN.
- await hub.getByRole('button',{name:'Lock',exact:true}).click()
- assert.equal(await hub.getByRole('button',{name:'＋ Add'}).count(),0)
- await hub.getByRole('button',{name:'Locked',exact:true}).click()
- const pin=page.getByRole('dialog',{name:'Grown-up PIN'})
- for(const k of ['1','1','1','1'])await pin.getByRole('button',{name:k,exact:true}).click()
- await pin.getByRole('button',{name:'OK'}).click();await pin.getByText('Try again').waitFor()
- for(const k of ['2','4','6','8'])await pin.getByRole('button',{name:k,exact:true}).click()
- await pin.getByRole('button',{name:'OK'}).click();await pin.waitFor({state:'detached'})
- await hub.getByRole('button',{name:'＋ Add'}).waitFor()
- // Leaving takes the PIN too.
- await hub.getByRole('button',{name:'Exit',exact:true}).click()
- for(const k of ['2','4','6','8'])await page.getByRole('dialog',{name:'Grown-up PIN'}).getByRole('button',{name:k,exact:true}).click()
- await page.getByRole('dialog',{name:'Grown-up PIN'}).getByRole('button',{name:'OK'}).click()
- await hub.waitFor({state:'detached'})
- // A kid's reward waits for a grown-up's OK (asked for with the PIN).
- await go(page,'Kids')
- page.on('dialog',d=>void d.accept(d.type()==='prompt'?'2468':undefined))
- await page.getByRole('group',{name:'Rewards for Emma'}).getByRole('button',{name:/Pick dessert/}).click()
- const asks=page.getByRole('list',{name:'Waiting for a grown-up'});await asks.getByText(/Emma/).waitFor()
- assert.equal(await page.getByRole('article',{name:'Emma’s stars'}).getByLabel('2 stars').count(),1,'the stars are set aside while it waits')
- await asks.getByRole('button',{name:'Yes'}).click()
- await waitFor(()=>(cloud.users.alice.plan.data.starLog??[]).some(e=>e.n===-3&&!e.pending),'the grown-up’s yes spends the stars')
-})
-
 test('Recipe box and pasted emails: a recipe’s ingredients go to groceries in a tap, and a pasted school email becomes events to check',async({context,page})=>{
  const cloud=fakeCloud(),plan=cloud.users.alice.plan.data,pid=plan.activeProfileId
  const iso=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')}
@@ -1227,8 +1076,8 @@ test('Sanctuary: the island draws, zooms, expands and changes time; Decorate add
  await page.waitForFunction(()=>{const c=document.querySelector('.sanctuary-viewport canvas');return !!c&&c.width>100&&c.toDataURL('image/png').length>60000},null,{timeout:20000})
  assert.ok(loaded.some(([path,status])=>/terrace-23\.0\/((halloween-v2|winter|spring|semester)\/)?\w+\.webp$/.test(path)&&status===200),'the island map did not load (whatever the season)')
  assert.ok(loaded.every(([,status])=>status===200),'a Sanctuary image failed to load: '+JSON.stringify(loaded.filter(([,st])=>st!==200)))
- // A pinch (here a trackpad pinch: Ctrl + scroll) zooms in, Reset zoom puts it back, and pinching out past
- // the whole island pulls back to the world map.
+ // A pinch (here a trackpad pinch: Ctrl + scroll) zooms in, Reset zoom puts it back;
+ // zooming back out stops at the whole island.
  await page.locator('.wb-sanctuary-zoom-wrap').scrollIntoViewIfNeeded()
  const stage=await page.locator('.wb-sanctuary-zoom-wrap').boundingBox()
  await page.mouse.move(stage.x+stage.width/2,stage.y+Math.min(stage.height/2,120))
@@ -1236,11 +1085,6 @@ test('Sanctuary: the island draws, zooms, expands and changes time; Decorate add
  await islandMenu(page);await page.getByRole('button',{name:'Reset zoom'}).click()
  await page.locator('.wb-header details:has(>summary[aria-label="More"])').evaluate(e=>{e.open=false})
  await page.getByRole('button',{name:'Reset zoom'}).waitFor({state:'detached'})
- await page.locator('.wb-sanctuary-zoom-wrap').scrollIntoViewIfNeeded();{const b=await page.locator('.wb-sanctuary-zoom-wrap').boundingBox();await page.mouse.move(b.x+b.width/2,b.y+Math.min(b.height/2,120))}
- await page.keyboard.down('Control');for(let k=0;k<4;k++)await page.mouse.wheel(0,80);await page.keyboard.up('Control')
- const world=page.getByRole('dialog',{name:'World map'})
- await world.waitFor()
- await world.getByRole('button',{name:'Close dialog'}).click()
  await islandMenu(page);await page.locator('.wb-scene-expand').click()
  await (await kono(page)).locator('.wb-island.is-expanded').waitFor()
  await page.locator('.wb-scene-expand').click()
@@ -1525,8 +1369,8 @@ test('Phone app: inside the iPhone/Android app the widgets get the plan, reminde
  assert.ok(snap.updated&&snap.kono&&typeof snap.kono.full==='number'&&Array.isArray(snap.next)&&snap.today,'the widget data has next up, today and KONO')
  await until(c=>c.some(x=>x.method==='checkPermissions'),'reminders checked permission')
  // Turning on a timer shows it on the lock screen; pausing ends it.
- // Focus is full screen: Today's Focus card opens it, with the assignment, the length and Start in view.
- await go(page,'Today');await page.getByRole('region',{name:'Focus',exact:true}).getByRole('button',{name:/Start a focus session/}).click()
+ // Focus is full screen: Up next's Focus opens it, with the assignment, the length and Start in view.
+ await go(page,'Today');await page.locator('.today-top').getByRole('button',{name:/^Focus on: |Focus anyway/}).first().click()
  const focus=page.getByRole('dialog',{name:'Focus'})
  await focus.getByRole('button',{name:'Start timer'}).waitFor()
  await focus.getByLabel('Minutes').fill('25');await focus.getByLabel('Seconds').fill('0')
@@ -1899,7 +1743,7 @@ const closeCorner=async page=>{const d=cornerOf(page);if(await d.isVisible()){aw
 const waitFor=async(check,message)=>{for(let i=0;i<60;i++){if(check())return;await new Promise(r=>setTimeout(r,250))}assert.fail(message)}
 async function openWeekPlanner(page){
  await go(page,'Planner')
- await plannerMenu(page,'Plan my week')
+ await page.getByRole('region',{name:'Plan with KONO'}).getByRole('button',{name:'Plan my week'}).click()
  return page.locator('.week-planner')
 }
 
@@ -1953,26 +1797,22 @@ test('Plan my week with KONO’s AI: the AI’s sessions are shown after checkin
  await waitFor(()=>cloud.users.alice.plan.data.calendarEvents?.some(e=>e.planFor==='task:wk-essay'&&e.title==='Outline the essay'),'the AI session reaches the account')
 })
 
-test('Weekly recap: the Sunday card on the Sanctuary page hides until next week, and Planner shares it as a picture',async({context,page})=>{
+test('Weekly recap: the Sunday card on the Sanctuary page shares the week as a picture and hides until next week',async({context,page})=>{
  await page.clock.setFixedTime(new Date('2026-09-27T10:00:00'))
  await createPlan(page)
  const sunday=page.locator('.week-recap-sunday')
  await sunday.getByRole('region',{name:'Your week in review'}).waitFor()
  assert.match(await sunday.innerText(),/YOUR WEEK · SEP 21 – SEP 27/)
  assert.equal(await sunday.locator('.week-recap-days li').count(),7)
+ const [download]=await Promise.all([page.waitForEvent('download'),sunday.getByRole('button',{name:'Share my week'}).click()])
+ assert.equal(download.suggestedFilename(),'my-kono-week.png')
+ const png=fs.readFileSync(await download.path())
+ assert.equal(png.subarray(1,4).toString(),'PNG');assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1920)
+ await sunday.getByText('Saved the picture.',{exact:false}).waitFor()
  await sunday.getByRole('button',{name:'Hide until next week'}).click()
  await sunday.waitFor({state:'detached'})
  await page.reload();await heading(page,'Sanctuary')
  assert.equal(await page.locator('.week-recap-sunday').count(),0,'stays hidden after a reload')
- await go(page,'Planner')
- await plannerMenu(page,'Your week so far')
- const card=page.locator('.week-recap-panel .week-recap')
- await card.waitFor()
- const [download]=await Promise.all([page.waitForEvent('download'),card.getByRole('button',{name:'Share my week'}).click()])
- assert.equal(download.suggestedFilename(),'my-kono-week.png')
- const png=fs.readFileSync(await download.path())
- assert.equal(png.subarray(1,4).toString(),'PNG');assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1920)
- await card.getByText('Saved the picture.',{exact:false}).waitFor()
 })
 
 test('Lock-screen reminders: the Notifications panel explains setup, needs sign-in, and says when the server isn’t ready',async({context,page})=>{
@@ -3028,8 +2868,6 @@ test('KONO as a pet: KONO’s corner has tabs; a bubble bath and fetch go in the
  await corner.getByRole('button',{name:/Look for a seashell/}).click()
  await corner.getByText('KONO already found today’s seashell',{exact:false}).waitFor()
  await waitFor(()=>log().some(e=>e.id==='shell-2026-09-30'&&e.kind==='coin'&&e.n>=3),'the seashell’s coins reach the account')
- await corner.getByRole('tab',{name:/Diary/}).click()
- assert.match(await corner.getByRole('list',{name:'KONO’s diary'}).innerText(),/Today[\s\S]*Dear diary,[\s\S]*Bubble bath![\s\S]*We played fetch/)
  await corner.getByRole('tab',{name:/KONO$/}).click()
  const card=corner.locator('.pet-card');assert.match(await card.innerText(),/Baby[\s\S]*PERSONALITY[\s\S]*BIRTHDAY[\s\S]*September 30/i)
  assert.equal(await corner.getByRole('list',{name:'Growing up'}).getByRole('listitem').count(),5)
@@ -3059,67 +2897,6 @@ test('KONO evolves: grown up after 75 days of care, it turns into a teen form an
  assert.match(await book.innerText(),/2 of 9 found[\s\S]*Sprout[\s\S]*Sage/)
  assert.equal(await book.locator('li.is-found').count(),2)
  const art=await page.evaluate(async()=>(await fetch('/garden/kono/colors/sage/walk-left-01.webp')).status);assert.equal(art,200,'the form’s art is in the build')
- // A petpet joins: pick one, and it sits by KONO and says something when tapped.
- await corner.getByRole('tab',{name:/Care/}).click()
- await corner.getByRole('region',{name:'Choose a petpet'}).getByRole('button',{name:/^Pip the crab/}).click()
- await waitFor(()=>log().some(e=>e.kind==='petpet'&&e.item==='crab'),'the petpet is saved')
- await corner.getByRole('button',{name:'Pet Pip'}).click()
- await corner.getByRole('status').filter({hasText:/Pip/}).first().waitFor()
- assert.equal(await corner.getByRole('region',{name:'Choose a petpet'}).count(),0)
- // Not a week grown up yet: no graduating.
- await corner.getByRole('tab',{name:/KONO$/}).click()
- assert.match(await corner.getByRole('region',{name:'KONO’s family tree'}).innerText(),/After a week as a grown-up/)
-})
-
-test('KONO generations: a week after growing up, KONO can graduate; it joins the family tree and a new baby KONO hatches, generation 2; the KONO Times reports it',async({context,page})=>{
- const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
- const days=Array.from({length:75},(_,i)=>{const day=new Date(Date.UTC(2026,6,10)+i*86400000).toISOString().slice(0,10);return {id:'bond-'+day,kind:'bond',at:day+'T12:00:00.000Z'}})
- d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:[...days,{id:'evolve-teen',kind:'evolve',at:'2026-09-01T12:00:00.000Z',item:'teen:spark'},{id:'evolve-adult',kind:'evolve',at:'2026-09-20T12:00:00.000Z',item:'adult:dash'}]}}
- await page.clock.setFixedTime(new Date('2026-09-30T16:00:00'))
- await signInAs(context,cloud,'alice')
- await page.goto(BASE);await heading(page,'Sanctuary')
- const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
- const corner=await openCorner(page)
- await corner.getByRole('tab',{name:/KONO$/}).click()
- const tree=corner.getByRole('region',{name:'KONO’s family tree'})
- await tree.getByRole('button',{name:'🎓 Graduate Dash…'}).click()
- await tree.getByRole('group',{name:'Graduate KONO'}).getByRole('button',{name:'🥚 Graduate'}).click()
- await waitFor(()=>log().some(e=>e.id==='gen-1'&&e.kind==='gen'&&e.item==='dash'&&e.note==='spark'&&e.n>=225),'the graduation is saved')
- await corner.locator('.pet-card').getByText('generation 2',{exact:false}).waitFor()
- assert.match(await corner.locator('.pet-card').innerText(),/Baby/,'a new baby KONO')
- assert.match(await tree.innerText(),/Dash[\s\S]*Generation 1 · Spark → Dash[\s\S]*Generation 2 · now/)
- assert.equal(await corner.locator('.kono-corner-face img').count()>=0,true)
- await corner.getByRole('tab',{name:/Diary/}).click()
- assert.match(await corner.getByRole('article',{name:'The KONO Times'}).innerText(),/The KONO Times[\s\S]*A KONO graduates!/)
-})
-
-test('Things to do on the island: Fish, Shake the tree and Dig send KONO off to do it; each gives something once a day (coins, a fruit for the snack tray, the day’s seashell); none at night',async({context,page})=>{
- const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId
- await page.clock.setFixedTime(new Date('2026-09-30T16:00:00'))
- await signInAs(context,cloud,'alice')
- await page.goto(BASE);await heading(page,'Sanctuary')
- await islandLoaded(page)
- const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
- const acts=page.getByRole('group',{name:'Do something with KONO'})
- // KONO walks across the island to do each one, which can take a while on a busy machine.
- const slowly=async(check,message)=>{for(let k=0;k<240;k++){if(check())return;await new Promise(r=>setTimeout(r,250))}assert.fail(message)}
- await acts.getByRole('button',{name:'Fish with KONO'}).click()
- assert.equal(await acts.getByRole('button',{name:'Shake the tree with KONO'}).isDisabled(),true,'one thing at a time')
- await slowly(()=>log().some(e=>e.id==='fish-2026-09-30'&&e.kind==='coin'&&e.n>=2),'the fish’s coins are saved')
- await acts.getByRole('button',{name:'Fished today'}).waitFor()
- await acts.getByRole('button',{name:'Shake the tree with KONO'}).click()
- await slowly(()=>log().some(e=>e.id==='fruit-2026-09-30'&&e.kind==='gift'&&e.from==='The cherry tree'),'the fruit is saved')
- await acts.getByRole('button',{name:'Dig with KONO'}).click()
- await slowly(()=>log().some(e=>e.id==='shell-2026-09-30'&&e.kind==='coin'),'the seashell is found')
- for(const done of ['Fished today','Fruit picked today','Dug today'])assert.equal(await acts.getByRole('button',{name:done}).isDisabled(),true)
- // The fruit is in the snack tray.
- const corner=await openCorner(page)
- assert.match(await corner.getByRole('region',{name:'Snacks'}).getByRole('button',{name:/^Feed KONO a (peach|strawberry)/}).first().getAttribute('aria-label'),/peach|strawberry/)
- await closeCorner(page)
- // At night, KONO's asleep: nothing to do.
- await page.clock.setFixedTime(new Date('2026-09-30T23:00:00'));await page.reload();await heading(page,'Sanctuary')
- await islandLoaded(page)
- assert.equal(await page.getByRole('group',{name:'Do something with KONO'}).count(),0)
 })
 
 test('Sanctuary: KONO today is a slim bar right under the island window, inside the island card (focus is full screen now, not beside it); Decorate opened from the sticker tile in KONO’s corner keeps the decorations on the island',async({context,page})=>{
@@ -3328,7 +3105,7 @@ test('Today shortcut: the app’s Today shortcut opens Today (your day, without 
  await page.goto(BASE+'?new=1');await heading(page,'Today')
  await page.getByRole('dialog',{name:'Add to your plan'}).waitFor()
 })
-test('Today: the app opens on Today with KONO in one line and the overdue work as the hero card; Focus opens full screen on that assignment, and the KONO tab has the island (Decorate, Arcade, World map) and KONO Town under it',async({context,page})=>{
+test('Today: the app opens on Today with KONO in one line and the overdue work as the hero card; Focus opens full screen on that assignment, and the KONO tab has the island (Decorate, Arcade) and KONO Town under it',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
  await page.setViewportSize({width:390,height:844})
@@ -3350,9 +3127,9 @@ test('Today: the app opens on Today with KONO in one line and the overdue work a
  await page.getByRole('region',{name:'KONO',exact:true}).getByRole('button',{name:'Visit KONO’s island'}).click()
  await heading(page,'Sanctuary');await page.locator('.wb-island').waitFor()
  const play=page.getByRole('region',{name:'Play',exact:true})
- // With the island on screen, its own buttons are Decorate, Arcade and World map, and Play under it is just KONO
+ // With the island on screen, its own buttons are Decorate and Arcade, and Play under it is just KONO
  // Town (no button twice).
- for(const b of ['Decorate','Arcade','World map'])await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:new RegExp(b)}).waitFor()
+ for(const b of ['Decorate','Arcade'])await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:new RegExp(b)}).waitFor()
  await play.getByRole('button',{name:/^KONO Town/}).waitFor()
  assert.equal(await play.getByRole('button').count(),1,'only KONO Town under the island')
  await play.getByRole('button',{name:/^KONO Town/}).click()
@@ -3675,8 +3452,8 @@ test('Focus finds: when a focus session runs all the way down, KONO (who read be
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  const today=(await kono(page)).getByRole('region',{name:'KONO today'})
- // Focus is full screen: Today's Focus card opens it, with the assignment, the length and Start in view.
- await go(page,'Today');await page.getByRole('region',{name:'Focus',exact:true}).getByRole('button',{name:/Start a focus session/}).click()
+ // Focus is full screen: Up next's Focus opens it, with the assignment, the length and Start in view.
+ await go(page,'Today');await page.locator('.today-top').getByRole('button',{name:/^Focus on: |Focus anyway/}).first().click()
  const focus=page.getByRole('dialog',{name:'Focus'})
  await focus.getByRole('button',{name:'Start timer'}).waitFor()
  await focus.getByLabel('Minutes').fill('25');await focus.getByLabel('Seconds').fill('0')
@@ -3796,8 +3573,8 @@ test('Break games: after a focus session KONO offers the arcade’s games for a 
  await page.clock.install({time:new Date('2026-09-15T15:00:00')})
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
- // Focus is full screen: Today's Focus card opens it, with the assignment, the length and Start in view.
- await go(page,'Today');await page.getByRole('region',{name:'Focus',exact:true}).getByRole('button',{name:/Start a focus session/}).click()
+ // Focus is full screen: Up next's Focus opens it, with the assignment, the length and Start in view.
+ await go(page,'Today');await page.locator('.today-top').getByRole('button',{name:/^Focus on: |Focus anyway/}).first().click()
  const focus=page.getByRole('dialog',{name:'Focus'})
  await focus.getByRole('button',{name:'Start timer'}).waitFor()
  assert.equal(await focus.getByRole('button',{name:/Break game with KONO/}).count(),0,'no games while studying')
@@ -4045,7 +3822,7 @@ test('Family extras: a family to-do list, a snack with a note for a kid’s KONO
  assert.match(await page.getByText('Alice sent KONO',{exact:false}).first().innerText(),/So proud of you!/)
 })
 
-test('Family wall calendar: Today sums up the day; Month shows each person’s things as pills in their color, a pill drags to another day with Undo; the wall display shows today and tomorrow; homework repeats every week and a change goes to the whole series; a kid gets an avatar from the grid',async()=>{
+test('Family wall calendar: Today sums up the day; Month shows each person’s things as pills in their color, a pill drags to another day with Undo; homework repeats every week and a change goes to the whole series; a kid gets an avatar from the grid',async()=>{
  const {context,page}=await freshPage()
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
  d.calendarEvents.push({id:'e-soccer',profileId:pid,title:'Soccer practice',date:'2026-10-13',time:'16:00',endTime:'17:30',kind:'sports',done:false,notes:'',kidId:'kid-emma'})
@@ -4070,12 +3847,6 @@ test('Family wall calendar: Today sums up the day; Month shows each person’s t
  await waitFor(()=>cloud.users.alice.plan.data.calendarEvents.find(e=>e.id==='e-soccer')?.date==='2026-10-13','Undo never put the practice back')
  // Tapping a pill opens it.
  await pill.click();await page.getByRole('dialog',{name:'Edit event'}).getByRole('button',{name:'Cancel'}).click()
- // Wall & tablet mode: today and the next days in columns, with whose each thing is.
- await plannerMenu(page,'Wall & tablet mode')
- const wall=page.getByRole('dialog',{name:'Family hub'}),today=wall.getByRole('region',{name:'Today'})
- await today.getByRole('button',{name:/^Soccer practice, 4.*PM, Emma$/}).waitFor()
- await wall.getByRole('region',{name:'Tomorrow'}).waitFor()
- await page.keyboard.press('Escape');await wall.waitFor({state:'detached'})
  // Homework every week until Nov 3: one per week, linked; renaming one can rename them all.
  await addFromMenu(page,'tasks','Spelling words',async editor=>{
   await editor.getByLabel('Repeat').selectOption('weekly')
@@ -4187,24 +3958,6 @@ test('Family setup: a parent picks “My family” when starting, adds two kids 
  await add.getByText('Emma already has Soccer at 4:00 PM–5:30 PM.').waitFor()
  await add.getByLabel('Type it').fill('dentist tuesday 9am for Emma')
  assert.equal(await add.locator('.clash-warning').count(),0,'no clash in the morning')
- await context.close()
-})
-
-test('Wall mode at night: ?wall asks for a tap to start (keeping the screen on), quiet hours go dark until tapped, and Calendar shows the week in columns',async()=>{
- const {context,page}=await freshPage({viewport:{width:1440,height:900}})
- const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
- d.calendarEvents.push({id:'e-tmw',profileId:pid,title:'Field trip',date:'2026-10-16',time:'08:00',kind:'activity',done:false,notes:'',kidId:'kid-emma'},{id:'e-sat',profileId:pid,title:'Pumpkin patch',date:'2026-10-17',time:'10:00',kind:'activity',done:false,notes:''})
- await page.clock.install({time:new Date('2026-10-15T21:30:00')});await signInAs(context,cloud,'alice')
- await context.addInitScript(()=>{try{localStorage.setItem('kono-hub-quiet','21:00-06:30')}catch{}})
- await page.goto(BASE+'?wall')
- await page.getByRole('button',{name:/Tap to start wall mode/}).click()
- const quiet=page.getByRole('button',{name:/Quiet hours/});await quiet.waitFor()
- await quiet.click();await quiet.waitFor({state:'detached'})
- const hub=page.getByRole('dialog',{name:'Family hub'})
- await hub.getByRole('region',{name:'Tomorrow'}).getByRole('button',{name:/^Field trip/}).waitFor()
- await hub.getByRole('button',{name:'Calendar',exact:true}).click()
- await hub.getByRole('group',{name:'Days shown'}).getByRole('button',{name:'Week'}).click()
- await hub.getByRole('button',{name:/^Pumpkin patch/}).waitFor()
  await context.close()
 })
 
@@ -4457,13 +4210,6 @@ test('Out sick and late nights: marking Emma out sick skips her class and shows 
  assert.match(await glance.innerText(),/Out sick/)
  await go(page,'Today')
  await page.getByLabel('Today at a glance').getByText('Emma is out sick').waitFor()
- // The wall: her soccer is off; Leo's sleepover is still going this morning.
- await page.goto(BASE+'?wall')
- await page.getByRole('button',{name:/Tap to start wall mode/}).click()
- const wall=page.getByRole('dialog',{name:'Family hub'}),today=wall.getByRole('region',{name:'Today'})
- await today.getByText('Emma is out sick').waitFor()
- assert.equal(await today.locator('.hub-card.is-off').filter({hasText:'Soccer practice'}).count(),1,'her soccer is off')
- assert.match(await today.locator('.hub-card').filter({hasText:'Sleepover at Sam’s'}).innerText(),/until 9:00 AM/)
  // The Planner says so too, and Take back undoes it.
  await page.goto(BASE+'?page=planner');await heading(page,'Planner')
  const banner=page.locator('.special-day-banner.is-day-off').filter({hasText:'Emma is out sick'}).first()
@@ -4596,11 +4342,6 @@ test('Family to-dos, part 2: a to-do’s words, day and repeat can be changed; t
  await page.getByRole('button',{name:'To-do: Clean house · Oct 18, 2026'}).waitFor({state:'detached'})
  await chip.click()
  await page.getByRole('button',{name:'To-do: Clean house · Oct 18, 2026'}).waitFor()
- // The wall: tomorrow's to-do under tomorrow, with whose it is.
- await plannerMenu(page,'Wall & tablet mode')
- const wall=page.getByRole('dialog',{name:'Family hub'})
- assert.match(await wall.getByRole('list',{name:'Tomorrow’s to-dos'}).innerText(),/Sign permission slip\s*Leo/)
- assert.match(await wall.getByRole('region',{name:'To-dos'}).innerText(),/Groceries/,'Home’s to-dos also list the any-day ones')
 })
 test('A repeating event from the Planner: a note on just one day stays on that day, a new time for all of them keeps each day’s note, and more dates can be added to the series',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
@@ -4633,65 +4374,6 @@ test('A repeating event from the Planner: a note on just one day stays on that d
  await editor.getByRole('button',{name:'Save'}).click()
  await waitFor(()=>soc(e=>e.date+' '+e.time).join('|')==='2026-10-15 17:00|2026-10-22 17:00|2026-10-29 17:00|2026-11-05 17:00','Nov 5 never joined the series')
 })
-test('Round 55: the world map (its own button on the island): the beach is open (the forest opens with more hearts); KONO travels there, looks around once a day, and the market sells beach furniture',async({context,page})=>{
- const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
- await page.clock.install({time:new Date('2026-10-15T15:00:00')})
- d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:[{id:'bank-2026-01',kind:'bank',at:'2026-01-15T12:00:00.000Z',n:500}]}}
- const care=()=>cloud.users.alice.plan.data.konoCare?.[pid]??{log:[]}
- await signInAs(context,cloud,'alice')
- await page.goto(BASE);await heading(page,'Sanctuary')
- // The island's own World map button (beside Decorate) opens it; so does KONO's corner.
- const mapButton=(await kono(page)).getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'World map'})
- if(process.env.KONO_SHOTS){await mapButton.waitFor();await page.locator('.wb-scene-toolbar').screenshot({path:process.env.KONO_SHOTS+'/island-toolbar.png'})}
- // Beside Decorate, an Arcade button opens KONO Town's arcade.
- await (await kono(page)).getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'Arcade'}).click()
- const town=page.getByRole('dialog',{name:'KONO Town'})
- await town.locator('.town-arcade').waitFor()
- await town.getByRole('button',{name:'Close dialog'}).click()
- await town.waitFor({state:'detached'})
- await mapButton.click()
- await page.getByRole('dialog',{name:'World map'}).getByRole('button',{name:'Go to Sandy Beach Cove'}).waitFor()
- // Full screen. The explorer's passport (its own panel): no land visited yet, and a treasure waits on the beach today.
- await page.getByRole('dialog',{name:'World map'}).getByRole('button',{name:/^🧭 Passport/}).click()
- await page.getByRole('region',{name:'Explorer’s passport'}).getByText('0 of 3 lands',{exact:false}).waitFor()
- await page.getByRole('button',{name:'Close passport'}).click()
- await page.getByRole('dialog',{name:'World map'}).getByRole('button',{name:'Go to Sandy Beach Cove'}).getByText('✨ Treasure today').waitFor()
- await page.getByRole('dialog',{name:'World map'}).getByRole('button',{name:'Close dialog'}).click()
- await page.getByRole('dialog',{name:'World map'}).waitFor({state:'detached'})
- await (await openCorner(page)).getByRole('button',{name:/^World map/}).click()
- const world=page.getByRole('dialog',{name:'World map'})
- await world.getByRole('button',{name:'Go to Sandy Beach Cove'}).waitFor()
- assert.equal(await world.getByRole('button',{name:/^Snowy Mountain Village, opens at 3 bond hearts$/}).isDisabled(),true,'the snowy village waits for more hearts')
- if(process.env.KONO_SHOTS)await world.screenshot({path:process.env.KONO_SHOTS+'/world-map.png'})
- await world.getByRole('button',{name:'Go to Sandy Beach Cove'}).click()
- const beach=page.getByRole('dialog',{name:'Sandy Beach Cove'})
- await beach.waitFor({timeout:8000})
- // One look around a day: a beach treasure, kept as a find.
- await beach.getByRole('button',{name:'🔍 Look around'}).click()
- await beach.getByText('KONO found',{exact:false}).waitFor()
- await waitFor(()=>care().log.some(e=>e.id==='land-beach-2026-10-15'&&e.kind==='find'&&['shell','seaglass','pebble','feather'].includes(e.item)),'the beach find never reached the account')
- await beach.getByRole('button',{name:'Looked around today ✓'}).waitFor()
- // The market: beach furniture, for KONO's house.
- await beach.getByRole('button',{name:'The Sandy Beach Cove market'}).click()
- await beach.getByRole('region',{name:'Market'}).getByRole('button',{name:/^Buy Beach hammock for /}).click()
- await waitFor(()=>care().log.some(e=>e.kind==='buy'&&e.item==='furn:hammock'),'the hammock never reached the account')
- if(process.env.KONO_SHOTS)await beach.screenshot({path:process.env.KONO_SHOTS+'/world-beach.png'})
- // Tap the sand and KONO walks there; say hello to the crab and it joins the passport.
- await beach.getByRole('button',{name:'Close market'}).click()
- const sand=beach.locator('.world-land'),box=await sand.boundingBox()
- const before=await beach.locator('.world-land .world-kono').evaluate(el=>el.style.left)
- await page.mouse.click(box.x+box.width*0.3,box.y+box.height*0.7)
- await page.waitForFunction(b=>document.querySelector('.world-land .world-kono')?.style.left!==b,before)
- await beach.getByRole('button',{name:'A crab! Say hello'}).click({force:true})
- await beach.getByText('New friend in your passport!',{exact:false}).waitFor()
- await beach.getByRole('button',{name:'← World map'}).click()
- await page.getByRole('dialog',{name:'World map'}).waitFor()
- await page.getByRole('dialog',{name:'World map'}).getByRole('button',{name:/^🧭 Passport/}).click()
- const passport=page.getByRole('region',{name:'Explorer’s passport'})
- await passport.getByText('1 of 3 lands · 1 of 7 friends',{exact:false}).waitFor()
- await passport.getByRole('list',{name:'Friends met'}).getByText('Crab').waitFor()
-})
-
 test('Round 59: the arcade’s new games: Meowdoku (solve the cat puzzle, get a results card and coins, and the next level is bigger), Gem blitz (a swap that lines up three scores) and Sweet swap (moves and a target)',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
  await page.clock.install({time:new Date('2026-10-15T15:00:00')})
@@ -5254,6 +4936,56 @@ test('KONO Teeter Tower: drag a block and let go and it drops where you put it; 
  await game.getByRole('img',{name:/^Your cat tower, \d+ (foot|feet) high$/}).waitFor()
 })
 
+test('accessibility: the newer screens pass an axe scan in light and dark (weekly reset, the KONO page, KONO’s corner, the arcade, a game’s start card, Decorate)',async({context,page})=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ await page.clock.install({time:new Date('2026-12-06T10:00:00')})
+ const cloud=fakeCloud();cloud.users.alice.plan.data.settings.parentMode=true;await signInAs(context,cloud,'alice')
+ const scan=async(label,sel)=>{await page.addScriptTag({content:axeSrc});const found=await page.evaluate(async s=>(await axe.run(s?[...document.querySelectorAll(s)].at(-1)??document:document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' ×'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | ')),sel);assert.deepEqual(found,[],label)}
+ const sheetSel='dialog[open],[role=dialog]'
+ for(const scheme of ['light','dark']){
+  await page.emulateMedia({colorScheme:scheme});await page.setViewportSize({width:390,height:844})
+  await page.goto(BASE);await heading(page,'Today');await scan(scheme+' Today')
+  if(scheme==='light')await page.getByRole('region',{name:'Weekly reset'}).getByRole('button',{name:'Start'}).click();else{await go(page,'Planner');await page.getByRole('button',{name:/Weekly reset/}).click()}
+  const sheet=page.getByRole('dialog',{name:'Weekly reset with KONO'})
+  for(const [i,label] of ['Next','Next','Next','Finish up',null].entries()){await sheet.getByRole('heading').nth(1).waitFor();await scan(scheme+' weekly reset step '+(i+1),sheetSel);if(label)await sheet.getByRole('button',{name:label,exact:true}).click()}
+  await sheet.getByRole('button',{name:'Finish'}).click()
+  await go(page,'Sanctuary');await page.getByRole('region',{name:'Play'}).waitFor();await scan(scheme+' KONO page')
+  await openCorner(page);await page.waitForTimeout(400);await scan(scheme+' KONO’s corner',sheetSel);await closeCorner(page)
+  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+  const town=page.getByRole('dialog',{name:'KONO Town'})
+  await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('region',{name:'Trophy shelf'}).waitFor();await scan(scheme+' arcade',sheetSel)
+  await town.getByRole('button',{name:/KONO Stack/}).click();await page.getByRole('dialog',{name:'🏢 KONO Stack'}).getByRole('region',{name:'Start'}).waitFor();await scan(scheme+' KONO Stack start card',sheetSel)
+  await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary');await page.getByRole('button',{name:/^Decorate/}).first().click();await page.locator('.build-palette').first().waitFor();await page.waitForTimeout(400)
+  await scan(scheme+' Decorate')
+ }
+})
+test('Weekly reset with KONO: on a Sunday Today offers it; last week, leftovers (Done), next week day by day, who’s doing what, then KONO’s thank-you coins once a week',async({context,page})=>{
+ await page.clock.install({time:new Date('2026-12-06T10:00:00')})
+ const cloud=fakeCloud();cloud.users.alice.plan.data.settings.parentMode=true
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Today')
+ const card=page.getByRole('region',{name:'Weekly reset'});await card.getByRole('button',{name:'Start'}).click()
+ const sheet=page.getByRole('dialog',{name:'Weekly reset with KONO'})
+ await sheet.getByRole('heading',{name:'Last week'}).waitFor()
+ await sheet.getByRole('button',{name:'Next'}).click()
+ await sheet.getByRole('heading',{name:/^Leftovers/}).waitFor()
+ await sheet.getByRole('button',{name:'Done: Read chapter 3'}).click()
+ await sheet.getByText('✓ Nothing left over').waitFor()
+ await sheet.getByRole('button',{name:'Next'}).click()
+ await sheet.getByRole('heading',{name:/^Next week/}).waitFor()
+ assert.match(await sheet.getByRole('heading',{name:/^Next week/}).textContent(),/Mon, Dec 7/)
+ await sheet.getByRole('button',{name:'Next'}).click()
+ await sheet.getByRole('heading',{name:'Who’s doing what'}).waitFor()
+ await sheet.getByText('Emma',{exact:true}).waitFor()
+ await sheet.getByRole('button',{name:'Finish up'}).click()
+ await sheet.getByText('Thank-you from KONO:').waitFor()
+ await sheet.getByRole('button',{name:'Finish'}).click()
+ await page.getByRole('region',{name:'Weekly reset'}).waitFor({state:'detached'})
+ // Doing it again the same week is fine, but the coins are once a week.
+ await go(page,'Planner');await page.getByRole('button',{name:'✓ Weekly reset'}).click()
+ for(const label of ['Next','Next','Next','Finish up'])await sheet.getByRole('button',{name:label}).click()
+ await sheet.getByText('You already had this week’s thank-you coins. 🪙').waitFor()
+})
 test('New arcade games: KONO Stack (a floor set down as it lines up builds the tower, End gives the results) and KONO Bloom (tap to drop fruit into the jar, power-ups Shake and Pop, End gives what you grew)',async({context,page})=>{
  const cloud=fakeCloud()
  await signInAs(context,cloud,'alice')
@@ -5336,84 +5068,6 @@ test('Round 57: KONO blast clears a full row (the squares empty and the score ju
  await page.getByRole('dialog',{name:'🧱 KONO blast'}).getByRole('button',{name:'■ End'}).click()
  await town.getByText(/^KONO blast: \d+ points! 🧱/).first().waitFor()
  await town.getByRole('button',{name:/KONO blast.*Fit the pieces/}).waitFor()
-})
-
-test('Round 56: each land has its own game: Shell chase on the beach, Acorn tumble in the forest (a cleared group scores and wins coins) and Sled dash in the snowy village; the arcade has KONO blast (tap or drag pieces on)',async({context,page})=>{
- const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
- await page.clock.install({time:new Date('2026-10-15T15:00:00')})
- // 20 days of care is 3 bond hearts: every land is open.
- const cared=Array.from({length:20},(_,i)=>({id:'bond-2026-09-'+String(i+1).padStart(2,'0'),kind:'bond',at:'2026-09-'+String(i+1).padStart(2,'0')+'T12:00:00.000Z'}))
- d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:[{id:'bank-2026-01',kind:'bank',at:'2026-01-15T12:00:00.000Z',n:500},...cared]}}
- const care=()=>cloud.users.alice.plan.data.konoCare?.[pid]??{log:[]}
- await signInAs(context,cloud,'alice')
- await page.goto(BASE);await heading(page,'Sanctuary')
- await (await openCorner(page)).getByRole('button',{name:/^World map/}).click()
- const world=page.getByRole('dialog',{name:'World map'})
- await world.getByRole('button',{name:'Go to Mossy Forest Glade'}).getByText('Acorn tumble').waitFor()
- // The beach: Shell chase. KONO walks right into the edge (no shells, so no coins and no coin round used).
- await world.getByRole('button',{name:'Go to Sandy Beach Cove'}).click()
- const beach=page.getByRole('dialog',{name:'Sandy Beach Cove'})
- await beach.getByRole('button',{name:'The Shell chase booth'}).click()
- await beach.getByRole('button',{name:'Play Shell chase'}).click()
- await startGame(page,'🐚 Shell chase')
- await beach.getByRole('application',{name:/^Shell chase/}).waitFor()
- if(process.env.KONO_SHOTS){await page.waitForTimeout(1200);await beach.getByRole('application',{name:/^Shell chase/}).screenshot({path:process.env.KONO_SHOTS+'/land-chase.png'})}
- await beach.getByRole('region',{name:'Results'}).getByText('KONO collected 0 shells',{exact:false}).waitFor({timeout:10000})
- await beach.getByRole('dialog',{name:'🐚 Shell chase'}).getByRole('button',{name:'Done'}).click()
- await beach.getByRole('dialog',{name:'🐚 Shell chase'}).waitFor({state:'detached'})
- await beach.getByRole('button',{name:'Play again'}).waitFor()
- await beach.getByRole('button',{name:'← World map'}).click()
- // The forest: Acorn tumble. Tap a piece with a matching neighbor, then finish for coins.
- await page.getByRole('dialog',{name:'World map'}).getByRole('button',{name:'Go to Mossy Forest Glade'}).click()
- const forest=page.getByRole('dialog',{name:'Mossy Forest Glade'})
- await forest.getByRole('button',{name:'The Acorn tumble booth'}).click()
- await forest.getByRole('button',{name:'Play Acorn tumble'}).click()
- await startGame(page,'🌰 Acorn tumble')
- const board=forest.getByRole('group',{name:'Acorn tumble'})
- await board.locator('.tumble-tile').first().waitFor()
- const pair=await board.evaluate(el=>{const at=new Map([...el.querySelectorAll('.tumble-tile')].map(b=>[b.dataset.c+','+b.dataset.r,b.dataset.kind]));for(const [k,kind] of at){const [c,r]=k.split(',').map(Number);if(at.get(c+','+(r+1))===kind||at.get((c+1)+','+r)===kind)return k}return null})
- assert.ok(pair,'a fresh board always has a pair somewhere')
- const [c,r]=pair.split(',')
- await board.locator('.tumble-tile[data-c="'+c+'"][data-r="'+r+'"]').click()
- await forest.getByText(/^Pieces left: (5[0-4]|[1-4]\d)$/).waitFor()
- if(process.env.KONO_SHOTS)await forest.screenshot({path:process.env.KONO_SHOTS+'/land-tumble.png'})
- await forest.getByRole('dialog',{name:'🌰 Acorn tumble'}).getByRole('button',{name:'■ End'}).click()
- await forest.getByRole('region',{name:'Results'}).getByText(/\+\d+ coins!/).waitFor()
- await forest.getByRole('dialog',{name:'🌰 Acorn tumble'}).getByRole('button',{name:'Done'}).click()
- await forest.getByRole('status').filter({hasText:/That’s \d+ points! 🌰.*\+\d+ coins!/}).waitFor()
- await waitFor(()=>care().log.some(e=>e.id==='game-2026-10-15-1'&&e.item==='game:tumble'&&e.n>=5),'the tumble coins never reached the account')
- await forest.getByRole('button',{name:'← World map'}).click()
- // The snowy village: Sled dash runs, and KONO steers between the lanes.
- await page.getByRole('dialog',{name:'World map'}).getByRole('button',{name:'Go to Snowy Mountain Village'}).click()
- const snow=page.getByRole('dialog',{name:'Snowy Mountain Village'})
- await snow.getByRole('button',{name:'The Sled dash booth'}).click()
- await snow.getByRole('button',{name:'Play Sled dash'}).click()
- await startGame(page,'🛷 Sled dash')
- await snow.getByRole('application',{name:/^Sled dash/}).waitFor()
- const lane=()=>snow.locator('.sled-kono').evaluate(el=>el.style.left)
- const middle=await lane()
- await snow.getByRole('button',{name:'Steer left'}).click()
- await page.waitForFunction(m=>document.querySelector('.sled-kono')?.style.left!==m,middle,{timeout:5000})
- if(process.env.KONO_SHOTS){await page.waitForTimeout(2500);await snow.getByRole('application',{name:/^Sled dash/}).screenshot({path:process.env.KONO_SHOTS+'/land-sled.png'})}
- // The arcade (here and in KONO Town) has KONO blast, the block puzzle: tap a piece, then a square; or drag one on.
- await snow.getByRole('dialog',{name:'🛷 Sled dash'}).getByRole('button',{name:'✕ Leave'}).click()
- await snow.getByRole('dialog',{name:'🛷 Sled dash'}).waitFor({state:'detached'})
- await snow.getByRole('button',{name:'🎮 Arcade'}).click()
- await snow.getByRole('region',{name:'Arcade'}).getByRole('button',{name:/KONO blast/}).click()
- await startGame(page,'🧱 KONO blast')
- const blast=snow.getByRole('grid',{name:'KONO blast board'})
- const score=async()=>Number((await snow.locator('.blast-score').textContent()))
- const pieces=snow.getByRole('group',{name:'Pieces'})
- await pieces.getByRole('button').first().click()
- await snow.getByText('Now tap the square for the piece’s top-left corner.').waitFor()
- await blast.getByRole('gridcell',{name:'Row 1, column 1'}).click()
- await page.waitForFunction(()=>Number(document.querySelector('.blast-score')?.textContent)>0,null,{timeout:5000})
- const first=await score()
- await settle(page)
- const piece=await pieces.getByRole("button").first().boundingBox(),area=await blast.boundingBox()
- await dragBy(page,{x:piece.x+piece.width/2,y:piece.y+piece.height/2},{x:area.x+area.width*0.6,y:area.y+area.height*0.6+56},8)
- await page.waitForFunction(n=>Number(document.querySelector('.blast-score')?.textContent)>n,first,{timeout:5000})
- if(process.env.KONO_SHOTS)await snow.getByRole('region',{name:'Arcade'}).screenshot({path:process.env.KONO_SHOTS+'/arcade-blast.png'})
 })
 
 test('Round 54: KONO uses the furniture; visit Emma’s KONO and leave a snack; Undo after Add all; skip one turn of a repeating to-do',async({context,page})=>{
@@ -5544,43 +5198,27 @@ test('Round 52: Paint KONO in the paint shop (it shows in the KONO bar), buy fur
  if(process.env.KONO_SHOTS){await islandLoaded(page);await page.waitForTimeout(3000);await (await kono(page)).locator('.wb-island').screenshot({path:process.env.KONO_SHOTS+'/island-starry.png'})}
  // KONO's face in the KONO bar is Starry too.
  assert.ok((await bar.locator('.kono-mood-face img').first().getAttribute('src')).includes('/garden/kono/colors/starry/'),'the KONO bar shows the color')
- // KONO's corner opens the house; the album counts colors and furniture.
+ // KONO's corner opens the house.
  const corner=await openCorner(page)
  await corner.getByRole('button',{name:/^KONO’s house/}).waitFor()
- await corner.getByRole('button',{name:/^Album/}).click()
- await page.getByRole('dialog',{name:'KONO Town'}).getByRole('region',{name:'Colors'}).getByRole('listitem',{name:'Starry',exact:true}).waitFor()
- await page.getByRole('dialog',{name:'KONO Town'}).getByRole('region',{name:'Furniture'}).getByRole('listitem',{name:'Cozy bed',exact:true}).waitFor()
 })
 
-test('Round 51: KONO Town: a surprise to collect, coins in the KONO bar, the food shop, the boutique, today’s quest, the prize wheel, the arcade and the album',async({context,page})=>{
+test('Round 51: KONO Town: coins in the KONO bar, the food shop, the boutique and the arcade',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId,day='2026-10-01'
  await page.clock.install({time:new Date(day+'T15:00:00')})
- // The quest's snack (the same pick as store/konoCoins), waiting as a gift, and some coins from an old month.
- const hash=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
- const TREATS=[['onigiri','rice ball'],['dumpling','dumpling'],['dango','dango'],['strawberry','strawberry'],['cookie','cookie'],['peach','peach'],['bento','bento box'],['cake','slice of cake'],['boba','boba tea']]
- const [questId,questName]=TREATS[hash(pid+day+'quest')%TREATS.length]
- d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:[{id:'bank-2026-01',kind:'bank',at:'2026-01-15T12:00:00.000Z',n:500},{id:'gift-1',kind:'gift',at:day+'T10:00:00.000Z',item:questId,from:'Mom'}]}}
+ // Some coins from an old month.
+ d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:[{id:'bank-2026-01',kind:'bank',at:'2026-01-15T12:00:00.000Z',n:500}]}}
  const log=()=>cloud.users.alice.plan.data.konoCare[pid].log
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  const bar=(await kono(page)).getByRole('region',{name:'KONO today'})
  await bar.getByRole('button',{name:/^KONO Town: 510 coins$/}).waitFor()
- // Something has happened! (a few seconds into the visit)
- await bar.getByText('Something has happened!').waitFor({timeout:15000})
- await bar.getByRole('button',{name:'Collect'}).click()
- await waitFor(()=>log().some(e=>e.id==='event-'+day&&e.n>0),'the surprise never reached the account')
- const surprise=log().find(e=>e.id==='event-'+day).n
+ const surprise=0
  if(process.env.KONO_SHOTS)await bar.screenshot({path:process.env.KONO_SHOTS+'/town-bar.png'})
  await bar.getByRole('button',{name:'KONO Town: '+(510+surprise)+' coins'}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
  await town.getByText((510+surprise)+' coins',{exact:true}).waitFor()
  if(process.env.KONO_SHOTS)await town.screenshot({path:process.env.KONO_SHOTS+'/town-shops.png'})
- // The quest: KONO wants the snack Mom sent.
- const quest=town.getByRole('region',{name:'KONO’s quest'})
- await quest.getByText('KONO is craving a '+questName,{exact:false}).waitFor()
- await quest.getByRole('button',{name:'Give the '+questName}).click()
- await quest.getByText('Quest done!').waitFor()
- await waitFor(()=>log().some(e=>e.id==='quest-'+day&&e.n>0)&&log().some(e=>e.kind==='feed'&&e.taskId==='gift-1'),'the quest never reached the account')
  // Food shop: a snack for KONO; Boutique: the cozy beanie.
  const food=town.getByRole('region',{name:'Food shop'})
  await food.getByRole('button',{name:/^Buy /}).first().click()
@@ -5589,29 +5227,16 @@ test('Round 51: KONO Town: a surprise to collect, coins in the KONO bar, the foo
  await town.getByRole('region',{name:'Boutique'}).getByRole('button',{name:/^Buy Cozy beanie for /}).click()
  await waitFor(()=>log().some(e=>e.kind==='buy'&&e.item==='outfit:beanie'),'the outfit bought never reached the account')
  await town.getByRole('region',{name:'Boutique'}).getByRole('button',{name:/^Buy Cozy beanie/}).waitFor({state:'detached'})
- // Prize wheel: one spin a day.
- await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Prize wheel'}).click()
- await town.getByRole('button',{name:'Spin the wheel'}).click()
- await town.getByText(/^🎉 You won \d+ coins!$/).waitFor({timeout:10000})
- await waitFor(()=>log().some(e=>e.id==='spin-'+day),'the spin never reached the account')
- assert.equal(await town.getByRole('button',{name:'Spun today'}).isDisabled(),true)
- if(process.env.KONO_SHOTS)await town.screenshot({path:process.env.KONO_SHOTS+'/town-wheel.png'})
  await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click()
  await town.getByText('3 of 3',{exact:true}).waitFor()
  // The arcade has KONO blast (Memory match, Bubble pop, Snack catch and Peekaboo are gone).
  await town.getByRole('button',{name:/KONO blast/}).waitFor()
  assert.equal(await town.getByRole('button',{name:/Memory match|Bubble pop|Snack catch|Peekaboo/}).count(),0)
- // Album: the beanie is in, with how far along the whole collection is.
- await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Album'}).click()
- await town.getByRole('region',{name:'Outfits'}).getByRole('listitem',{name:'Cozy beanie',exact:true}).waitFor()
- await town.getByText(/^\d+ of \d+ collected$/).first().waitFor()
- if(process.env.KONO_SHOTS)await town.screenshot({path:process.env.KONO_SHOTS+'/town-album.png'})
  if(process.env.KONO_SHOTS){await page.setViewportSize({width:390,height:844});await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Shops'}).click();await page.waitForTimeout(400);await page.screenshot({path:process.env.KONO_SHOTS+'/town-phone.png'});await town.getByRole('button',{name:'Close dialog'}).click();await bar.scrollIntoViewIfNeeded();await bar.screenshot({path:process.env.KONO_SHOTS+'/town-bar-phone.png'});await bar.getByRole('button',{name:/^KONO Town/}).click();await page.setViewportSize({width:1280,height:900})}
  await town.getByRole('button',{name:'Close dialog'}).click()
- // KONO's corner has KONO Town and the album too.
+ // KONO's corner has KONO Town too.
  const corner=await openCorner(page)
- await corner.getByRole('button',{name:/^KONO Town: shops, prize wheel and arcade/}).waitFor()
- await corner.getByRole('button',{name:/^Album/}).waitFor()
+ await corner.getByRole('button',{name:/^KONO Town: shops and arcade/}).waitFor()
 })
 
 test('Round 50: several lines in ＋ Add at once; an event typed again takes last time’s details; a repeat can be moved a day or deleted from a date on; search finds a to-do; a kid’s own plan shows their to-dos',async({context,page})=>{
@@ -5665,7 +5290,7 @@ test('Round 50: several lines in ＋ Add at once; an event typed again takes las
  await mine.getByRole('checkbox',{name:'Sign permission slip'}).click()
  await waitFor(()=>cloud.users.alice.plan.data.familyTodos.find(t=>t.id==='t-slip').done,'Emma ticking her to-do never reached the account')
 })
-test('Settings › Sound: a sound pack, which moments play, the volume and the Focus soundscape stay set on this device; sound off greys it all',async({context,page})=>{
+test('Settings › Sound: a sound pack, which moments play and the volume stay set on this device; sound off greys it all',async({context,page})=>{
  const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today')
  await go(page,'Settings');await page.getByRole('button',{name:'Sound',exact:true}).click()
  await page.getByRole('heading',{name:'Sound pack'}).waitFor()
@@ -5673,9 +5298,8 @@ test('Settings › Sound: a sound pack, which moments play, the volume and the F
  await page.getByRole('switch',{name:'Tabs and buttons'}).check()
  await page.getByRole('switch',{name:'Delete'}).uncheck()
  await page.getByRole('slider',{name:'Volume'}).fill('40')
- await page.getByRole('button',{name:'Rain'}).click()
  const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('kono-sound-prefs')))
- assert.equal(prefs.pack,'bells');assert.equal(prefs.events.tap,true);assert.equal(prefs.events.remove,false);assert.equal(prefs.volume,.4);assert.ok(prefs.scape.rain>0)
+ assert.equal(prefs.pack,'bells');assert.equal(prefs.events.tap,true);assert.equal(prefs.events.remove,false);assert.equal(prefs.volume,.4)
  await page.reload();await heading(page,'Settings');const back=page.getByRole('button',{name:/All settings/});if(await back.count())await back.first().click();await page.getByRole('button',{name:'Sound',exact:true}).click();await page.getByRole('heading',{name:'Sound pack'}).waitFor()
  assert.equal(await page.getByRole('radio',{name:/Bells/}).getAttribute('aria-checked'),'true')
  assert.ok(await page.getByRole('switch',{name:'Tabs and buttons'}).isChecked())
@@ -5685,16 +5309,6 @@ test('Settings › Sound: a sound pack, which moments play, the volume and the F
  assert.ok(await page.getByRole('switch',{name:'Finish a task'}).isDisabled())
  await page.getByRole('switch',{name:'Sounds on'}).check()
  assert.ok(!(await page.getByRole('switch',{name:'Finish a task'}).isDisabled()))
- // Your own sound: an MP3 dropped in shows by name, with Play, Replace and Remove.
- const zone=page.locator('.sound-custom').first().locator('input[type=file]')
- await zone.setInputFiles({name:'ding.mp3',mimeType:'audio/mpeg',buffer:Buffer.alloc(2048)})
- await page.getByText(/ding\.mp3/).waitFor()
- assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('kono-sound-prefs')))).custom.done.name,'ding.mp3')
- await page.locator('.sound-custom').first().getByRole('button',{name:'Remove'}).click()
- await page.getByText(/ding\.mp3/).waitFor({state:'detached'})
- // The wrong kind of file is turned away.
- await zone.setInputFiles({name:'notes.txt',mimeType:'text/plain',buffer:Buffer.from('hi')})
- await page.getByText('That kind of file won’t work here.').first().waitFor({state:'attached'})
 })
 
 test('Planner on a phone: hold an assignment, drag it with a finger onto a day in the day dock, and it moves there (with Undo)',async()=>{

@@ -1098,3 +1098,4 @@ dialog.game-screen .game-result{position:relative;box-shadow:0 30px 60px -24px r
 .arcade-trophies li{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgb(255 255 255/.18),rgb(255 255 255/.04));font-size:1rem}
 .arcade-trophies li.is-empty{filter:grayscale(1);opacity:.35}
 @media(max-width:520px){.arcade-pick .arcade-challenge{margin:2px 0 8px;font-size:.7rem}}
+.arcade-trophies:focus-visible{outline:3px solid #ffd36b;outline-offset:3px;border-radius:12px}

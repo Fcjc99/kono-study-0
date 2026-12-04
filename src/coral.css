@@ -98,7 +98,7 @@ html[data-theme='coral'] .task-title-v2{font-size:18px!important;line-height:1.2
 html[data-theme='coral'] .task-meta-v2{font-size:13px!important;line-height:1.25!important;font-weight:700!important;color:#946b61!important}
 html[data-theme='coral'] .task.done{opacity:.68}.task.done .task-title-v2{text-decoration:line-through}
 html[data-theme='coral'] .subject-workspace{position:relative;overflow:hidden;background:linear-gradient(90deg,rgba(247,111,95,.1) 0 1px,transparent 1px) 63px 0/1px 100%,repeating-linear-gradient(180deg,#fffdf9 0,#fffdf9 38px,#eee0da 39px)!important;border:1px solid #e4c2b6!important;border-left:9px solid color-mix(in srgb,var(--accent) 55%,var(--coral-400))!important;border-radius:20px!important;box-shadow:var(--coral-shadow)!important}
-html[data-theme='coral'] .subject-tabs button.active{background:linear-gradient(180deg,#fff8f2,#ffdcd1)!important;border-color:#eeb3a2!important}
+
 html[data-theme='coral'] input,html[data-theme='coral'] select,html[data-theme='coral'] textarea{border:1px solid #e5c9bf;border-radius:12px;background:#fffefb;color:#49342e;box-shadow:inset 0 1px 2px rgba(78,43,32,.04)}
 html[data-theme='coral'] .primary{background:linear-gradient(180deg,#ff8d78,#e85d50)!important;border:1px solid #cf4c42!important;box-shadow:0 3px 0 #a43c34!important;color:#fff!important}
 html[data-theme='coral'] .secondary{border-radius:11px!important;border-color:#edb9aa!important;color:#a4473d!important;background:#fff8f3!important}
@@ -170,7 +170,6 @@ html[data-theme='coral'] .profile-dock select{background:#fffaf5!important}
 /* Shared page heroes, panels and floral framing */
 
 html[data-theme='coral'] .card,
-html[data-theme='coral'] .subject-manager,
 html[data-theme='coral'] .subject-workspace{
   background-color:var(--paper)!important;color:var(--ink)!important
 }
@@ -197,8 +196,8 @@ html[data-theme='coral'] .task-row-v2 .task-meta-v2{display:block!important;posi
 /* Subjects */
 html[data-theme='coral'] .subjects-layout{gap:22px}
 
-html[data-theme='coral'] .subject-tabs button{background:#fff9f4!important;border-color:#ebc9be!important;color:#745047!important}
-html[data-theme='coral'] .subject-tabs button:hover{background:#fff0e9!important}
+
+
 html[data-theme='coral'] .subject-label{color:#c8554a!important}
 
 /* Notes / Exam pages and corkboards */
@@ -280,24 +279,11 @@ html[data-theme='coral'] .exam-sticky:after{
 
   /* Stable mobile Subjects page */
   html[data-theme='coral'] .subjects-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;overflow:visible!important}
-  html[data-theme='coral'] .subject-tabs{
-    position:sticky!important;top:58px!important;z-index:14!important;
-    display:flex!important;grid-template-columns:none!important;gap:8px!important;
-    width:calc(100% + 24px)!important;max-width:none!important;margin:0 -12px!important;
-    padding:10px 12px!important;overflow-x:auto!important;overflow-y:hidden!important;
-    overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
-    background:rgba(255,248,242,.94)!important;backdrop-filter:blur(12px);
-    border-top:1px solid rgba(235,173,157,.35);border-bottom:1px solid rgba(235,173,157,.45)
-  }
-  html[data-theme='coral'] .subject-tabs::-webkit-scrollbar{display:none}
-  html[data-theme='coral'] .subject-tabs button{
-    flex:0 0 auto!important;width:auto!important;min-width:132px!important;max-width:190px!important;
-    min-height:58px!important;padding:10px 12px!important;scroll-snap-align:center;
-    display:grid!important;grid-template-columns:8px minmax(0,1fr)!important;text-align:left!important
-  }
-  html[data-theme='coral'] .subject-tabs button div{min-width:0}
-  html[data-theme='coral'] .subject-tabs button strong,
-  html[data-theme='coral'] .subject-tabs button small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  
+  
+  
+  
+  
   html[data-theme='coral'] .subject-workspace{
     position:relative!important;left:auto!important;right:auto!important;transform:none!important;
     margin:0 auto!important;padding:24px 16px 20px!important;overflow:hidden!important;
@@ -336,8 +322,8 @@ html[data-theme='coral'] .exam-sticky:after{
 @media (max-width:390px){
   html[data-theme='coral'] .topbar{margin-left:-9px!important;margin-right:-9px!important}
   html[data-theme='coral'] .card{padding:15px!important}
-  html[data-theme='coral'] .subject-tabs{width:calc(100% + 18px)!important;margin-left:-9px!important;margin-right:-9px!important;padding-left:9px!important;padding-right:9px!important}
-  html[data-theme='coral'] .subject-tabs button{min-width:122px!important}
+  
+  
 }
 
 /* ========================================================================== 
@@ -439,7 +425,7 @@ html[data-theme='coral'] .exam-sticky:after{
   /* Every page uses one centered mobile canvas, like a compact desktop page. */
 
   /* Subjects remain locked directly beneath the desktop-style mobile shell. */
-  html[data-theme='coral'] .subject-tabs{top:132px!important;z-index:55!important}
+  
 }
 
 @media (max-width:520px){
@@ -448,7 +434,7 @@ html[data-theme='coral'] .exam-sticky:after{
   html[data-theme='coral'] .mobile-profile-chip{max-width:46%;padding-left:8px;padding-right:8px}
   html[data-theme='coral'] .mobile-nav{grid-template-columns:repeat(6,72px)}
   html[data-theme='coral'] .mobile-nav button{grid-template-columns:20px minmax(0,1fr);padding:6px!important}
-  html[data-theme='coral'] .subject-tabs{top:129px!important}
+  
 }
 
 /* ========================================================================== 
@@ -459,13 +445,9 @@ html[data-theme='coral'] .exam-sticky:after{
 html[data-theme='coral'] .exam-compose{min-width:0;max-width:100%;overflow:hidden}
 
 /* Mobile music player lives below notebook tabs and uses the desktop cassette language. */
-@media(max-width:900px){
-  html[data-theme='coral'] .subject-tabs{top:206px!important}
-}
 
-@media(max-width:560px){
-  html[data-theme='coral'] .subject-tabs{top:244px!important}
-}
+
+
 
 @media(max-width:680px){
   /* Compact dashboard corkboards: show several uniform notes at once. */

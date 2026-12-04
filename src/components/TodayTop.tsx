@@ -1,6 +1,8 @@
 import type {Exam,Task} from '../store/model'
 import type {KonoMood} from '../store/konoMood'
 import {addDays} from '../store/studyScheduler'
+import {taskMinutes,type FreeWindow} from '../store/upNext'
+import {classTime} from '../store/classSchedule'
 import './today.css'
 import Icon from './Icon'
 
@@ -10,11 +12,13 @@ const dueLabel=(due:string,today:string)=>due===today?'due today':due===addDays(
 /** The top of Today: KONO in one line (how it's doing, your coins; tapping it opens KONO's page), then the one
  * thing to do next, with Focus (a full-screen timer) and Done. When work is late, the Overdue card is Up next
  * (passed in as `overdue`), so lateness is said once. */
-export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,subjectName,today,onFocus,onStudy,onDone,day}:{
+export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,subjectName,today,onFocus,onStudy,onDone,day}:{
  /** Today at a glance, for the hero: what's due today and how much of it is done, and the next test. */
  day?:{due:number;done:number;test:{title:string;days:number}|null}
  name:string;hour:number;mood:KonoMood;lateCount:number;coins:number;coinLabel:string;showKono:boolean;onKono:()=>void;onTown:()=>void
- overdue:React.ReactNode;next:{task?:Task;exam?:Exam}|null;subjectName:(id:string)=>string;today:string
+ overdue:React.ReactNode;next:{task?:Task;exam?:Exam}|null
+ /** Free time before the next event or class today (store/upNext › freeWindow), if any. */
+ free?:FreeWindow|null;subjectName:(id:string)=>string;today:string
  onFocus:(taskId:string,minutes?:number)=>void;onStudy:(label:string)=>void;onDone:(id:string)=>void
 }){
  const hello=hour<5?'Hi':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'
@@ -41,8 +45,9 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
   {overdue??(t?<section className="up-next" aria-label="Up next">
    <h2 className="up-next-tag">Up next{t.subjectId&&subjectName(t.subjectId)?' · '+subjectName(t.subjectId):''} · {dueLabel(t.due,today)}{t.plannedTime?' · '+t.plannedTime:''}</h2>
    <h3>{t.title||'Untitled'}</h3>
+   {free&&<p className="up-next-free">⏱ {free.minutes>=60?Math.floor(free.minutes/60)+' h'+(free.minutes%60?' '+free.minutes%60+' min':''):free.minutes+' min'} until {free.until.title} ({classTime(free.until.time).replace(':00','')}){taskMinutes(t)<=free.minutes?' · this fits':''}</p>}
    {t.notes&&<p>{t.notes.replace(/<[^>]*>/g,'').slice(0,140)}</p>}
-   <div className="up-next-actions"><button type="button" className="up-next-focus" aria-label={'Focus on: '+t.title} onClick={()=>onFocus(t.id,t.estimatedMinutes)}>▶ Focus {t.estimatedMinutes?t.estimatedMinutes:25} min</button><button type="button" className="up-next-done" aria-label={'Done: '+t.title} onClick={()=>onDone(t.id)}>✓ Done</button></div>
+   <div className="up-next-actions"><button type="button" className="up-next-focus" aria-label={'Focus on: '+t.title} onClick={()=>onFocus(t.id,free?Math.min(taskMinutes(t),free.minutes):t.estimatedMinutes)}>▶ Focus {free?Math.min(taskMinutes(t),free.minutes):taskMinutes(t)} min</button><button type="button" className="up-next-done" aria-label={'Done: '+t.title} onClick={()=>onDone(t.id)}>✓ Done</button></div>
   </section>:e?<section className="up-next" aria-label="Up next">
    <h2 className="up-next-tag">Coming up · {e.subjectId&&subjectName(e.subjectId)?subjectName(e.subjectId)+' · ':''}{dueLabel(e.due,today)}</h2>
    <h3>Study for {e.title||'your test'}</h3>

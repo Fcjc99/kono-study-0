@@ -63,7 +63,7 @@
 :root[data-experience='cozy']:not([data-team]) .sidebar .nav-button.active[data-tab]:not(#x):not(#y) :is(svg,i),:root[data-experience='cozy']:not([data-team]) .sidebar .nav-button.active[data-tab]:not(#x):not(#y)::after{color:inherit!important}
 :root[data-dark][data-experience='cozy']:not([data-team]) .sidebar .nav-button.active[data-tab]:not(#x):not(#y){color:color-mix(in srgb,var(--tab) 40%,#fff)!important;background:linear-gradient(90deg,color-mix(in srgb,var(--tab) 38%,#221d27),var(--wb-bg,#16131a))!important}
 @media (max-width:900px){
- :root[data-experience='cozy']:not([data-team]) .mobile-nav.is-tabbar button.active[data-tab]:not(#x):not(#y){color:color-mix(in srgb,var(--tab) 80%,#000)!important;gap:4px!important}
+ :root[data-experience='cozy']:not([data-team]) .mobile-nav.is-tabbar button.active[data-tab]:not(#x):not(#y){color:color-mix(in srgb,var(--tab) 72%,#000)!important;gap:4px!important}
  :root[data-experience='cozy']:not([data-team]) .mobile-nav.is-tabbar button.active[data-tab]:not(#x):not(#y)>span{width:50px!important;height:30px!important;margin-bottom:2px!important;background:color-mix(in srgb,var(--tab) 20%,#fff)!important;border-radius:999px!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tab) 45%,transparent),0 3px 8px color-mix(in srgb,var(--tab) 30%,transparent)}
  :root[data-experience='cozy']:not([data-team]) .mobile-nav.is-tabbar button.active[data-tab]:not(#x):not(#y)>span :is(svg,img){filter:none!important}
  :root[data-dark][data-experience='cozy']:not([data-team]) .mobile-nav.is-tabbar button.active[data-tab]:not(#x):not(#y){color:color-mix(in srgb,var(--tab) 45%,#fff)!important}

@@ -76,7 +76,7 @@ html[data-motion=full] .cozy-complete[aria-pressed=true]{animation:check-pop .42
 
 /* ── Phone Home: the KONO bar already says what's due, so the "due by" strip only shows on Planner
  * there. That frees a row so the island starts higher on the screen. ── */
-@media(max-width:600px){.workbench[data-page=sanctuary] .login-digest{display:none}}
+
 
 /* ── Celebrations (src/delight.ts): petals and hearts float above everything, then remove themselves ── */
 .delight-particle{position:fixed;z-index:2147483000;pointer-events:none;font-size:24px;font-weight:700;line-height:1;will-change:transform,opacity}

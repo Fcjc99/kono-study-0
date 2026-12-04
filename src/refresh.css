@@ -58,9 +58,9 @@
 }
 
 /* Planner: one header, one main Add, filters in one quiet row. */
-:root:is([data-experience=cozy],[data-experience=modern]) .workbench .planner-settings-hint{display:none}
-:root:is([data-experience=cozy],[data-experience=modern]) .workbench .planner-settings-link{justify-content:flex-end!important;margin-bottom:6px}
-:root:is([data-experience=cozy],[data-experience=modern]) .workbench .planner-settings-link button.primary{background:var(--wb-surface,#fff)!important;color:var(--cute-ink,#704257)!important;border:1px solid var(--rf-line)!important;box-shadow:none!important}
+
+
+
 :root:is([data-experience=cozy],[data-experience=modern]) .workbench .planner-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0 10px}
 :root:is([data-experience=cozy],[data-experience=modern]) .workbench .planner-filters>*{margin:0!important}
 :root:is([data-experience=cozy],[data-experience=modern]) .workbench .planner-filters .planner-source-chips{padding-right:14px;border-right:1px solid var(--rf-line)}
@@ -118,7 +118,7 @@ html[data-motion=reduced] .lazy-panel-loading::after{animation:none}
 .family-todo-empty .kono-empty-art{width:40px!important;margin:0!important}
 
 /* Clean: one sans typeface everywhere (the brand, plan names and day tabs were falling back to a serif). */
-:root[data-experience=modern] :is(.wb-sidebar,.workbench,.wb-dialog) :is(strong,h1,h2,h3,button,select,.wb-profile-title){font-family:'DM Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
+
 
 /* Dark mode: the phone tab bar's open tab and the chips stay readable on the dark surface. */
 :root[data-dark] .mobile-nav.is-tabbar button.active{color:color-mix(in srgb,var(--wb-accent) 55%,#fff)!important}
@@ -134,9 +134,9 @@ html[data-motion=reduced] .lazy-panel-loading::after{animation:none}
 .add-tiles-date{margin:0;font-size:.85rem}
 
 /* Subjects: a plain list of classes beside one clean card (no binder strip, no beige bands). */
-:root[data-experience='cozy'] .workbench .subject-tabs{background:var(--wb-surface,#fff)!important;border:1px solid var(--rf-line)!important;border-radius:var(--rf-radius)!important;box-shadow:none!important;padding:6px!important}
-:root[data-experience='cozy'] .workbench .subject-tabs button{background:none!important;border:0!important;box-shadow:none!important;border-radius:var(--rf-radius-sm)!important}
-:root[data-experience='cozy'] .workbench .subject-tabs button.active{background:var(--rf-tint)!important;outline:0!important}
+
+
+
 :root[data-experience='cozy'] .workbench .subject-workspace{background:var(--wb-surface,#fff)!important;border:1px solid var(--rf-line)!important;border-radius:var(--rf-radius)!important;box-shadow:var(--rf-shadow)!important}
 :root[data-experience='cozy'] .workbench .subject-workspace::before{display:none!important}
 :root[data-experience='cozy'] .workbench .subject-quick-add{background:var(--rf-tint)!important;border-radius:var(--rf-radius-sm)!important}
@@ -268,8 +268,8 @@ html[data-motion=reduced] .lazy-panel-loading::after{animation:none}
 /* Planner, like a family wall calendar: a big date, one view switcher, and events filled with their
    person's color. */
 .calendar-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 16px;margin-bottom:12px}
-.calendar-hero-date small{display:block;color:var(--wb-muted,#7a6670);font-weight:700;font-size:.85rem;letter-spacing:.02em;text-transform:uppercase}
-.calendar-hero-date h2{margin:0;font-size:clamp(1.6rem,3vw,2.2rem)!important;font-weight:800!important;line-height:1.1}
+
+
 .calendar-hero-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .calendar-views{display:inline-flex;padding:4px;gap:2px;border-radius:999px;background:color-mix(in srgb,var(--wb-ink,#3a2b33) 6%,var(--wb-surface,#fff));border:1px solid var(--rf-line,#ead3dc)}
 .workbench .calendar-views button{min-height:34px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;font-weight:650!important;color:var(--wb-muted,#7a6670)!important}
@@ -354,14 +354,14 @@ html[data-motion=reduced] .lazy-panel-loading::after{animation:none}
 .workbench .calendar-views button[aria-current=page]{background:var(--wb-surface,#fff)!important;color:var(--wb-ink,#3a2b33)!important;box-shadow:0 1px 4px rgb(0 0 0/.12)!important}
 :root[data-dark] .workbench .calendar-views button[aria-current=page]{background:color-mix(in srgb,var(--wb-accent) 30%,#221d27)!important;color:#fff!important}
 /* Subjects: each class a card with its color, initial and how much is done; the open one gets a banner. */
-.workbench .subject-tabs{background:transparent!important;border:0!important;padding:0!important}
-.workbench .subject-tabs button{position:relative;overflow:hidden;min-height:68px;padding:12px 14px!important;border-radius:16px!important;border:1px solid var(--rf-line,#ead3dc)!important;background:var(--wb-surface,#fff)!important;box-shadow:none!important;outline:0!important;transform:none!important}
-.workbench .subject-tabs button>div{min-width:0;flex:1}
-.workbench .subject-tabs button i{display:grid!important;place-items:center;flex:none;width:40px!important;height:40px!important;border-radius:12px!important;background:var(--subject,#8a7469)!important;color:#fff;font-style:normal;font-weight:800;font-size:1.05rem}
-.workbench .subject-tabs button[aria-current=true]{border-color:var(--subject,var(--wb-accent,#c76b8f))!important;background:color-mix(in srgb,var(--subject,var(--wb-accent,#c76b8f)) 10%,var(--wb-surface,#fff))!important;box-shadow:inset 4px 0 0 var(--subject,var(--wb-accent,#c76b8f))!important}
-.workbench .subject-tabs button:not([style])[aria-current=true]{--subject:#8a7469}
-.subject-tab-bar{display:block;height:5px;margin-top:6px;border-radius:3px;background:color-mix(in srgb,var(--subject) 18%,transparent);overflow:hidden}
-.subject-tab-bar b{display:block;height:100%;border-radius:3px;background:var(--subject)}
+
+
+
+
+
+
+
+
 .workbench .subject-workspace{position:relative;overflow:hidden}
 .workbench .subject-workspace>.subject-banner{position:absolute!important;inset:0 0 auto;height:96px;background:linear-gradient(120deg,color-mix(in srgb,var(--subject) 55%,var(--wb-surface,#fff)),color-mix(in srgb,var(--subject) 18%,var(--wb-surface,#fff)));pointer-events:none}
 .workbench .subject-workspace>:not(.subject-banner){position:relative}
@@ -376,13 +376,13 @@ html[data-motion=reduced] .lazy-panel-loading::after{animation:none}
 .wb-family-event-end{opacity:1}
 .wb-family-event-info>small{color:color-mix(in srgb,var(--kid-color,var(--wb-muted,#7a6670)) 42%,var(--wb-ink,#3a2b33))}
 .week-grid .week-item-timed small{opacity:1;color:color-mix(in srgb,var(--item-color) 45%,var(--wb-ink,#3a2b33))}
-.workbench .subject-tabs small,.profile-grid :is(span,small){color:color-mix(in srgb,var(--wb-muted,#7a6670) 75%,var(--wb-ink,#3a2b33))}
+.profile-grid :is(span,small){color:color-mix(in srgb,var(--wb-muted,#7a6670) 75%,var(--wb-ink,#3a2b33))}
 
 :root[data-dark] .eyebrow{color:color-mix(in srgb,var(--wb-accent,#c76b8f) 55%,#fff)}
 :root[data-dark] .profile-grid button.active{background:color-mix(in srgb,var(--wb-accent,#c76b8f) 22%,var(--wb-surface,#221d27))!important;color:var(--wb-ink,#f3e9ee)!important}
 :root[data-dark] .profile-grid button.active :is(strong,span,small){color:inherit}
 :root[data-dark] .workbench button[aria-current=page]>span:nth-child(2){color:color-mix(in srgb,var(--wb-accent,#c76b8f) 45%,#fff)!important}
-:root[data-experience=sumi]:not([data-dark]) .radio-mini-copy small{color:#5e574d}
+
 /* Home › Coming up: birthdays and countdowns. */
 .coming-up ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .coming-up li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--rf-tint,color-mix(in srgb,var(--wb-accent,#c76b8f) 9%,var(--wb-surface,#fff)));font-weight:600}
@@ -491,8 +491,8 @@ html[data-motion=reduced] .lazy-panel-loading::after{animation:none}
 /* Icon + label buttons get a gap. */
 .wb-scene-toolbar button{gap:6px}
 /* Clean (modern) uses its own colors, not cozy amber and plum. */
-:root[data-experience=modern] .crunch-digest{border-color:var(--wb-line,#d2d2d7)}
-:root[data-experience=modern] .planner-settings-link .primary{background:var(--wb-surface,#fff)!important;color:var(--wb-accent,#0066cc)!important;border:1px solid var(--wb-line,#d2d2d7)!important;box-shadow:none!important}
+
+
 /* Dark mode: note stickies dim instead of glowing pastel, and buttons on them aren't heavy black. */
 :root[data-dark] .kono-sticky{filter:brightness(.82) saturate(.9)}
 :root[data-dark] :is(.workbench,body) .kono-sticky :is(.kono-sticky-actions,.kono-sticky-footer) button:not(.primary):not(#x),:root[data-dark] .kono-sticky .kono-sticky-delete:not(#x){background:rgba(255,255,255,.55)!important;color:#2a2228!important;border-color:rgba(0,0,0,.15)!important}

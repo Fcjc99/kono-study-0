@@ -114,6 +114,7 @@
 .focus-launch-kono{width:64px;height:64px;flex:none;border-radius:50%;background:rgb(255 255 255/.12);padding:4px}
 .workbench .focus-launch>div{flex:1 1 160px}
 .workbench .focus-launch>button.primary:not(#x):not(#y){background:#fff!important;color:#2c2452!important;border:0!important;box-shadow:none!important}
+:root .workbench .focus-launch.reset-launch:not(#x):not(#y):not(#z){background:linear-gradient(135deg,#2f7d6a,#2b4f8a)!important}
 /* Your day: Today and Tomorrow as small labels over their lists (the count a dot of the accent). */
 .workbench .today-card .today-card-day:not(#x):not(#y){font-size:.74rem!important;font-weight:800!important;letter-spacing:.12em;text-transform:uppercase;color:var(--wb-muted)!important;display:flex;align-items:center;gap:8px;margin:14px 0 6px!important}
 /* New look: every tab has its own color (the sidebar's), shown as a soft band behind the page's title and a
