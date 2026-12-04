@@ -12,7 +12,7 @@ const dueLabel=(due:string,today:string)=>due===today?'due today':due===addDays(
 /** The top of Today: KONO in one line (how it's doing, your coins; tapping it opens KONO's page), then the one
  * thing to do next, with Focus (a full-screen timer) and Done. When work is late, the Overdue card is Up next
  * (passed in as `overdue`), so lateness is said once. */
-export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,subjectName,today,onFocus,onStudy,onDone,day}:{
+export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,subjectName,today,onFocus,onStudy,onDone,day}:{
  /** Today at a glance, for the hero: what's due today and how much of it is done, and the next test. */
  day?:{due:number;done:number;test:{title:string;days:number}|null}
  name:string;hour:number;mood:KonoMood;lateCount:number;coins:number;coinLabel:string;showKono:boolean;onKono:()=>void;onTown:()=>void
@@ -20,6 +20,8 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
  /** Free time before the next event or class today (store/upNext › freeWindow), if any. */
  free?:FreeWindow|null
  /** A new plan's next step, in place of "All caught up": add your classes, then your first assignment. */
+ /** A parent's family card (the day's rides), under the hero; it stands in for "All caught up". */
+ family?:React.ReactNode
  firstStep?:{kind:'classes'|'homework';onAction:()=>void;onPhoto?:()=>void}|null;subjectName:(id:string)=>string;today:string
  onFocus:(taskId:string,minutes?:number)=>void;onStudy:(label:string)=>void;onDone:(id:string)=>void
 }){
@@ -44,6 +46,7 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
     <li className="is-coins"><button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button></li>
    </ul>
   </section>}
+  {family}
   {overdue??(t?<section className="up-next" aria-label="Up next">
    <h2 className="up-next-tag">Up next{t.subjectId&&subjectName(t.subjectId)?' · '+subjectName(t.subjectId):''} · {dueLabel(t.due,today)}{t.plannedTime?' · '+t.plannedTime:''}</h2>
    <h3>{t.title||'Untitled'}</h3>
@@ -59,7 +62,7 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
    {firstStep.kind==='classes'?<><h3>Add your classes</h3><p>Pick your school and upload a photo or PDF of your schedule. KONO reads it and puts every class on your calendar.</p></>
     :<><h3>Add your first assignment</h3><p>Just type it, like “math worksheet due fri” or “bio test next wed”. KONO fills in the class and the day.</p></>}
    <div className="up-next-actions"><button type="button" className="up-next-focus" onClick={firstStep.onAction}>{firstStep.kind==='classes'?'＋ Add my classes':'＋ Add an assignment'}</button>{firstStep.kind==='homework'&&firstStep.onPhoto&&<button type="button" className="up-next-done" onClick={firstStep.onPhoto}>📸 From a syllabus</button>}</div>
-  </section>:<section className="up-next is-clear" aria-label="Up next"><h2 className="up-next-tag">Up next</h2><h3>All caught up</h3><p>Nothing due this week. Add something with ＋, or enjoy the break.</p><div className="up-next-actions"><button type="button" className="up-next-focus" onClick={()=>onStudy('Study time')}>▶ Focus anyway</button></div></section>)}
+  </section>:family?null:<section className="up-next is-clear" aria-label="Up next"><h2 className="up-next-tag">Up next</h2><h3>All caught up</h3><p>Nothing due this week. Add something with ＋, or enjoy the break.</p><div className="up-next-actions"><button type="button" className="up-next-focus" onClick={()=>onStudy('Study time')}>▶ Focus anyway</button></div></section>)}
  </div>
 }
 

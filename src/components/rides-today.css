@@ -1,0 +1,41 @@
+/* Rides (components/RidesToday): a parent's drives today and tomorrow, at the top of Today. */
+.rides-today{display:grid;gap:10px}
+.rides-today header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rides-today h2{margin:0;font-size:1.15rem}
+.rides-today h3{margin:4px 0 6px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--wb-muted)}
+.rides-week{min-height:36px;padding:0 14px;border-radius:999px;font-weight:700}
+.rides-empty{margin:0}
+.rides-flags{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.rides-flags li{padding:9px 12px;border-radius:14px;font-size:.92rem;line-height:1.35}
+.rides-flags .is-clash{background:color-mix(in srgb,#e8590c 14%,var(--wb-surface));color:var(--wb-ink);border:1px solid color-mix(in srgb,#e8590c 40%,transparent)}
+.rides-flags .is-missing{background:color-mix(in srgb,var(--wb-accent) 12%,var(--wb-surface));font-weight:700}
+.rides-day ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.rides-row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;background:color-mix(in srgb,var(--wb-accent) 6%,var(--wb-surface));border:1px solid var(--wb-line)}
+.rides-row.is-missing{border-color:color-mix(in srgb,var(--wb-accent) 55%,transparent)}
+.rides-when{display:grid;justify-items:center;line-height:1.1}
+.rides-when small{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--wb-muted)}
+.rides-when b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.rides-what{display:grid;gap:2px;min-width:0;padding:4px 0;border:0;background:none;text-align:left;color:inherit;box-shadow:none;cursor:pointer}
+.rides-what strong{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rides-what small{color:var(--wb-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rides-face{font-size:1.05rem}
+.rides-driver{min-height:36px;padding:0 12px;border-radius:999px;font-weight:700;white-space:nowrap}
+.rides-driver.is-missing{background:var(--wb-accent);color:#fff;border-color:transparent}
+.rides-pick{grid-column:1/-1;display:grid;gap:8px;padding:8px 0 2px}
+.rides-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rides-chips button{min-height:36px;padding:0 14px;border-radius:999px}
+.rides-chips .rides-clear{opacity:.75}
+.rides-other{display:flex;gap:6px}
+.rides-other input{flex:1;min-width:0;min-height:38px}
+.rides-weekly{display:flex;align-items:center;gap:8px;font-size:.92rem}
+.rides-ask{justify-self:start;min-height:36px;border-radius:999px}
+@media (max-width:420px){.rides-row{grid-template-columns:48px minmax(0,1fr)}.rides-driver{grid-column:2;justify-self:start}}
+/* The app's themes style every button and input; these rows need their own look. */
+.wb-panel.rides-today .rides-row .rides-what:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h){background:none!important;border:0!important;box-shadow:none!important;padding:2px 0!important;min-height:0!important;transform:none!important;color:inherit!important;justify-content:stretch}
+.wb-panel.rides-today .rides-row .rides-driver.is-missing:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h){background:var(--wb-accent)!important;color:#fff!important;border-color:transparent!important}
+.wb-panel.rides-today .rides-weekly input:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h){width:20px!important;height:20px!important;min-height:0!important;margin:0;flex:none}
+.rides-when b{white-space:nowrap;font-size:.98rem}
+.rides-row{grid-template-columns:66px minmax(0,1fr) auto}
+.rides-face{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--wb-accent) 16%,transparent);font-size:.72rem}
+@media (max-width:420px){.rides-row{grid-template-columns:62px minmax(0,1fr)}}
+.wb-panel.rides-today label.rides-weekly:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h){display:flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:0}

@@ -3829,6 +3829,27 @@ test('Family extras: a family to-do list, a snack with a note for a kid’s KONO
  assert.match(await page.getByText('Alice sent KONO',{exact:false}).first().innerText(),/So proud of you!/)
 })
 
+test('Rides on a parent’s Today: when to leave, two rides one driver can’t both do, pick a driver for every week, and the ask text',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ await page.clock.setFixedTime(new Date('2026-10-13T14:00:00')) // a Tuesday
+ d.settings.parentMode=true
+ const ev=(id,date,time,endTime,kidId,location,extra={})=>({id,profileId:pid,date,time,endTime,title:id.replace(/-\d$/,''),kind:'sports',notes:'',kidId,location,...extra})
+ d.calendarEvents.push(ev('Soccer-1','2026-10-13','16:00','17:30','kid-leo','Riverside Park',{travelMinutes:20,recurringId:'soc'}),ev('Soccer-2','2026-10-20','16:00','17:30','kid-leo','Riverside Park',{travelMinutes:20,recurringId:'soc'}),ev('Dance-1','2026-10-13','16:15','17:00','kid-emma','Studio One'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await go(page,'Today')
+ const rides=page.getByRole('region',{name:'🚗 Rides'})
+ const text=await rides.innerText()
+ assert.match(text,/Soccer \(4 PM\) and Dance \(4:15 PM\)[\s\S]*two drivers/)
+ assert.match(text,/Leave\s*3:40 PM[\s\S]*Soccer/i)
+ await rides.getByRole('button',{name:'Who’s driving?'}).first().click()
+ assert.equal(await rides.getByRole('checkbox',{name:'Every week from now on'}).isChecked(),true)
+ await rides.getByLabel('Someone else').fill('Dad');await rides.getByRole('button',{name:'Set',exact:true}).click()
+ await waitFor(()=>cloud.users.alice.plan.data.calendarEvents.filter(e=>e.recurringId==='soc').every(e=>e.driver==='Dad'),'Dad wasn’t set on every soccer practice')
+ await rides.getByText('🚗 Dad').waitFor()
+ assert.doesNotMatch(await rides.innerText(),/two drivers/)
+ assert.match(await rides.innerText(),/1 ride needs a driver/)
+})
+
 test('Family wall calendar: Today sums up the day; Month shows each person’s things as pills in their color, a pill drags to another day with Undo; homework repeats every week and a change goes to the whole series; a kid gets an avatar from the grid',async()=>{
  const {context,page}=await freshPage()
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
