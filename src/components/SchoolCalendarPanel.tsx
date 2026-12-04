@@ -84,7 +84,9 @@ export default function SchoolCalendarPanel({data,save,draftKey,flow='school',fe
    <div className="wb-toolbar"><button className="primary" disabled={!!rightSchool||!draft.school.grade||(draft.school.pattern!=='weekly'&&!draft.school.cycle.includes(draft.school.anchorDay))} onClick={()=>setStep('classes')}>Next: your classes</button></div></>}
   {step==='classes'&&<>{switchBanner}<SchoolClasses key={draft.id} season={draft} change={change} onReview={()=>setStep('review')} subjects={data.subjects.filter(s=>s.profileId===data.activeProfileId)} guided/>
    <div className="wb-toolbar"><button onClick={()=>setStep('questions')}>← Back</button><button onClick={()=>setStep('review')}>{Object.values(draft.week).some(v=>v.length)?'Next: check and save':'Skip for now: save the school calendar'}</button></div></>}
-  {step==='review'&&<><h3>Check your classes</h3>
+  {step==='review'&&<><h3>Check your classes, then save</h3>
+   {/* Save is up top too: the week below can be long on a phone, and nothing is on your calendar until it's saved. */}
+   <div className="school-save-top" role="group" aria-label="Save your classes"><span>Looks right? Nothing is on your calendar until you save.</span><button className="primary" disabled={busy} onClick={()=>void commit()}>{busy?'Saving…':'Save to my calendar'}</button></div>
    <ClassGrid cycle={draft.school.cycle} classes={gridClasses(draft)} caption={draft.school.name}/>
    <p className="wb-muted">Holidays, days off{draft.school.pattern!=='weekly'?' and the rotation':''} come from the {draft.school.name} calendar. You can change a class any time from My schedules.</p>
    <label className="wb-check"><input type="checkbox" checked={makeSubjects} onChange={e=>setMakeSubjects(e.target.checked)}/>Make a subject for each class, for notes and homework</label>

@@ -24,7 +24,7 @@ export default function RotationQuestion({season,onAnswer}:{season:StudySeason;o
  const closed=date?schoolDay(season,date)?.closed:false
  return <section className="rotation-question" aria-label="Rotation day">
   <h3>Which rotation day is it?</h3>
-  <p>Pick a school day you know and its day number, so KONO can count the rest of the year from it. For example: {nice(suggested)} is {example}.</p>
+  <p>Pick a school day and which rotation day it is (for example, “{nice(suggested)}” and “{example}”). Your schedule, the school app or a teacher will say. KONO counts the rest of the year from it.</p>
   <div className="rotation-question-fields">
    <label>School day<input type="date" min={season.start} max={school.lastClassDate||season.end} value={date} onChange={e=>setDate(e.target.value)}/></label>
    <label>is<select value={day} onChange={e=>setDay(e.target.value)}><option value="">Choose the day</option>{school.cycle.map(d=><option key={d}>{d}</option>)}</select></label>
@@ -32,6 +32,6 @@ export default function RotationQuestion({season,onAnswer}:{season:StudySeason;o
    {answered&&<button type="button" onClick={()=>setEditing(false)}>Cancel</button>}
   </div>
   {closed&&<p role="alert">{nice(date)} has no school on this calendar. Pick a day with classes.</p>}
-  <p className="wb-muted">Not sure? Your school’s calendar, homepage or a teacher can tell you what day it is.</p>
+  <p className="wb-muted">Not sure yet? <button type="button" className="link-button" onClick={()=>onAnswer(suggested,school.cycle[0])}>Start with {nice(suggested)} as {school.cycle[0]}</button>. You can change it any time; the next few days are shown so it’s easy to check.</p>
  </section>
 }

@@ -1,4 +1,5 @@
-import { localDate, type AppData } from './model'
+import { localDate, peopleOf, type AppData, type CalendarEvent } from './model'
+import { leaveBy } from './leaveBy'
 import { classOccurrences } from './classSchedule'
 import { schoolDay } from './schoolCalendar'
 import { addDays } from './studyScheduler'
@@ -61,6 +62,13 @@ function eventLines(event: IcsEvent, stamp: string): string[] {
 export function buildIcs(data: AppData, profileId: string, options: { subscribe?: boolean; today?: string } = {}): string {
   const notes = (text: string) => options.subscribe ? undefined : text || undefined
   const subjectName = new Map(data.subjects.filter(s => s.profileId === profileId).map(s => [s.id, s.name]))
+  // A ride (store/rides): who's going, who's driving and when to leave, so a partner subscribed to the
+  // calendar sees it on their own phone.
+  const kidName = new Map(data.kids.filter(k => k.profileId === profileId).map(k => [k.id, k.name]))
+  const rideLine = (c: CalendarEvent) => {
+    const kids = peopleOf(c).map(id => kidName.get(id)).filter(Boolean).join(', '), leave = leaveBy(c.time, c.travelMinutes)
+    return [kids && 'For ' + kids, c.driver?.trim() && 'Driving: ' + c.driver.trim(), leave && 'Leave by ' + leave].filter(Boolean).join(' · ')
+  }
   const stamp = dateStamp()
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//KONO Study Sanctuary//Study Plan Export//EN', 'CALSCALE:GREGORIAN']
   if (options.subscribe) lines.push('X-WR-CALNAME:' + escapeText('KONO · ' + (data.profiles.find(p => p.id === profileId)?.label ?? 'Study plan')), 'REFRESH-INTERVAL;VALUE=DURATION:PT4H', 'X-PUBLISHED-TTL:PT4H')
@@ -72,7 +80,7 @@ export function buildIcs(data: AppData, profileId: string, options: { subscribe?
     lines.push(...eventLines({ uid: 'exam-' + e.id, date: e.due, summary: 'Exam: ' + e.title, description: notes(e.notes), categories: subjectName.get(e.subjectId) }, stamp))
   }
   for (const c of data.calendarEvents.filter(c => c.profileId === profileId)) {
-    lines.push(...eventLines({ uid: 'event-' + c.id, date: c.date, time: c.time, endTime: c.endTime, summary: c.title, description: notes(c.notes), categories: c.subjectId ? subjectName.get(c.subjectId) : undefined, location: c.location }, stamp))
+    lines.push(...eventLines({ uid: 'event-' + c.id, date: c.date, time: c.time, endTime: c.endTime, summary: c.title + (c.driver?.trim() ? ' · 🚗 ' + c.driver.trim() : ''), description: [rideLine(c), notes(c.notes)].filter(Boolean).join('\n') || undefined, categories: c.subjectId ? subjectName.get(c.subjectId) : undefined, location: c.location }, stamp))
   }
   // Birthdays come back every year (a Feb 29 one on the last day of February); a countdown is its one day.
   for (const x of (data.specialDays ?? []).filter(x => x.profileId === profileId)) {

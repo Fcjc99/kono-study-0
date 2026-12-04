@@ -167,3 +167,7 @@
 @keyframes toast-in{from{opacity:0;transform:translate(-50%,16px) scale(.96)}}
 @keyframes toast-time{to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.undo-toast,.undo-toast-timer{animation:none}}
+/* Over: an event or class that has ended steps back (faded, a little grey) so you can tell at a glance, but stays readable; pointing at it brings it forward. */
+:root .workbench :is(.wb-family-event.is-over,.wb-class.is-over):not(#a):not(#b):not(#c){opacity:.55!important;filter:saturate(.55)!important;transition:opacity .4s,filter .4s}
+:root .workbench :is(.wb-family-event.is-over,.wb-class.is-over):not(#a):not(#b):not(#c):is(:hover,:focus-within){opacity:.92!important;filter:none!important}
+@media(prefers-reduced-motion:reduce){.workbench :is(.wb-family-event.is-over,.wb-class.is-over):not(#a):not(#b){transition:none}}

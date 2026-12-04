@@ -1801,6 +1801,9 @@ test('Weekly recap: the Sunday card on the Sanctuary page shares the week as a p
  await page.clock.setFixedTime(new Date('2026-09-27T10:00:00'))
  await createPlan(page)
  const sunday=page.locator('.week-recap-sunday')
+ // A brand-new plan has nothing to look back on, so there's no recap until something's done this week.
+ await page.waitForTimeout(500);assert.equal(await sunday.count(),0,'no row of zeros for a new plan')
+ await page.getByRole('button',{name:'Done: Try completing an assignment'}).first().click()
  await sunday.getByRole('region',{name:'Your week in review'}).waitFor()
  assert.match(await sunday.innerText(),/YOUR WEEK · SEP 21 – SEP 27/)
  assert.equal(await sunday.locator('.week-recap-days li').count(),7)
@@ -1929,7 +1932,7 @@ test('School setup guide: find the school, answer the grade, save, and land on t
  await page.getByLabel('Upload my schedule').waitFor()
  await page.getByRole('button',{name:'Skip for now: save the school calendar'}).click()
  await page.getByRole('heading',{name:'Check your classes'}).waitFor()
- await page.getByRole('button',{name:'Save to my calendar'}).click()
+ await page.getByRole('button',{name:'Save to my calendar'}).first().click()
  // Saved: the guide closes and the Planner is showing.
  await page.getByRole('region',{name:'Add a schedule'}).waitFor({state:'detached'})
  await page.locator('details.planner-more').waitFor()
@@ -2125,7 +2128,7 @@ test('Duxbury Middle School: the school’s 14-day Rotation of Periods (1a–7b,
  assert.match(await days.getByRole('row',{name:/^Day 11/}).innerText(),/French - Grade 6[\s\S]+Science 6[\s\S]+Geography[\s\S]+MATH 6[\s\S]+ASP6-01[\s\S]+STEM 6/)
  if(process.env.KONO_SHOTS){await mine.screenshot({path:process.env.KONO_SHOTS+'/dms-periods.png'})}
  await mine.getByRole('button',{name:'Build all 14 days'}).click()
- await page.getByRole('button',{name:'Save to my calendar'}).click()
+ await page.getByRole('button',{name:'Save to my calendar'}).first().click()
  await page.getByRole('region',{name:'Add a schedule'}).waitFor({state:'detached'})
  await waitFor(()=>{const s=cloud.users.alice.plan.data.studySeasons?.find(x=>x.school?.name==='Duxbury Middle School');return s&&Object.values(s.week).flat().length===14*7},'all 14 days (5 blocks, lunch and ASP) reach the account')
  const saved=cloud.users.alice.plan.data.studySeasons.find(x=>x.school?.name==='Duxbury Middle School')
@@ -2158,7 +2161,7 @@ test('Rotating school: Duxbury High’s 7 classes rotate through 5 blocks; KONO�
  // Asked up front: one known school day and its number, e.g. "September 28 is Day 4".
  const rotation=page.getByRole('region',{name:'Rotation day'})
  await rotation.getByRole('heading',{name:'Which rotation day is it?'}).waitFor()
- assert.match(await rotation.innerText(),/For example: Monday, September 28 is Day 4\./,'the example is the next school day')
+ assert.match(await rotation.innerText(),/for example, “Monday, September 28” and “Day 4”/,'the example is the next school day')
  assert.equal(await rotation.getByLabel('School day').inputValue(),'2026-09-28','it suggests the next school day, not a weekend')
  assert.ok(await rotation.getByRole('button',{name:'Set rotation'}).isDisabled())
  await rotation.getByLabel('School day').fill('2026-10-12')
@@ -2180,6 +2183,10 @@ test('Rotating school: Duxbury High’s 7 classes rotate through 5 blocks; KONO�
  assert.equal(posts.length,1);assert.equal(posts[0].photo?.mimeType,'image/jpeg','the picture-only PDF went to the AI as a picture');assert.doesNotMatch(posts[0].prompt,/Schedule text:/)
  assert.match(posts[0].prompt,/5 periods \(also called blocks\) every day/)
  const names=['Chemistry I','US History II','English 10','Spanish III','Algebra II','Ceramics','Free']
+ // Every class found: one line each (not seven forms), each with Edit; Edit all opens them.
+ assert.match(await mine.locator('.rotating-class-line').first().innerText(),/Class 1\s*Chemistry I · A321 · 1st lunch/)
+ assert.equal(await mine.locator('.rotating-class-line').count(),7)
+ await mine.getByRole('button',{name:'Edit all 7 classes'}).click()
  for(let i=0;i<7;i++)assert.equal(await mine.getByLabel('Class '+(i+1)+' name').inputValue(),names[i])
  assert.equal(await mine.getByLabel('Class 1 room').inputValue(),'A321')
  // Lunch comes from the department: science → 1st, history → 2nd, English → 3rd.
@@ -2195,7 +2202,7 @@ test('Rotating school: Duxbury High’s 7 classes rotate through 5 blocks; KONO�
  for(const text of ['Ceramics','Free','Chemistry I','US History II','Lunch 2','English 10'])assert.ok(day2.includes(text),'Day 2 is missing '+text+': '+day2)
  assert.equal(await built.getByRole('row',{name:/^Day 2/}).getByRole('cell').last().innerText(),'English 10','ASP goes with the Period 5 class')
  assert.match(await built.locator('thead').innerText(),/Period 1\s+8:20 AM/)
- await page.getByRole('button',{name:'Save to my calendar'}).click()
+ await page.getByRole('button',{name:'Save to my calendar'}).first().click()
  await page.getByRole('region',{name:'Add a schedule'}).waitFor({state:'detached'})
  await waitFor(()=>{const s=cloud.users.alice.plan.data.studySeasons?.find(x=>x.school?.name==='Duxbury High School');return s&&Object.values(s.week).flat().length===49},'all 7 days (5 blocks, lunch, ASP) reach the account')
  // Second semester, from My schedules: US History II becomes Economics on every day it meets, lunch included.
@@ -3448,6 +3455,7 @@ test('Wardrobe and daily wish: finishing work grants KONO’s wish, which earns 
 
 test('Focus finds: when a focus session runs all the way down, KONO (who read beside you) shares a find in its line; it unlocks in Decorate › Finds and can go on the island',async({context,page})=>{
  const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId
+ cloud.users.alice.plan.data.settings.parentMode=false // a student's focus session (a parent's Today leads with rides)
  await page.clock.install({time:new Date('2026-09-15T15:00:00')})
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
@@ -3570,6 +3578,7 @@ test('Bond hearts: KONO’s bond grows with what you do together; at 2 hearts a 
 })
 test('Break games: after a focus session KONO offers the arcade’s games for a break; one plays full screen and ends on its results, and the games stop when the five-minute break is over',async({context,page})=>{
  const cloud=fakeCloud()
+ cloud.users.alice.plan.data.settings.parentMode=false // a student's focus session (a parent's Today leads with rides)
  await page.clock.install({time:new Date('2026-09-15T15:00:00')})
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
@@ -3820,6 +3829,27 @@ test('Family extras: a family to-do list, a snack with a note for a kid’s KONO
  await heading(page,'Today');await kono(page)
  await page.getByText('Alice sent KONO',{exact:false}).first().waitFor()
  assert.match(await page.getByText('Alice sent KONO',{exact:false}).first().innerText(),/So proud of you!/)
+})
+
+test('Rides on a parent’s Today: when to leave, two rides one driver can’t both do, pick a driver for every week, and the ask text',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ await page.clock.setFixedTime(new Date('2026-10-13T14:00:00')) // a Tuesday
+ d.settings.parentMode=true
+ const ev=(id,date,time,endTime,kidId,location,extra={})=>({id,profileId:pid,date,time,endTime,title:id.replace(/-\d$/,''),kind:'sports',notes:'',kidId,location,...extra})
+ d.calendarEvents.push(ev('Soccer-1','2026-10-13','16:00','17:30','kid-leo','Riverside Park',{travelMinutes:20,recurringId:'soc'}),ev('Soccer-2','2026-10-20','16:00','17:30','kid-leo','Riverside Park',{travelMinutes:20,recurringId:'soc'}),ev('Dance-1','2026-10-13','16:15','17:00','kid-emma','Studio One'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await go(page,'Today')
+ const rides=page.getByRole('region',{name:'🚗 Rides'})
+ const text=await rides.innerText()
+ assert.match(text,/Soccer \(4 PM\) and Dance \(4:15 PM\)[\s\S]*two drivers/)
+ assert.match(text,/Leave\s*3:40 PM[\s\S]*Soccer/i)
+ await rides.getByRole('button',{name:'Who’s driving?'}).first().click()
+ assert.equal(await rides.getByRole('checkbox',{name:'Every week from now on'}).isChecked(),true)
+ await rides.getByLabel('Someone else').fill('Dad');await rides.getByRole('button',{name:'Set',exact:true}).click()
+ await waitFor(()=>cloud.users.alice.plan.data.calendarEvents.filter(e=>e.recurringId==='soc').every(e=>e.driver==='Dad'),'Dad wasn’t set on every soccer practice')
+ await rides.getByText('🚗 Dad').waitFor()
+ assert.doesNotMatch(await rides.innerText(),/two drivers/)
+ assert.match(await rides.innerText(),/1 ride needs a driver/)
 })
 
 test('Family wall calendar: Today sums up the day; Month shows each person’s things as pills in their color, a pill drags to another day with Undo; homework repeats every week and a change goes to the whole series; a kid gets an avatar from the grid',async()=>{
