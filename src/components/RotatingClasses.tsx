@@ -24,6 +24,8 @@ export default function RotatingClasses({season,bells,change,onReview}:{season:S
  const expanded=()=>paired?classes.map((c,i)=>i%2&&!split[(i-1)/2]?{...classes[i-1]}:c):classes
  const [guessed,setGuessed]=useState<boolean[]>(()=>Array(count).fill(false))
  const [files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[conflicts,setConflicts]=useState<string[]>([]),[error,setError]=useState(''),[tried,setTried]=useState(false)
+ // After an upload finds every class: one line each (Edit opens it), so the page isn't seven empty-looking forms.
+ const [compact,setCompact]=useState(false),[open,setOpen]=useState<Set<number>>(new Set())
  const ai=useAiHelper(season.profileId),cancel=useRef<AbortController|null>(null)
  useEffect(()=>()=>cancel.current?.abort(),[])
  const set=(i:number,p:Partial<RotationClass>)=>{setClasses(classes.map((c,j)=>j===i?{...c,...p}:c));if(p.lunchWave)setGuessed(guessed.map((g,j)=>j===i?false:g))}
@@ -67,6 +69,7 @@ export default function RotatingClasses({season,bells,change,onReview}:{season:S
    // Duxbury Middle counts periods (a period is found when its a meeting is).
    const total=paired?count/2:count,missed=paired?Array.from({length:total},(_,k)=>!found.classes[2*k].label).filter(Boolean).length:empty
    setMessage('Found '+(total-missed)+' of your '+total+(paired?' periods':' classes')+'. Check each one against your schedule'+(missed?' and fill in the missing '+(missed===1?'one':'ones'):'')+', then build your days.')
+   if(!missed&&!paired){setCompact(true);setOpen(new Set())}
   }catch(e){
    const why=e instanceof Error?e.message:'Could not read this schedule.'
    setMessage('');setError(why)
@@ -111,14 +114,18 @@ export default function RotatingClasses({season,bells,change,onReview}:{season:S
   </li>)}
    {bells.own&&own&&<li className="period-times-row"><strong>{bells.own.label} · {classTime(bells.own.start)}</strong><label>Name<input aria-label={bells.own.label+' name'} maxLength={200} value={own.label} onChange={e=>setOwn({...own,label:e.target.value})}/></label><label>Room / teacher<input aria-label={bells.own.label+' room'} maxLength={160} value={own.location} onChange={e=>setOwn({...own,location:e.target.value})}/></label></li>}
   </ol>
-  :<ol className="rotating-class-list">{classes.map((_,i)=><li key={i} className="period-times-row">
+  :<ol className={'rotating-class-list'+(compact?' is-compact':'')}>{classes.map((c,i)=>compact&&!open.has(i)?<li key={i} className="rotating-class-line">
+   <strong>Class {i+1}</strong><span>{c.label||'—'}{c.location?<small> · {c.location}</small>:null}{bells.lunch&&c.lunchWave?<small> · {['1st','2nd','3rd'][c.lunchWave-1]} lunch</small>:null}</span>
+   <button type="button" className="link-button" aria-label={'Edit class '+(i+1)} onClick={()=>setOpen(o=>new Set(o).add(i))}>Edit</button>
+  </li>:<li key={i} className="period-times-row">
    <strong>Class {i+1}</strong>
    {classRow(i,'Class '+(i+1),i===0?'e.g. Chemistry I':'Class name, or Free')}
   </li>)}</ol>}
+  {compact&&<p><button type="button" className="link-button" onClick={()=>{setCompact(false);setOpen(new Set())}}>Edit all {count} classes</button></p>}
   {bells.lunch&&(bells.lunchByDepartment?<p className="wb-muted">Lunch is during Block {lunchPeriod}, so each class’s lunch is used on the days it’s in Block {lunchPeriod}. It’s guessed from the department (1st for science, math and technology, 2nd for history and languages, 3rd for everything else); change any that are wrong.</p>
    :<p className="wb-muted">Lunch is during Block {lunchPeriod} ({bells.lunch&&([1,2,3] as const).map(w=>['1st','2nd','3rd'][w-1]+' '+classTime(bells.lunch!.waves[w][0])).join(', ')}). Pick each period’s lunch, used on the days it’s in Block {lunchPeriod}; if your lunch is always the same, pick it for all of them.</p>)}
-  <div className="rotation-grid-wrap"><table className="rotation-grid"><caption>Your days</caption><thead><tr><th scope="col">Day</th>{bells.periods.map(([start],p)=><Fragment key={p}>{p===ownAfter&&bells.own&&<th scope="col">{bells.own.label}<small>{classTime(bells.own.start)}</small></th>}<th scope="col">Block {p+1}<small>{classTime(start)}</small></th></Fragment>)}</tr></thead>
-   <tbody>{grid.map((row,d)=><tr key={d}><th scope="row">{cycle[d]}</th>{row.map((n,p)=><Fragment key={p}>{p===ownAfter&&bells.own&&<td>{own?.label.trim()||bells.own.name}</td>}<td>{paired&&<small className="rotation-key">{keys![n-1]}</small>}{name(n)}{bells.lunch&&p+1===lunchPeriod&&wave(n)?<small>Lunch {wave(n)}</small>:null}{after&&p+1===after.period?<small>+ {after.label}</small>:null}</td></Fragment>)}</tr>)}</tbody></table></div>
+  <details className="rotation-grid-details" open={!compact}><summary>See all {cycle.length} days</summary><div className="rotation-grid-wrap"><table className="rotation-grid"><caption>Your days</caption><thead><tr><th scope="col">Day</th>{bells.periods.map(([start],p)=><Fragment key={p}>{p===ownAfter&&bells.own&&<th scope="col">{bells.own.label}<small>{classTime(bells.own.start)}</small></th>}<th scope="col">Block {p+1}<small>{classTime(start)}</small></th></Fragment>)}</tr></thead>
+   <tbody>{grid.map((row,d)=><tr key={d}><th scope="row">{cycle[d]}</th>{row.map((n,p)=><Fragment key={p}>{p===ownAfter&&bells.own&&<td>{own?.label.trim()||bells.own.name}</td>}<td>{paired&&<small className="rotation-key">{keys![n-1]}</small>}{name(n)}{bells.lunch&&p+1===lunchPeriod&&wave(n)?<small>Lunch {wave(n)}</small>:null}{after&&p+1===after.period?<small>+ {after.label}</small>:null}</td></Fragment>)}</tr>)}</tbody></table></div></details>
   {error&&<p role="alert">{error}</p>}
   <button type="button" className="primary" disabled={busy} onClick={build}>Build all {cycle.length} days</button>
  </section>

@@ -2161,7 +2161,7 @@ test('Rotating school: Duxbury High’s 7 classes rotate through 5 blocks; KONO�
  // Asked up front: one known school day and its number, e.g. "September 28 is Day 4".
  const rotation=page.getByRole('region',{name:'Rotation day'})
  await rotation.getByRole('heading',{name:'Which rotation day is it?'}).waitFor()
- assert.match(await rotation.innerText(),/For example: Monday, September 28 is Day 4\./,'the example is the next school day')
+ assert.match(await rotation.innerText(),/for example, “Monday, September 28” and “Day 4”/,'the example is the next school day')
  assert.equal(await rotation.getByLabel('School day').inputValue(),'2026-09-28','it suggests the next school day, not a weekend')
  assert.ok(await rotation.getByRole('button',{name:'Set rotation'}).isDisabled())
  await rotation.getByLabel('School day').fill('2026-10-12')
@@ -2183,6 +2183,10 @@ test('Rotating school: Duxbury High’s 7 classes rotate through 5 blocks; KONO�
  assert.equal(posts.length,1);assert.equal(posts[0].photo?.mimeType,'image/jpeg','the picture-only PDF went to the AI as a picture');assert.doesNotMatch(posts[0].prompt,/Schedule text:/)
  assert.match(posts[0].prompt,/5 periods \(also called blocks\) every day/)
  const names=['Chemistry I','US History II','English 10','Spanish III','Algebra II','Ceramics','Free']
+ // Every class found: one line each (not seven forms), each with Edit; Edit all opens them.
+ assert.match(await mine.locator('.rotating-class-line').first().innerText(),/Class 1\s*Chemistry I · A321 · 1st lunch/)
+ assert.equal(await mine.locator('.rotating-class-line').count(),7)
+ await mine.getByRole('button',{name:'Edit all 7 classes'}).click()
  for(let i=0;i<7;i++)assert.equal(await mine.getByLabel('Class '+(i+1)+' name').inputValue(),names[i])
  assert.equal(await mine.getByLabel('Class 1 room').inputValue(),'A321')
  // Lunch comes from the department: science → 1st, history → 2nd, English → 3rd.

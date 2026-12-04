@@ -20,7 +20,7 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
  /** Free time before the next event or class today (store/upNext › freeWindow), if any. */
  free?:FreeWindow|null
  /** A new plan's next step, in place of "All caught up": add your classes, then your first assignment. */
- firstStep?:{kind:'classes'|'homework';onAction:()=>void}|null;subjectName:(id:string)=>string;today:string
+ firstStep?:{kind:'classes'|'homework';onAction:()=>void;onPhoto?:()=>void}|null;subjectName:(id:string)=>string;today:string
  onFocus:(taskId:string,minutes?:number)=>void;onStudy:(label:string)=>void;onDone:(id:string)=>void
 }){
  const hello=hour<5?'Hi':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'
@@ -58,7 +58,7 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
    <h2 className="up-next-tag">First step</h2>
    {firstStep.kind==='classes'?<><h3>Add your classes</h3><p>Pick your school and upload a photo or PDF of your schedule. KONO reads it and puts every class on your calendar.</p></>
     :<><h3>Add your first assignment</h3><p>Just type it, like “math worksheet due fri” or “bio test next wed”. KONO fills in the class and the day.</p></>}
-   <div className="up-next-actions"><button type="button" className="up-next-focus" onClick={firstStep.onAction}>{firstStep.kind==='classes'?'＋ Add my classes':'＋ Add an assignment'}</button></div>
+   <div className="up-next-actions"><button type="button" className="up-next-focus" onClick={firstStep.onAction}>{firstStep.kind==='classes'?'＋ Add my classes':'＋ Add an assignment'}</button>{firstStep.kind==='homework'&&firstStep.onPhoto&&<button type="button" className="up-next-done" onClick={firstStep.onPhoto}>📸 From a syllabus</button>}</div>
   </section>:<section className="up-next is-clear" aria-label="Up next"><h2 className="up-next-tag">Up next</h2><h3>All caught up</h3><p>Nothing due this week. Add something with ＋, or enjoy the break.</p><div className="up-next-actions"><button type="button" className="up-next-focus" onClick={()=>onStudy('Study time')}>▶ Focus anyway</button></div></section>)}
  </div>
 }

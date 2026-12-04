@@ -127,3 +127,7 @@
 @media(max-width:560px){:root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) .wb-class-quick .wb-class-add>summary:not(#a):not(#b):not(#c):not(#d):not(#e){font-size:0!important;width:30px!important;padding:0!important}}
 :root .workbench .planner-after .planner-plan-buttons:not(#a){display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:600px){:root .workbench .planner-after .planner-plan-card:not(#a){flex-wrap:wrap}:root .workbench .planner-after .planner-plan-buttons:not(#a){flex:1 1 100%;justify-content:stretch}:root .workbench .planner-after .planner-plan-buttons:not(#a)>button{flex:1}}
+.setup-next{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px!important;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 9%,var(--wb-surface,#fff))!important}
+.setup-next img{flex:none;object-fit:contain}.setup-next h2{margin:0;font-size:1.05rem}.setup-next p{margin:4px 0 8px;color:var(--wb-muted,inherit)}
+.setup-next-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.add-from-photo{margin:10px 0 0;font-size:.88rem;color:var(--wb-muted,inherit)}
