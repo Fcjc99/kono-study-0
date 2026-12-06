@@ -14,14 +14,13 @@ export type LyricLine=[number,number,string,number[]]
 /** `hit: 'tick'`: every hit plays a soft drum tick, not a note. A tile with no note (midi 0: in a sung song, a rapped word or a beat between lines) plays the tick too, so a hit never plays a note the singer isn't singing. */
 type Song={id:string;title:string;bpm:number;ms:number;hit?:'tick';lyrics?:LyricLine[];charts:Record<Level,Chart>}
 const SONGS=(charts as unknown as {songs:Song[]}).songs
-const SUNG=new Set(['beijing-delai','casa-fantasma','peanut-butter-delai'])
-const FROM:Record<string,string>={candy:'Sweet swap',gems:'Gem blitz',blast:'KONO blast','flow-1':'Flow · Drift','flow-2':'Flow · Tide','flow-3':'Flow · Pulse','flow-4':'Flow · Aurora','flow-5':'Flow · Zenith','beijing-delai':'🎤 Sung','casa-fantasma':'🎤 Sung','peanut-butter-delai':'🎤 Sung'}
+const FROM:Record<string,string>={candy:'Sweet swap',gems:'Gem blitz',blast:'KONO blast','flow-1':'Flow · Drift','flow-2':'Flow · Tide','flow-3':'Flow · Pulse','flow-4':'Flow · Aurora','flow-5':'Flow · Zenith'}
 const LANE_COLORS=['#ff7ab6','#7ad7ff','#9dff8a','#ffd36b'],LANE_DEEP=['#ff3f8e','#2aa9f0','#33cc6c','#ffad14']
 // A color mixed toward the night (k: how much of the color is left), for the Tiles board's background.
 const shade=(hex:string,k:number)=>{const n=parseInt(hex.slice(1),16),c=[n>>16,(n>>8)&255,n&255],d=[10,6,24];return 'rgb('+c.map((v,i)=>Math.round(v*k+d[i]*(1-k))).join(',')+')'}
 const LEVEL_COLORS:Record<Level,string>={easy:'#2fbf8f',medium:'#f59f2a',jeff:'#b06bff'}
 // Each song's cover: an emoji on two colors.
-const JACKETS:Record<string,[string,string,string]>={candy:['🍬','#ff9ac8','#ffd58a'],gems:['💎','#7fd8ff','#a98bff'],blast:['🧱','#ffb36b','#ff6b8a'],'flow-1':['🌌','#3a3f9e','#8fa2ff'],'flow-2':['🌊','#2f7fb8','#9ff0ff'],'flow-3':['🌙','#2a2350','#c27bff'],'flow-4':['🌠','#4b2d8f','#ff9ae0'],'flow-5':['✨','#1d5a6e','#ffe28a'],'beijing-delai':['🏮','#d8323c','#ffcf5a'],'casa-fantasma':['👻','#2b1d45','#7fe0c8'],'peanut-butter-delai':['🥜','#c98a4b','#ffe3a8']}
+const JACKETS:Record<string,[string,string,string]>={candy:['🍬','#ff9ac8','#ffd58a'],gems:['💎','#7fd8ff','#a98bff'],blast:['🧱','#ffb36b','#ff6b8a'],'flow-1':['🌌','#3a3f9e','#8fa2ff'],'flow-2':['🌊','#2f7fb8','#9ff0ff'],'flow-3':['🌙','#2a2350','#c27bff'],'flow-4':['🌠','#4b2d8f','#ff9ae0'],'flow-5':['✨','#1d5a6e','#ffe28a']}
 const jacketOf=(id:string)=>JACKETS[id]??['🎵','#888','#ccc']
 /** A song's best stars on a level, small: ★ ★ ♛, the earned ones gold. */
 function MiniStars({n}:{n:number}){return <span className="beat-mini-stars" role="img" aria-label={n+' of 3 stars'}>{[0,1,2].map(i=><i key={i} className={i<n?'is-on':''}>{i===2?'♛':'★'}</i>)}</span>}
@@ -75,7 +74,7 @@ export default function RhythmGame({ref,onEnd,onLeave}:{ref:Ref<GameHandle>;onEn
  // Overlays: the settings sheet (song select), the timing check (asked for, or a device's first song first),
  // and the pause sheet with its count back in.
  const [sheet,setSheet]=useState(false),[syncing,setSyncing]=useState<null|'ask'|'first'>(null),[paused,setPaused]=useState(false),[pausedAt,setPausedAt]=useState({ms:0,warm:false}),[countIn,setCountIn]=useState(0)
- const [filter,setFilter]=useState<'all'|'sung'|'todo'>('all')
+ const [filter,setFilter]=useState<'all'|'todo'>('all')
  // Classic: when the song stopped on a wrong or missed tile (the board holds still on it a moment).
  const stoppedAt=useRef(0)
  // The Timing and note speed in use while a song plays (only you change them: the settings, the timing check
@@ -530,11 +529,11 @@ export default function RhythmGame({ref,onEnd,onLeave}:{ref:Ref<GameHandle>;onEn
  const pickLevel=(l:Level)=>{setLevel(l);saveLast(song,l)}
  if(!playing){
   const best=readBeatBest(info.id,level),[,j1,j2]=jacketOf(info.id),li0=info.lyrics?.findIndex(l=>l[2].split(' ').length>=4)??-1,firstLine=li0>=0?info.lyrics![li0][2]:undefined,secondLine=li0>=0?info.lyrics![li0+1]?.[2]?.replace(/[.,!?;:—–-]+$/,''):undefined
-  const shown=SONGS.filter(s=>filter==='all'||filter==='sung'&&SUNG.has(s.id)||filter==='todo'&&!(readBeatBest(s.id,level)?.clear&&readBeatBest(s.id,level)!.clear!=='fail'))
+  const shown=SONGS.filter(s=>filter==='all'||filter==='todo'&&!(readBeatBest(s.id,level)?.clear&&readBeatBest(s.id,level)!.clear!=='fail'))
   return <div className="beat-ui beat-pick">
    <div className="beat-main">
     <section className="beat-hero" aria-label="Song" style={{'--j1':j1,'--j2':j2} as React.CSSProperties}>
-     <span className="beat-tag">{SUNG.has(info.id)?'🎤 Sung · tiles on the singing':FROM[info.id]}</span>
+     <span className="beat-tag">{FROM[info.id]}</span>
      <span className="beat-hero-art" aria-hidden="true">{jacketOf(info.id)[0]}</span>
      <h3>{info.title}</h3>
      <p className="beat-meta">{Math.round(info.bpm)} BPM · {clock(info.ms)}</p>
@@ -548,8 +547,8 @@ export default function RhythmGame({ref,onEnd,onLeave}:{ref:Ref<GameHandle>;onEn
     <button type="button" className="beat-warmup" onClick={()=>go(true)} disabled={loading}>Warm-up · 30 s <small>nothing counts</small></button>
    </div>
    <section className="beat-list" aria-label="Songs">
-    <div className="beat-list-head"><h3>All songs</h3><span>{SONGS.length} · {SUNG.size} sung</span></div>
-    <div className="beat-chips" role="group" aria-label="Show">{([['all','All'],['sung','🎤 Sung'],['todo','Not cleared']] as const).map(([k,n])=><button type="button" key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{n}</button>)}</div>
+    <div className="beat-list-head"><h3>All songs</h3><span>{SONGS.length}</span></div>
+    <div className="beat-chips" role="group" aria-label="Show">{([['all','All'],['todo','Not cleared']] as const).map(([k,n])=><button type="button" key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{n}</button>)}</div>
     <ul className="beat-songs">{shown.map(s=>{const b=readBeatBest(s.id,level);return <li key={s.id}><button type="button" aria-pressed={song===s.id} onClick={()=>pickSong(s.id)}><Jacket id={s.id}/><span className="beat-song-text"><b>{s.title}</b><small>{FROM[s.id]} · {Math.round(s.bpm)} BPM · {clock(s.ms)}</small></span><span className="beat-song-best"><MiniStars n={readBeatStars(s.id,level)}/>{b?<i aria-label={'Best '+b.score.toLocaleString()+', '+b.grade+(b.clear!=='fail'?', '+CLEAR_NAME[b.clear]:'')}>{b.grade}{CLEAR_MARK[b.clear]&&<em>{CLEAR_MARK[b.clear]}</em>}</i>:null}</span></button></li>})}
      {!shown.length&&<li className="beat-empty">Every song here is cleared on {LEVELS.find(l=>l.id===level)!.name}. 🎉</li>}</ul>
    </section>

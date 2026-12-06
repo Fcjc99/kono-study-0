@@ -4605,20 +4605,18 @@ test('KONO Beat, full screen: it opens on its song select (no start card), a fir
  await town.getByRole('button',{name:/KONO Beat/}).click()
  const beat=await openBeat(page)
  assert.equal(await beat.getByRole('region',{name:'Start'}).count(),0,'no start card')
- // A sung song: its card quotes a line of its lyrics; what a hit plays is a setting kept on this device.
- await beat.getByRole('button',{name:/^Beijing Delai/}).click()
- await beat.getByRole('region',{name:'Song',exact:true}).getByText(/Delai hit Beijing with a racket/).waitFor()
+ // Only the instrumental songs; what a hit plays is a setting kept on this device.
+ for(const gone of ['Beijing Delai','Casa Fantasma','Peanut Butter Delai'])assert.equal(await beat.getByRole('button',{name:new RegExp('^'+gone)}).count(),0,gone+' is gone')
+ await beat.getByRole('button',{name:/^Late Night Pulse/}).click()
  {const set=await beatSettings(beat);await set.getByRole('radio',{name:'Ticks'}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('kono-beat-hits')),'ticks');await set.getByRole('radio',{name:'Notes'}).click();await set.getByRole('button',{name:'Done'}).click()}
- await beat.getByRole('button',{name:/^▶ Play Beijing Delai/}).click()
+ await beat.getByRole('button',{name:/^▶ Play Late Night Pulse/}).click()
  // The first song on this device: the timing check first (skipped here), then the song (its START tile tapped).
  await skipBeatSync(beat);await tapStart(beat)
  const cv=beat.locator('.beat-canvas');await cv.waitFor()
  // Full screen: the app's buttons step aside, and the whole board (pads included) fits the phone.
  assert.equal(await beat.getByRole('button',{name:'✕ Leave'}).isVisible(),false,'the app bar is hidden while playing')
  const box=await cv.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=844+1&&box.height>=780,'the canvas fills the screen: '+JSON.stringify(box))
- // The lyrics: "Beijing!" is sung about 4.4 s in.
- await page.waitForFunction(()=>Number(document.querySelector('.beat-canvas')?.dataset.ms)>4700,null,{timeout:30000})
- assert.equal(await cv.getAttribute('data-lyric'),'Beijing!')
+ await page.waitForFunction(()=>Number(document.querySelector('.beat-canvas')?.dataset.ms)>1500,null,{timeout:30000})
  // Escape pauses (and only that: KONO Town stays open); the song's clock holds still.
  await page.keyboard.press('Escape')
  const paused=beat.getByRole('dialog',{name:'Paused'});await paused.waitFor()
@@ -4639,8 +4637,8 @@ test('KONO Beat, full screen: it opens on its song select (no start card), a fir
  // Back in: the song select opens on the song last played.
  await town.getByRole('button',{name:/KONO Beat/}).click()
  const again=await openBeat(page)
- assert.equal(await again.getByRole('button',{name:/^Beijing Delai/}).getAttribute('aria-pressed'),'true')
- await again.getByRole('button',{name:/^▶ Play Beijing Delai/}).click()
+ assert.equal(await again.getByRole('button',{name:/^Late Night Pulse/}).getAttribute('aria-pressed'),'true')
+ await again.getByRole('button',{name:/^▶ Play Late Night Pulse/}).click()
  assert.equal(await again.getByRole('dialog',{name:'Timing check'}).count(),0,'the timing check is only before the first song')
  await again.locator('.beat-canvas').waitFor();await tapStart(again);await endBeat(again)
  await again.getByRole('region',{name:'Results'}).getByRole('heading',{name:'Ended early'}).waitFor()
