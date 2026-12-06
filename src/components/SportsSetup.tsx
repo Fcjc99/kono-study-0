@@ -1,11 +1,12 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {useDraftState} from '../hooks/useDraftState'
-import {dayNames,localDate,uid,matchOutcome,type AppData,type MatchResult} from '../store/model'
+import {localDate,matchOutcome,type AppData,type MatchResult} from '../store/model'
 import {addWeeklyClass,weeklyClassDates,weeklyConflicts,type WeeklyClassInput} from '../store/weeklyClass'
-import {applyScheduleImport,suggestSchedule,type ImportRow} from '../store/scheduleImport'
 import {addDays} from '../store/studyScheduler'
 import type {PlannerRepository} from '../store/repository'
 import WeekdayPicker from './WeekdayPicker'
+import {planGames,readGames,saveGames,type Game,type GamePlan} from '../store/gameSchedule'
+import {classTime} from '../store/classSchedule'
 import './sports-setup.css'
 import DropZone from './DropZone'
 import TimeField from './TimeField'
@@ -15,7 +16,7 @@ import TimeField from './TimeField'
  * a student could skim past inside a long opponent name. */
 const homeAwayOf=(title:string):'HOME'|'AWAY'|null=>{
  const match=title.match(/\b(HOME|AWAY)$/)
- return match?match[1] as 'HOME'|'AWAY':null
+ return match?match[1] as 'HOME'|'AWAY':/ vs /.test(title)?'HOME':/ @ /.test(title)?'AWAY':null
 }
 
 export default function SportsSetup({data,save,draftKey}:{data:AppData;save:PlannerRepository['update'];draftKey:string}){
@@ -26,11 +27,11 @@ export default function SportsSetup({data,save,draftKey}:{data:AppData;save:Plan
  const [kidPick,setKidPick]=useDraftState(draftKey+':kid','')
  const kidId=kids.some(k=>k.id===kidPick)?kidPick:undefined
  return <section className="wb-panel school-setup"><div className="wb-section-head"><div><small>YOUR SPORTS SCHEDULE</small><h2>Sports</h2></div></div>
- <p>Add recurring practices, then add or upload your games/matches schedule. Sports items show in Calendar and Planner, and can be viewed on their own or together with academics.</p>
+ <p>Practices that repeat each week, and the game schedule.</p>
  <label>What sport?<input placeholder="Soccer, Track, Swim…" maxLength={200} value={sport} onChange={e=>setSport(e.target.value)}/></label>
  {kids.length>0&&<label>Whose team?<select value={kidId??''} onChange={e=>setKidPick(e.target.value)}><option value="">Everyone / not one kid</option>{kids.map(k=><option key={k.id} value={k.id}>{k.emoji?k.emoji+' ':''}{k.name}</option>)}</select></label>}
  <p className="wb-muted">Does the team use an app like TeamSnap or GameChanger? Use <strong>A calendar link</strong> instead, and games and practice changes come in by themselves.</p>
- <div className="wb-toolbar" role="group" aria-label="Sports setup sections">{[['practice','Practices'],['games','Games & matches']].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>
+ <div className="wb-toolbar" role="group" aria-label="Sports setup sections">{[['practice','Practices'],['games','Games']].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>
  <div hidden={tab!=='practice'}><SportsPractice data={data} save={save} draftKey={draftKey+':practice'} sport={sport} kidId={kidId}/></div>
  <div hidden={tab!=='games'}><SportsGames data={data} save={save} draftKey={draftKey+':games'} sport={sport} kidId={kidId}/></div>
  </section>
@@ -54,53 +55,65 @@ function SportsPractice({data,save,draftKey,sport,kidId}:{data:AppData;save:Plan
 }
 
 function SportsGames({data,save,draftKey,sport,kidId}:{data:AppData;save:PlannerRepository['update'];draftKey:string;sport:string;kidId?:string}){
- const profile=data.profiles.find(p=>p.id===data.activeProfileId)!
- const [file,setFile]=useState<File|null>(null),[text,setText]=useDraftState(draftKey+':text',''),[rows,setRows]=useDraftState<ImportRow[]>(draftKey+':rows',[])
- // A season upload usually happens partway through the season, so games already played (a date
- // before today) still need a valid year to resolve to — defaulting "Season starts" to the profile's
- // own start date (== today, for most profiles) silently excluded every past date from the year-
- // inference range in dateFrom(), misclassifying them as recurring weekly classes. Six months of
- // headroom on each side comfortably covers a real season's full date range either way.
- const [start,setStart]=useState(addDays(profile.start,-180)),[end,setEnd]=useState(profile.end),[order,setOrder]=useState<'mdy'|'dmy'>('mdy')
- const [busy,setBusy]=useState(false),[reading,setReading]=useState(false),[status,setStatus]=useState(''),[error,setError]=useState(''),[reviewed,setReviewed]=useState(false)
+ const profile=data.profiles.find(p=>p.id===data.activeProfileId)!,today=localDate()
+ const kid=kidId?data.kids.find(k=>k.id===kidId):undefined
+ const [text,setText]=useDraftState(draftKey+':text',''),[team,setTeam]=useDraftState(draftKey+':team',''),[minutes,setMinutes]=useDraftState(draftKey+':minutes',60)
+ const [order,setOrder]=useState<'mdy'|'dmy'>('mdy'),[choice,setChoice]=useState<Record<string,boolean>>({})
+ const [busy,setBusy]=useState(false),[reading,setReading]=useState(false),[status,setStatus]=useState(''),[error,setError]=useState('')
  const active=useRef<AbortController|null>(null),mounted=useRef(true)
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;active.current?.abort()}},[])
- const update=(id:string,patch:Partial<ImportRow>)=>{setReviewed(false);setRows(rows.map(r=>r.id===id?{...r,...patch}:r))}
- const read=async()=>{
-  if(!file||busy)return;setBusy(true);setReading(true);setError('');setStatus('Reading your schedule…');const controller=new AbortController();active.current=controller
+ const read=async(file:File)=>{
+  if(busy)return;setBusy(true);setReading(true);setError('');setStatus('Reading your schedule…');const controller=new AbortController();active.current=controller
   const timeout=window.setTimeout(()=>controller.abort(),180000)
   try{
    const isPdf=file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')
    const reader=await import('../store/readSchedulePdf')
    const result=isPdf?await reader.readSchedulePdf(file,1,5,controller.signal,m=>{if(mounted.current)setStatus(m)}):await reader.readSchedulePhoto(file,controller.signal,m=>{if(mounted.current)setStatus(m)})
-   if(!mounted.current)return;setText(result);setRows([]);setReviewed(false);setStatus('Text is ready. Check it below, then find games.')
-  }catch(e){if(mounted.current){setStatus('');setError(controller.signal.aborted?'Reading stopped. Try a clearer photo or fewer PDF pages.':e instanceof Error?e.message:'Could not read this file. Try a clearer scan or photo.')}}finally{clearTimeout(timeout);if(mounted.current){setBusy(false);setReading(false)}active.current=null}
+   if(!mounted.current)return;setText(result);setChoice({});setStatus('')
+  }catch(e){if(mounted.current){setStatus('');setError(controller.signal.aborted?'Reading stopped. Try a clearer photo or fewer PDF pages.':e instanceof Error?e.message:'Could not read this file. Try a clearer scan or photo, or paste the schedule.')}}finally{clearTimeout(timeout);if(mounted.current){setBusy(false);setReading(false)}active.current=null}
  }
- const suggestions=()=>{setRows(suggestSchedule(text,start,end,order));setReviewed(false);setStatus('Review every suggestion — check the type on each row. Unrecognized lines stay in the source text; add missing games manually.')}
+ const found=useMemo(()=>readGames(text,{team,order,today}),[text,team,order,today])
+ const plans=planGames(data,profile.id,found.games,kidId)
+ const key=(g:Game)=>g.date+(g.time??'')+g.opponent
+ const on=(p:GamePlan)=>choice[key(p.game)]??(p.status!=='same'&&p.game.date>=today)
+ const picked=plans.filter(on),adding=picked.filter(p=>p.status==='new').length,moving=picked.filter(p=>p.status==='moved').length
+ const whose=kid?kid.name+'’s':'your'
  const commit=async()=>{
-  if(busy||!reviewed)return;setBusy(true);setError('')
-  try{const seasonName=(sport.trim()||'Sports')+' season';const saved=await save(current=>applyScheduleImport(current,profile.id,rows,start,end,{eventKind:'sports',category:'sports',blockKind:'hobby',seasonName,kidId}).data);if(saved){setStatus('Games added. Find them in your Calendar and Planner, tagged as sports.');setRows([]);setReviewed(false);setText('');setFile(null)}else setError('Not saved yet. Your reviewed items remain here; check the save status before retrying.')}catch(e){setError(e instanceof Error?e.message:'Could not import.')}finally{setBusy(false)}
+  if(busy||!picked.length)return;setBusy(true);setError('')
+  try{const saved=await save(d=>saveGames(d,profile.id,picked.filter(p=>p.status!=='same'),{sport,kidId,minutes}));if(saved){setStatus([adding&&adding+' game'+(adding===1?'':'s')+' added',moving&&moving+' moved'].filter(Boolean).join(', ')+'. They’re on '+whose+' calendar'+(kid?' and in Rides':'')+'. When a new schedule comes out, paste it here again: KONO adds new games and moves changed ones.');setText('');setChoice({})}else setError('Not saved yet. Check the save status, then try again.')}catch(e){setError(e instanceof Error?e.message:'Could not add the games.')}finally{setBusy(false)}
  }
- const seasonGames=data.calendarEvents.filter(e=>e.profileId===profile.id&&e.kind==='sports'&&e.date>=start&&e.date<=end).sort((a,b)=>a.date.localeCompare(b.date))
+ const seasonGames=data.calendarEvents.filter(e=>e.profileId===profile.id&&e.kind==='sports'&&e.date>=addDays(today,-200)&&(e.kidId??'')===(kidId??'')&&homeAwayOf(e.title)).sort((a,b)=>a.date.localeCompare(b.date))
  const record=seasonGames.reduce((tally,g)=>{if(!g.result)return tally;const outcome=matchOutcome(g.result);return {...tally,[outcome]:tally[outcome]+1}},{win:0,loss:0,tie:0})
  const played=record.win+record.loss+record.tie
  const setResult=(id:string,result:MatchResult|undefined)=>void save(d=>({...d,calendarEvents:d.calendarEvents.map(e=>e.id===id?{...e,result}:e)}))
- return <div className="wb-panel school-setup"><h3>Games & matches</h3><p>Upload a photo or PDF of your games/matches schedule, or paste the text below. Review every suggestion before it's added — nothing is saved automatically.</p>
- {seasonGames.length>0&&<section className="season-record">
-  <div className="season-record-head"><h4>Season record</h4><span className="season-record-tally">{record.win}-{record.loss}{record.tie?'-'+record.tie:''} · {played} of {seasonGames.length} played</span></div>
+ const day=(date:string)=>new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})
+ return <div className="wb-panel school-setup games-setup"><h3>Games</h3><p>Paste the schedule from the coach’s email or the league website, or upload a photo or PDF of it. KONO picks out {whose} games.</p>
+ <fieldset disabled={busy}><DropZone accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" icon="⚽" inputLabel="Choose a photo or PDF (up to 20 MB)" label="Upload the schedule" hint="A photo or PDF · drag, paste or tap" onFiles={([f])=>{if(f)void read(f)}}/></fieldset>
+ {reading&&<button type="button" onClick={()=>active.current?.abort()}>Cancel reading</button>}
+ <label>Or paste it here<textarea rows={6} maxLength={100000} value={text} onChange={e=>{setText(e.target.value);setChoice({});setStatus('')}} placeholder={'Sat 4/11 9:00 AM Field 3 Tigers v Hawks\nvs. Hanover, Tue 10/14 4pm\n@ Wildcats 10/16 6:30'}/></label>
+ {found.teams.length>2&&<div className="games-team" role="group" aria-label={'Which team is '+(kid?kid.name+'’s':'yours')+'?'}><p><b>{found.needsTeam?'This schedule has '+found.teams.length+' teams. Which one is '+(kid?kid.name+'’s':'yours')+'?':'Team'}</b></p><div className="games-chips">{found.teams.map(t=><button type="button" key={t} aria-pressed={team.toLowerCase()===t.toLowerCase()} onClick={()=>{setTeam(t);setChoice({})}}>{t}</button>)}</div></div>}
+ {text.trim()&&!found.needsTeam&&!plans.length&&!reading&&<p className="wb-muted">KONO couldn’t find games in this. Each game needs a date, and a time or an opponent, like “Sat 4/11 9am vs Hawks”.</p>}
+ {plans.length>0&&<>
+  <h4>{plans.length} game{plans.length===1?'':'s'}{team?' for the '+team:''}</h4>
+  <ul className="games-list">{plans.map(p=>{const g=p.game,id='game-'+key(g).replace(/\W/g,'')
+   return <li key={key(g)} className={'is-'+p.status+(on(p)?'':' is-off')}><input id={id} type="checkbox" checked={on(p)} disabled={p.status==='same'} onChange={e=>setChoice({...choice,[key(g)]:e.target.checked})}/>
+    <label htmlFor={id}><span className="games-when"><b>{day(g.date)}</b>{g.time?' · '+classTime(g.time):''}</span>
+     <span className="games-what">{g.home===false?'@ ':'vs '}{g.opponent}{g.home!==undefined&&<span className={'home-away-badge is-'+(g.home?'home':'away')}>{g.home?'HOME':'AWAY'}</span>}</span>
+     {g.place&&<small>📍 {g.place}</small>}
+     {p.status==='moved'&&<small className="games-moved">Changed{p.was&&g.time&&p.was!==g.time?': was '+classTime(p.was):p.existing?.location!==g.place?': new place':''}</small>}
+     {p.status==='same'&&<small>Already on the calendar</small>}
+     {p.status==='new'&&g.date<today&&<small>Already played</small>}
+    </label></li>})}</ul>
+  <div className="import-fields"><label>Each game lasts<select value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>{[45,60,75,90,120,150].map(m=><option key={m} value={m}>{m<60?m+' min':m%60?Math.floor(m/60)+' h '+m%60+' min':m/60+' hour'+(m>60?'s':'')}</option>)}</select></label><label>Dates are written<select value={order} onChange={e=>{setOrder(e.target.value as typeof order);setChoice({})}}><option value="mdy">Month / day (4/11)</option><option value="dmy">Day / month (11/4)</option></select></label></div>
+  <button type="button" className="primary" disabled={busy||!(adding+moving)} onClick={()=>void commit()}>{busy?'Saving…':adding+moving?[adding&&'Add '+adding+' game'+(adding===1?'':'s'),moving&&(adding?'move ':'Move ')+moving].filter(Boolean).join(' and ')+(kid?' for '+kid.name:''):'Nothing new to add'}</button>
+ </>}
+ {status&&<p role="status">{status}</p>}{error&&<p role="alert">{error}</p>}
+ {seasonGames.length>0&&<details className="season-record"><summary><b>Season record</b> <span className="season-record-tally">{record.win}-{record.loss}{record.tie?'-'+record.tie:''} · {played} of {seasonGames.length} played</span></summary>
   <ul className="season-record-list">{seasonGames.map(g=>{const outcome=g.result?matchOutcome(g.result):null;const badge=homeAwayOf(g.title)
    return <li key={g.id} className={outcome?'is-'+outcome:''}>
-    <div className="season-record-row-head"><strong>{g.title.replace(/\s*(HOME|AWAY)$/,'')}</strong>{badge&&<span className={'home-away-badge is-'+badge.toLowerCase()}>{badge}</span>}<small>{g.date}</small></div>
+    <div className="season-record-row-head"><strong>{g.title.replace(/\s*(HOME|AWAY)$/,'')}</strong>{badge&&<span className={'home-away-badge is-'+badge.toLowerCase()}>{badge}</span>}<small>{day(g.date)}</small></div>
     <div className="season-record-score"><label>Us<input type="number" min={0} max={999} value={g.result?.ourScore??''} onChange={e=>setResult(g.id,{ourScore:Number(e.target.value),opponentScore:g.result?.opponentScore??0})}/></label><label>Opp<input type="number" min={0} max={999} value={g.result?.opponentScore??''} onChange={e=>setResult(g.id,{ourScore:g.result?.ourScore??0,opponentScore:Number(e.target.value)})}/></label>{outcome&&<span className={'match-outcome-chip is-'+outcome}>{outcome==='win'?'W':outcome==='loss'?'L':'T'}</span>}{g.result&&<button type="button" onClick={()=>setResult(g.id,undefined)}>Clear</button>}</div>
    </li>})}</ul>
- </section>}
- <fieldset disabled={busy}><DropZone accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" icon="⚽" inputLabel="Choose a photo or PDF (up to 20 MB)" label={file?file.name:'Drop a team schedule'} hint="A photo or PDF, up to 20 MB · drag, paste or tap" onFiles={([f])=>{setFile(f);setError('')}}/><button disabled={!file} onClick={()=>void read()}>Read selected file</button></fieldset>
- {reading&&<button onClick={()=>active.current?.abort()}>Cancel reading</button>}
- <fieldset disabled={busy}><div className="import-fields"><label>Season starts<input type="date" value={start} onInput={e=>{setStart(e.currentTarget.value);setReviewed(false)}}/></label><label>Season ends<input type="date" value={end} onInput={e=>{setEnd(e.currentTarget.value);setReviewed(false)}}/></label><label>Dates in this document<select value={order} onChange={e=>{setOrder(e.target.value as typeof order);setReviewed(false)}}><option value="mdy">Month / day / year</option><option value="dmy">Day / month / year</option></select></label></div>
- <label>Recognized text (editable)<textarea rows={8} maxLength={100000} value={text} onChange={e=>{setText(e.target.value);setReviewed(false)}} placeholder="Read a file or paste your games schedule here. Example: vs. Hanover — Tue 10/14 4:00pm"/></label><button disabled={!text.trim()} onClick={suggestions}>Find games</button><button onClick={()=>{setReviewed(false);setRows([...rows,{id:uid('import-row'),include:false,kind:'event',title:'',subject:'',date:'',weekdays:[],start:'',end:'',source:'Added manually'}])}} disabled={rows.length>=100}>＋ Add missing game</button>
- {rows.length>0&&<><h4>Review games</h4><p>Check each game against the original — and check the Type on each row. Only "Game / match" is tagged as sports; an exam or assignment caught up in the same paste stays an exam or assignment, not a sports item. Only selected items will be added.</p>{rows.map((row,i)=><fieldset className="import-row" key={row.id}><legend>Item {i+1}</legend><label className="import-select"><input type="checkbox" checked={row.include} onChange={e=>update(row.id,{include:e.target.checked})}/> Add this item</label><details><summary>Source text</summary><p>{row.source}</p></details><div className="import-fields"><label>Type<select value={row.kind} onChange={e=>update(row.id,{kind:e.target.value as ImportRow['kind']})}><option value="event">Game / match</option><option value="exam">Exam / test (not sports)</option><option value="task">Assignment (not sports)</option><option value="class">Recurring — repeats on weekdays</option><option value="subject">Subject only</option></select></label><label>Title<input maxLength={200} value={row.title} onChange={e=>update(row.id,{title:e.target.value})}/></label>{homeAwayOf(row.title)&&<span className={'home-away-badge is-'+homeAwayOf(row.title)!.toLowerCase()}>{homeAwayOf(row.title)}</span>}{row.kind!=='class'&&row.kind!=='subject'&&<label>Date<input type="date" value={row.date} onInput={e=>update(row.id,{date:e.currentTarget.value})}/></label>}</div>{row.kind==='class'?<><div className="import-weekdays">{dayNames.map((day,d)=><label key={day}><input type="checkbox" checked={row.weekdays.includes(d)} onChange={e=>update(row.id,{weekdays:e.target.checked?[...row.weekdays,d]:row.weekdays.filter(n=>n!==d)})}/>{day}</label>)}</div><div className="import-fields"><label>Start time<input type="time" value={row.start} onInput={e=>update(row.id,{start:e.currentTarget.value})}/></label><label>End time<input type="time" value={row.end} onInput={e=>update(row.id,{end:e.currentTarget.value})}/></label></div></>:row.kind!=='subject'&&<div className="import-fields"><label>Start time<input type="time" value={row.start} onInput={e=>update(row.id,{start:e.currentTarget.value})}/></label></div>}<button onClick={()=>{setRows(rows.filter(r=>r.id!==row.id));setReviewed(false)}}>Remove suggestion</button></fieldset>)}
- <label className="import-select"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/> I checked the selected dates and times against my schedule.</label><button className="primary" disabled={!reviewed||!rows.some(r=>r.include)} onClick={()=>void commit()}>Add {rows.filter(r=>r.include).length} selected games to my Planner</button></>}
- </fieldset>
- {status&&<p role="status">{status}</p>}{error&&<p role="alert">{error}</p>}
+ </details>}
  </div>
 }

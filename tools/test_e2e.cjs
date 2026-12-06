@@ -3852,6 +3852,36 @@ test('Rides on a parent’s Today: when to leave, two rides one driver can’t b
  assert.match(await rides.innerText(),/1 ride needs a driver/)
 })
 
+test('A league’s game schedule: paste it, pick your kid’s team, add only their games; paste the new one and a moved game moves instead of doubling',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data
+ await page.clock.setFixedTime(new Date('2026-03-02T10:00:00'))
+ d.settings.parentMode=true
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await go(page,'Planner')
+ await plannerMenu(page,'＋ Add a schedule')
+ const hub=page.getByRole('region',{name:'Add a schedule'})
+ await hub.getByRole('group',{name:'What do you have?'}).getByRole('button',{name:/^A sports season/}).click()
+ await hub.getByLabel('What sport?').fill('Soccer')
+ await hub.getByLabel('Whose team?').selectOption({label:'Leo'})
+ await hub.getByRole('group',{name:'Sports setup sections'}).getByRole('button',{name:'Games'}).click()
+ const league='Sat 4/11 9:00 AM Field 3 Tigers v Hawks\nSat 4/11 9:45 AM Field 3 Sharks v Comets\nSat 4/18 10:30 AM Field 1 Comets v Tigers\nSat 4/18 9:00 AM Field 2 Hawks v Sharks\nTue 4/21 6:00 PM Field 1 Tigers vs. Sharks'
+ await hub.getByLabel('Or paste it here').fill(league)
+ const pick=hub.getByRole('group',{name:'Which team is Leo’s?'})
+ assert.match(await pick.innerText(),/4 teams/)
+ await pick.getByRole('button',{name:'Tigers'}).click()
+ const list=hub.locator('.games-list')
+ assert.equal(await list.locator('li').count(),3)
+ assert.match(await list.innerText(),/vs Hawks[\s\S]*HOME[\s\S]*Field 3[\s\S]*@ Comets[\s\S]*AWAY/)
+ await hub.getByRole('button',{name:'Add 3 games for Leo'}).click()
+ await waitFor(()=>{const g=cloud.users.alice.plan.data.calendarEvents.filter(e=>e.kind==='sports'&&e.kidId==='kid-leo'&&/ (vs|@) /.test(e.title));return g.length===3&&g.some(e=>e.title==='Soccer @ Comets'&&e.time==='10:30'&&e.location==='Field 1')},'the three games never reached the account')
+ // The coach sends an updated schedule: the Comets game moved to 1 PM.
+ await hub.getByLabel('Or paste it here').fill(league.replace('10:30 AM Field 1 Comets','1:00 PM Field 1 Comets'))
+ await hub.getByText('Changed: was 10:30 AM').waitFor()
+ assert.equal(await hub.getByText('Already on the calendar').count(),2)
+ await hub.getByRole('button',{name:'Move 1 for Leo'}).click()
+ await waitFor(()=>{const g=cloud.users.alice.plan.data.calendarEvents.filter(e=>e.kind==='sports'&&e.kidId==='kid-leo'&&/ (vs|@) /.test(e.title));return g.length===3&&g.some(e=>e.title==='Soccer @ Comets'&&e.time==='13:00')},'the moved game wasn’t moved')
+})
+
 test('Family wall calendar: Today sums up the day; Month shows each person’s things as pills in their color, a pill drags to another day with Undo; homework repeats every week and a change goes to the whole series; a kid gets an avatar from the grid',async()=>{
  const {context,page}=await freshPage()
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
