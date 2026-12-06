@@ -18,3 +18,21 @@
 .match-outcome-chip.is-win{background:#dcf0e1;color:#1d6b3a}
 .match-outcome-chip.is-loss{background:#fde2d4;color:#a2481a}
 .match-outcome-chip.is-tie{background:#eee3ca;color:#7a6420}
+/* Games (SportsSetup › Games): pick your team, then one line per game. */
+.games-setup{display:grid;gap:12px}
+.games-team p{margin:0 0 6px}
+.games-chips{display:flex;flex-wrap:wrap;gap:6px}
+.games-chips button{min-height:38px;padding:0 16px;border-radius:999px}
+.games-setup .games-chips button[aria-pressed="true"]:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h){background:var(--wb-accent)!important;color:#fff!important;border-color:transparent!important}
+.games-setup h4{margin:4px 0 0}
+.games-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.games-list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--wb-line);border-radius:14px;background:var(--wb-surface)}
+.games-list li.is-off{opacity:.6}
+.games-list li.is-moved{border-color:color-mix(in srgb,#e8590c 45%,transparent)}
+.games-list input[type=checkbox]{width:20px;height:20px;margin:2px 0 0}
+.games-list label{display:grid;gap:2px;cursor:pointer}
+.games-list .games-what{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:700}
+.games-list small{color:var(--wb-muted)}
+.games-list .games-moved{color:#c2410c;font-weight:700}
+.games-setup .games-what .home-away-badge{margin:0;font-size:.66rem;padding:2px 8px}
+.season-record>summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
