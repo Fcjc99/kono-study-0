@@ -21,8 +21,6 @@ SONGS = [
     ('candy', 'Skipping Motif', 120.0, False), ('gems', 'Crystal Discoveries', 100.0, False), ('blast', 'Satisfying Resolutions', 107.9, False),
     ('flow-1', 'Floating Pads', 90.75, False), ('flow-2', 'Shimmering Motif', 100.05, False), ('flow-3', 'Late Night Pulse', 113.3, False),
     ('flow-4', 'Soaring Euphoria', 129.9, False), ('flow-5', 'Transcendent Arpeggios', 136.6, False),
-    ('beijing-delai', 'Beijing Delai', 130.2, True), ('casa-fantasma', 'Casa Fantasma', 124.06, True),
-    ('peanut-butter-delai', 'Peanut Butter Delai', 140.24, True),
 ]
 
 def load(path):
