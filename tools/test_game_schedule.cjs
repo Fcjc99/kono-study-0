@@ -59,4 +59,21 @@ assert.equal(comets.length,1);assert.deepEqual(plain([comets[0].time,comets[0].e
 assert.equal(gameTitle('',{opponent:'Owls',home:false}),'Game @ Owls')
 // Not games: nothing.
 assert.equal(readGames('Practice is moved to Wednesday.\nBring water!',{today}).games.length,0)
+// KONO's AI reading a grid ("1 v 6" with a key of team names): its answer becomes plain lines the reader takes.
+const ai=load('src/store/gameScheduleAi.ts')
+const answer=JSON.stringify({games:[
+ {date:'4/11',time:'9:00 AM',home:'Tigers',away:'Hawks',place:'Field 3'},
+ {date:'4/11',time:'10:30 AM',home:'Sharks',away:'Comets',place:'Field 3'},
+ {date:'4/18/2026',time:'9:00',home:'Comets',away:'Tigers',place:'Riverside Park (North)'},
+ {date:'4/25',time:null,opponent:'Owls',homeOrAway:'away',place:null},
+ {date:'someday',home:'X',away:'Y'},{date:'4/30',home:'Only one'},'junk']})
+const parsed=ai.parseGames('```json\n'+answer+'\n```')
+assert.equal(parsed.length,4)
+const lines=ai.gameLines(parsed)
+assert.equal(lines.split('\n')[0],'4/11 9:00 AM Tigers v Hawks (Field 3)')
+assert.equal(lines.split('\n')[3],'4/25 @ Owls')
+assert.deepEqual(brief(readGames(lines.split('\n').slice(0,3).join('\n'),{today,team:'Tigers'})),[['2026-04-11','09:00','H','Hawks','Field 3'],['2026-04-18','09:00','A','Comets','Riverside Park North']])
+assert.throws(()=>ai.parseGames('not json'),/couldn’t read/)
+assert.throws(()=>ai.parseGames('{"nope":1}'),/No games/)
+assert.match(ai.gamePrompt('2026-03-01'),/team names[\s\S]*2026-03-01/)
 console.log('game schedules: ok')

@@ -7,6 +7,7 @@ import type {PlannerRepository} from '../store/repository'
 import WeekdayPicker from './WeekdayPicker'
 import {planGames,readGames,saveGames,type Game,type GamePlan} from '../store/gameSchedule'
 import {classTime} from '../store/classSchedule'
+import {useAiHelper} from '../hooks/useAiHelper'
 import './sports-setup.css'
 import DropZone from './DropZone'
 import TimeField from './TimeField'
@@ -60,7 +61,7 @@ function SportsGames({data,save,draftKey,sport,kidId}:{data:AppData;save:Planner
  const [text,setText]=useDraftState(draftKey+':text',''),[team,setTeam]=useDraftState(draftKey+':team',''),[minutes,setMinutes]=useDraftState(draftKey+':minutes',60)
  const [order,setOrder]=useState<'mdy'|'dmy'>('mdy'),[choice,setChoice]=useState<Record<string,boolean>>({})
  const [busy,setBusy]=useState(false),[reading,setReading]=useState(false),[status,setStatus]=useState(''),[error,setError]=useState('')
- const active=useRef<AbortController|null>(null),mounted=useRef(true)
+ const active=useRef<AbortController|null>(null),mounted=useRef(true),{provider,apiKey,ready}=useAiHelper(profile.id)
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;active.current?.abort()}},[])
  const read=async(file:File)=>{
   if(busy)return;setBusy(true);setReading(true);setError('');setStatus('Reading your schedule…');const controller=new AbortController();active.current=controller
@@ -68,6 +69,17 @@ function SportsGames({data,save,draftKey,sport,kidId}:{data:AppData;save:Planner
   try{
    const isPdf=file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')
    const reader=await import('../store/readSchedulePdf')
+   // KONO's AI first: it reads any layout (a grid of team numbers, a phone photo). Without it, or if it
+   // fails, the text is read on this device.
+   if(ready){
+    try{
+     setStatus('KONO is reading the schedule…')
+     const pictures=isPdf?(await Promise.all([1,2].map(n=>reader.pdfPageImage(file,true,n)))).filter(Boolean) as {base64:string;mimeType:string}[]:[{base64:await new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]??'');r.onerror=()=>reject(new Error('Could not read that photo.'));r.readAsDataURL(file)}),mimeType:file.type||'image/jpeg'}]
+     const {readGamesWithAi}=await import('../store/gameScheduleAi')
+     const lines=await readGamesWithAi(pictures,provider,apiKey,today)
+     if(!mounted.current)return;setText(lines);setChoice({});setStatus('');return
+    }catch(e){if(controller.signal.aborted||!mounted.current)throw e;setStatus((e instanceof Error?e.message+' ':'')+'Reading it on this device instead…')}
+   }
    const result=isPdf?await reader.readSchedulePdf(file,1,5,controller.signal,m=>{if(mounted.current)setStatus(m)}):await reader.readSchedulePhoto(file,controller.signal,m=>{if(mounted.current)setStatus(m)})
    if(!mounted.current)return;setText(result);setChoice({});setStatus('')
   }catch(e){if(mounted.current){setStatus('');setError(controller.signal.aborted?'Reading stopped. Try a clearer photo or fewer PDF pages.':e instanceof Error?e.message:'Could not read this file. Try a clearer scan or photo, or paste the schedule.')}}finally{clearTimeout(timeout);if(mounted.current){setBusy(false);setReading(false)}active.current=null}
@@ -88,7 +100,7 @@ function SportsGames({data,save,draftKey,sport,kidId}:{data:AppData;save:Planner
  const setResult=(id:string,result:MatchResult|undefined)=>void save(d=>({...d,calendarEvents:d.calendarEvents.map(e=>e.id===id?{...e,result}:e)}))
  const day=(date:string)=>new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})
  return <div className="wb-panel school-setup games-setup"><h3>Games</h3><p>Paste the schedule from the coach’s email or the league website, or upload a photo or PDF of it. KONO picks out {whose} games.</p>
- <fieldset disabled={busy}><DropZone accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" icon="⚽" inputLabel="Choose a photo or PDF (up to 20 MB)" label="Upload the schedule" hint="A photo or PDF · drag, paste or tap" onFiles={([f])=>{if(f)void read(f)}}/></fieldset>
+ <fieldset disabled={busy}><DropZone accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" icon="⚽" inputLabel="Choose a photo or PDF (up to 20 MB)" label="Upload the schedule" hint={ready?'A photo or PDF, any layout: KONO’s AI reads it':'A photo or PDF · drag, paste or tap'} onFiles={([f])=>{if(f)void read(f)}}/></fieldset>
  {reading&&<button type="button" onClick={()=>active.current?.abort()}>Cancel reading</button>}
  <label>Or paste it here<textarea rows={6} maxLength={100000} value={text} onChange={e=>{setText(e.target.value);setChoice({});setStatus('')}} placeholder={'Sat 4/11 9:00 AM Field 3 Tigers v Hawks\nvs. Hanover, Tue 10/14 4pm\n@ Wildcats 10/16 6:30'}/></label>
  {found.teams.length>2&&<div className="games-team" role="group" aria-label={'Which team is '+(kid?kid.name+'’s':'yours')+'?'}><p><b>{found.needsTeam?'This schedule has '+found.teams.length+' teams. Which one is '+(kid?kid.name+'’s':'yours')+'?':'Team'}</b></p><div className="games-chips">{found.teams.map(t=><button type="button" key={t} aria-pressed={team.toLowerCase()===t.toLowerCase()} onClick={()=>{setTeam(t);setChoice({})}}>{t}</button>)}</div></div>}

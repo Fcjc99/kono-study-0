@@ -29,7 +29,7 @@ function withYear(month:number,day:number,year:number|undefined,today:string):st
 }
 
 /** A date in the text, and the text with it taken out. */
-function findDate(s:string,order:'mdy'|'dmy',today:string):{date:string;rest:string}|null{
+export function findDate(s:string,order:'mdy'|'dmy',today:string):{date:string;rest:string}|null{
  let m=s.match(new RegExp('\\b'+MONTH+'\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s*(\\d{4}))?','i'))
  if(m){const date=withYear(MONTHS.indexOf(m[1].slice(0,3).toLowerCase())+1,Number(m[2]),m[3]?Number(m[3]):undefined,today);if(date)return {date,rest:s.replace(m[0],' ')}}
  m=s.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+'+MONTH+'(?:,?\\s*(\\d{4}))?','i'))
@@ -41,7 +41,7 @@ function findDate(s:string,order:'mdy'|'dmy',today:string):{date:string;rest:str
 
 /** A start time (and an end, for "4-5:30pm"), and the text with it taken out. Without AM or PM,
  * 1 to 6 o'clock is the afternoon: games don't start at 4 in the morning. */
-function findTime(s:string):{time:string;endTime?:string;rest:string}|null{
+export function findTime(s:string):{time:string;endTime?:string;rest:string}|null{
  const re=/(?:\bat\s+)?\b(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?(?:\s*[-–—to]+\s*(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?)?(?![\d/])/gi
  for(const m of s.matchAll(re)){
   const hasColon=m[2]!==undefined,ap=(m[3]??m[6])?.toLowerCase()
@@ -63,10 +63,10 @@ const either=(w:string)=>'['+w[0].toUpperCase()+w[0]+']'+w.slice(1)
 const PLACE=new RegExp('(?:[A-Z][\\w\'.-]*\\s+){0,3}(?:'+PLACE_WORDS.map(either).join('|')+')\\b\\.?(?:\\s*#?\\s*\\d+[A-Za-z]?)?')
 /** A numbered field or court on its own ("Field 3", "Court 2B"), found first so the team next to it stays the team. */
 const NUMBERED=new RegExp('(?:'+['field','fld','court','diamond','pitch','rink','pool','turf','gym'].map(either).join('|')+')\\b\\.?\\s*#?\\s*\\d+[A-Za-z]?\\b')
-const placeIn=(s:string)=>s.match(NUMBERED)??s.match(PLACE)
+export const placeIn=(s:string)=>s.match(NUMBERED)??s.match(PLACE)
 /** Notes that aren't the game: "Game 1:", "(arrive 30 min early)", "Week 3". */
 const NOTES=/\b(game|match|week|wk|round|rd)\s*#?\s*\d+\s*:?|\([^)]*\b(arrive|early|warm|bring|wear|jersey|uniform|snack)[^)]*\)|\b(arrive|please arrive|warm-?ups?)\b[^,.;|]*/gi
-type Raw={date:string;time?:string;endTime?:string;a?:string;b?:string;sep?:string;only?:string;home?:boolean;rest:string;line:string}
+type Raw={date:string;time?:string;endTime?:string;a?:string;b?:string;sep?:string;only?:string;home?:boolean;place?:string;rest:string;line:string}
 
 /** One game's text (a line, or a few table cells joined), or null if it isn't a game. */
 function readRecord(text:string,date:string|null,order:'mdy'|'dmy',today:string):Raw|null{
@@ -76,18 +76,22 @@ function readRecord(text:string,date:string|null,order:'mdy'|'dmy',today:string)
  const day=d?.date??date;if(!day)return null
  const t=findTime(s);if(t)s=t.rest
  s=s.replace(WEEKDAY,' ').replace(NOTES,' ')
+ // A place in brackets at the end: "Tigers v Hawks (Field 3)".
+ const par=s.match(/\(([^()]{2,60})\)\s*$/),place=par&&!/^\s*[HA]\s*$/i.test(par[1])?clean(par[1]):undefined
+ if(place)s=s.replace(par![0],' ')
+ const at=place?{place}:{}
  let home:boolean|undefined
  const ha=s.match(/\(\s*([HA])\s*\)|\b(home|away)\b/i)
  if(ha){home=(ha[1]??ha[2]).toLowerCase().startsWith('h');s=s.replace(ha[0],' ')}
  // "vs Hanover" / "@ Wildcats" / "at Wildcats": a team's own schedule, the opponent only.
  const lead=s.match(/^\s*(vs\.?|v\.?|versus|@|at)\s+(.+)$/i)
- if(lead){const away=/^(@|at)$/i.test(lead[1]);return {date:day,...t&&{time:t.time,...(t.endTime?{endTime:t.endTime}:{})},only:lead[2],home:home??!away,rest:'',line:text}}
+ if(lead){const away=/^(@|at)$/i.test(lead[1]);return {date:day,...t&&{time:t.time,...(t.endTime?{endTime:t.endTime}:{})},only:lead[2],home:home??!away,...at,rest:'',line:text}}
  const vs=s.match(/^(.*?\S)\s+(vs\.?|v\.?|versus|@)\s+(\S.*)$/i)
- if(vs)return {date:day,...t&&{time:t.time,...(t.endTime?{endTime:t.endTime}:{})},a:vs[1],sep:vs[2],b:vs[3],...(home!==undefined?{home}:{}),rest:'',line:text}
+ if(vs)return {date:day,...t&&{time:t.time,...(t.endTime?{endTime:t.endTime}:{})},a:vs[1],sep:vs[2],b:vs[3],...(home!==undefined?{home}:{}),...at,rest:'',line:text}
  // A table row: the date, the time, the opponent and HOME or AWAY, without "vs".
  const rest=clean(s)
- if(t&&rest&&home!==undefined)return {date:day,time:t.time,...(t.endTime?{endTime:t.endTime}:{}),only:rest,home,rest:'',line:text}
- if(t&&rest&&/[a-z]{3}/i.test(rest)&&!/^(date|time|opponent|location)/i.test(rest))return {date:day,time:t.time,...(t.endTime?{endTime:t.endTime}:{}),only:rest,rest:'',line:text}
+ if(t&&rest&&home!==undefined)return {date:day,time:t.time,...(t.endTime?{endTime:t.endTime}:{}),only:rest,home,...at,rest:'',line:text}
+ if(t&&rest&&/[a-z]{3}/i.test(rest)&&!/^(date|time|opponent|location)/i.test(rest))return {date:day,time:t.time,...(t.endTime?{endTime:t.endTime}:{}),only:rest,...at,rest:'',line:text}
  return null
 }
 
@@ -130,14 +134,14 @@ export function readGames(text:string,options:{team?:string;order?:'mdy'|'dmy';t
   if(r.only!==undefined){
    const at=r.only.match(/^(.*?\S)\s+(?:at|@)\s+(.+)$/i),paren=r.only.match(/^(.*?)\s*\(([^)]*)\)\s*$/)
    const {team,place}=at?{team:at[1],place:at[2]}:paren&&PLACE.test(paren[2])?{team:paren[1],place:paren[2]}:splitSide(r.only,teams,false)
-   games.push({date:r.date,...(r.time?{time:r.time}:{}),...(r.endTime?{endTime:r.endTime}:{}),opponent:clean(team),...(r.home!==undefined?{home:r.home}:{}),place:clean(place),line:r.line});continue}
+   games.push({date:r.date,...(r.time?{time:r.time}:{}),...(r.endTime?{endTime:r.endTime}:{}),opponent:clean(team),...(r.home!==undefined?{home:r.home}:{}),place:r.place??clean(place),line:r.line});continue}
   const A=splitSide(r.a!,teams,true),B=splitSide(r.b!,teams,false)
   const isA=!!mine&&A.team.toLowerCase().includes(mine),isB=!!mine&&B.team.toLowerCase().includes(mine)
   if(mine&&!isA&&!isB)continue
   if(needsTeam)continue
   const away=r.sep==='@',firstHome=!away
   const usFirst=mine?isA:true
-  games.push({date:r.date,...(r.time?{time:r.time}:{}),...(r.endTime?{endTime:r.endTime}:{}),opponent:usFirst?B.team:A.team,home:r.home!==undefined?r.home:usFirst===firstHome,place:A.place||B.place,line:r.line})
+  games.push({date:r.date,...(r.time?{time:r.time}:{}),...(r.endTime?{endTime:r.endTime}:{}),opponent:usFirst?B.team:A.team,home:r.home!==undefined?r.home:usFirst===firstHome,place:r.place??(A.place||B.place),line:r.line})
  }
  const seen=new Set<string>()
  const unique=games.filter(g=>g.opponent&&!seen.has(g.date+g.time+g.opponent.toLowerCase())&&(seen.add(g.date+g.time+g.opponent.toLowerCase()),true)).sort((a,b)=>(a.date+(a.time??'')).localeCompare(b.date+(b.time??'')))

@@ -3882,6 +3882,36 @@ test('A league’s game schedule: paste it, pick your kid’s team, add only the
  await waitFor(()=>{const g=cloud.users.alice.plan.data.calendarEvents.filter(e=>e.kind==='sports'&&e.kidId==='kid-leo'&&/ (vs|@) /.test(e.title));return g.length===3&&g.some(e=>e.title==='Soccer @ Comets'&&e.time==='13:00')},'the moved game wasn’t moved')
 })
 
+test('Teams on the Family page: each kid’s sport with the next game and practice and the record; a coach’s message cancels and moves the right ones; Update schedule opens that kid’s games',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ await page.clock.setFixedTime(new Date('2026-12-07T10:00:00')) // a Monday
+ d.settings.parentMode=true
+ const ev=(id,date,time,endTime,title,kidId,extra={})=>({id,profileId:pid,date,time,endTime,title,kind:'sports',notes:'',kidId,...extra})
+ d.calendarEvents.push(ev('p1','2026-12-08','16:00','17:30','Soccer practice','kid-leo',{location:'Riverside Park'}),ev('p2','2026-12-10','16:00','17:30','Soccer practice','kid-leo',{location:'Riverside Park'}),
+  ev('g1','2026-12-12','09:00','10:00','Soccer vs Hawks','kid-leo',{location:'Field 3'}),ev('g2','2026-12-19','10:30','11:30','Soccer @ Comets','kid-leo',{location:'Field 1'}),ev('b1','2026-12-08','18:00','19:00','Basketball practice','kid-emma'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await go(page,'Kids')
+ await page.getByRole('group',{name:'Whose family page'}).getByRole('button',{name:/Leo/}).click()
+ const leo=page.getByRole('region',{name:'Leo’s teams'})
+ const text=await leo.innerText()
+ assert.match(text,/Soccer[\s\S]*Next game[\s\S]*Sat, Dec 12 · 9:00 AM · vs Hawks[\s\S]*Field 3[\s\S]*Next practice[\s\S]*Tomorrow · 4:00 PM[\s\S]*Games left\s*2/)
+ assert.doesNotMatch(text,/Basketball/,'Emma’s practice isn’t on Leo’s card')
+ await leo.getByRole('button',{name:'📨 The coach sent a change'}).click()
+ await leo.getByLabel('Paste a message from the coach').fill('Hi parents! Practice is cancelled Tuesday because of the rain.\nSaturday’s game vs Hawks moved to Sunday at 11am, Field 2.\nPlease bring water bottles.')
+ const changes=leo.getByRole('list',{name:'Changes KONO found'})
+ assert.match(await changes.innerText(),/Cancel: Soccer practice[\s\S]*Tue, Dec 8[\s\S]*Move: Soccer vs Hawks[\s\S]*Sun, Dec 13 · 11:00 AM · 📍 Field 2/)
+ await leo.getByRole('button',{name:'Apply 2 changes'}).click()
+ await waitFor(()=>{const e=cloud.users.alice.plan.data.calendarEvents;const g=e.find(x=>x.id==='g1');return !e.some(x=>x.id==='p1')&&e.some(x=>x.id==='b1')&&g&&g.date==='2026-12-13'&&g.time==='11:00'&&g.endTime==='12:00'&&g.location==='Field 2'},'the coach’s changes never reached the account')
+ await leo.getByText('Done: 1 cancelled, 1 moved.').waitFor()
+ assert.match(await leo.innerText(),/Next practice[\s\S]*Thu, Dec 10/)
+ // Update schedule: the sports setup on Games, with Leo and Soccer picked.
+ await leo.getByRole('button',{name:'Update schedule'}).click()
+ const hub=page.getByRole('region',{name:'Add a schedule'})
+ assert.equal(await hub.getByLabel('Whose team?').inputValue(),'kid-leo')
+ assert.equal(await hub.getByLabel('What sport?').inputValue(),'Soccer')
+ assert.equal(await hub.getByRole('group',{name:'Sports setup sections'}).getByRole('button',{name:'Games'}).getAttribute('aria-pressed'),'true')
+})
+
 test('Family wall calendar: Today sums up the day; Month shows each person’s things as pills in their color, a pill drags to another day with Undo; homework repeats every week and a change goes to the whole series; a kid gets an avatar from the grid',async()=>{
  const {context,page}=await freshPage()
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
