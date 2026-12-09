@@ -3266,6 +3266,30 @@ test('Round 3 Settings: a list of sections that say what’s set; each opens alo
  await page.getByRole('button',{name:'All settings'}).click()
  await list.waitFor()
 })
+test('Get ready for a test: review sessions before it in free time, each saying what to do; they’re saved linked to the test and planning again replaces them',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ await page.clock.setFixedTime(new Date('2026-12-09T16:00:00')) // a Wednesday
+ d.settings.parentMode=false
+ d.exams.push({id:'ex-soon',profileId:pid,subjectId:'sub-bio',title:'Bio unit 4 test',due:'2026-12-11',notes:'',done:false})
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await go(page,'Study')
+ await page.getByRole('button',{name:'✨ Get ready'}).click()
+ const prep=page.getByRole('dialog',{name:'Get ready: Bio unit 4 test'})
+ assert.match(await prep.innerText(),/Friday, December 11 · in 2 days · Biology[\s\S]*No flashcards for Biology yet/)
+ const list=prep.getByRole('list',{name:'Review sessions'})
+ assert.match(await list.innerText(),/Today[\s\S]*Make flashcards[\s\S]*Tomorrow[\s\S]*Last look/)
+ await prep.getByLabel('Start time, Tomorrow').fill('19:00')
+ await prep.getByRole('button',{name:'Add 2 review sessions'}).click()
+ await prep.waitFor({state:'detached'})
+ await waitFor(()=>{const e=cloud.users.alice.plan.data.calendarEvents.filter(x=>x.planFor==='exam:ex-soon');return e.length===2&&e.some(x=>x.date==='2026-12-10'&&x.time==='19:00'&&x.endTime==='19:30'&&x.kind==='study'&&x.title==='Review: Bio unit 4 test')},'the review sessions never reached the account')
+ // Again: it says they're planned, and adding replaces them (not twice as many).
+ await page.getByRole('button',{name:'✨ Get ready'}).click()
+ await prep.getByText('2 review sessions are already planned').waitFor()
+ await prep.getByRole('button',{name:/^Add \d review sessions?$/}).click()
+ await prep.waitFor({state:'detached'})
+ await page.waitForTimeout(500)
+ assert.ok(cloud.users.alice.plan.data.calendarEvents.filter(x=>x.planFor==='exam:ex-soon').length<=2)
+})
 test('Round 3 K-Quiz and search: ＋ Make a study set opens where-from tiles; search says Test and a friendly date',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))

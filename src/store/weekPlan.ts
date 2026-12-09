@@ -61,9 +61,9 @@ export function busyTimes(data: AppData, date: string): [number, number][] {
 
 /** Free study time on each of the next days: the study window for that day minus busy times (with a
  * 10-minute cushion), keeping gaps of at least 20 minutes. Today starts from the next quarter hour. */
-export function freeSlots(data: AppData, today: string, nowClock: string, options: WeekPlanOptions = defaultWeekPlanOptions): FreeSlot[] {
+export function freeSlots(data: AppData, today: string, nowClock: string, options: WeekPlanOptions = defaultWeekPlanOptions, days = PLAN_DAYS): FreeSlot[] {
   const slots: FreeSlot[] = []
-  for (let i = 0; i < PLAN_DAYS; i++) {
+  for (let i = 0; i < days; i++) {
     const date = addDays(today, i), weekend = [0, 6].includes(weekdayOf(date)), window = weekend ? options.weekend : options.weekday
     let from = toMinutes(window.from)
     const to = toMinutes(window.to)

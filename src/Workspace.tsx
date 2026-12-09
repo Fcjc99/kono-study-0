@@ -80,6 +80,7 @@ const MealPlan=lazy(()=>import('./components/MealPlan'))
 const Pickups=lazy(()=>import('./components/Pickups'))
 const RidesToday=lazy(()=>import('./components/RidesToday'))
 const KidTeams=lazy(()=>import('./components/KidTeams'))
+const TestPrep=lazy(()=>import('./components/TestPrep'))
 const FamilyTodos=lazy(()=>import('./components/FamilyTodos'))
 const ChoresDay=lazy(()=>import('./components/ChoresDay'))
 const TodoEditor=lazy(()=>import('./components/TodoEditor'))
@@ -288,7 +289,7 @@ function Workspace({store}:{store:Store}){
  const dismissMessage=useCallback(()=>setMessage(''),[setMessage])
  // Today view: just KONO and today's list, the island one tap away. The installed app opens to it on a
  // phone (unless turned off on this device), and so does its Today shortcut.
- const [planRequest,setPlanRequest]=useState(0)
+ const [planRequest,setPlanRequest]=useState(0),[prepFor,setPrepFor]=useState<string|null>(null)
  // Planner: the calendar first; Plan my week, Your week so far and the study planner open from its ⋯ menu.
  const [recapOpen,setRecapOpen]=useState(false),plannerMoreRef=useRef<HTMLDetailsElement>(null)
  // The top bar: Search and ＋ Add; Undo, Redo, voice, Trash and the account sit in its ⋯ menu.
@@ -1189,7 +1190,7 @@ function Workspace({store}:{store:Store}){
  const homeAvailable:HomeWidget[]=homeLayout.order.filter(id=>id==='sanctuary'?false:id==='family'?familyHome:id==='todos'?kidTodos.length>0||(parentMode&&profileKids.length>0):id==='meals'?profileKids.length>0&&!profile.kidId:id==='focus'?!familyLean:true)
  const todayCount=overdue.length+pastReminders.length+todayClasses.length+todayLoose.length,tomorrowCount=tomorrowClasses.length+tomorrowLoose.length
  const setupLeft=startSkipped.has('all')?0:startSteps.filter(st=>!st.done).length
- const w:PageContext={store,repository,data,view,profile,experience,islandSetting,simpleView,parentMode,reduced,lockedPlan,releaseLabel,draftScope,today,tasks,viewTasks,ownTasks,notes,subjects,profileKids,plans,recap,classmatesOn,peopleFilter,overdueCard,addChoices,plannerMoreRef,subject,setSubject,subjectTab,setSubjectTab,boardView,setBoardView,selectedDate,setSelectedDate,settingsTab,setSettingsTab,addOpen,addChoice,setAddChoice,recapOpen,setRecapOpen,weekPlanOpen,setWeekPlanOpen,openReset:()=>setResetOpen(true),resetDone:resetThisWeek,planRequest,setPlanRequest,setSpecialOpen,setPickupsOpen,setDayOffFor,setConfirmation,save,run,setting,navigate,openSettings,openAdd,closeAdd,openWeather,create,edit,remove,patch,reschedule,planAt,stretchTo,quickAddFamilyEvent,todoOps:parentMode&&profileKids.length>0?todoOps:undefined,personShown,card,focusOn:(id,m)=>startFocusSession(id,m),hiddenPages,celebrate:celebrateDone,renderClass,renderCompactClass}
+ const w:PageContext={store,repository,data,view,profile,experience,islandSetting,simpleView,parentMode,reduced,lockedPlan,releaseLabel,draftScope,today,tasks,viewTasks,ownTasks,notes,subjects,profileKids,plans,recap,classmatesOn,peopleFilter,overdueCard,addChoices,plannerMoreRef,subject,setSubject,subjectTab,setSubjectTab,boardView,setBoardView,selectedDate,setSelectedDate,settingsTab,setSettingsTab,addOpen,addChoice,setAddChoice,recapOpen,setRecapOpen,weekPlanOpen,setWeekPlanOpen,openReset:()=>setResetOpen(true),resetDone:resetThisWeek,planRequest,setPlanRequest,openPrep:setPrepFor,setSpecialOpen,setPickupsOpen,setDayOffFor,setConfirmation,save,run,setting,navigate,openSettings,openAdd,closeAdd,openWeather,create,edit,remove,patch,reschedule,planAt,stretchTo,quickAddFamilyEvent,todoOps:parentMode&&profileKids.length>0?todoOps:undefined,personShown,card,focusOn:(id,m)=>startFocusSession(id,m),hiddenPages,celebrate:celebrateDone,renderClass,renderCompactClass}
  // The light of the day over the whole app (the island's Sanctuary time, or the clock): a warm morning, a
  // golden evening, a cool night (cozy-craft.css).
  const hr=careNow.getHours(),daylight=phase!=='auto'?phase:hr<5||hr>20?'night':hr<9?'morning':hr>16?'evening':'afternoon'
@@ -1216,6 +1217,7 @@ function Workspace({store}:{store:Store}){
    <div ref={pageScope} className="wb-page">
    <SaveStatusToast message={message} saved={savedToast} dismiss={dismissMessage}/>
    {plansOpen&&<Suspense fallback={null}><PlanSwitcher data={data} save={save} close={()=>setPlansOpen(false)} lockedTo={lockedPlan} setLock={setPlanLock} onSwitch={switchPlan} askWho={askWho==='1'} setAskWho={on=>{setAskWho(on?'1':'');try{sessionStorage.setItem('kono-who-asked','1')}catch{/* fine */}}} onSetUpFamily={()=>{void setting('parentMode',true);navigate('Kids')}}/></Suspense>}
+   {prepFor&&(()=>{const exam=data.exams.find(e=>e.id===prepFor&&e.profileId===profile.id);return exam?<Suspense fallback={null}><TestPrep data={data} profileId={profile.id} exam={exam} today={today} nowClock={nowClock} subject={data.subjects.find(s=>s.id===exam.subjectId)?.name} save={save} close={()=>setPrepFor(null)} onMakeSet={()=>navigate('K-Quiz')} onPractice={()=>{try{sessionStorage.setItem('kono-open-flashcards','1')}catch{/* fine */}navigate('Notes')}}/></Suspense>:null})()}
    {pickupsOpen&&<Suspense fallback={null}><Pickups data={view} profileId={profile.id} today={today} close={()=>setPickupsOpen(false)} onOpen={e=>edit('calendarEvents',e as unknown as Entry)}/></Suspense>}
    {whoOpen&&!lockedPlan&&<Suspense fallback={null}><WhoIsUsing data={data} close={closeWho} onPick={switchPlan}/></Suspense>}
    {classSheet&&<Suspense fallback={null}><ClassSheet item={classSheet} data={data} today={today} close={()=>setClassSheet(null)} onAdd={(kind,date,subjectId)=>create(kind,date,subjectId)} onToggleTask={id=>{const t=data.tasks.find(x=>x.id===id);if(t)toggle('tasks',t as unknown as Entry)}} onOpenNote={id=>{const n=data.notes.find(x=>x.id===id);if(n)edit('notes',n as unknown as Entry)}} onOpenSubject={id=>{setSubject(id);setSubjectTab('Assignments');navigate('Subjects')}}/></Suspense>}
