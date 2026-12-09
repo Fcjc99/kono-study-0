@@ -3290,6 +3290,21 @@ test('Get ready for a test: review sessions before it in free time, each saying 
  await page.waitForTimeout(500)
  assert.ok(cloud.users.alice.plan.data.calendarEvents.filter(x=>x.planFor==='exam:ex-soon').length<=2)
 })
+test('KONO page: Next shows what to do once (not the same task twice), and Escape closes Ask KONO',async({context,page})=>{
+ const cloud=fakeCloud()
+ await page.clock.setFixedTime(new Date('2026-12-09T16:00:00'))
+ cloud.users.alice.plan.data.settings.parentMode=false
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await go(page,'Sanctuary')
+ const k=page.getByRole('region',{name:'KONO today'})
+ await k.getByRole('button',{name:'What should I do now?'}).click()
+ await page.getByText('DO THIS NOW').waitFor()
+ assert.equal(await page.getByText(/^📌 Read chapter 3/).count(),0,'the same task isn’t also suggested above')
+ await k.getByRole('button',{name:'Ask KONO'}).click()
+ const ask=page.getByRole('dialog',{name:'Ask KONO'});await ask.waitFor()
+ await page.keyboard.press('Escape')
+ await ask.waitFor({state:'detached'})
+})
 test('Round 3 K-Quiz and search: ＋ Make a study set opens where-from tiles; search says Test and a friendly date',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
