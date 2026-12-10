@@ -1,0 +1,32 @@
+/* Teams on the Family page (components/KidTeams) and a coach's message (components/CoachMessage). */
+.kid-teams-list{display:grid;gap:16px}
+.kid-teams{display:grid;gap:12px}
+.kid-teams header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kid-teams h2{margin:0;font-size:1.15rem}
+.kid-teams-add,.kid-team-update,.kid-teams-coach{min-height:36px;padding:0 14px;border-radius:999px;font-weight:700}
+.kid-teams-coach{justify-self:start}
+.kid-team-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.kid-team{display:grid;gap:8px;align-content:start;padding:12px 14px;border:1px solid var(--wb-line);border-radius:18px;background:color-mix(in srgb,var(--wb-accent) 5%,var(--wb-surface))}
+.kid-team-head{display:flex;align-items:center;gap:8px}
+.kid-team-head h3{margin:0;font-size:1.05rem;flex:1}
+.kid-team-icon{font-size:1.4rem}
+.kid-team-record{padding:3px 10px;border-radius:999px;font-weight:800;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--wb-accent) 14%,transparent)}
+.kid-team dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:0;font-size:.93rem}
+.kid-team dt{color:var(--wb-muted);font-weight:600}
+.kid-team dd{margin:0;min-width:0}
+.kid-team dd .link-button{text-align:left;font-weight:700}
+.kid-team dd small{color:var(--wb-muted)}
+.kid-team-update{justify-self:start}
+.kid-team-links{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:.92rem}
+.kid-team-links small{color:var(--wb-muted)}
+.coach-message{display:grid;gap:10px}
+.coach-message textarea{width:100%}
+.coach-changes{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.coach-changes li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:14px;border:1px solid var(--wb-line);background:var(--wb-surface)}
+.coach-changes li.is-cancel{border-color:color-mix(in srgb,#e03131 40%,transparent)}
+.coach-changes li.is-move{border-color:color-mix(in srgb,#e8590c 40%,transparent)}
+.coach-changes input[type=checkbox]{width:20px;height:20px;margin:2px 0 0}
+.coach-changes label{display:grid;gap:2px;cursor:pointer}
+.coach-changes small{color:var(--wb-muted)}
+.coach-unmatched ul{margin:4px 0 0;padding-left:18px;font-size:.92rem}
+.coach-unmatched p{margin:0}

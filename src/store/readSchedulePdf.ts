@@ -67,14 +67,18 @@ export async function readSchedulePhoto(file:File,signal:AbortSignal,progress:(m
 /** A PDF that is only a picture (a scan or screenshot saved as PDF) has no text for the AI helper to
  * read, and a grid loses its columns when its text is recognized. Returns the first page as a JPEG in
  * that case (null when the page has real text). */
-export async function pdfPageImage(file:File):Promise<{base64:string;mimeType:string}|null>{
+/** Page `number` of a PDF as a picture, for the AI to read; by default only when the page has hardly any text
+ * (a scan), `always` for any page (a grid the text alone can't make sense of). */
+export async function pdfPageImage(file:File,always=false,number=1):Promise<{base64:string;mimeType:string}|null>{
  if(file.size>20*1024*1024)throw Error('Choose a PDF smaller than 20 MB.')
  const pdfjs=await loadPdfjs()
  const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),useSystemFonts:true})
  try{
-  const page=await (await task.promise).getPage(1),content=await page.getTextContent()
+  const doc=await task.promise
+  if(number>doc.numPages)return null
+  const page=await doc.getPage(number),content=await page.getTextContent()
   const chars=content.items.reduce((n,item)=>n+('str' in item?item.str.replace(/\s/g,'').length:0),0)
-  if(chars>=40)return null
+  if(chars>=40&&!always)return null
   const native=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(3,2000/Math.max(native.width,native.height))}),canvas=document.createElement('canvas')
   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
   try{await page.render({canvas,viewport}).promise;return {base64:canvas.toDataURL('image/jpeg',0.85).split(',')[1]??'',mimeType:'image/jpeg'}}finally{canvas.width=0;canvas.height=0}
