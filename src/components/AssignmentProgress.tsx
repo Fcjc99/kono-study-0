@@ -8,6 +8,8 @@ export default function AssignmentProgress({tasks,date,label,streak,week}:{tasks
  const due=tasks.filter(t=>t.due===date)
  const completed=due.filter(t=>t.done).length
  const all=due.length>0&&completed===due.length
+ // Nothing due and nothing to cheer: the day's own empty line says it (no second "No assignments due").
+ if(!due.length&&!streak&&!week?.total)return null
  return <div className={'assignment-progress'+(all?' is-all-done':'')} role="group" aria-label={label+' assignment progress'}>
   {due.length>0&&<svg className="assignment-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" pathLength={100}/>{completed>0&&<circle className="is-done" cx="18" cy="18" r="15" pathLength={100} strokeDasharray={completed/due.length*100+' 100'}/>}{all&&<text x="18" y="22.5" textAnchor="middle">✓</text>}</svg>}
   <small>{due.length>0?completed+'/'+due.length+' assignment'+(due.length===1?'':'s')+' completed':'No assignments due'}</small>

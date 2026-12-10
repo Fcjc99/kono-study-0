@@ -12,7 +12,7 @@ const dueLabel=(due:string,today:string)=>due===today?'due today':due===addDays(
 /** The top of Today: KONO in one line (how it's doing, your coins; tapping it opens KONO's page), then the one
  * thing to do next, with Focus (a full-screen timer) and Done. When work is late, the Overdue card is Up next
  * (passed in as `overdue`), so lateness is said once. */
-export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,subjectName,today,onFocus,onStudy,onDone,day}:{
+export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,review=null,subjectName,today,onFocus,onStudy,onDone,day}:{
  /** Today at a glance, for the hero: what's due today and how much of it is done, and the next test. */
  day?:{due:number;done:number;test:{title:string;days:number}|null}
  name:string;hour:number;mood:KonoMood;lateCount:number;coins:number;coinLabel:string;showKono:boolean;onKono:()=>void;onTown:()=>void
@@ -22,6 +22,9 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
  /** A new plan's next step, in place of "All caught up": add your classes, then your first assignment. */
  /** A parent's family card (the day's rides), under the hero; it stands in for "All caught up". */
  family?:React.ReactNode
+ /** A review session for a test planned for now or later today (components/TestPrep): what to do, Start (opens
+  * the flashcards, the practice test or a focus session) and Done. It leads when nothing is due today. */
+ review?:{test:string;time?:string;step:string;startLabel:string;onStart:()=>void;onDone:()=>void}|null
  firstStep?:{kind:'classes'|'homework';onAction:()=>void;onPhoto?:()=>void}|null;subjectName:(id:string)=>string;today:string
  onFocus:(taskId:string,minutes?:number)=>void;onStudy:(label:string)=>void;onDone:(id:string)=>void
 }){
@@ -47,8 +50,13 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
    </ul>
   </section>}
   {family}
-  {overdue??(t?<section className="up-next" aria-label="Up next">
-   <h2 className="up-next-tag">Up next{t.subjectId&&subjectName(t.subjectId)?' · '+subjectName(t.subjectId):''} · {dueLabel(t.due,today)}{t.plannedTime?' · '+t.plannedTime:''}</h2>
+  {overdue??(review&&(!t||t.due>today)?<section className="up-next is-review" aria-label="Up next">
+   <h2 className="up-next-tag">Review for a test{review.time?' · '+classTime(review.time).replace(':00',''):''}</h2>
+   <h3>{review.test}</h3>
+   <p>{review.step}</p>
+   <div className="up-next-actions"><button type="button" className="up-next-focus" onClick={review.onStart}>{review.startLabel}</button><button type="button" className="up-next-done" aria-label={'Done: review for '+review.test} onClick={review.onDone}>✓ Done</button></div>
+  </section>:t?<section className="up-next" aria-label="Up next">
+   <h2 className="up-next-tag">Up next{t.subjectId&&subjectName(t.subjectId)?' · '+subjectName(t.subjectId):''} · {dueLabel(t.due,today)}{t.plannedTime?' · '+classTime(t.plannedTime):''}</h2>
    <h3>{t.title||'Untitled'}</h3>
    {free&&<p className="up-next-free">⏱ {free.minutes>=60?Math.floor(free.minutes/60)+' h'+(free.minutes%60?' '+free.minutes%60+' min':''):free.minutes+' min'} until {free.until.title} ({classTime(free.until.time).replace(':00','')}){taskMinutes(t)<=free.minutes?' · this fits':''}</p>}
    {t.notes&&<p>{t.notes.replace(/<[^>]*>/g,'').slice(0,140)}</p>}
