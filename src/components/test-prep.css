@@ -1,0 +1,20 @@
+/* Get ready for a test (components/TestPrep). */
+.test-prep{display:grid;gap:12px}
+.test-prep-when{margin:0;color:var(--wb-muted)}
+.test-prep-when b{color:var(--wb-ink)}
+.test-prep-kono{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:18px;background:color-mix(in srgb,var(--wb-accent) 8%,var(--wb-surface))}
+.test-prep-kono p{margin:0;line-height:1.4}
+.test-prep-kono img{flex:none}
+.test-prep-make{justify-self:start;min-height:40px;border-radius:999px;font-weight:700}
+.test-prep-already{margin:0}
+.test-prep-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.test-prep-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--wb-line);border-radius:16px;background:var(--wb-surface)}
+.test-prep-list li.is-off{opacity:.55}
+.test-prep-list input[type=checkbox]{width:20px;height:20px;margin:0}
+.test-prep-list label{display:grid;gap:2px;cursor:pointer;min-width:0}
+.test-prep-list label span{color:var(--wb-muted);font-size:.93rem}
+.test-prep-time{display:grid;justify-items:end;gap:2px}
+.test-prep-time input{width:8.6em;min-height:36px}
+.test-prep-time small{color:var(--wb-muted)}
+.test-prep-actions{justify-content:flex-end}
+@media (max-width:420px){.test-prep-list li{grid-template-columns:auto minmax(0,1fr)}.test-prep-time{grid-column:2;justify-items:start;grid-template-columns:auto auto;align-items:center;gap:8px}}

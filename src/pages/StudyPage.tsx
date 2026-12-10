@@ -13,7 +13,7 @@ const DAY=86_400_000
  * sessions for one), then the flashcards due today, the latest study sets and a few notes. Each section opens
  * its full page (Exams, Notes, K-Quiz), which keeps the same Study tabs on top. */
 export default function StudyPage({w}:{w:PageContext}){
- const {data,profile,today,notes,subjects,navigate,create,edit,setPlanRequest,hiddenPages}=w
+ const {data,profile,today,notes,subjects,navigate,create,edit,openPrep,hiddenPages}=w
  const days=(due:string)=>Math.round((new Date(due+'T12:00:00').getTime()-new Date(today+'T12:00:00').getTime())/DAY)
  const tests=data.exams.filter(e=>e.profileId===profile.id&&!e.done&&e.due>=today).sort((a,b)=>a.due.localeCompare(b.due))
  const decks=data.flashcardDecks.filter(d=>d.profileId===profile.id)
@@ -29,7 +29,7 @@ export default function StudyPage({w}:{w:PageContext}){
    {tests[0]?(()=>{const t=tests[0],n=days(t.due),span=14,p=Math.max(4,Math.min(100,Math.round((span-Math.min(span,n))/span*100)));return <>
     <div className="study-hero-ring" style={{'--p':p} as CSSProperties} aria-hidden="true"><b>{n}</b><small>{n===0?'today':n===1?'day':'days'}</small></div>
     <div className="study-hero-copy"><small>Next test{subjectName(t.subjectId)?' · '+subjectName(t.subjectId):''}</small><b>{t.title}</b><span>{new Date(t.due+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span></div>
-    <button type="button" className="study-hero-go" onClick={()=>{setPlanRequest(x=>x+1);navigate('Planner')}}>✨ Plan my review</button>
+    <button type="button" className="study-hero-go" onClick={()=>openPrep(t.id)}>✨ Get ready</button>
    </>})():<><img className="study-hero-kono" src="/garden/kono/read.webp" alt="" width={72} height={72}/><div className="study-hero-copy"><small>Coming up</small><b>No tests on the way</b><span>A calm stretch: a good time for flashcards or a study set.</span></div></>}
    <ul className="study-hero-stats" aria-label="Study at a glance">
     <li><b>{tests.length}</b> test{tests.length===1?'':'s'}</li><li><b>{due}</b> card{due===1?'':'s'} due</li><li><b>{sets.length}</b> study set{sets.length===1?'':'s'}</li><li><b>{notes.length}</b> note{notes.length===1?'':'s'}</li>
@@ -40,7 +40,7 @@ export default function StudyPage({w}:{w:PageContext}){
    {tests.length?<ul>{tests.slice(0,3).map(e=>{const n=days(e.due);return <li key={e.id}>
     <div className="study-count" aria-hidden="true"><b>{n}</b><span>{n===0?'today':n===1?'day':'days'}</span></div>
     <button type="button" className="study-test-main" aria-label={'Edit '+e.title} onClick={()=>edit('exams',e as unknown as Entry)}><b>{e.title}</b><small>{[subjectName(e.subjectId),new Date(e.due+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})].filter(Boolean).join(' · ')}</small></button>
-    <button type="button" className="study-pill" onClick={()=>{setPlanRequest(x=>x+1);navigate('Planner')}}>Plan review</button>
+    <button type="button" className="study-pill" onClick={()=>openPrep(e.id)}>Get ready</button>
    </li>})}</ul>:<KonoEmpty compact pose="sit" title="No tests coming up">Add one and KONO counts down to it.</KonoEmpty>}
    {tests.length>3&&<button type="button" className="study-more" onClick={()=>navigate('Exams')}>All {tests.length} tests ›</button>}
   </section>}

@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
 import type {AppData} from '../store/model'
 import {answer,readQuestion,type KonoAnswer,type KonoQuestion} from '../store/askKono'
 import {useSpeechToText} from '../hooks/useSpeechToText'
@@ -17,6 +17,8 @@ export default function AskKono({data,today,name,pose,onClose}:{data:AppData;tod
  }
  const {listening,error,toggle,supported}=useSpeechToText((said:string)=>ask(readQuestion(said),said))
  const submit=()=>{if(!text.trim())return;const q=readQuestion(text);ask(q.kind==='unknown'?{kind:'due',query:text}:q,text);setText('')}
+ // Escape closes it, like every other panel.
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();onClose()}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[onClose])
  return <div className="ask-kono" role="dialog" aria-label="Ask KONO">
   <div className="ask-kono-head"><img src={pose} alt=""/><p className="ask-kono-bubble">{reply?<><strong>{reply.title}</strong>{reply.lines.map((l,i)=><span key={i}>{l}</span>)}</>:greeting}</p></div>
   {heard&&<p className="ask-kono-heard">You asked: “{heard}”</p>}

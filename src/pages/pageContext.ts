@@ -53,6 +53,8 @@ export type PageContext={
  recapOpen:boolean;setRecapOpen:SetState<boolean>
  weekPlanOpen:boolean;setWeekPlanOpen:SetState<boolean>;openReset:()=>void;resetDone:boolean
  planRequest:number;setPlanRequest:SetState<number>
+ /** Get ready for a test: review sessions before it (components/TestPrep). */
+ openPrep:(examId:string)=>void
  setSpecialOpen:SetState<boolean>
  setPickupsOpen:SetState<boolean>
  setDayOffFor:SetState<string|null>
