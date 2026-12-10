@@ -326,4 +326,17 @@ test('the island’s seasons: Halloween all October, snow from December 1 to Feb
  assert.deepEqual(got,['valentine-chocolate','valentine-heart'])
 })
 
+test('focus milestones: the 5th, 15th, 30th, 50th and 100th focus session brings a rare find too, once each; KONO’s walks and the shop don’t count as sessions',()=>{
+ const f=findsMod,find=(id,item)=>({id,kind:'find',at:'2026-12-01T10:00:00Z',item})
+ const log=[find('a','pebble'),find('b','acorn'),find('land-park-2026-12-01','leaf'),find('c','shell'),find('d','feather')]
+ assert.equal(f.focusSessions(log),4)
+ assert.equal(f.nextMilestone(4),5);assert.equal(f.nextMilestone(100),undefined)
+ const bonus=f.milestoneFind(5,log,f.foundCounts(log))
+ assert.equal(bonus.tier,'rare')
+ assert.equal(f.milestoneFind(6,log,new Map()),null,'not a milestone')
+ assert.equal(f.milestoneFind(5,[...log,find(f.milestoneEventId(5),'star')],new Map()),null,'only once')
+ assert.equal(f.focusSessions([...log,find(f.milestoneEventId(5),'star')]),4,'the bonus isn’t a session')
+ assert.match(f.milestoneLine(bonus,5),/^🌱 Focus session number 5! KONO found an? /)
+})
+
 console.log(passed+' KONO mood and sticker groups passed')

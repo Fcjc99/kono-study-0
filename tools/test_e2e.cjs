@@ -3305,6 +3305,24 @@ test('KONO page: Next shows what to do once (not the same task twice), and Escap
  await page.keyboard.press('Escape')
  await ask.waitFor({state:'detached'})
 })
+test('A review session for a test leads Today: it says what to do, Start opens the flashcards, and Done ticks it off',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ await page.clock.setFixedTime(new Date('2026-12-09T16:00:00'))
+ d.settings.parentMode=false
+ d.tasks=d.tasks.map(t=>({...t,done:true,completedAt:'2026-12-01T10:00:00Z'}))
+ d.exams.push({id:'ex-bio',profileId:pid,subjectId:'sub-bio',title:'Bio unit 4 test',due:'2026-12-11',notes:'',done:false})
+ d.calendarEvents.push({id:'rev-1',profileId:pid,date:'2026-12-09',time:'17:00',endTime:'17:30',title:'Review: Bio unit 4 test',kind:'study',notes:'Flashcards: Cells',planFor:'exam:ex-bio',subjectId:'sub-bio'})
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await go(page,'Today')
+ const up=page.locator('.today-top .up-next.is-review')
+ assert.match(await up.innerText(),/Review for a test · 5 PM[\s\S]*Bio unit 4 test[\s\S]*Flashcards: Cells/i)
+ await up.getByRole('button',{name:'▶ Flashcards'}).click()
+ await page.locator('#flashcards[open]').waitFor()
+ await go(page,'Today')
+ await page.locator('.today-top .up-next.is-review').getByRole('button',{name:'Done: review for Bio unit 4 test'}).click()
+ await waitFor(()=>cloud.users.alice.plan.data.calendarEvents.find(e=>e.id==='rev-1')?.done===true,'the review session was never ticked off')
+ await page.locator('.today-top .up-next.is-review').waitFor({state:'detached'})
+})
 test('Round 3 K-Quiz and search: ＋ Make a study set opens where-from tiles; search says Test and a friendly date',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))

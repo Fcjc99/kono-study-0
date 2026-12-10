@@ -89,8 +89,13 @@ export function pantry(tasks:Done[],log:CareEvent[],now:Date):PantryItem[]{
  // Snacks a parent sent, and snacks bought in KONO's food shop, wait here too (keyed by the entry's own ID).
  const gifts=log.filter(e=>e.kind==='gift'&&time(e.at)>=since&&!fed.has(e.id)).map(e=>({at:time(e.at),item:{taskId:e.id,treat:ALL_TREATS.find(t=>t.id===e.item)??SNACKS[0]}}))
  const bought=log.filter(e=>e.kind==='buy'&&e.item?.startsWith('food:')&&time(e.at)>=since&&!fed.has(e.id)).map(e=>({at:time(e.at),item:{taskId:e.id,treat:ALL_TREATS.find(t=>t.id===e.item!.slice(5))??SNACKS[0]}}))
- return [...earned,...gifts,...bought].sort((a,b)=>a.at-b.at).map(x=>x.item)
+ const all=[...earned,...gifts,...bought].sort((a,b)=>a.at-b.at).map(x=>x.item)
+ // A new KONO's welcome snack: one, before KONO has ever eaten, so there's something to feed it on day one.
+ if(!all.length&&!log.some(e=>e.kind==='feed'))return [{taskId:WELCOME_SNACK,treat:SNACKS[0]}]
+ return all
 }
+/** The welcome snack's key (fed once, logged like any snack). */
+export const WELCOME_SNACK='welcome'
 /** Gifts from a parent still waiting to be eaten, newest first (KONO's card says who sent it and their note). */
 export const waitingGifts=(log:CareEvent[],now:Date)=>{const fed=fedIds(log),since=now.getTime()-TREAT_DAYS*DAY;return log.filter(e=>e.kind==='gift'&&time(e.at)>=since&&!fed.has(e.id)).sort((a,b)=>b.at.localeCompare(a.at))}
 

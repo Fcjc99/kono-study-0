@@ -7,7 +7,7 @@ import type {PhaseMode} from '../game/sanctuary/types'
 import DecorateDebugHUD from './DecorateDebugHUD'
 import {STICKERS,stickerOffered} from '../store/stickers'
 import {outfitHow,outfitProgress,type Outfit,type OutfitId,type WardrobeStats} from '../store/konoWardrobe'
-import {FINDS,findHow,findsOffered} from '../store/konoFinds'
+import {FINDS,findHow,findsOffered,nextMilestone} from '../store/konoFinds'
 import {FRIENDS,friendHow} from '../store/konoFriends'
 import {CARD_SIZE,PRESENTS,presentHow,type StampCard} from '../store/konoStamps'
 import {GIFTS,giftHow,MAX_HEARTS,type BondLevel} from '../store/konoBond'
@@ -90,7 +90,7 @@ function StampCardView({stamps}:{stamps:StampCard}){
 }
 const lockedHow=(assetId:string)=>STICKER_HOW[assetId]??FIND_HOW[assetId]??''
 
-export default function SanctuaryBuild({data,save,phase,earned=new Set(),startCategory,today=localDate(),wardrobe,stamps,bond}:{data:AppData;save:PlannerRepository['update'];phase:PhaseMode;earned?:Set<string>;startCategory?:BuildCategory;today?:string;wardrobe?:WardrobeProps;stamps?:StampCard;bond?:BondLevel}){
+export default function SanctuaryBuild({data,save,phase,earned=new Set(),startCategory,today=localDate(),wardrobe,stamps,bond,focusCount=0}:{focusCount?:number;data:AppData;save:PlannerRepository['update'];phase:PhaseMode;earned?:Set<string>;startCategory?:BuildCategory;today?:string;wardrobe?:WardrobeProps;stamps?:StampCard;bond?:BondLevel}){
  const profileId=data.activeProfileId
  const resolvedPhase=useResolvedDayPhase(phase)
  const assetSrc=(asset:BuildAsset):string=>buildAssetSrc(asset,resolvedPhase)
@@ -441,7 +441,7 @@ const [levelUp,setLevelUp]=useState<{title:string;at:number}|null>(null)
    </>:category==='recent'?<div className="decor-results">{recentAssets.map(card)}</div>:<>
    {category==='presents'&&<>{stamps&&<StampCardView stamps={stamps}/>}{bond&&<BondView bond={bond}/>}<p className="build-sticker-note">Presents from KONO: one for every full stamp card ({PRESENTS.filter(p=>earned.has('present-'+p.id)).length} of {PRESENTS.length} opened), and a friendship gift for each heart from 3 on ({GIFTS.filter(g=>earned.has('gift-'+g.id)).length} of {GIFTS.length}).</p></>}
    {category==='friends'&&<p className="build-sticker-note">Friends who came to visit after a good week. Once met, they can live on your island. {FRIENDS.filter(f=>earned.has('friend-'+f.id)).length} of {FRIENDS.length} met.</p>}
-   {category==='finds'&&<p className="build-sticker-note">Treasures KONO brings back from your focus sessions. Longer sessions find rarer things. {FINDS.filter(f=>earned.has('find-'+f.id)).length} of {offeredFinds.size} found.</p>}
+   {category==='finds'&&<p className="build-sticker-note">Treasures KONO brings back from your focus sessions. Longer sessions find rarer things. {FINDS.filter(f=>earned.has('find-'+f.id)).length} of {offeredFinds.size} found.{nextMilestone(focusCount)?' 🌱 '+focusCount+' focus session'+(focusCount===1?'':'s')+' so far: at '+nextMilestone(focusCount)+', KONO brings a rare find too.':''}</p>}
    {category==='stickers'&&<p className="build-sticker-note">Earn stickers by keeping up with your work. {STICKERS.filter(t=>earned.has(t.id)).length} of {STICKERS.filter(t=>stickerOffered(t.id,earned,today)).length} earned.</p>}
    {category==='wardrobe'&&wardrobe?<><p className="build-sticker-note">Outfits for KONO, earned by finishing work and granting KONO’s daily wish. Tap one to put it on. {wardrobe.unlocked.size} of {wardrobe.offered.length} earned.</p>
     <div className="build-palette kono-wardrobe">{wardrobe.offered.map(o=>{const has=wardrobe.unlocked.has(o.id),on=wardrobe.worn===o.id

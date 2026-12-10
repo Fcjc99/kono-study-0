@@ -58,6 +58,19 @@ export function findFor(minutes:number,roll:number,found:Map<string,number>,toda
  const fresh=options.filter(f=>!found.has(f.id)),pool=fresh.length?fresh:options
  return pool[Math.floor(((roll*997)%1)*pool.length)]??pool[0]
 }
+/** Milestones (the island grows with your studying): the 5th, 15th, 30th, 50th and 100th focus session
+ * that brings a find also brings a rare one as a bonus, kept as its own 'milestone-N' find. Sessions are
+ * counted from the finds they brought (not the ones from KONO's walks or the shop). */
+export const FOCUS_MILESTONES=[5,15,30,50,100]
+export const milestoneEventId=(n:number)=>'milestone-'+n
+export const focusSessions=(log:CareEvent[])=>log.filter(e=>e.kind==='find'&&e.id!==undefined&&!e.id.startsWith('land-')&&!e.id.startsWith('milestone-')).length
+export const nextMilestone=(sessions:number)=>FOCUS_MILESTONES.find(m=>m>sessions)
+export function milestoneFind(sessions:number,log:CareEvent[],found:Map<string,number>):Find|null{
+ if(!FOCUS_MILESTONES.includes(sessions)||log.some(e=>e.id===milestoneEventId(sessions)))return null
+ const rare=FINDS.filter(f=>f.tier==='rare'),fresh=rare.filter(f=>!found.has(f.id))
+ return (fresh.length?fresh:rare)[sessions%(fresh.length||rare.length)]
+}
+export const milestoneLine=(f:Find,sessions:number)=>'🌱 Focus session number '+sessions+'! KONO found '+(/^[aeiou]/i.test(f.name)?'an ':'a ')+f.name.toLowerCase()+' to celebrate. It’s in Decorate › Finds.'
 /** A steady 0–1 number from a time, so the same session always finds the same thing. */
 export const rollFrom=(ms:number)=>{let h=2166136261;for(const c of String(ms)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)/4294967296}
 export const foundLine=(f:Find,minutes:number)=>'KONO found '+(/^[aeiou]/i.test(f.name)?'an ':'a ')+f.name.toLowerCase()+' while you focused for '+minutes+' minutes! It’s in Decorate › Finds.'

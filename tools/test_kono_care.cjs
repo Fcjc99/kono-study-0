@@ -142,4 +142,10 @@ test('rest follows bedtime: tucked in by 10:30 PM wakes fully rested (and in a g
  assert.equal(restedFor(none,at('2026-10-01T23:00:00')).asleep,true,'asleep at night either way')
  assert.ok(careMeters(early,[],morning).happy>careMeters(late,[],morning).happy,'an early night puts KONO in a good mood')
 })
-console.log(passed+'/11 KONO care groups passed.')
+test('a new KONO has one welcome snack: there until it’s eaten, and only before KONO has ever eaten',()=>{
+ assert.equal(pantry([],[],now).map(p=>p.taskId).join(),'welcome')
+ assert.equal(pantry([],[{id:'f',kind:'feed',at:hoursAgo(1),taskId:'welcome'}],now).length,0,'eaten: gone for good')
+ assert.equal(pantry([],[{id:'f',kind:'feed',at:hoursAgo(400),taskId:'x'}],now).length,0,'KONO has eaten before: none')
+ assert.equal(pantry([task('a',hoursAgo(2))],[],now).map(p=>p.taskId).join(),'a','real snacks first: no welcome one too')
+})
+console.log(passed+'/12 KONO care groups passed.')
