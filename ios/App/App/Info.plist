@@ -6,6 +6,10 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>KONO listens when you tap the microphone, to add things or answer your questions by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>KONO turns what you say into text when you add something or ask a question by voice.</string>
 	<key>CFBundleDisplayName</key>
         <string>KONO</string>
 	<key>CFBundleExecutable</key>

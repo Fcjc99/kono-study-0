@@ -7,6 +7,11 @@ KONO's phone apps are a native shell (Capacitor) around the live KONO website: s
 | Home-screen widgets: **Next up** (what to work on, today's count) and **KONO** (KONO in its evolved form with its petpet, its meters and what it would like; small and medium) | ✅ | ✅ (one widget with both) |
 | Focus session on the lock screen and Dynamic Island (Live Activity) | ✅ | — |
 | Reminders scheduled on the phone itself (lock-screen reminders from the website don't reach an app) | ✅ | ✅ |
+| Haptics from the phone's own engine (games, ticks; an iPhone app can't vibrate a web page) | ✅ | ✅ |
+| The phone's share sheet (Ask someone to drive, the family calendar link) | ✅ | ✅ |
+| Voice add and Ask out loud with the phone's speech recognition (the iPhone web view's never works) | ✅ | ✅ |
+| Back button closes sheets and menus first; coming back to the app checks for changes | — | ✅ |
+| Keyboard pushes the page up; status bar follows light and dark | ✅ | ✅ |
 
 What's in the repo:
 - `capacitor.config.ts`: the app's settings. The app opens `KONO_APP_URL`.

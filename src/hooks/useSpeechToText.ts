@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { callNative, hasNativeSpeech, isNativeApp, nativeListenOnce } from '../native'
 
 type SpeechResultEvent = { results: ArrayLike<ArrayLike<{ transcript?: string }>> }
 type SpeechErrorEvent = { error?: string }
@@ -20,7 +21,9 @@ const getRecognitionCtor = (): SpeechRecognitionCtor | undefined => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition
 }
 
-export const speechToTextSupported = () => !!getRecognitionCtor()
+/** In KONO's phone apps the phone's own speech recognition is used (src/native): the iPhone app's web view
+ * offers the browser's but it never works there. */
+export const speechToTextSupported = () => hasNativeSpeech() || (!isNativeApp() && !!getRecognitionCtor())
 
 /** Browsers stop listening on silence; there is no result stream to poll. */
 export function useSpeechToText(onText: (text: string) => void) {
@@ -28,6 +31,14 @@ export function useSpeechToText(onText: (text: string) => void) {
   const [error, setError] = useState('')
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const toggle = useCallback(() => {
+    if (hasNativeSpeech()) {
+      if (listening) { void callNative('SpeechRecognition', 'stop'); setListening(false); return }
+      setError(''); setListening(true)
+      void nativeListenOnce(typeof navigator !== 'undefined' ? navigator.language || 'en-US' : 'en-US').then(text => {
+        if (text) onText(text.trim()); else if (text === '') setError('KONO didn’t catch that. Allow the microphone and speech recognition for KONO in Settings, then try again.')
+      }).finally(() => setListening(false))
+      return
+    }
     if (listening) { recognitionRef.current?.stop(); return }
     const Recognition = getRecognitionCtor()
     if (!Recognition) { setError('Voice input is not supported in this browser.'); return }

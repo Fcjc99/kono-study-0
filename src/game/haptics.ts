@@ -5,8 +5,12 @@
  *   (iOS 17.4 and later): a hidden one is flipped for a short tick. That only works inside a tap (a touch or
  *   click handler), which is where most of these come from; elsewhere it quietly does nothing.
  * Kept on this device (localStorage), on by default. */
+import {nativeHaptic} from '../native'
+
 export type Haptic='select'|'tap'|'perfect'|'great'|'good'|'miss'|'success'|'warn'|'heavy'|'hold'
 
+/** In KONO's phone apps, the phone's own haptic engine (src/native, @capacitor/haptics) plays each kind. */
+const NATIVE:Record<Haptic,Parameters<typeof nativeHaptic>[0]>={select:'selection',tap:'light',hold:'light',good:'light',great:'medium',perfect:'medium',miss:'error',warn:'warning',heavy:'heavy',success:'success'}
 const PATTERNS:Record<Haptic,number|number[]>={
  // (Under about 15 ms many phones' motors don't spin up enough to feel: every hit is at least that.)
  select:10,tap:14,good:16,great:20,perfect:26,hold:12,miss:[30,40,30],warn:40,heavy:45,success:[20,60,30],
@@ -33,6 +37,7 @@ export function haptic(kind:Haptic){
  if(!readHaptics())return
  const now=performance.now();if(now-last<25&&kind!=='miss')return;last=now
  try{
+  if(nativeHaptic(NATIVE[kind]))return
   if(canVibrate()){navigator.vibrate(PATTERNS[kind]);return}
   if(isIOS())iosTick()
  }catch{/* not allowed here */}
@@ -40,5 +45,5 @@ export function haptic(kind:Haptic){
 /** A game's own vibration pattern, through the same switch (and the iPhone tick where a page can't vibrate). */
 export function vibrate(pattern:number|number[]){
  if(!readHaptics())return
- try{if(canVibrate()){navigator.vibrate(pattern);return}if(isIOS())iosTick()}catch{/* not allowed here */}
+ try{if(nativeHaptic(Array.isArray(pattern)||pattern>=30?'medium':'light'))return;if(canVibrate()){navigator.vibrate(pattern);return}if(isIOS())iosTick()}catch{/* not allowed here */}
 }

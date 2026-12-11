@@ -3,6 +3,7 @@ import type {AppData,CalendarEvent} from '../store/model'
 import {askText,knownDrivers,rideClashes,ridesOn,seriesFrom,type Ride} from '../store/rides'
 import {classTime} from '../store/classSchedule'
 import {addDays} from '../store/studyScheduler'
+import {shareText} from '../native'
 import './rides-today.css'
 
 const short=(t:string)=>classTime(t).replace(':00','')
@@ -29,8 +30,7 @@ export default function RidesToday({data,profileId,today,now,me,onSetDriver,onOp
  const pick=(r:Ride,driver:string)=>{onSetDriver(weekly?seriesFrom(data,r.event):[r.event.id],driver.trim());setPicking(null);setOther('')}
  const ask=(r:Ride)=>{
   const text=askText(r,who(r)||'the kids',me==='Me'?'':me)
-  if(typeof navigator.share==='function')void navigator.share({text}).catch(()=>undefined)
-  else window.location.assign('sms:?&body='+encodeURIComponent(text))
+  void shareText({text}).then(ok=>{if(!ok)window.location.assign('sms:?&body='+encodeURIComponent(text))})
  }
  return <section className="wb-panel rides-today" aria-labelledby="rides-h">
   <header><h2 id="rides-h">🚗 Rides</h2><button type="button" className="rides-week" onClick={onWeek}>This week</button></header>
