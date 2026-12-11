@@ -37,7 +37,7 @@ import {useLinkedCalendars} from './hooks/useLinkedCalendars'
 import {useCanvasSync} from './hooks/useCanvasSync'
 import {useNativeApp} from './hooks/useNativeApp'
 import {starsAfterTick,starsOf} from './store/choreStars'
-import {isNativeApp} from './native'
+import {isNativeApp,nativeStatusBar} from './native'
 import {useLiveSanctuaryWeather} from './hooks/useLiveSanctuaryWeather'
 import ClassOccurrenceCard from './components/ClassOccurrenceCard'
 import {classOccurrences,classTime,type ClassOccurrence} from './store/classSchedule'
@@ -244,7 +244,7 @@ export default function WorkspaceApp(){
   delete root.dataset.team},[store.data.settings])
  // Dark mode (dark-mode.css): always, never, or following the phone's own setting.
  const phoneDark=usePrefersDark(),darkMode=store.data.settings.darkMode??'phone',dark=darkMode==='dark'||(darkMode==='phone'&&phoneDark)
- useEffect(()=>{const root=document.documentElement;if(dark)root.dataset.dark='true';else delete root.dataset.dark;if(store.ready)rememberSplashDark(darkMode)},[dark,darkMode,store.ready])
+ useEffect(()=>{const root=document.documentElement;if(dark)root.dataset.dark='true';else delete root.dataset.dark;if(isNativeApp())nativeStatusBar(dark);if(store.ready)rememberSplashDark(darkMode)},[dark,darkMode,store.ready])
  useEffect(()=>{delete document.documentElement.dataset.premium},[])
  if(!store.ready)return <main className="startup-card"><h1>KONO</h1><p role="status">Opening your study plan…</p><section className="kono-skel" aria-hidden="true"><i/><i/><i/><i/></section><StartupWait/></main>
  // AccountPanel (rendered inside Onboarding) shows its own SaveStatus in context -- a second

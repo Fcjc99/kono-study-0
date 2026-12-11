@@ -18,6 +18,10 @@ const config: CapacitorConfig = {
   android: { backgroundColor: '#fbf3ea' },
   plugins: {
     LocalNotifications: { smallIcon: 'ic_stat_kono', iconColor: '#e0607a' },
+    // The keyboard pushes the page up instead of covering a sheet's text box; the status bar sits above
+    // the page (its text follows KONO's light or dark look, src/native nativeStatusBar).
+    Keyboard: { resize: 'native', resizeOnFullScreen: true },
+    StatusBar: { overlaysWebView: false, backgroundColor: '#fbf3ea', style: 'LIGHT' },
   },
 }
 

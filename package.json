@@ -31,10 +31,16 @@
     "test:cove:slow": "node tools/test_tower.cjs && node tools/test_shelf.cjs && node tools/test_production_loop.cjs && node tools/test_reward_transit.cjs && node tools/test_board_clear_supported_ball.cjs && node tools/test_side_tower_acceptance.cjs tray && node tools/test_tall_tower_animation_audit.cjs && node tools/test_reference_board_clear.cjs && node tools/test_reference_tide_compatibility.cjs left && node tools/test_reference_tide_compatibility.cjs center && node tools/test_reference_tide_compatibility.cjs right && node tools/test_reference_tide_compatibility.cjs tower-first && node tools/test_reference_tide_compatibility.cjs tide-first"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "8.0.0",
     "@capacitor/android": "8.5.3",
+    "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.5.3",
+    "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.5.3",
+    "@capacitor/keyboard": "8.0.6",
     "@capacitor/local-notifications": "8.3.1",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/status-bar": "8.0.4",
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@supabase/supabase-js": "^2.116.0",
     "@tesseract.js-data/eng": "1.0.0",
