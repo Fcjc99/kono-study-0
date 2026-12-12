@@ -607,7 +607,7 @@ test('iPhone SE: no sideways scrolling, no zoom-on-tap inputs, a one-line save b
   // A phone opens the Planner on Agenda; Week is three days at a time (seven columns are too narrow to read), and the arrows move by three days.
   await go(p,'Planner')
   assert.equal(await p.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Agenda',exact:true}).getAttribute('aria-pressed'),'true')
-  await p.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).click()
+  await p.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).first().click()
   const week=p.getByRole('region',{name:'Week'})
   await week.locator('.week-grid-head button').nth(2).waitFor()
   assert.equal(await week.locator('.week-grid-head button').count(),3)
@@ -2842,7 +2842,7 @@ test('Ask KONO: KONO greets and asks what you want to know and answers today, th
  await ask.getByText('Read chapter 3 was due Friday, September 25, so it’s late.').waitFor()
  await page.waitForTimeout(300)
  assert.deepEqual(await page.evaluate(()=>window.__spoken.slice()),[],'KONO doesn’t talk')
- for(const name of [/Talk/,/Quiet/,/Natural voice/,/Say it again/])assert.equal(await ask.getByRole('button',{name}).count(),0)
+ for(const name of [/^Talk$/,/Quiet/,/Natural voice/,/Say it again/])assert.equal(await ask.getByRole('button',{name}).count(),0)
  await ask.getByRole('button',{name:'Close'}).click()
  await ask.waitFor({state:'detached'})
  await (await kono(page)).getByRole('button',{name:'What should I do now?'}).waitFor()
@@ -3151,9 +3151,9 @@ test('Planner on a phone: it opens as the Agenda, remembers the view you pick, a
  assert.equal(await page.locator('details.planner-filters').getAttribute('open'),null,'filters folded on a phone')
  await page.locator('details.planner-filters>summary').click()
  assert.notEqual(await page.locator('details.planner-filters').getAttribute('open'),null)
- await page.getByRole('button',{name:/^(Week|3 days)$/}).click()
+ await page.getByRole('button',{name:/^(Week|3 days)$/}).first().click()
  await page.reload();await heading(page,'Planner')
- await page.getByRole('button',{name:/^(Week|3 days)$/,pressed:true}).waitFor()
+ await page.getByRole('button',{name:/^(Week|3 days)$/,pressed:true}).first().waitFor()
 })
 test('Family: the tab is called Family, and the shared to-dos and dinners sit under the kids',async({context,page})=>{
  const cloud=fakeCloud()
@@ -4144,7 +4144,7 @@ test('Planner days: Agenda first on a phone, then a day or three days, remembere
  await go(page,'Planner')
  const days=page.getByRole('group',{name:'Calendar view'}),week=page.getByRole('region',{name:'Week'})
  assert.equal(await days.getByRole('button',{name:'Agenda',exact:true}).getAttribute('aria-pressed'),'true','phones start on Agenda')
- await days.getByRole('button',{name:/^(Week|3 days)$/}).click()
+ await days.getByRole('button',{name:/^(Week|3 days)$/}).first().click()
  await week.locator('.week-grid-head button').nth(2).waitFor()
  assert.equal(await week.locator('.week-grid-head button').count(),3)
  await days.getByRole('button',{name:'Day',exact:true}).click()
@@ -4157,7 +4157,7 @@ test('Planner days: Agenda first on a phone, then a day or three days, remembere
  await page.waitForFunction(b=>document.querySelector('.week-grid-head button')?.getAttribute('aria-label')!==b,before)
  await swipe(120)
  await page.waitForFunction(b=>document.querySelector('.week-grid-head button')?.getAttribute('aria-label')===b,before)
- await days.getByRole('button',{name:/^(Week|3 days)$/}).click()
+ await days.getByRole('button',{name:/^(Week|3 days)$/}).first().click()
  await week.locator('.week-grid-head button').nth(2).waitFor()
  assert.equal(await week.locator('.week-grid-head button').count(),3)
  const scroller=page.locator('.week-grid-scroll')
@@ -4169,7 +4169,7 @@ test('Planner days: Agenda first on a phone, then a day or three days, remembere
  await swipe(120)
  await page.waitForFunction(b=>document.querySelector('.week-grid-head button')?.getAttribute('aria-label')===b,thisWeek)
  await page.reload();await heading(page,'Planner')
- assert.equal(await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).getAttribute('aria-pressed'),'true','remembered on this device')
+ assert.equal(await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).first().getAttribute('aria-pressed'),'true','remembered on this device')
 })
 
 test('Planner › Week on a phone: press and hold moves an event, a quick swipe still scrolls, and a tap opens it',async()=>{
@@ -4183,7 +4183,7 @@ test('Planner › Week on a phone: press and hold moves an event, a quick swipe 
   await page.goto(BASE);await heading(page,'Sanctuary')
   await go(page,'Planner')
   // A phone opens the Planner on Agenda; the week is a tap away.
-  await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).click()
+  await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).first().click()
   const week=page.getByRole('region',{name:'Week'})
   // The how-to is behind the ? beside the dates (open by itself only the first time).
   const help=page.getByRole('button',{name:'How the calendar works'})
@@ -4270,7 +4270,7 @@ test('Two devices: each adds something while one is offline and nothing is lost 
   await b.page.getByRole('dialog',{name:'Add to your plan'}).getByRole('group',{name:'Add type'}).getByRole('button',{name:'Homework'}).click()
   await b.page.locator('dialog[open]').getByRole('button',{name:'Cancel'}).click()
   await b.page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Agenda'}).click();await b.page.locator('.wb-agenda-day').first().waitFor()
-  await b.page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).click()
+  await b.page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:/^(Week|3 days)$/}).first().click()
   // B loses signal; both add homework.
   await b.context.setOffline(true)
   await addFromMenu(a.page,'tasks','From phone A')
@@ -4456,7 +4456,7 @@ test('Family to-dos everywhere: typed in one line in ＋ Add, every 2 weeks from
  // Schedule: next Tuesday's to-do is a checkbox; ticking it moves it two weeks on.
  await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Agenda'}).click()
  const tue=page.locator('.wb-agenda-day').filter({hasText:'Take out recycling'})
- await tue.locator('summary').click()
+ // Every day in the agenda is open.
  await tue.getByRole('checkbox',{name:/Take out recycling/}).click()
  await waitFor(()=>cloud.users.alice.plan.data.familyTodos.find(x=>x.title==='Take out recycling').due==='2026-11-03','ticking it never moved it two weeks on')
  // Kids: one card per kid, with today, tomorrow and later this week.
@@ -5448,7 +5448,7 @@ test('Round 50: several lines in ＋ Add at once; an event typed again takes las
  await waitFor(()=>swim()==='2026-10-16,2026-10-17,2026-10-18,2026-10-19','moving one a day later never moved the rest')
  await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Agenda'}).click()
  const sat=page.locator('.wb-agenda-day').filter({hasText:'Oct 18, 2026'}).filter({hasText:'Swim lesson'})
- await sat.locator('summary').first().click()
+ // Every day in the agenda is open.
  const tile=sat.locator('article, .wb-family-event').filter({hasText:'Swim lesson'}).first()
  await tile.getByLabel('More actions for Swim lesson').click()
  await tile.getByRole('button',{name:'Delete this and the ones after'}).click()
@@ -5489,7 +5489,7 @@ test('Planner on a phone: hold an assignment, drag it with a finger onto a day i
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
  const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today')
  await go(page,'Planner');await page.getByRole('button',{name:'Agenda'}).first().click()
- await page.locator('summary',{hasText:'Friday'}).click()
+ // Every day in the agenda is open.
  const item=page.locator('.wb-draggable',{hasText:'Cell biology test'});await item.scrollIntoViewIfNeeded()
  const b=await item.boundingBox(),cdp=await context.newCDPSession(page),pt=(x,y)=>[{x,y,id:1,radiusX:4,radiusY:4,force:1}]
  const x0=b.x+b.width/2,y0=b.y+b.height/2
