@@ -181,7 +181,7 @@
 @media(max-width:420px){.workbench .wb-agenda-day[open]>:not(summary){margin-left:0}}
 :root[data-dark=true] .workbench .wb-agenda-day-wrap:not(#x):not(#y){background:color-mix(in srgb,#fff 4%,transparent)!important}
 .workbench .wb-agenda-day-wrap.is-today .agenda-leaf:not(#x):not(#y){background:linear-gradient(150deg,color-mix(in srgb,var(--tab,#7a5cc0) 72%,#fff),var(--tab,#7a5cc0))!important}
-@media(max-width:600px){.workbench .wb-agenda-day>summary .wb-agenda-day-date:not(#x):not(#y){display:none!important}.workbench .wb-agenda-day-meta>.wb-agenda-count:not(#x){display:none!important}}
+@media(max-width:600px){.workbench .wb-agenda-day>summary .wb-agenda-day-date:not(#x):not(#y){display:none!important}}
 .workbench .wb-agenda-day-wrap.has-add>.wb-agenda-day>summary:not(#x):not(#y){padding-right:44px!important}
 
 /* To plan: a shelf of homework and tests to drag onto the week. */
@@ -212,3 +212,15 @@
 /* Month pills, refined: a gradient in the person's color, a hairline and a soft shadow. */
 :root .workbench .month-grid:not(.is-phone) .month-pill:not(.is-holiday):not(.is-day-off):not(#a):not(#b){border-left:0!important;border-radius:8px!important;background:linear-gradient(160deg,color-mix(in srgb,var(--t-bar,var(--pill)) 22%,#fff),color-mix(in srgb,var(--t-bar,var(--pill)) 10%,#fff))!important;box-shadow:inset 3px 0 0 var(--t-bar,var(--pill)),inset 0 1px 0 rgba(255,255,255,.8),0 0 0 1px color-mix(in srgb,var(--t-bar,var(--pill)) 20%,transparent),0 3px 8px -6px var(--t-bar,var(--pill))!important;font-weight:700}
 :root .workbench .month-grid.is-phone .month-pill:not(#a):not(#b){background:linear-gradient(90deg,var(--pill),color-mix(in srgb,var(--pill) 60%,#fff))!important;box-shadow:0 1px 3px -1px var(--pill)!important}
+
+/* Agenda: a Now line on today, and the next seven days below. */
+.agenda-now{display:flex;align-items:center;gap:8px;margin:6px 0 6px 4px;color:#e03131;font-size:.78rem;font-weight:800;letter-spacing:.02em}
+.agenda-now::before{content:'';width:9px;height:9px;border-radius:50%;background:#e03131;flex:none}
+.agenda-now::after{content:'';flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,#e03131,transparent)}
+.agenda-now span{white-space:nowrap}
+.agenda-more{display:flex;justify-content:center;gap:10px;margin:14px 0 4px}
+.agenda-more button{min-height:42px;padding:0 18px;border-radius:999px;font-weight:700}
+.agenda-more .agenda-next{background:color-mix(in srgb,var(--wb-accent) 12%,var(--wb-surface));border-color:transparent}
+
+/* In the agenda the day header says when; the card needn't (not for something late). */
+.wb-agenda-day .countdown-chip:not(.is-overdue){display:none}
