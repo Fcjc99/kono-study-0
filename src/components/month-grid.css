@@ -224,3 +224,10 @@
 
 /* In the agenda the day header says when; the card needn't (not for something late). */
 .wb-agenda-day .countdown-chip:not(.is-overdue){display:none}
+
+/* Planner: tell KONO what to add (opens Talk to KONO on Add). */
+.planner-talk{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:10px 14px;border-radius:20px;text-align:left;background:color-mix(in srgb,var(--wb-accent) 9%,var(--wb-surface));border:1px solid color-mix(in srgb,var(--wb-accent) 22%,transparent);color:var(--wb-ink);cursor:pointer}
+.planner-talk img{flex:none;width:40px;height:40px}
+.planner-talk span:not(.planner-talk-mic){display:grid;gap:2px;flex:1;min-width:0}
+.planner-talk small{color:var(--wb-muted);font-weight:500}
+.planner-talk-mic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--wb-accent);color:#fff;font-size:1.1rem}

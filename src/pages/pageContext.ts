@@ -55,6 +55,8 @@ export type PageContext={
  planRequest:number;setPlanRequest:SetState<number>
  /** Get ready for a test: review sessions before it (components/TestPrep). */
  openPrep:(examId:string)=>void
+ /** Talk to KONO to add something (Ask KONO, starting on Add). */
+ openTalk:()=>void
  setSpecialOpen:SetState<boolean>
  setPickupsOpen:SetState<boolean>
  setDayOffFor:SetState<string|null>

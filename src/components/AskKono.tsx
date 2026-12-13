@@ -8,10 +8,10 @@ import {addSummary,addText,wantsAdd,type KonoAdd,type KonoAdder} from '../store/
 /** Sanctuary › KONO today › "Ask KONO": KONO asks what you want to know (today, tomorrow, this week,
  * or when something is due) and answers on screen. Ask by tapping, typing or the microphone. KONO
  * doesn't talk back for now (store/konoVoice.ts is kept for if it does again). */
-export default function AskKono({data,today,name,pose,onClose,adder}:{data:AppData;today:string;name:string;pose:string;onClose:()=>void;adder?:KonoAdder}){
+export default function AskKono({data,today,name,pose,onClose,adder,startAdding=false}:{data:AppData;today:string;name:string;pose:string;onClose:()=>void;adder?:KonoAdder;startAdding?:boolean}){
  const toAdd=adder?(text:string):KonoAdd|null=>{if(!text.trim())return null;const g=parseQuickAdd(text,adder.subjects,today,adder.people);if(!g.title.trim())return null;return {summary:addSummary(g,adder.people),add:()=>adder.save(g),edit:()=>adder.edit(text)}}:undefined
  const greeting='Hi'+(name?' '+name:'')+'! Ask me something, or tell me something to add.'
- const [pending,setPending]=useState<KonoAdd|null>(null),[adding,setAdding]=useState(false),[addDraft,setAddDraft]=useState('')
+ const [pending,setPending]=useState<KonoAdd|null>(null),[adding,setAdding]=useState(startAdding&&!!adder),[addDraft,setAddDraft]=useState('')
  const [reply,setReply]=useState<KonoAnswer|null>(null),[typing,setTyping]=useState(false),[text,setText]=useState(''),[heard,setHeard]=useState('')
  const ask=(question:KonoQuestion,said?:string)=>{
   setHeard(said??'')

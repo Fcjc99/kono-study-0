@@ -3341,6 +3341,14 @@ test('Talk to KONO to add: what you say comes back as a line to check, Add saves
  await ask.getByRole('button',{name:'✓ Add it'}).click()
  await waitFor(()=>cloud.users.alice.plan.data.calendarEvents.some(e=>/soccer practice/i.test(e.title)&&e.date==='2026-12-15'&&e.time==='16:00'&&(e.kidId==='kid-leo'||(e.kidIds??[]).includes('kid-leo'))),'what KONO heard was never added')
  await ask.getByText('Added! ✨').waitFor()
+ // From the Planner: Tell KONO what to add opens it ready to add.
+ await page.keyboard.press('Escape');await go(page,'Planner')
+ await page.getByRole('button',{name:/Tell KONO what to add/}).click()
+ const talk=page.getByRole('dialog',{name:'Talk to KONO'})
+ await talk.getByLabel('What should KONO add?').fill('math test friday')
+ await talk.getByRole('button',{name:'Next'}).click()
+ assert.match(await talk.locator('.ask-kono-bubble').innerText(),/Test: Math test[\s\S]*Fri, Dec 18/i)
+ await talk.getByRole('button',{name:'Close dialog'}).click()
  // The agenda: every day open, Monday's piano in view without a tap; a phone has Week as well as 3 days.
  await page.keyboard.press('Escape');await go(page,'Planner')
  const views=page.getByRole('group',{name:'Calendar view'})

@@ -113,7 +113,7 @@ test('Timing suggestion after a song: the middle of the hits, to the nearest 5 m
 test('haptics: each kind of hit has its own feel (a Perfect firmer than a Good), a miss a double buzz; the switch turns it all off; an iPhone (no vibrate) flips the hidden switch instead',()=>{
  const file=path.resolve(root,'src/game/haptics.ts'),code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
  const make=nav=>{const module={exports:{}},store=new Map(),clicks=[],body={appendChild(){}},document={body,createElement:tag=>({tag,style:{},setAttribute(){},appendChild(){},click(){clicks.push(tag)}})}
-  let clock=0;vm.runInNewContext(code,{module,exports:module.exports,navigator:nav,document,performance:{now:()=>clock+=100},localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))}});return {H:module.exports,clicks}}
+  let clock=0;vm.runInNewContext(code,{module,exports:module.exports,require:name=>name==='../native'?{nativeHaptic:()=>false}:require(name),navigator:nav,document,performance:{now:()=>clock+=100},localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))}});return {H:module.exports,clicks}}
  const buzz=[],{H}=make({vibrate:p=>{buzz.push(JSON.stringify(p));return true},userAgent:'Android',platform:'Linux',maxTouchPoints:5})
  H.haptic('good');H.haptic('perfect');H.haptic('miss');H.vibrate([5,5])
  assert.equal(buzz.join(' '),'16 26 [30,40,30] [5,5]')
