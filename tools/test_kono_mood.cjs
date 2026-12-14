@@ -217,7 +217,7 @@ test('KONO’s good morning / goodnight sum up a day in one sentence',()=>{
  const sum=(day,now)=>load('src/store/dayGlance.ts').daySummary(d,day,now).map(b=>b.text).join(' · ')
  assert.equal(sum('2026-09-30','08:00'),'1 due today · Cell biology test today (+1) · Soccer practice at 4:30 PM')
  assert.equal(sum('2026-09-30','17:00'),'1 due today · Cell biology test today (+1)','a past event is not next')
- assert.equal(sum('2026-10-03','08:00'),'Nothing due today · 1 late');assert.equal(sum('2026-10-01','08:00'),'Nothing due today · 1 late · Spanish test today')
+ assert.equal(sum('2026-10-03','08:00'),'Nothing due today · 1 to catch up');assert.equal(sum('2026-10-01','08:00'),'Nothing due today · 1 to catch up · Spanish test today')
 })
 
 const wardrobeMod=load('src/store/konoWardrobe.ts'),careMod=load('src/store/konoCare.ts')
