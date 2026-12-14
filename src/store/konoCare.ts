@@ -49,7 +49,9 @@ export const BATH_EVERY_MS=30*60_000
 export const arcadeRound=(e:CareEvent)=>e.kind==='score'||(e.kind==='coin'&&(e.id.startsWith('game-')||e.id.startsWith('blast-')))
 export const nextPlayAt=(log:CareEvent[])=>Math.max(-Infinity,...log.filter(e=>e.kind==='play').map(e=>time(e.at)))+PLAY_EVERY_MS
 export const PLAY_LINES=['That was so fun! KONO is all smiles. 💛','KONO wants a rematch later! 😄','Best. Game. Ever! KONO bounces around. ✨']
-export const FLOOR={full:20,rested:25,happy:30} as const
+/** KONO's meters never fall below these: a quiet day makes KONO a little peckish or sleepy, never in need
+ * (the cozy promise: needs pause, they don't punish). */
+export const FLOOR={full:35,rested:30,happy:40} as const
 
 export const SNACKS:Treat[]=[
  {id:'onigiri',emoji:'🍙',name:'rice ball'},{id:'dumpling',emoji:'🥟',name:'dumpling'},{id:'dango',emoji:'🍡',name:'dango'},
@@ -83,7 +85,7 @@ export function favoriteSnack(day:string):Treat{
 const isFavorite=(e:CareEvent)=>e.kind==='feed'&&!!e.item&&e.item===favoriteSnack(localDay(new Date(e.at))).id
 
 /** Snacks waiting to be eaten: work finished in the last two weeks that KONO hasn't eaten yet, oldest first. */
-export function pantry(tasks:Done[],log:CareEvent[],now:Date):PantryItem[]{
+export function pantry(tasks:Done[],log:CareEvent[],now:Date,opts:{forage?:boolean}={}):PantryItem[]{
  const fed=fedIds(log),since=now.getTime()-TREAT_DAYS*DAY
  const earned=tasks.filter(t=>t.done&&time(t.completedAt)>=since&&!fed.has(t.id)).map(t=>({at:time(t.completedAt),item:{taskId:t.id,treat:treatFor(t)}}))
  // Snacks a parent sent, and snacks bought in KONO's food shop, wait here too (keyed by the entry's own ID).
@@ -91,9 +93,16 @@ export function pantry(tasks:Done[],log:CareEvent[],now:Date):PantryItem[]{
  const bought=log.filter(e=>e.kind==='buy'&&e.item?.startsWith('food:')&&time(e.at)>=since&&!fed.has(e.id)).map(e=>({at:time(e.at),item:{taskId:e.id,treat:ALL_TREATS.find(t=>t.id===e.item!.slice(5))??SNACKS[0]}}))
  const all=[...earned,...gifts,...bought].sort((a,b)=>a.at-b.at).map(x=>x.item)
  // A new KONO's welcome snack: one, before KONO has ever eaten, so there's something to feed it on day one.
- if(!all.length&&!log.some(e=>e.kind==='feed'))return [{taskId:WELCOME_SNACK,treat:SNACKS[0]}]
+ if(!all.length&&!log.some(e=>e.kind==='feed'))all.push({taskId:WELCOME_SNACK,treat:SNACKS[0]})
+ // And every day KONO forages something itself (berries, a rice ball…), so food never depends on work:
+ // snacks from finished work are a treat on top. Last in line, after the ones work earned.
+ const day=localDay(now),forage=forageId(day)
+ if(opts.forage&&!fed.has(forage))all.push({taskId:forage,treat:SNACKS[hash('forage'+day)%SNACKS.length]})
  return all
 }
+/** The day's foraged snack (fed once a day, logged like any snack). */
+export const forageId=(day:string)=>'forage-'+day
+export const isForaged=(taskId:string)=>taskId.startsWith('forage-')
 /** The welcome snack's key (fed once, logged like any snack). */
 export const WELCOME_SNACK='welcome'
 /** Gifts from a parent still waiting to be eaten, newest first (KONO's card says who sent it and their note). */
@@ -268,3 +277,15 @@ export function bedtime(log:CareEvent[],now:Date){
  return {tucked,canTuck:night&&!tucked,canWake:morning&&!wokeToday}
 }
 export const ASLEEP_LINE='KONO is fast asleep. Sweet dreams! 🌙'
+
+/** The KONO bar shows one mood in words instead of three gauges (the gauges stay in KONO's corner for
+ * kids who like them). Never a warning: the lowest it gets is "Snack time?" or "Up for a cuddle". */
+export type CareMood={id:'sleeping'|'snack'|'cuddle'|'sleepy'|'cozy'|'content';icon:string;word:string;hint:string}
+export function careMood(m:Pick<KonoMeters,'full'|'rested'|'happy'|'asleep'>,hasSnack:boolean):CareMood{
+ if(m.asleep)return {id:'sleeping',icon:'💤',word:'Sleeping',hint:'KONO is having a nap.'}
+ if(m.full<50&&hasSnack)return {id:'snack',icon:'🍙',word:'Snack time?',hint:'There’s a snack in the tray whenever you like.'}
+ if(m.happy<55)return {id:'cuddle',icon:'💛',word:'Up for a cuddle',hint:'A pet or a game would be nice, any time.'}
+ if(m.rested<45)return {id:'sleepy',icon:'😪',word:'A bit sleepy',hint:'KONO might nap soon.'}
+ if((m.full+m.rested+m.happy)/3>=75)return {id:'cozy',icon:'🌟',word:'Cozy',hint:'KONO feels great.'}
+ return {id:'content',icon:'🙂',word:'Content',hint:'KONO is doing fine.'}
+}

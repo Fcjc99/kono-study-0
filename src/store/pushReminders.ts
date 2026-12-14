@@ -21,8 +21,8 @@ import { kidPlans, kidPlanView } from './familyPlans'
  * - 15 minutes before each class, and at the start of each planned study block and Plan-my-week session
  * - parent mode with family reminders on: 15 minutes before each timed event
  * - KONO's notes (on unless turned off in Settings › Notifications), 4:30 PM, at most one a day for the
- *   next three days: KONO is getting hungry, or misses you, as its meters will stand then (or, every third
- *   day or so when neither, that it found a seashell)
+ *   next three days, good news only: a snack earned from finished work is waiting (or, every third day
+ *   or so, that KONO found a seashell). Never "hungry" or "misses you": see KONO's promises in Settings.
  * - 7:10 PM before a long work shift (4 hours or more), when something is due that day or the next:
  *   the shift, and what's due, so there's time to get a head start
  * Nothing arrives during a work shift: a reminder that would is sent when the shift ends.
@@ -41,6 +41,9 @@ const cut = (s: string, n: number) => s.length > n ? s.slice(0, n - 1) + '…' :
 export const remindLabel = (m: number) => m >= 1440 && m % 1440 === 0 ? (m / 1440 === 1 ? '1 day' : m / 1440 + ' days') : m >= 60 && m % 60 === 0 ? (m / 60 === 1 ? '1 hr' : m / 60 + ' hr') : m + ' min'
 const clockBefore = (clock: string, mins: number) => { const t = Math.max(0, Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5)) - mins); return pad(Math.floor(t / 60)) + ':' + pad(t % 60) }
 
+/** 9:30 PM to 6:30 AM: no study or KONO pushes (see KONO's promises in Settings). */
+export const QUIET_FROM = 21 * 60 + 30, QUIET_TO = 6 * 60 + 30
+export const inQuietHours = (d: Date) => { const m = d.getHours() * 60 + d.getMinutes(); return m >= QUIET_FROM || m < QUIET_TO }
 export function buildReminders(data: AppData, now: Date, days = 7): Reminder[] {
   // On a kid's device, the family plan's things for them count too (practices, appointments, tests).
   if (data.profiles.find(p => p.id === data.activeProfileId)?.kidId) data = kidPlanView(data, data.activeProfileId).data
@@ -52,6 +55,9 @@ export function buildReminders(data: AppData, now: Date, days = 7): Reminder[] {
   const out: Reminder[] = []
   const add = (time: Date, title: string, body: string, tag: string) => {
     const shift = shiftAt(data, time), when = shift ? at(shift.date, shift.end) : time
+    // Quiet hours (KONO's promises): no study nudges between 9:30 PM and 6:30 AM. Class and event
+    // reminders still come, since those are times someone chose.
+    if (!/^(class|event|fam-event|rotation)-/.test(tag) && inQuietHours(when)) return
     if (when > now) out.push({ sendAt: when.toISOString(), title: cut(title, 120), body: cut(body, 300), tag: cut(tag, 120) })
   }
   const tasks = data.tasks.filter(t => t.profileId === profileId && !t.done), exams = data.exams.filter(e => e.profileId === profileId && !e.done)
@@ -140,7 +146,7 @@ export function buildReminders(data: AppData, now: Date, days = 7): Reminder[] {
       add(at(date, e.time!, before), (before === 0 ? 'Now: ' : 'In ' + remindLabel(before) + ': ') + e.title, [classTime(e.time!) + (e.endTime ? '–' + classTime(e.endTime) : ''), e.location, leave].filter(Boolean).join(' · '), 'event-' + e.id)
     }
   }
-  // KONO's notes: the meters are worked out from the care log alone, so they can be looked ahead.
+  // KONO's notes: worked out from the care log alone, so they can be looked ahead.
   const care = data.konoCare?.[profileId]?.log ?? []
   if (settings.konoNotes !== false && care.length) {
     const ownTasks = data.tasks.filter(t => t.profileId === profileId)
@@ -148,9 +154,10 @@ export function buildReminders(data: AppData, now: Date, days = 7): Reminder[] {
       const day = new Date(now); day.setDate(now.getDate() + i)
       const when = at(dateOf(day), '16:30'), meters = careMeters(care, ownTasks, when)
       if (meters.asleep) continue
-      if (meters.full < 35) add(when, 'KONO is getting hungry 🍙', pantry(ownTasks, care, when).length ? 'A snack from your finished work is waiting. Stop by to feed KONO.' : 'Finish something today to earn KONO a snack.', 'kono-' + dateOf(day))
-      else if (meters.happy < 40) add(when, 'KONO misses you 💛', 'Stop by the island for a pat or a quick game.', 'kono-' + dateOf(day))
-      // Otherwise, every third day or so, a little good news: KONO found a seashell (store/konoPet › the day's seashell).
+      // Good news only (KONO's promises: no guilt, no "KONO misses you"). A snack from finished work
+      // that's still in the tray, or, every third day or so, a seashell (store/konoPet › the day's seashell).
+      const earned = pantry(ownTasks, care, when).length
+      if (earned) add(when, 'A snack is ready for KONO 🍙', 'You earned it with your finished work. Stop by whenever you like.', 'kono-' + dateOf(day))
       else if (Number(dateOf(day).slice(8)) % 3 === 0 && !care.some(e => e.id === shellId(dateOf(day)))) add(when, 'KONO found a seashell 🐚', 'It’s waiting for you on the beach. Open KONO’s corner › Today to pick it up.', 'kono-' + dateOf(day))
     }
   }

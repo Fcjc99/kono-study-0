@@ -1185,7 +1185,7 @@ test('Welcome tour: a new plan gets three steps (the island, KONO, adding work),
  assert.equal(await (await kono(page)).getByRole('region',{name:'Welcome to KONO'}).count(),0,'the tour doesn’t come back')
 })
 
-test('Finishing something earns coins: its Done message says +10 with a Shop button that opens KONO Town’s shops; only the garden still announces growing (the rest are decorations you buy)',async({context,page})=>{
+test('Finishing something earns coins: its Done message says +20 with a Shop button that opens KONO Town’s shops; only the garden still announces growing (the rest are decorations you buy)',async({context,page})=>{
  const cloud=fakeCloud(),data=()=>cloud.users.alice.plan.data,pid=data().activeProfileId
  // Two finished before (and one already done in the plan): the next one also reaches the garden's first blooms.
  const p=data().sanctuaryProgress[pid];p.creditedTaskIds=['old-1','old-2'];p.totalCredits=2;p.featureStages={...(p.featureStages??{}),garden:0}
@@ -1197,9 +1197,9 @@ test('Finishing something earns coins: its Done message says +10 with a Shop but
  const before=await coinsLabel()
  await addFromMenu(page,'tasks','Read chapter 4')
  await page.getByRole('button',{name:/^Complete Read chapter 4/}).first().click()
- const shop=page.locator('.undo-toast').getByRole('button',{name:/^\+10 coins.*Spend them in KONO Town$/})
- await shop.waitFor();assert.match(await shop.textContent(),/\+10 · Shop/)
- await page.waitForFunction(b=>Number(document.querySelector('[aria-label^="KONO Town: "]')?.getAttribute('aria-label').replace(/[^\d]/g,''))===b+10,before)
+ const shop=page.locator('.undo-toast').getByRole('button',{name:/^\+20 coins.*Spend them in KONO Town$/})
+ await shop.waitFor();assert.match(await shop.textContent(),/\+20 · Shop/)
+ await page.waitForFunction(b=>Number(document.querySelector('[aria-label^="KONO Town: "]')?.getAttribute('aria-label').replace(/[^\d]/g,''))===b+20,before)
  await page.waitForTimeout(2500)
  assert.ok(notices.every(t=>/garden/i.test(t)),'only the garden announces a change: '+JSON.stringify(notices))
  await shop.click()
@@ -2497,14 +2497,14 @@ test('Add from Siri or the share sheet, links and photos: /?add=… starts quick
  assert.equal(await page.locator('dialog[open] .assignment-photo-thumb').count(),0)
 })
 
-test('KONO today and stickers: KONO is worried about late work and sleepy late at night; a new sticker gets a speech bubble, opens in Decorate › Stickers and goes on the island; locked ones say how to earn them',async({context,page})=>{
+test('KONO today and stickers: late work is a calm catch-up note and KONO is sleepy late at night; a new sticker gets a speech bubble, opens in Decorate › Stickers and goes on the island; locked ones say how to earn them',async({context,page})=>{
  const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
  await signInAs(context,cloud,'alice')
  await page.goto(BASE)
  await heading(page,'Sanctuary')
  const today=(await kono(page)).getByRole('region',{name:'KONO today'})
- await today.getByText('KONO is a little worried about 1 late assignment. One at a time?').waitFor()
+ await today.getByText('1 older assignment in the catch-up pile. KONO can help you pick one.').waitFor()
  await (await openCorner(page)).getByRole('button',{name:'Your stickers: 2 of 12 earned'}).waitFor()
  await closeCorner(page)
  await page.waitForTimeout(900)
@@ -2686,7 +2686,7 @@ test('Halloween on the island: in October KONO wears a pumpkin, a banner counts 
  await (await openCorner(page)).getByText('Spooky season: 1/4 special stickers',{exact:false}).waitFor()
  await cornerOf(page).getByRole('button',{name:'Your stickers: 3 of 16 earned'}).click()
  const palette=page.locator('.build-palette')
- await palette.getByLabel('Friendly ghost, locked. Study 3 days in a row in October.').waitFor()
+ await palette.getByLabel('Friendly ghost, locked. Study on 3 days in October.').waitFor()
  await palette.getByRole('button',{name:'Add Pumpkin'}).click()
  await waitFor(()=>(cloud.users.alice.plan.data.sanctuaryDecor?.[pid]?.placements??[]).some(p=>p.assetId==='sticker-halloween-pumpkin'),'the pumpkin never reached the island')
  await page.clock.setFixedTime(new Date('2026-11-05T15:00:00'))
@@ -2857,14 +2857,14 @@ test('KONO as a pet: KONO’s corner has tabs; a bubble bath and fetch go in the
  const corner=await openCorner(page)
  await corner.getByRole('tab',{name:/Care/}).waitFor()
  assert.match(await corner.getByLabel(/^KONO is a baby/).getAttribute('aria-label'),/of the way to little one/)
- assert.match(await corner.getByRole('list',{name:'KONO would like'}).innerText(),/Messy/,'by late afternoon with no bath KONO is a little messy')
+ assert.match(await corner.getByRole('list',{name:'KONO would like'}).innerText(),/Bath time/,'by late afternoon with no bath KONO is a little messy')
  // The bath: pick the sponge and scrub until the bubbles are full.
  await corner.getByRole('button',{name:/Bath/}).click()
  const face=corner.getByRole('button',{name:'Scrub KONO'})
  for(let i=0;i<5;i++)await face.click()
  await waitFor(()=>log().some(e=>e.kind==='bath'),'the bath reaches the account')
  await corner.getByRole('button',{name:'Pet KONO'}).waitFor()
- assert.doesNotMatch(await corner.locator('.pet-needs').innerText(),/Messy/)
+ assert.doesNotMatch(await corner.locator('.pet-needs').innerText(),/Bath time/)
  await corner.getByRole('button',{name:/Fetch/}).click()
  await waitFor(()=>log().some(e=>e.kind==='play'),'fetch counts as play time')
  // Today: the checklist knows the bath and the games; the seashell gives a few coins once a day.
@@ -3089,7 +3089,7 @@ test('KONO on the island: when it is hungry and there is a snack it says so in a
  const care=(await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('group',{name:'How KONO is doing'})
  await islandLoaded(page)
  await (await off(page)).getByRole('region',{name:'Overdue'}).getByRole('button',{name:'Done: Read chapter 3'}).click();await back(page)
- const full=Number(await care.getByRole('meter',{name:'Full'}).getAttribute('aria-valuenow'))
+ const full=Number(await (await openCorner(page)).getByRole('meter',{name:'Full'}).getAttribute('aria-valuenow'));await closeCorner(page)
  assert.ok(full<40,'KONO starts out hungry here: '+full)
  const snack=await care.getByRole('button',{name:/^Feed KONO/}).locator('span[aria-hidden]').first().textContent()
  await page.locator(`.wb-island[data-kono-need="${snack}"]`).waitFor()
@@ -3097,7 +3097,7 @@ test('KONO on the island: when it is hungry and there is a snack it says so in a
  // (Phaser's tweens run on Date.now, so the clock has to move for the snack to drop.)
  if(process.env.KONO_SHOTS)await page.clock.setSystemTime(new Date('2026-09-30T15:00:05'))
  await care.getByRole('button',{name:/^Feed KONO/}).click()
- await care.locator('.kono-care-meter.is-full .kono-care-gain').waitFor({timeout:3000})
+ await care.locator('.kono-care-mood .kono-care-gain').waitFor({timeout:3000})
  if(process.env.KONO_SHOTS){await page.waitForTimeout(150);await (await kono(page)).locator('.sanctuary-viewport').screenshot({path:process.env.KONO_SHOTS+'/kono-feed-1.png'});await page.waitForTimeout(450);await (await kono(page)).locator('.sanctuary-viewport').screenshot({path:process.env.KONO_SHOTS+'/kono-feed-2.png'})}
  await page.locator(`.wb-island[data-kono-need="${snack}"]`).waitFor({state:'detached'})
 })
@@ -3434,9 +3434,12 @@ test('Taking care of KONO: finished work earns a snack, Feed KONO feeds it in th
  await page.reload();await heading(page,'Sanctuary')
  await today.getByText('KONO just got back from a little trip and missed you! 🧳').waitFor()
  await page.reload();await heading(page,'Sanctuary')
- await today.getByText('KONO is a little worried about 1 late assignment. One at a time?').waitFor()
- assert.deepEqual(await care.getByRole('meter').evaluateAll(m=>m.map(x=>x.getAttribute('aria-label'))),['Full','Rested','Happy'])
- const value=name=>care.getByRole('meter',{name}).getAttribute('aria-value'+'now').then(Number)
+ await today.getByText('1 older assignment in the catch-up pile. KONO can help you pick one.').waitFor()
+ // The bar shows one mood in words; the three gauges live in KONO's corner.
+ assert.equal(await care.getByRole('meter').count(),0,'no gauges on the bar')
+ await care.locator('.kono-care-mood').filter({hasText:/^(🍙 Snack time\?|💛 Up for a cuddle|😪 A bit sleepy|🌟 Cozy|🙂 Content)/}).waitFor()
+ const value=async name=>{const was=await cornerOf(page).isVisible(),c=await openCorner(page);const v=Number(await c.getByRole('meter',{name}).getAttribute('aria-value'+'now'));if(!was)await closeCorner(page);return v}
+ assert.deepEqual(await (await openCorner(page)).getByRole('meter').evaluateAll(m=>m.map(x=>x.getAttribute('aria-label'))),['Full','Rested','Happy']);await closeCorner(page)
  const feed=care.getByRole('button',{name:/^Feed KONO/})
  const snacksBefore=await feed.count()
  await (await off(page)).getByRole('region',{name:'Overdue'}).getByRole('button',{name:'Done: Read chapter 3'}).click();await back(page)
@@ -3445,7 +3448,7 @@ test('Taking care of KONO: finished work earns a snack, Feed KONO feeds it in th
  const fullBefore=await value('Full'),happyBefore=await value('Happy')
  await feed.click()
  await today.getByText(/^Yum! .+ KONO loved the .+\. Thank you!$/).waitFor()
- await care.locator('.kono-care-meter.is-full .kono-care-gain').filter({hasText:/^\+\d+$/}).waitFor({timeout:3000})
+ await care.locator('.kono-care-mood .kono-care-gain').filter({hasText:/^\+\d+$/}).waitFor({timeout:3000})
  await waitFor(()=>(cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]).some(e=>e.kind==='feed'),'the feeding never reached the account')
  const fed=cloud.users.alice.plan.data.konoCare[pid].log.find(e=>e.kind==='feed')
  assert.equal(cloud.users.alice.plan.data.tasks.find(t=>t.id===fed.taskId)?.done,true,'KONO eats the snack from finished work')
@@ -3502,7 +3505,7 @@ test('Bedtime and wake-up: in the evening KONO can be tucked in and shows tomorr
  await today.getByText('KONO is fast asleep. Sweet dreams! 🌙').waitFor()
  assert.equal(await care.getByRole('button',{name:'Tuck in'}).count(),0,'already tucked in')
  assert.equal(await care.getByRole('button',{name:/^Feed KONO/}).count(),0,'no snacks while KONO sleeps')
- assert.equal(await care.getByRole('meter',{name:'Sleeping'}).count(),1)
+ await care.locator('.kono-care-mood').filter({hasText:'Sleeping'}).waitFor()
  await (await openCorner(page)).getByRole('button',{name:'Pet KONO'}).click()
  await today.getByText('Shh… KONO is sleeping. 💤').waitFor()
  await page.clock.setFixedTime(new Date('2026-10-01T07:30:00'))
@@ -5393,12 +5396,12 @@ test('Round 51: KONO Town: coins in the KONO bar, the food shop, the boutique an
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  const bar=(await kono(page)).getByRole('region',{name:'KONO today'})
- await bar.getByRole('button',{name:/^KONO Town: 510 coins$/}).waitFor()
+ await bar.getByRole('button',{name:/^KONO Town: 520 coins$/}).waitFor()
  const surprise=0
  if(process.env.KONO_SHOTS)await bar.screenshot({path:process.env.KONO_SHOTS+'/town-bar.png'})
- await bar.getByRole('button',{name:'KONO Town: '+(510+surprise)+' coins'}).click()
+ await bar.getByRole('button',{name:'KONO Town: '+(520+surprise)+' coins'}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
- await town.getByText((510+surprise)+' coins',{exact:true}).waitFor()
+ await town.getByText((520+surprise)+' coins',{exact:true}).waitFor()
  if(process.env.KONO_SHOTS)await town.screenshot({path:process.env.KONO_SHOTS+'/town-shops.png'})
  // Food shop: a snack for KONO; Boutique: the cozy beanie.
  const food=town.getByRole('region',{name:'Food shop'})

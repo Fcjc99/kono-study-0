@@ -16,7 +16,7 @@ export type CornerTile={id:string;icon:string;label:string;detail:string;ariaLab
 /** KONO's corner (tap KONO's face in the KONO bar): a big KONO to pat, how it's doing, the one care
  * action that fits right now, and everything that grows with KONO (stickers, stamp card, wardrobe,
  * bond hearts) in one place, so the KONO bar itself stays a single slim strip. */
-export default function KonoCorner({close,pose,outfit,costume,line,faceClass,reaction,live,onPet,meters,action,extras,streak,week,tiles,notes,snacks,favorite,tried,allTreats,onFeed,asleep,playAt,onPlay,now,pet}:{
+export default function KonoCorner({close,pose,outfit,costume,line,faceClass,reaction,live,onPet,meters,action,extras,rhythm,week,tiles,notes,snacks,favorite,tried,allTreats,onFeed,asleep,playAt,onPlay,now,pet}:{
  close:()=>void
  pose:string;outfit:string|null;costume?:string;line:string;faceClass:string;reaction:ReactNode
  /** For the animated KONO (KonoSprite): the latest reaction. Left out when KONO wears an outfit or a paint the animation doesn't have. */
@@ -25,7 +25,7 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
  meters:CornerMeter[]
  action:ReactNode
  extras?:ReactNode
- streak:number;week:{done:number;total:number}
+ rhythm:{thisWeek:number;target:number;lifetime:number};week:{done:number;total:number}
  tiles:CornerTile[]
  notes:ReactNode
  /** The snack tray: earned snacks (tap one, or drag it onto KONO), this week's favorite, and the snack book. */
@@ -115,7 +115,7 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
    <div className="kono-corner-play">{playing!==null?<BreakGames startedAt={playing} onClose={()=>setPlaying(null)}/>:<button type="button" className="kono-play" disabled={!canPlay} onClick={play}><span aria-hidden="true">🎮</span> {asleep?'KONO is sleeping':canPlay?'Play with KONO':'Play again at '+new Date(playAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</button>}</div>
    {carry&&<span className="kono-snack-carry" aria-hidden="true" style={{left:carry.x,top:carry.y}}>{carry.emoji}</span>}
    {extras}
-   <p className="kono-corner-stats"><span>🔥 <strong>{streak}</strong> day streak</span><span>✓ {week.total?<><strong>{week.done}/{week.total}</strong> done this week</>:'Nothing due this week'}</span></p>
+   <p className="kono-corner-stats"><span title={'The goal is '+rhythm.target+' study days a week. Rest days count too.'}>📅 <strong>{rhythm.thisWeek}/{rhythm.target}</strong> days this week</span><span>🌱 <strong>{rhythm.lifetime}</strong> study day{rhythm.lifetime===1?'':'s'} in all</span><span>✓ {week.total?<><strong>{week.done}/{week.total}</strong> done this week</>:'Nothing due this week'}</span></p>
    <div className="kono-corner-tiles">{tiles.map(t=><button type="button" key={t.id} className="kono-corner-tile" aria-label={t.ariaLabel} onClick={()=>{close();t.onOpen()}}><span className="kono-corner-tile-icon" aria-hidden="true">{t.icon}</span><strong>{t.label}</strong><small>{t.detail}</small></button>)}</div>
    <div className="kono-corner-notes">{notes}</div>
    </>}

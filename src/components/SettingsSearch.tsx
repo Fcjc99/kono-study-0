@@ -12,6 +12,7 @@ const INDEX:{label:string;tab:SettingsTab;find:string;words:string}[]=[
  {label:'Sound',tab:'Sound',find:'sound',words:'sound sounds ambient island volume pack chime music audio haptics vibrate chatter'},{label:'Motion',tab:'Look & feel',find:'motion',words:'motion animation reduce'},
  {label:'Sanctuary weather',tab:'Look & feel',find:'sanctuary weather',words:'weather rain snow island location zip'},
  {label:'Reminders and notifications',tab:'Notifications',find:'notifications',words:'reminders alerts notify lock screen push phone due'},
+ {label:'KONO’s promises',tab:'Notifications',find:'promises',words:'promises never guilt quiet hours streak wellbeing screen time healthy'},
  {label:'Kids',tab:'Family',find:'kids',words:'children family kid add rename names'},
  {label:'Study pages in a family plan (Subjects, K-Quiz, Exams)',tab:'Family',find:'study pages',words:'subjects quiz exams tabs hide show student study pages'},
  {label:'Kids’ appearance',tab:'Family',find:'appearance',words:'kid colors emoji avatar border'},

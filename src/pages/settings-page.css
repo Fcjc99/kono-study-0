@@ -65,3 +65,10 @@
 :root .workbench .settings-groups .settings-list>h3:not(#a){margin:6px 0 2px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--wb-muted)}
 :root .workbench .settings-groups .wb-check:not(#a):not(#b){display:flex!important;align-items:center;gap:12px;padding:8px 0}
 :root[data-dark] .workbench .settings-groups :is(.settings-list>label,label.wb-check,label.app-badge-setting)>input[type=checkbox]:not([role=switch]):not(:checked):not(#a):not(#b):not(#c){background:rgba(255,255,255,.18)!important}
+/* KONO's promises: a calm list, one line each. */
+.kono-promises{padding:16px 18px;margin-top:14px}
+.kono-promises h3{margin:0 0 2px}
+.kono-promises-lead{margin:0 0 8px}
+.kono-promises ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.kono-promises li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;line-height:1.4;font-size:.92rem}
+.kono-promises li>span:first-child{font-size:1.15rem;text-align:center}

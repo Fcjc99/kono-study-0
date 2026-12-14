@@ -1,5 +1,6 @@
 import type { AppData } from './model'
 import { addDays } from './studyScheduler'
+import { studyRhythm, WEEK_TARGET } from './studyRhythm'
 import { TREE_STAGE_NAMES } from '../game/progression/progressionEngine'
 import type { SanctuaryProgressState } from '../game/progression/types'
 
@@ -10,7 +11,8 @@ export type WeekRecap = {
   assignmentsDone: number; examsDone: number
   studySessions: number; studyMinutes: number
   days: { date: string; active: boolean }[]; activeDays: number
-  streak: number; islandStage: number; stageName: string; grewThisWeek: number
+  /** Kept for older callers; nothing shows it (KONO's promises: no streak to lose). */
+  streak: number; studyDays: number; islandStage: number; stageName: string; grewThisWeek: number
   topSubject?: string
   nextWeekDue: number; nextExam?: { title: string; due: string }
   headline: string
@@ -31,7 +33,7 @@ function headlineFor(r: Omit<WeekRecap, 'headline'>) {
   if (r.assignmentsDone + r.examsDone === 0 && r.activeDays === 0) return 'A quiet week. Next week is a fresh start.'
   if (r.activeDays === 7) return 'Seven days out of seven. What a week!'
   if (r.assignmentsDone >= 10) return 'A huge week. ' + r.assignmentsDone + ' assignments done!'
-  if (r.streak >= 5) return r.streak + ' days in a row and counting.'
+  if (r.activeDays >= WEEK_TARGET) return r.activeDays + ' study days this week. That’s your rhythm!'
   if (r.grewThisWeek > 0) return 'Your island grew this week.'
   return 'Nice work this week.'
 }
@@ -59,6 +61,7 @@ export function weekRecap(data: AppData, today: string, progress: Pick<Sanctuary
     studySessions: sessions.length, studyMinutes: sessions.reduce((n, e) => n + minutesBetween(e.time!, e.endTime!), 0),
     days, activeDays: days.filter(d => d.active).length,
     streak: currentStreak(progress.completionDates, today),
+    studyDays: studyRhythm(progress.completionDates, today).lifetime,
     islandStage: stage, stageName: TREE_STAGE_NAMES[stage],
     grewThisWeek: days.reduce((n, d) => n + (progress.completionDates[d.date] ?? 0), 0),
     topSubject: top ? data.subjects.find(s => s.id === top[0])?.name : undefined,

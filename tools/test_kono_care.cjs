@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const root=path.resolve(__dirname,'..')
 const mod={exports:{}}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'src/store/konoCare.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:mod,exports:mod.exports,Date,Math,Number,Set,Array,Object,JSON,Infinity})
-const {pantry,careMeters,restedAt,restedFor,addCareEvent,readCareState,treatFor,isAwayVisit,bedtime,nightOf,favoriteSnack,fedLine,FLOOR,TREAT_DAYS,ALL_TREATS,tasted,tasteEventId,tasteLine,nextPlayAt,PLAY_EVERY_MS}=mod.exports
+const {careMood,forageId,isForaged,pantry,careMeters,restedAt,restedFor,addCareEvent,readCareState,treatFor,isAwayVisit,bedtime,nightOf,favoriteSnack,fedLine,FLOOR,TREAT_DAYS,ALL_TREATS,tasted,tasteEventId,tasteLine,nextPlayAt,PLAY_EVERY_MS}=mod.exports
 let passed=0
 const test=(name,fn)=>{fn();passed++;console.log('PASS '+name)}
 const at=(iso)=>new Date(iso)
@@ -148,4 +148,21 @@ test('a new KONO has one welcome snack: there until it’s eaten, and only befor
  assert.equal(pantry([],[{id:'f',kind:'feed',at:hoursAgo(400),taskId:'x'}],now).length,0,'KONO has eaten before: none')
  assert.equal(pantry([task('a',hoursAgo(2))],[],now).map(p=>p.taskId).join(),'a','real snacks first: no welcome one too')
 })
-console.log(passed+'/12 KONO care groups passed.')
+test('KONO forages one snack a day on its own: food never depends on work, earned snacks come first',()=>{
+ const day='2026-09-30'
+ assert.equal(pantry([],[{id:'f',kind:'feed',at:hoursAgo(400),taskId:'x'}],now,{forage:true}).map(p=>p.taskId).join(),forageId(day))
+ assert.equal(pantry([task('a',hoursAgo(2))],[{id:'f',kind:'feed',at:hoursAgo(400),taskId:'x'}],now,{forage:true}).map(p=>p.taskId).join(),'a,'+forageId(day),'work snacks first')
+ assert.equal(pantry([],[{id:'f',kind:'feed',at:hoursAgo(1),taskId:forageId(day)}],now,{forage:true}).length,0,'once a day')
+ assert.ok(isForaged(forageId(day))&&!isForaged('a'))
+})
+test('needs pause and never punish: a week away leaves KONO peckish at worst, and the bar says so kindly',()=>{
+ const m=careMeters([{id:'f',kind:'feed',at:hoursAgo(24*6),taskId:'x'}],[],now)
+ assert.ok(m.full>=35&&m.happy>=40,'floors: '+JSON.stringify(m))
+ assert.equal(careMood({full:35,rested:80,happy:80,asleep:false},true).word,'Snack time?')
+ assert.equal(careMood({full:35,rested:80,happy:80,asleep:false},false).id,'content','no snack: no ask')
+ assert.equal(careMood({full:90,rested:90,happy:90,asleep:false},false).word,'Cozy')
+ assert.equal(careMood({full:90,rested:90,happy:90,asleep:true},false).word,'Sleeping')
+ for(const w of ['Hungry','Sad','Lonely','Starving'])assert.ok(!Object.values(careMood({full:0,rested:0,happy:0,asleep:false},true)).join(' ').includes(w))
+})
+
+console.log(passed+'/14 KONO care groups passed.')

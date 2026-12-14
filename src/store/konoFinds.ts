@@ -47,6 +47,11 @@ export const findsOffered=(found:Map<string,number>,today:string)=>FINDS.filter(
  * tier; within a tier KONO prefers something not found yet. In season a seasonal find not found yet
  * can turn up (a tiny pumpkin in October, a snowflake in winter, a candy heart in Valentine's week, a cherry
  * blossom in spring, a tiny diploma at the end of the semester). */
+/** No late-night rewards (KONO's promises): a focus session that ends between 10 PM and 5 AM brings no
+ * find, just a gentle "time to rest". Finds also stop growing past 45 minutes (the rare tier), so a
+ * longer session never earns more than a healthy one. */
+export const isLateNight=(d:Date)=>d.getHours()>=22||d.getHours()<5
+export const LATE_LINE='It’s late, so KONO’s putting the shovel away. Great work tonight. Time to rest! 🌙'
 export function findFor(minutes:number,roll:number,found:Map<string,number>,today:string):Find|null{
  if(minutes<MIN_FIND_MINUTES)return null
  const seasonal=FINDS.filter(f=>f.season&&inSeasonWindow(f.season,today)&&!found.has(f.id))

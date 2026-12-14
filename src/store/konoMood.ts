@@ -1,11 +1,11 @@
 import {addDays} from './studyScheduler'
 
 /** How KONO feels about today, from the plan: shown on the Sanctuary ("Kono today") and as the
- * mic button's face. Kind, never scolding: late work makes KONO a little worried, not upset. */
+ * mic button's face. Kind, never scolding: late work never upsets KONO (the cozy promise). It just offers to help. */
 export type KonoMoodId='celebrate'|'happy'|'sleepy'|'worried'|'busy'|'calm'
 export type KonoMood={id:KonoMoodId;pose:string;line:string}
 
-const POSES:Record<KonoMoodId,string>={celebrate:'excited',happy:'happy',sleepy:'sleep',worried:'question',busy:'read',calm:'tea'}
+const POSES:Record<KonoMoodId,string>={celebrate:'excited',happy:'happy',sleepy:'sleep',worried:'read',busy:'read',calm:'tea'}
 const mood=(id:KonoMoodId,line:string):KonoMood=>({id,pose:'/garden/kono/'+POSES[id]+'.webp',line})
 const plural=(n:number,word:string)=>n+' '+word+(n===1?'':'s')
 
@@ -19,7 +19,7 @@ export function konoMood({tasks,exams,today,hour}:{tasks:Item[];exams:Item[];tod
  // Friday through Sunday, once everything due this school week is checked off.
  if((day===5||day===6||day===0)&&week.length>=3&&week.every(t=>t.done))return mood('celebrate','The whole week is done! KONO is doing a happy dance.')
  if(hour>=22||hour<5)return mood('sleepy',openToday||overdue?'It’s late. KONO is yawning. The rest can wait for a fresh start tomorrow.':'It’s late. KONO is curled up for the night. Sleep well!')
- if(overdue)return mood('worried','KONO is a little worried about '+plural(overdue,'late assignment')+'. One at a time?')
+ if(overdue)return mood('worried',plural(overdue,'older assignment')+' in the catch-up pile. KONO can help you pick one.')
  if(openToday)return mood('busy',plural(openToday,'thing')+' due today. KONO has a book out to study with you.')
  if(doneToday)return mood('happy','Everything due today is done. KONO is so happy!')
  // A weekend with nothing due today or tomorrow: KONO naps in the sun.

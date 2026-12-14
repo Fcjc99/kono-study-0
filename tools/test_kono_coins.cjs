@@ -16,7 +16,7 @@ const coins=load('src/store/konoCoins.ts'),care=load('src/store/konoCare.ts'),{f
 const {coinBalance,PER_FINISHED,PER_WISH,PER_FIND}=coins,shops=load('src/store/konoShops.ts')
 const at=(day,h=12)=>day+'T'+String(h).padStart(2,'0')+':00:00.000Z'
 
-test('balance: 10 per thing finished, 15 per wish, 5 per find, plus coins won, minus things bought',()=>{
+test('balance: 20 per thing finished, 15 per wish, 15 per find, plus coins won, minus things bought',()=>{
  const log=[{id:'wish-2026-10-01',kind:'wish',at:at('2026-10-01')},{id:'f1',kind:'find',at:at('2026-10-01'),item:'acorn'},{id:'spin-2026-10-02',kind:'coin',at:at('2026-10-02'),item:'spin',n:50},{id:'b1',kind:'buy',at:at('2026-10-02'),item:'food:cookie',n:12}]
  assert.equal(coinBalance(3,log),3*PER_FINISHED+PER_WISH+PER_FIND+50-12)
  assert.equal(coinBalance(0,[]),0)
@@ -35,12 +35,15 @@ test('the prize wheel, a surprise and a quest are each once a day (a fixed ID; a
 test('arcade: three coin rounds a day, coins by score (capped), then just for fun',()=>{
  const now=new Date('2026-10-22T15:00:00Z');let log=[]
  assert.equal(coins.roundsLeft(log,'2026-10-22'),3)
- for(let i=0;i<3;i++){const e=coins.gameEvent(log,'2026-10-22','catch',12,now);assert.ok(e);assert.equal(e.n,24);log=care.addCareEvent({profileId:'p',log},'p',e,now).log}
+ for(let i=0;i<3;i++){const e=coins.gameEvent(log,'2026-10-22','catch',12,now);assert.ok(e);assert.equal(e.n,5);log=care.addCareEvent({profileId:'p',log},'p',e,now).log}
  assert.equal(coins.roundsLeft(log,'2026-10-22'),0)
  assert.equal(coins.gameEvent(log,'2026-10-22','catch',12,now),null)
  assert.equal(coins.roundsLeft(log,'2026-10-23'),3,'a new day, new rounds')
- assert.equal(coins.gameCoins('catch',999),50);assert.equal(coins.gameCoins('memory',6),48);assert.equal(coins.gameCoins('memory',40),5);assert.equal(coins.gameCoins('peekaboo',0),0)
- assert.equal(coins.gameCoins('chase',7),21);assert.equal(coins.gameCoins('tumble',240),30);assert.equal(coins.gameCoins('tumble',12),5);assert.equal(coins.gameCoins('sled',9),18)
+ assert.equal(coins.gameCoins('catch',999),10);assert.equal(coins.gameCoins('memory',6),10);assert.equal(coins.gameCoins('memory',40),2);assert.equal(coins.gameCoins('peekaboo',0),0)
+ assert.equal(coins.gameCoins('chase',7),4);assert.equal(coins.gameCoins('tumble',240),6);assert.equal(coins.gameCoins('tumble',12),2);assert.equal(coins.gameCoins('sled',9),4)
+ // KONO's promises: study always out-earns the arcade. One finished assignment beats the best round,
+ // and a short study session (one thing done, one focus find) beats a whole day of coin rounds.
+ assert.ok(PER_FINISHED>coins.ROUND_MAX);assert.ok(2*PER_FINISHED+PER_FIND>coins.COIN_ROUNDS*coins.ROUND_MAX+coins.BLAST_DAILY,'an hour of study beats a whole day of arcade coins')
 })
 test('shops: the same stock all day on every device; food includes this week’s favorite; owned outfits and found treasures aren’t sold',()=>{
  const a=shops.foodStock('2026-10-22'),b=shops.foodStock('2026-10-22')
@@ -172,13 +175,13 @@ test('KONO blast: a full row or column clears (both at once count as two lines),
  const full=Array(64).fill(0);assert.equal(b.anyFits(full,dot),false);full[9]=null;assert.equal(b.anyFits(full,dot),true);assert.equal(b.anyFits(full,three),false)
  let i=0;const rolls=[0,0.5,0.99,0.2,0.4,0.6];const hand=b.deal(()=>rolls[i++%rolls.length])
  assert.equal(hand.length,3);assert.equal(hand[0].shape.id,'dot');assert.ok(hand.every(p=>p.color>=0&&p.color<b.COLORS))
- assert.equal(coins.gameCoins('blast',300),25)
- assert.equal(coins.gameCoins('meow',6),30,'a 6 × 6 Meowdoku');assert.equal(coins.gameCoins('gems',36000),30);assert.equal(coins.gameCoins('candy',1800),30)
- // Coins as you play: lines × lines, times the combo, up to 75 a day.
+ assert.equal(coins.gameCoins('blast',300),5)
+ assert.equal(coins.gameCoins('meow',6),6,'a 6 × 6 Meowdoku');assert.equal(coins.gameCoins('gems',36000),6);assert.equal(coins.gameCoins('candy',1800),6)
+ // Coins as you play: lines × lines, times the combo, up to 15 a day.
  assert.equal(coins.blastCoins(1,0),1);assert.equal(coins.blastCoins(2,0),4);assert.equal(coins.blastCoins(2,2),12);assert.equal(coins.blastCoins(1,9),5,'the combo tops out at ×5')
  const now=new Date('2026-10-22T15:00:00Z');let log=[]
  for(let i=0;i<9;i++){const e=coins.blastEvent(log,'2026-10-22',3,0,new Date(now.getTime()+i));if(e)log=[...log,e]}
- assert.equal(coins.blastToday(log,'2026-10-22'),75,'nine big clears hit the daily limit exactly');assert.equal(new Set(log.map(e=>e.id)).size,log.length)
+ assert.equal(coins.blastToday(log,'2026-10-22'),coins.BLAST_DAILY,'big clears stop at the daily limit exactly');assert.equal(new Set(log.map(e=>e.id)).size,log.length)
  assert.equal(coins.blastEvent(log,'2026-10-22',1,0,now),null);assert.ok(coins.blastEvent(log,'2026-10-23',1,0,now))
 })
 test('Meowdoku: every puzzle has exactly one answer; boards grow with the level; a cat touching another, or two in a row, column or patch, is wrong',()=>{
@@ -473,5 +476,11 @@ test('weekly reset: weekends look at next week, weekdays at the next seven days;
  const ev=wr.resetEvent('2026-12-07',new Date('2026-12-06T10:00:00Z'))
  assert.ok(wr.resetDone([ev],'2026-12-07'));assert.ok(!wr.resetDone([ev],'2026-12-14'))
  assert.equal(coinBalance(0,[ev]),wr.RESET_COINS);assert.equal(care.readCareState({log:[ev]},'p').log.length,1)
+})
+test('healthy study: no finds late at night, and a long session never out-earns a 45-minute one',()=>{
+ const f=load('src/store/konoFinds.ts')
+ assert.equal(f.isLateNight(new Date('2026-10-22T22:30:00')),true);assert.equal(f.isLateNight(new Date('2026-10-22T04:59:00')),true)
+ assert.equal(f.isLateNight(new Date('2026-10-22T21:59:00')),false);assert.equal(f.isLateNight(new Date('2026-10-22T05:00:00')),false)
+ for(const roll of [0.3,0.55,0.8,0.95])assert.equal(f.findFor(45,roll,new Map(),'2026-07-01')?.tier,f.findFor(180,roll,new Map(),'2026-07-01')?.tier)
 })
 console.log(passed+'/'+passed+' coin checks passed.')

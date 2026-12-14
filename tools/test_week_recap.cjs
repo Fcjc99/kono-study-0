@@ -45,9 +45,9 @@ test('The recap counts the last seven days: finished work by when it was finishe
  assert.equal(r.grewThisWeek,5);assert.equal(r.islandStage,3);assert.equal(r.stageName,'Budding cherry tree')
  assert.equal(r.topSubject,'Biology')
  assert.equal(r.nextWeekDue,3,'the reading and two tests are due in the next 7 days');assert.equal(r.nextExam.title,'Chem test')
- assert.equal(r.headline,'Your island grew this week.')
+ assert.equal(r.headline,'4 study days this week. That’s your rhythm!')
 })
-test('Headlines: quiet week, every day, a big week, and a long streak',()=>{
+test('Headlines: quiet week, every day, a big week, and the week’s rhythm (4 study days)',()=>{
  const {d}=fixture(),empty=model.createFreshData()
  assert.equal(weekRecap(empty,today,{unlockedStage:0,completionDates:{}}).headline,'A quiet week. Next week is a fresh start.')
  const all={};for(let i=0;i<7;i++)all[['2026-09-21','2026-09-22','2026-09-23','2026-09-24','2026-09-25','2026-09-26','2026-09-27'][i]]=1
@@ -57,7 +57,8 @@ test('Headlines: quiet week, every day, a big week, and a long streak',()=>{
  assert.equal(weekRecap(busy,today,{unlockedStage:1,completionDates:{'2026-09-23':1}}).headline,'A huge week. 13 assignments done!')
  const streak={'2026-09-22':1,'2026-09-23':1,'2026-09-24':1,'2026-09-25':1,'2026-09-26':1}
  assert.equal(currentStreak(streak,today),5);assert.equal(currentStreak({...streak,[today]:1},today),6);assert.equal(currentStreak({'2026-09-25':1},today),0)
- assert.equal(weekRecap(model.createFreshData(),today,{unlockedStage:0,completionDates:streak}).headline,'5 days in a row and counting.')
+ assert.equal(weekRecap(model.createFreshData(),today,{unlockedStage:0,completionDates:streak}).headline,'5 study days this week. That’s your rhythm!')
+ assert.equal(weekRecap(model.createFreshData(),today,{unlockedStage:0,completionDates:streak}).studyDays,5,'study days in all only go up')
 })
 test('Another plan’s work is never counted, and the Sunday card shows on Sunday and Monday only',()=>{
  const {d,progress}=fixture(),other={...d,activeProfileId:'someone-else'}

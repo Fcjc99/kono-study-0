@@ -16,9 +16,9 @@ const wed='2026-09-30',fri='2026-10-02'
 const at=(date,hour=12)=>new Date(date+'T'+String(hour).padStart(2,'0')+':00:00').toISOString()
 const task=(due,done=false,finished)=>({due,done,completedAt:done?at(finished??due):undefined})
 
-test('KONO is worried about late work, busy with today, happy when done, calm with nothing',()=>{
+test('late work goes in a calm catch-up pile, busy with today, happy when done, calm with nothing',()=>{
  assert.equal(konoMood({tasks:[task('2026-09-28')],exams:[],today:wed,hour:15}).id,'worried')
- assert.match(konoMood({tasks:[task('2026-09-28'),task('2026-09-29')],exams:[],today:wed,hour:15}).line,/2 late assignments/)
+ assert.match(konoMood({tasks:[task('2026-09-28'),task('2026-09-29')],exams:[],today:wed,hour:15}).line,/2 older assignments in the catch-up pile/)
  assert.equal(konoMood({tasks:[task(wed)],exams:[],today:wed,hour:15}).id,'busy')
  assert.equal(konoMood({tasks:[],exams:[task(wed)],today:wed,hour:15}).id,'busy')
  assert.equal(konoMood({tasks:[task(wed,true)],exams:[],today:wed,hour:15}).id,'happy')

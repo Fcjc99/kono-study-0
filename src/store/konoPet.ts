@@ -96,9 +96,9 @@ export function needs(m:KonoMeters,clean:number,log:CareEvent[],now:Date,canTuck
  if(m.asleep||m.away)return []
  const today=localDay(now),played=log.some(e=>(e.kind==='play'||arcadeRound(e))&&dayOf(e.at)===today)
  const out:Need[]=[]
- if(m.full<40)out.push({id:'hungry',icon:'🍙',label:'Hungry',hint:'Feed KONO a snack'})
+ if(m.full<40)out.push({id:'hungry',icon:'🍙',label:'Peckish',hint:'A snack would be nice'})
  if(canTuck&&m.rested<45)out.push({id:'sleepy',icon:'🥱',label:'Sleepy',hint:'Tuck KONO in for the night'})
- if(clean<45)out.push({id:'messy',icon:'🫧',label:'Messy',hint:'Give KONO a bubble bath'})
+ if(clean<45)out.push({id:'messy',icon:'🫧',label:'Bath time?',hint:'Give KONO a bubble bath'})
  if(m.happy<45)out.push({id:'lonely',icon:'🤗',label:'Wants a cuddle',hint:'Rub KONO to pet it'})
  if(!played&&now.getHours()>=15)out.push({id:'bored',icon:'⚽',label:'Wants to play',hint:'Throw the ball, or play in the Arcade'})
  return out.slice(0,3)

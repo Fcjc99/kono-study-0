@@ -43,7 +43,7 @@ export default function WeeklyReset({data,profileId,me,today,tasks,exams,recap,f
     <li><b>{recap.assignmentsDone}</b><span>done</span></li>
     <li><b>{recap.studySessions}</b><span>study session{recap.studySessions===1?'':'s'}</span></li>
     <li><b>{recap.activeDays}/7</b><span>days active</span></li>
-    {recap.streak>1&&<li><b>🔥 {recap.streak}</b><span>day streak</span></li>}
+    {recap.studyDays>0&&<li><b>🌱 {recap.studyDays}</b><span>study day{recap.studyDays===1?'':'s'} in all</span></li>}
    </ul>:<p className="wb-muted">Nothing to look back on yet.</p>}
   </section>}
 
