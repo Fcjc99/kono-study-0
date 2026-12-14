@@ -69,6 +69,7 @@
 .kono-promises{padding:16px 18px;margin-top:14px}
 .kono-promises h3{margin:0 0 2px}
 .kono-promises-lead{margin:0 0 8px}
+.kono-promises .kono-promises-lead small{color:inherit;opacity:1;font-size:.86rem}
 .kono-promises ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .kono-promises li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;line-height:1.4;font-size:.92rem}
 .kono-promises li>span:first-child{font-size:1.15rem;text-align:center}
