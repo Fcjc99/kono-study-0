@@ -10,7 +10,7 @@ import KonoFace from './KonoFace'
 import BreakGames from './BreakGames'
 import {playSfx} from '../konoSounds'
 import {coinBurst} from '../delight'
-import {COIN_ICON,COIN_ROUNDS,coinText,type GameId,type ShopItem} from '../store/konoCoins'
+import {COIN_ICON,COIN_ROUNDS,coinText,PER_FINISHED,type GameId,type ShopItem} from '../store/konoCoins'
 import {boughtLine,foodStock,furnitureStock,outfitStock,paintStock,roomStock,treasureStock} from '../store/konoShops'
 import type {OutfitId} from '../store/konoWardrobe'
 import type {PaintId} from '../store/konoLooks'
@@ -67,8 +67,7 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
    <span className={'town-item-art is-'+item.kind} aria-hidden="true">{item.kind==='outfit'?<span className="kono-face-box"><KonoFace pose="/garden/kono/happy.webp" outfit={item.id} size={56}/></span>:item.img?<img src={item.img} alt=""/>:<span>{item.emoji}</span>}</span>
    <strong>{item.name[0].toUpperCase()+item.name.slice(1)}</strong>
    {item.sale&&<em className="town-sale">Sale!</em>}
-   {owned?.(item)??<><button type="button" disabled={short>0} aria-label={'Buy '+item.name+' for '+(item.price?coinText(item.price):'free')} onClick={e=>buy(item,e.currentTarget)}>{item.price?<>{COIN_ICON} {item.price}</>:'Free'}</button>
-   {short>0&&<small className="town-short">{coinText(short)} more</small>}</>}
+   {owned?.(item)??<button type="button" className={'town-buy'+(short>0?' is-short':'')} disabled={short>0} aria-label={'Buy '+item.name+' for '+(item.price?coinText(item.price):'free')+(short>0?' ('+coinText(short)+' more to go)':'')} onClick={e=>buy(item,e.currentTarget)}>{item.price?<><span aria-hidden="true">{COIN_ICON}</span> {item.price}</>:'Free'}{short>0&&<small className="town-short">{short} more</small>}</button>}
    {item.kind==='furniture'&&!!furniture.owned.get(item.id)&&<small className="town-short">You have {furniture.owned.get(item.id)}</small>}
   </li>})}</ul>:<p className="wb-muted">{empty}</p>}
   {after}
@@ -86,8 +85,12 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
  }
  return <Modal title="KONO Town" close={close}>
   <div className="kono-town">
-   <p className="town-purse" aria-live="polite"><span aria-hidden="true">{COIN_ICON}</span> <strong>{coinText(Math.max(0,balance))}</strong><small>Finish things, grant KONO’s wishes and play to earn more.</small></p>
-   <nav className="town-tabs" aria-label="KONO Town">{TABS.map(t=><button type="button" key={t.id} aria-current={tab===t.id?'page':undefined} onClick={()=>{setTab(t.id);setNote('')}}><KonoIcon name={t.icon} size={24}/> {t.label}</button>)}</nav>
+   {/* One row: the four places (pill tabs) and your coins. How to earn more is one tap on the coins. */}
+   <div className="town-top">
+    <nav className="town-tabs" aria-label="KONO Town">{TABS.map(t=><button type="button" key={t.id} aria-current={tab===t.id?'page':undefined} onClick={()=>{setTab(t.id);setNote('')}}><KonoIcon name={t.icon} size={20}/> {t.label}</button>)}</nav>
+    <p className="town-purse" aria-live="polite" title="Finish things, grant KONO’s wishes and play to earn more."><span aria-hidden="true">{COIN_ICON}</span> <strong>{coinText(Math.max(0,balance))}</strong></p>
+   </div>
+   {tab!=='arcade'&&tab!=='books'&&<p className="town-earn"><small>Coins come from finishing things (+{PER_FINISHED} each), focus finds and KONO’s wishes. Games add a little too.</small></p>}
    {note&&<p className="town-note" role="status">{note}</p>}
    {tab==='shops'&&<>
     {shop('Food shop','For KONO’s snacks. New stock every day.',food,'Sold out! Come back tomorrow.')}

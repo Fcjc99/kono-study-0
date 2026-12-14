@@ -3144,11 +3144,11 @@ test('Today: the app opens on Today with KONO in one line and the overdue work a
  await page.getByRole('region',{name:'KONO',exact:true}).getByRole('button',{name:'Visit KONO’s island'}).click()
  await heading(page,'Sanctuary');await page.locator('.wb-island').waitFor()
  const play=page.getByRole('region',{name:'Play',exact:true})
- // With the island on screen, its own buttons are Decorate and Arcade, and Play under it is just KONO
- // Town (no button twice).
+ // With the island on screen, its own buttons are Decorate and Arcade, and Play under it is KONO Town
+ // and the Books (no button twice).
  for(const b of ['Decorate','Arcade'])await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:new RegExp(b)}).waitFor()
  await play.getByRole('button',{name:/^KONO Town/}).waitFor()
- assert.equal(await play.getByRole('button').count(),1,'only KONO Town under the island')
+ assert.equal(await play.getByRole('button').count(),2,'only KONO Town and the Books under the island');await play.getByRole('button',{name:/^Books/}).waitFor()
  await play.getByRole('button',{name:/^KONO Town/}).click()
  await page.getByRole('dialog',{name:/KONO Town/}).waitFor()
 })

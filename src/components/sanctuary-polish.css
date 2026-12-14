@@ -8,13 +8,13 @@
 #workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d){
  --kt-ink:var(--wb-ink,#352d31);--kt-muted:var(--wb-muted,#665b60);--kt-line:var(--wb-line,#dfcfd0);--kt-surface:var(--wb-surface,#fffdf9);--kt-accent:var(--wb-accent,#a74358);
  --kt-soft:color-mix(in srgb,var(--kt-accent) 8%,var(--kt-surface));
- display:grid!important;gap:12px!important;padding:14px 16px 16px!important;margin:0!important;
+ display:grid!important;gap:10px!important;padding:12px 16px 14px!important;margin:0!important;
  background:var(--kt-surface)!important;color:var(--kt-ink)!important;border:0!important;box-shadow:none!important;border-radius:0 0 22px 22px!important;text-align:left
 }
 #workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d) button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* Head: face, speech bubble, coins. */
-#workspace-main .kono-today .kt-head:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:12px}
-#workspace-main .kono-today .kt-head>.kono-mood-face:not(#a):not(#b):not(#c):not(#d){position:relative;width:56px!important;height:56px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:0!important;display:grid!important;place-items:center;overflow:visible;
+#workspace-main .kono-today .kt-head:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px}
+#workspace-main .kono-today .kt-head>.kono-mood-face:not(#a):not(#b):not(#c):not(#d){position:relative;width:52px!important;height:52px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:0!important;display:grid!important;place-items:center;overflow:visible;
  background:radial-gradient(circle at 50% 40%,var(--kt-surface) 30%,var(--kt-soft))!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--kt-accent) 22%,transparent),0 6px 14px -8px rgb(60 30 40/.35)!important}
 #workspace-main .kono-today .kt-head>.kono-mood-face>img:first-child,#workspace-main .kono-today .kt-head>.kono-mood-face>:first-child{max-width:44px;max-height:44px}
 #workspace-main .kono-today .kt-say:not(#a):not(#b):not(#c):not(#d){position:relative;min-width:0}
@@ -37,7 +37,7 @@
  box-shadow:0 8px 16px -10px color-mix(in srgb,var(--kt-accent) 80%,transparent)!important;transition:transform .12s ease,filter .12s ease}
 #workspace-main .kono-today .kt-main>button:hover{filter:brightness(1.06)}
 #workspace-main .kono-today .kt-main>button:active{transform:scale(.97)}
-#workspace-main .kono-today .kt-main>button small{font-weight:600;opacity:.85}
+#workspace-main .kono-today .kt-main>button small{font-weight:600;opacity:1;color:inherit}
 #workspace-main .kono-today .kt-tools:not(#a):not(#b):not(#c):not(#d){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 320px;margin:0!important;padding:0!important}
 #workspace-main .kono-today .kt-tools>button:not(#a):not(#b):not(#c):not(#d){min-height:44px!important;height:auto!important;width:auto!important;min-width:0!important;padding:0 8px!important;margin:0!important;border-radius:14px!important;
  border:1px solid var(--kt-line)!important;background:var(--kt-surface)!important;color:var(--kt-ink)!important;font-weight:650!important;font-size:.86rem!important;display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;
@@ -49,14 +49,14 @@
 #workspace-main .kono-today .kt-tools>button>span[aria-hidden]{display:inline-flex;font-size:1.05rem;line-height:1}
 #workspace-main .kono-today .kt-tools>button .kicon{width:18px;height:18px}
 /* Notes: one list, every row the same shape. */
-#workspace-main .kono-today .kt-notes:not(#a):not(#b):not(#c):not(#d){list-style:none;margin:0!important;padding:0!important;display:grid!important;gap:8px;grid-template-columns:minmax(0,1fr)!important;justify-content:stretch!important;justify-items:stretch!important;width:auto!important;max-width:none!important;background:none!important;border:0!important}
-#workspace-main .kono-today .kt-notes>li:not(#a):not(#b):not(#c):not(#d){display:flex!important;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0!important;padding:10px 12px!important;border-radius:14px!important;border:1px solid var(--kt-line)!important;
+#workspace-main .kono-today .kt-notes:not(#a):not(#b):not(#c):not(#d){list-style:none;margin:0!important;padding:0!important;display:grid!important;gap:6px;grid-template-columns:minmax(0,1fr)!important;justify-content:stretch!important;justify-items:stretch!important;width:auto!important;max-width:none!important;background:none!important;border:0!important}
+#workspace-main .kono-today .kt-notes>div:not(#a):not(#b):not(#c):not(#d){display:flex!important;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0!important;padding:7px 12px!important;min-height:40px;border-radius:14px!important;border:1px solid var(--kt-line)!important;
  background:var(--kt-surface)!important;color:var(--kt-ink)!important;font-size:.9rem!important;font-weight:600;line-height:1.35;text-align:left;box-shadow:none!important;width:auto!important;max-width:none!important;justify-content:flex-start!important}
-#workspace-main .kono-today .kt-notes>li.kono-wish:not(#a):not(#b):not(#c):not(#d){background:var(--kt-soft)!important;border-color:transparent!important;font-weight:600}
-#workspace-main .kono-today .kt-notes>li.kono-wish.is-granted:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#d4a417 14%,var(--kt-surface))!important}
-#workspace-main .kono-today .kt-notes>li.is-gift:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#d0507f 9%,var(--kt-surface))!important;border-color:transparent!important}
+#workspace-main .kono-today .kt-notes>div.kono-wish:not(#a):not(#b):not(#c):not(#d){background:var(--kt-soft)!important;border-color:transparent!important;font-weight:600}
+#workspace-main .kono-today .kt-notes>div.kono-wish.is-granted:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#d4a417 14%,var(--kt-surface))!important}
+#workspace-main .kono-today .kt-notes>div.is-gift:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#d0507f 9%,var(--kt-surface))!important;border-color:transparent!important}
 #workspace-main .kono-today .kt-notes .kono-note-choices:not(#a):not(#b):not(#c):not(#d){display:inline-flex;gap:6px;margin-left:auto}
-#workspace-main .kono-today .kt-notes .kono-note-choices>button:not(#a):not(#b):not(#c):not(#d){min-height:36px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--kt-line)!important;background:var(--kt-surface)!important;color:var(--kt-ink)!important;font-weight:700!important;font-size:.85rem!important;box-shadow:none!important}
+#workspace-main .kono-today .kt-notes .kono-note-choices>button:not(#a):not(#b):not(#c):not(#d){min-height:32px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--kt-line)!important;background:var(--kt-surface)!important;color:var(--kt-ink)!important;font-weight:700!important;font-size:.85rem!important;box-shadow:none!important}
 #workspace-main .kono-today .kt-notes .kono-note-choices>button:first-child:not(#a):not(#b):not(#c):not(#d){background:var(--kt-accent)!important;border-color:var(--kt-accent)!important;color:var(--wb-accent-ink,#fff)!important}
 /* Phones: the main action takes the row; the four small ones sit under it, icon over label. */
 @media (max-width:560px){
@@ -108,3 +108,6 @@
  #workspace-main .kono-play-tile:not(#a):not(#b):not(#c){padding:12px 14px 12px 68px!important;min-height:68px!important}
  #workspace-main .kono-play-tile>span:not(#a):not(#b):not(#c){left:12px}
 }
+
+/* While decorating, the studio takes the space under the island (KONO today steps aside). */
+#workspace-main:has(.decor-studio:not(.is-wardrobe)) .kono-today:not(#a):not(#b):not(#c):not(#d){display:none!important}
