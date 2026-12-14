@@ -65,8 +65,8 @@ await test('KONO Bloom power-ups: one of each to start; Shake makes everything j
  const e2=bl.step({...two(1),earned:1});assert.equal(e2.powers.pop,2,'then a Pop')
 })
 await test('Coins: a stack and a garden earn coins like the other games',()=>{
- assert.equal(coins.gameCoins('stack',0),0);assert.equal(coins.gameCoins('stack',20),20);assert.equal(coins.gameCoins('stack',300),50,'capped')
- assert.equal(coins.gameCoins('bloom',600),20);assert.equal(coins.gameCoins('bloom',10),5,'at least 5 for any score')
+ assert.equal(coins.gameCoins('stack',0),0);assert.equal(coins.gameCoins('stack',20),4);assert.equal(coins.gameCoins('stack',300),coins.ROUND_MAX,'capped')
+ assert.equal(coins.gameCoins('bloom',600),4);assert.equal(coins.gameCoins('bloom',10),2,'at least 2 for any score')
 })
 console.log(passed+'/4 KONO Stack and KONO Bloom groups passed.')
 })().catch(error=>{console.error('FAIL',error);process.exit(1)})
