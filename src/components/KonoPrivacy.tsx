@@ -22,6 +22,6 @@ export default function KonoPrivacy(){
   <h4>What’s saved</h4><ul>{SAVED.map(([i,t])=><li key={t}><span aria-hidden="true">{i}</span><span>{t}</span></li>)}</ul>
   <h4>What leaves the app</h4><ul>{OUTSIDE.map(([i,t])=><li key={t}><span aria-hidden="true">{i}</span><span>{t}</span></li>)}</ul>
   <h4>Never</h4><ul>{NEVER.map(t=><li key={t}><span aria-hidden="true">🚫</span><span>{t}</span></li>)}</ul>
-  <p className="kono-privacy-do"><small>To keep a copy of everything, use Settings › Import &amp; export › Export backup. To erase your account’s copy, use “Delete cloud study data” below.</small></p>
+  <p className="kono-privacy-do"><small>To keep a copy of everything, use Settings › Import &amp; export › Export backup. To erase your account’s copy, use “Delete cloud study data” in Account &amp; data above (when you’re signed in).</small></p>
  </section>
 }
