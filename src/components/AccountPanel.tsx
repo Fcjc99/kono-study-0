@@ -5,10 +5,17 @@ import type { usePlannerRepository } from '../store/repository'
 import {APP_VERSION} from '../version'
 import { useSmallScreen } from '../hooks/useComfort'
 type Store=ReturnType<typeof usePlannerRepository>
+/** Sync you can see: when the last save happened ("· 4:02 PM", or "· Mon 4:02 PM" if not today). */
+function savedClock(at:string|null|undefined,status:string){
+ if(!at||!/^Saved/.test(status))return ''
+ const d=new Date(at);if(Number.isNaN(d.getTime()))return ''
+ const today=new Date().toDateString()===d.toDateString()
+ return ' · '+d.toLocaleTimeString(undefined,{...(today?{}:{weekday:'short'}),hour:'numeric',minute:'2-digit'})
+}
 export function SaveStatus({store}:{store:Store}){
  // Routine "Saved…" states are quiet (hidden on small screens); anything needing attention always shows.
  const quiet=!store.error&&!store.support&&/^(Saved on this device|Saved to your account|Saved|Account ready)$/.test(store.status)
- return <div className={'save-status'+(quiet?' is-quiet':'')}><small>Build {APP_VERSION.split('production-')[1]} · </small><span role="status"><span className="save-status-account">{store.support?'Helping: '+store.support.email:store.user?'Account: '+store.user.email:'This device only'} · </span>{store.status}</span>{store.error&&<p role="alert">{store.error} <button onClick={store.repository.export}>Export working copy</button> <button onClick={store.repository.retry}>Retry</button></p>}</div>
+ return <div className={'save-status'+(quiet?' is-quiet':'')}><small>Build {APP_VERSION.split('production-')[1]} · </small><span role="status"><span className="save-status-account">{store.support?'Helping: '+store.support.email:store.user?'Account: '+store.user.email:'This device only'} · </span>{store.status}{savedClock(store.savedAt,store.status)}</span>{/pending/i.test(store.status)&&<small className="save-status-why"> It’s safe on this device and goes up to your account when you’re back online.</small>}{store.error&&<p role="alert">{store.error} <button onClick={store.repository.export}>Export working copy</button> <button onClick={store.repository.retry}>Retry</button></p>}</div>
 }
 /** Email sign-in link form, shared by onboarding, the save-to-email banner and Settings. */
 /** Turns a sign-in email failure into plain words; rate limits and outages aren't the person's fault. */

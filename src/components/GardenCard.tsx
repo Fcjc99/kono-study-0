@@ -197,7 +197,7 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
     let disposed = false
     let resizeObserver: ResizeObserver | null = null
     let visibilityObserver: IntersectionObserver | null = null
-    let onScroll: (() => void) | null = null, scrollTimer = 0, slowCheck = 0
+    let onScroll: (() => void) | null = null, scrollTimer = 0, slowCheck = 0, idleTimer = 0, onActive: (() => void) | null = null
     let fpsTimer = 0
     let resizeFrame = 0
     let game: PhaserGameHandle | null = null
@@ -371,6 +371,13 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
       // Slow here (under 40 fps after a few seconds on screen): 30 fps from now on, and remembered.
       slowCheck=window.setTimeout(()=>{if(game&&!isLiteDevice()&&visibleRef.current&&!document.hidden&&!pausedRef.current&&(game.loop.actualFps||60)<40){game.loop.setFPSLimit?.(30);markLiteDevice()}},7000)
 
+      // Idle: nobody has touched anything for 30 seconds, so the island breathes at 30 fps (it looks the
+      // same at rest and saves battery); a tap, key or scroll brings full speed back at once.
+      let lastActive = performance.now(), idle = false
+      onActive = () => { lastActive = performance.now(); if (idle && game && !isLiteDevice()) { idle = false; game.loop.setFPSLimit?.(0) } }
+      for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) window.addEventListener(type, onActive, { passive: true, capture: true })
+      idleTimer = window.setInterval(() => { if (!idle && game && !isLiteDevice() && performance.now() - lastActive > 30_000) { idle = true; game.loop.setFPSLimit?.(30) } }, 5000)
+
       fpsTimer = window.setInterval(() => {
         if (game && debugEnabledRef.current && visibleRef.current && !document.hidden) {
           setDebugFps(Math.round(game.loop.actualFps || 0))
@@ -394,7 +401,8 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
       removeResizeFallback()
       visibilityObserver?.disconnect()
       if (onScroll) window.removeEventListener('scroll', onScroll, { capture: true })
-      window.clearTimeout(scrollTimer); window.clearTimeout(slowCheck)
+      window.clearTimeout(scrollTimer); window.clearTimeout(slowCheck); window.clearInterval(idleTimer)
+      if (onActive) for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) window.removeEventListener(type, onActive, { capture: true })
       if (syncPauseState) document.removeEventListener('visibilitychange', syncPauseState)
       if (fpsTimer) window.clearInterval(fpsTimer)
       if (evolutionNoticeTimerRef.current) window.clearTimeout(evolutionNoticeTimerRef.current)

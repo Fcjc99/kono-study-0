@@ -71,3 +71,10 @@
 .kono-book-face>img.kono-outfit{inset:auto}
 .kono-book-page li.is-missing .kono-book-pic{filter:grayscale(1) brightness(.2);opacity:.28}
 .kono-perks ul{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
+.island-year{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.island-year li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 6%,var(--wb-surface,#fff))}
+.island-year li.is-now{box-shadow:inset 0 0 0 2px var(--wb-accent,#c06b8a)}
+.island-year-icon{font-size:1.7rem;text-align:center}
+.island-year li div{display:grid;gap:2px}
+.island-year li small{font-size:.8rem;color:var(--wb-ink,inherit)}
+.island-year li b{font-size:.82rem;white-space:nowrap}

@@ -73,3 +73,9 @@
 .kono-promises ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .kono-promises li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;line-height:1.4;font-size:.92rem}
 .kono-promises li>span:first-child{font-size:1.15rem;text-align:center}
+.kono-privacy{padding:16px 18px}
+.kono-privacy h3{margin:0 0 6px}
+.kono-privacy h4{margin:12px 0 6px;font-size:.92rem}
+.kono-privacy ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.kono-privacy li{display:grid;grid-template-columns:26px 1fr;gap:8px;line-height:1.4;font-size:.9rem}
+.kono-privacy .kono-privacy-do small{color:inherit}

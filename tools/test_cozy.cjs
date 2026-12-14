@@ -36,4 +36,19 @@ test('school newsletter: table rows, tab-separated cells and numbered lists beco
  const lines=fh.eventLinesFrom('IMPORTANT DATES\nOct 17 | Picture Day | 8:30 AM\n10/24\tHalloween parade\t2pm\n1. Book fair Mon 10/27\nThanks for reading!')
  assert.equal(lines.join(' ; '),'10/17 Picture Day 8:30 AM ; 10/24 Halloween parade 2pm ; Book fair 10/27')
 })
+test('family jar: one shared count of what the family finished this week, fresh each Monday, never per person',()=>{
+ const j=load('src/store/familyJar.ts')
+ const done=(id,day,pid='p1')=>({id,profileId:pid,done:true,completedAt:day+'T15:00:00',due:day})
+ const tasks=[done('a','2026-09-28'),done('b','2026-09-30','kid1'),done('c','2026-09-27'),{id:'d',profileId:'p1',done:false,due:'2026-09-30'}]
+ const r=j.familyJar({tasks},'2026-09-30')
+ assert.equal(r.marbles,2,'Mon and Wed count; last Sunday and unfinished work don’t');assert.equal(r.full,false)
+ assert.equal(j.familyJar({tasks:Array.from({length:15},(_,k)=>done('x'+k,'2026-09-29'))},'2026-09-30').full,true)
+ assert.ok(!/[A-Z][a-z]+ did|most|least|winner/i.test(j.jarLine(r)),'no comparing')
+})
+test('island year: every season with its days and what it brings, the one on now first, then the soonest',()=>{
+ const y=load('src/store/islandYear.ts').islandYear('2026-12-14')
+ assert.equal(y[0].id,'winter');assert.equal(y[0].now,true);assert.match(y[0].brings,/stickers until Jan 6/)
+ assert.equal(y[1].id,'valentine');assert.equal(y.filter(e=>e.now).length,1)
+ assert.ok(y.every(e=>!/last chance|ends soon|hurry/i.test(e.label+e.brings)))
+})
 console.log(passed+' cozy checks passed.')
