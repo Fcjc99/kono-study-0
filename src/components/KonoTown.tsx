@@ -32,12 +32,16 @@ function flyToPurse(el?:Element){
  const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2)
  c.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.45}px,${dy*.45-70}px) scale(1.15) rotate(-12deg)`,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.2) rotate(20deg)`,opacity:.2}],{duration:700,easing:'cubic-bezier(.45,0,.55,1)'}).onfinish=()=>c.remove()
 }
-export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab='shops',today,outfitsOwned,found,paints,furniture,rooms,onBuy,roundsLeft,onGame,teeterIn,books}:{
+/** What you're saving up for in KONO Town (kept on this device; see Workspace › savingGoal). */
+export type SavingGoal={key:string;name:string;price:number;emoji?:string}
+export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab='shops',today,outfitsOwned,found,paints,furniture,rooms,onBuy,roundsLeft,onGame,teeterIn,books,goal}:{
  /** What KONO Teeter Tower needs: skins bought, today's family board, and saving today's best. */
  teeterIn?:{profiles:{id:string;name:string;avatar?:string}[];care:Record<string,{log:{id:string;kind:string;n?:number}[]}|undefined>;profileId:string;log:CareEvent[];onEvent:(e:CareEvent)=>void}
  close:()=>void
  /** The Visitor Book and the Island Album (components/KonoBooks), read from what each collection keeps. */
  books?:AlbumInput
+ /** Saving up (this device): the item you're saving for, and setting or clearing it. */
+ goal?:{key:string;set:(item:SavingGoal|null)=>void}
  /** Settings › Sounds: KONO Town's little sounds. */
  sound?:boolean
  balance:number
@@ -67,7 +71,10 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
    <span className={'town-item-art is-'+item.kind} aria-hidden="true">{item.kind==='outfit'?<span className="kono-face-box"><KonoFace pose="/garden/kono/happy.webp" outfit={item.id} size={56}/></span>:item.img?<img src={item.img} alt=""/>:<span>{item.emoji}</span>}</span>
    <strong>{item.name[0].toUpperCase()+item.name.slice(1)}</strong>
    {item.sale&&<em className="town-sale">Sale!</em>}
-   {owned?.(item)??<button type="button" className={'town-buy'+(short>0?' is-short':'')} disabled={short>0} aria-label={'Buy '+item.name+' for '+(item.price?coinText(item.price):'free')+(short>0?' ('+coinText(short)+' more to go)':'')} onClick={e=>buy(item,e.currentTarget)}>{item.price?<><span aria-hidden="true">{COIN_ICON}</span> {item.price}</>:'Free'}{short>0&&<small className="town-short">{short} more</small>}</button>}
+   {owned?.(item)??(short>0&&goal
+    // Not enough yet: tap to save up for it (or stop saving). Nothing is ever locked away for good.
+    ?<button type="button" className={'town-buy is-short'+(goal.key===item.key?' is-goal':'')} aria-pressed={goal.key===item.key} aria-label={(goal.key===item.key?'Stop saving for ':'Save up for ')+item.name+': '+coinText(item.price)+', '+coinText(short)+' more to go'} onClick={()=>{const on=goal.key===item.key;goal.set(on?null:{key:item.key,name:item.name,price:item.price,emoji:item.emoji});setNote(on?'Not saving for anything right now.':'🎯 Saving up for the '+item.name+'. KONO will tell you when you have enough!')}}><span aria-hidden="true">{COIN_ICON}</span> {item.price}<small className="town-short">{goal.key===item.key?'🎯 saving up':short+' more'}</small></button>
+    :<button type="button" className={'town-buy'+(short>0?' is-short':'')} disabled={short>0} aria-label={'Buy '+item.name+' for '+(item.price?coinText(item.price):'free')+(short>0?' ('+coinText(short)+' more to go)':'')} onClick={e=>{buy(item,e.currentTarget);if(goal?.key===item.key)goal.set(null)}}>{item.price?<><span aria-hidden="true">{COIN_ICON}</span> {item.price}</>:'Free'}{short>0&&<small className="town-short">{short} more</small>}</button>)}
    {item.kind==='furniture'&&!!furniture.owned.get(item.id)&&<small className="town-short">You have {furniture.owned.get(item.id)}</small>}
   </li>})}</ul>:<p className="wb-muted">{empty}</p>}
   {after}

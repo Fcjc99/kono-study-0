@@ -5399,6 +5399,32 @@ test('Round 52: Paint KONO in the paint shop (it shows in the KONO bar), buy fur
  await corner.getByRole('button',{name:/^KONO’s house/}).waitFor()
 })
 
+test('Saving up: something you can’t afford yet becomes a goal; its progress shows in KONO’s notes, and once there are enough coins KONO says so',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ await page.clock.install({time:new Date('2026-10-01T15:00:00')})
+ d.konoCare={...(d.konoCare??{}),[pid]:{profileId:pid,log:[{id:'bank-2026-01',kind:'bank',at:'2026-01-15T12:00:00.000Z',n:40}]}}
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const bar=(await kono(page)).getByRole('region',{name:'KONO today'})
+ await bar.getByRole('button',{name:/^KONO Town/}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ const save=town.getByRole('region',{name:'Boutique'}).getByRole('button',{name:/^Save up for Cozy beanie/})
+ await save.click()
+ assert.equal(await town.getByRole('region',{name:'Boutique'}).getByRole('button',{name:/^Stop saving for Cozy beanie/}).getAttribute('aria-pressed'),'true')
+ await town.getByText(/Saving up for the Cozy beanie/).waitFor()
+ await town.getByRole('button',{name:'Close dialog'}).click()
+ await bar.getByText(/Saving for the Cozy beanie/).waitFor()
+ assert.equal(await bar.getByRole('img',{name:/of 100 coins$/}).count(),1,'a progress bar toward 100 coins')
+ // Coins arrive (a month banked from another device): the note turns into “enough”.
+ cloud.users.alice.plan.data.konoCare[pid].log.push({id:'bank-2026-02',kind:'bank',at:'2026-02-15T12:00:00.000Z',n:100});cloud.users.alice.plan.revision++
+ await page.reload();await heading(page,'Sanctuary')
+ await bar.getByText(/You have enough for the Cozy beanie/).waitFor()
+ await bar.getByRole('button',{name:'Go shopping'}).click()
+ await town.getByRole('region',{name:'Boutique'}).getByRole('button',{name:/^Buy Cozy beanie/}).click()
+ await town.getByRole('button',{name:'Close dialog'}).click()
+ assert.equal(await bar.getByText(/Saving for|enough for/).count(),0,'bought: the goal is done')
+})
+
 test('Round 51: KONO Town: coins in the KONO bar, the food shop, the boutique and the arcade',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId,day='2026-10-01'
  await page.clock.install({time:new Date(day+'T15:00:00')})

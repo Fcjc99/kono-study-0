@@ -111,3 +111,12 @@
 
 /* While decorating, the studio takes the space under the island (KONO today steps aside). */
 #workspace-main:has(.decor-studio:not(.is-wardrobe)) .kono-today:not(#a):not(#b):not(#c):not(#d){display:none!important}
+/* Decorate's long row of categories scrolls inside the island's width instead of stretching the column
+ * (which pushed the island 36px off to the side). */
+#workspace-main .sanctuary-stage:has(.decor-studio):not(#a):not(#b){max-width:880px;min-width:0}
+#workspace-main .sanctuary-stage .decor-studio:not(#a):not(#b),#workspace-main .sanctuary-stage .decor-studio>*:not(#a):not(#b){min-width:0;max-width:100%}
+/* Saving up (KONO Town): a slim progress row in KONO's notes; it turns golden when there's enough. */
+#workspace-main .kono-today .kt-notes>div.kono-goal .kono-goal-bar{flex:1 1 80px;max-width:180px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--kt-ink) 10%,transparent);overflow:hidden;display:inline-block}
+#workspace-main .kono-today .kt-notes>div.kono-goal .kono-goal-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#e0a92a,#f2c94c)}
+#workspace-main .kono-today .kt-notes>div.kono-goal small{font-variant-numeric:tabular-nums;color:var(--kt-muted);font-weight:700}
+#workspace-main .kono-today .kt-notes>div.kono-goal.is-ready:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#e0a92a 16%,var(--kt-surface))!important;border-color:transparent!important}

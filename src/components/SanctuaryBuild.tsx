@@ -1,3 +1,4 @@
+import {decorPerks,type PerkId} from '../store/decorPerks'
 import {useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent} from 'react'
 import {localDate, uid, type AppData, type BuildPlacement, type SignTextFont} from '../store/model'
 import type {PlannerRepository} from '../store/repository'
@@ -29,6 +30,8 @@ const cheerFor=(label:string)=>CHEERS[Math.floor(Math.random()*CHEERS.length)].r
 const seasonCategory=(day:string)=>day.slice(5,7)==='12'?'christmas':day.slice(5,7)==='10'?'halloween':null
 /** Snap grid: steps across (and down) the island. */
 const SNAP_STEPS=40
+/** Which island perk each category turns on (store/decorPerks). */
+const PERK_OF:Partial<Record<string,PerkId>>={homes:'home',ponds:'pond',study:'study'}
 const TIPS=['Tap a piece to drop it on the island, then drag it anywhere.','Tap a placed piece to resize, flip, copy or put it away (you keep it).','Things lower on the island stand in front of things behind them.','Stuck for ideas? Try Surprise me.','Made a mistake? Undo has your back.']
 /** Ideas: little ready-made scenes, placed in one tap (and taken back with one Undo). Offsets are from where
  * the scene lands, in shares of the island. */
@@ -100,6 +103,7 @@ export default function SanctuaryBuild({data,save,phase,earned=new Set(),startCa
  const decor=decorFor(data)
  const season=seasonCategory(today)
  const [category,setCategory]=useState<BuildCategory|null>(startCategory??season??BUILD_CATEGORIES[0]??null)
+ const perks=decorPerks(decor.placements.map(p=>({id:p.assetId,category:BUILD_ASSET_BY_ID[p.assetId]?.category??''})))
  const [query,setQuery]=useState(''),[recent,setRecent]=useState<string[]>(readRecent)
  const [pops,setPops]=useState<string[]>([]),[poof,setPoof]=useState<{x:number;y:number;at:number}|null>(null),[cheer,setCheer]=useState<{text:string;at:number}|null>(null)
 const [levelUp,setLevelUp]=useState<{title:string;at:number}|null>(null)
@@ -439,6 +443,8 @@ const [levelUp,setLevelUp]=useState<{title:string;at:number}|null>(null)
     {BUILD_CATEGORIES.map(c=>{const art=tabArt(c),{have,of}=collection(c);return <button type="button" key={c} className={c===season?'is-season':undefined} aria-current={category===c?'page':undefined} onClick={()=>{setCategory(c);setSelected(null)}}><span className="decor-tab-art" aria-hidden="true">{art&&<img src={art} alt=""/>}{c===season&&<i>✨</i>}</span>{BUILD_CATEGORY_LABELS[c]}{of>0&&<small className={'decor-tab-count'+(have===of?' is-full':'')} aria-hidden="true">{have===of?'★ ':''}{have}/{of}</small>}</button>})}
     {wardrobe&&<button type="button" aria-current={category==='wardrobe'?'page':undefined} onClick={()=>{setCategory('wardrobe');setSelected(null)}}><span className="decor-tab-art" aria-hidden="true"><KonoFace pose="/garden/kono/idle.webp" size={30}/></span>Wardrobe</button>}
    </nav>
+   {/* Decor that does something (store/decorPerks): the perk for this kind of piece, and whether it's on. */}
+   {category&&PERK_OF[category]&&(()=>{const perk=perks.find(p=>p.id===PERK_OF[category]);return perk?<p className={'decor-perk'+(perk.active?' is-on':'')}><span aria-hidden="true">{perk.icon}</span><span><strong>{perk.title}:</strong> {perk.what}</span><b>{perk.active?'✓ On':'Place one to turn it on'}</b></p>:null})()}
    {category==='ideas'?<>
     <p className="build-sticker-note">Little ready-made scenes. Tap one to set it on your island; then move any piece, or Undo to take it all back.</p>
     <div className="decor-kits">{kits.map(k=><button type="button" key={k.id} className={'decor-kit'+(k.season===season?' is-season':'')} onClick={()=>placeKit(k)} aria-label={'Place the '+k.name.toLowerCase()}>
