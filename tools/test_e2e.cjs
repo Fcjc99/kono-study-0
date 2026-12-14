@@ -5134,7 +5134,9 @@ test('accessibility: the newer screens pass an axe scan in light and dark (weekl
  const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
  await page.clock.install({time:new Date('2026-12-06T10:00:00')})
  const cloud=fakeCloud();cloud.users.alice.plan.data.settings.parentMode=true;await signInAs(context,cloud,'alice')
- const scan=async(label,sel)=>{await page.addScriptTag({content:axeSrc});const found=await page.evaluate(async s=>(await axe.run(s?[...document.querySelectorAll(s)].at(-1)??document:document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' ×'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | ')),sel);assert.deepEqual(found,[],label)}
+ const scan=async(label,sel)=>{await page.addScriptTag({content:axeSrc});
+  // Let fades and page transitions finish first (a half-faded element reads as low contrast); looping animations are left alone.
+  await page.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming?.().iterations!==Infinity).map(a=>a.finished.catch(()=>undefined))),new Promise(r=>setTimeout(r,3000))]));const found=await page.evaluate(async s=>(await axe.run(s?[...document.querySelectorAll(s)].at(-1)??document:document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' ×'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | ')),sel);assert.deepEqual(found,[],label)}
  const sheetSel='dialog[open],[role=dialog]'
  for(const scheme of ['light','dark']){
   await page.emulateMedia({colorScheme:scheme});await page.setViewportSize({width:390,height:844})
