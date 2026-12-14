@@ -1,0 +1,34 @@
+// Cozy features (Stage B): decor perks, collection books, start helpers and the school-newsletter reader.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript')
+const root=path.resolve(__dirname,'..'),cache=new Map(),{randomUUID}=require('node:crypto')
+function load(relative){
+ const file=path.resolve(root,relative)
+ if(cache.has(file))return cache.get(file).exports
+ const module={exports:{}};cache.set(file,module)
+ const requireLocal=name=>name.endsWith('.css')?{}:name.startsWith('.')?load(path.resolve(path.dirname(file),name+(path.extname(name)?'':fs.existsSync(path.resolve(path.dirname(file),name+'.ts'))?'.ts':'.tsx'))):require(name)
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,{module,exports:module.exports,require:requireLocal,Date,Intl,Set,Map,Math,JSON,structuredClone,crypto:{randomUUID},console,window:{addEventListener(){},removeEventListener(){},dispatchEvent(){}},Event:class{}})
+ return module.exports
+}
+let passed=0
+const test=(name,fn)=>{fn();passed++;console.log('PASS '+name)}
+
+test('decor that does something: a home, a pond and a study spot each turn on a kind perk, and taking one away just rests it',()=>{
+ const p=load('src/store/decorPerks.ts')
+ const none=p.decorPerks([]);assert.ok(none.every(x=>!x.active))
+ const all=p.decorPerks([{id:'home-cottage',category:'homes'},{id:'pond-lily',category:'ponds'},{id:'study-desk',category:'study'}])
+ assert.equal(all.filter(x=>x.active).map(x=>x.id).join(),'home,pond,study')
+ const m=p.withPerks({full:40,rested:30,happy:40,asleep:false},all)
+ assert.equal(m.rested,p.HOME_RESTED);assert.equal(m.happy,p.POND_HAPPY);assert.equal(m.full,40,'food is never a perk: KONO forages anyway')
+ assert.equal(p.withPerks({rested:90,happy:90,asleep:false},all).rested,90,'never lowers anything')
+ assert.equal(p.withPerks({rested:20,happy:40,asleep:true},all).rested,20,'a sleeping KONO is resting already')
+})
+test('collection books: the Visitor Book (friends, presents) and the Island Album (everything else), counted from what is kept',()=>{
+ const a=load('src/store/konoAlbum.ts')
+ const sections=a.albumSections({paints:new Set(),furniture:new Map(),today:'2026-10-01',outfits:new Set(['beanie']),found:new Map(),met:new Map([['otter',1]]),tried:new Set(),stickers:new Set(),presents:new Set(),gifts:new Set()})
+ const books=a.albumBooks(sections)
+ assert.equal(books.map(b=>b.title).join(),'Visitor Book,Island Album')
+ assert.equal(books[0].sections.map(s=>s.id).join(),'friends,presents')
+ assert.equal(books.flatMap(b=>b.sections).length,sections.length,'every page is in one book')
+ assert.ok(a.albumCount(books[1].sections).owned>=1,'the beanie is in the Island Album')
+})
+console.log(passed+' cozy checks passed.')

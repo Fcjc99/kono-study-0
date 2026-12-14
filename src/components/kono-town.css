@@ -52,3 +52,22 @@
 .town-classic button{margin:0!important}
 /* On a tablet or computer, KONO Town opens wide: more of each shop in view (the item grids fill the room). */
 @media (min-width:900px){.wb-dialog:has(>.kono-town),.wb-dialog:has(.kono-town){width:min(960px,calc(100% - 48px))}}
+/* KONO Town › Books: the Visitor Book and the Island Album. */
+.kono-books{display:grid;gap:14px;margin-top:10px}
+.kono-books-pick{display:flex;flex-wrap:wrap;gap:8px}
+.kono-books-pick button{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:var(--wb-surface,#fff);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.kono-books-pick button[aria-selected=true]{background:color-mix(in srgb,var(--wb-accent,#c06b8a) 14%,var(--wb-surface,#fff));border-color:var(--wb-accent,#c06b8a)}
+.kono-books-pick small{font-weight:600;margin-left:4px;color:var(--wb-ink,inherit)}
+.kono-book-page h3{margin:4px 0 8px;font-size:1rem}
+.kono-book-page h3 small{font-weight:600;font-size:.8rem;margin-left:6px}
+.kono-book-page ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.kono-book-page li{display:grid;justify-items:center;text-align:center;gap:3px;padding:8px 6px;border-radius:14px;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 6%,var(--wb-surface,#fff));font-size:.78rem;line-height:1.25}
+.kono-book-page li strong{font-size:.8rem}
+.kono-book-page li small{font-size:.7rem;color:var(--wb-ink,inherit)}
+.kono-book-pic{width:52px;height:52px;display:grid;place-items:center;font-size:1.9rem}
+.kono-book-pic img{max-width:100%;max-height:100%;object-fit:contain}
+.kono-book-face{position:relative;display:block;width:48px;height:48px}
+.kono-book-face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.kono-book-face>img.kono-outfit{inset:auto}
+.kono-book-page li.is-missing .kono-book-pic{filter:grayscale(1) brightness(.2);opacity:.28}
+.kono-perks ul{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}

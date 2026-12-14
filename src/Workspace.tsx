@@ -31,6 +31,7 @@ import {BABBLE_SETTING} from './konoBabbleSetting'
 import {earnedStickers,seasonOn,stickerOffered,STICKERS} from './store/stickers'
 import {konoCelebration,konoStudyDayMilestone,konoWeekRhythm,type KonoPhrase} from './store/konoPhrases'
 import {rhythmMoment,studyRhythm} from './store/studyRhythm'
+import {decorPerks,STUDY_SPOT_COINS,studySpotId,withPerks} from './store/decorPerks'
 import {useReducedMotion,useMusicController,usePhoneWidth,usePrefersDark} from './hooks/useComfort'
 import {useDueNotifications,useTimeBlockNotifications,useFamilyEventNotifications,useLeaveByNotifications} from './hooks/useDueNotifications'
 import {usePushReminders} from './hooks/usePushReminders'
@@ -137,7 +138,7 @@ import ActionIcon from './components/ActionIcon'
 import BrandLogo from './components/BrandLogo'
 import {recapDay,weekRecap} from './store/weekRecap'
 import {useLocalSetting} from './hooks/useLocalSetting'
-import {ancestors,awayStory,birthday,cleanliness,daily,generation,dailyBonusId,DAILY_BONUS,evolveLine,growth,grewLine,konoForm,konoPath,needs,shellCoins,shellId,STAGES,topSnack,traits} from './store/konoPet'
+import {ancestors,awayStory,awayWaiting,birthday,cleanliness,daily,generation,dailyBonusId,DAILY_BONUS,evolveLine,growth,grewLine,konoForm,konoPath,needs,shellCoins,shellId,STAGES,topSnack,traits} from './store/konoPet'
 import type {PetInfo} from './components/KonoPetPanels'
 import type {QuickDayItem} from './components/QuickDayAdd'
 import type {StartStep} from './components/GettingStarted'
@@ -437,7 +438,9 @@ function Workspace({store}:{store:Store}){
  // Back after a couple of hours (but not a trip): KONO waves hello.
  const [helloVisit]=useState(()=>{try{const last=Number(localStorage.getItem(visitKey));return last>0&&Date.now()-last>2*3_600_000&&!isAwayVisit(last,new Date())}catch{return false}})
  useEffect(()=>{try{localStorage.setItem(visitKey,String(Date.now()))}catch{/* Storage unavailable: no homecoming line. */}},[visitKey,today])
- const meters=careMeters(careLog,ownTasks,careNow,awayVisit&&!careLog.some(e=>Date.parse(e.at)>careNow.getTime()-3_600_000)),snacks=pantry(ownTasks,careLog,careNow,{forage:true}),careFeel=careMood(meters,snacks.length>0),gift=waitingGifts(careLog,careNow)[0],giftTreat=gift?ALL_TREATS.find(t=>t.id===gift.item):undefined
+ // Decor that does something (store/decorPerks): a home, a pond or a study spot on the island gives a small perk.
+ const islandPerks=decorPerks(resolvePlacements(data.sanctuaryDecor[profile.id]?.placements??[]).map(({asset})=>({id:asset.id,category:asset.category})))
+ const meters=withPerks(careMeters(careLog,ownTasks,careNow,awayVisit&&!careLog.some(e=>Date.parse(e.at)>careNow.getTime()-3_600_000)),islandPerks),snacks=pantry(ownTasks,careLog,careNow,{forage:true}),careFeel=careMood(meters,snacks.length>0),gift=waitingGifts(careLog,careNow)[0],giftTreat=gift?ALL_TREATS.find(t=>t.id===gift.item):undefined
  const [careMoment,setCareMoment]=useState<CareMomentValue|null>(null)
  // A fresh value makes the island's KONO play a one-off celebration (GardenCard's celebrateSignal),
  // bumped together with KONO's speech bubble so the reaction and the phrase fire at once.
@@ -510,6 +513,8 @@ function Workspace({store}:{store:Store}){
   const find=findFor(minutes,rollFrom(now.getTime()),found,today)
   if(!find){announce({line:'Nice focus! KONO kept you company the whole time. 📖',pose:'/garden/kono/happy.webp',at:now.getTime(),ms:5000});return}
   logEvent({id:uid('care'),kind:'find',at:now.toISOString(),item:find.id},now)
+  // A study spot on the island: the first focus find each day brings a few coins too.
+  if(islandPerks.some(p=>p.id==='study'&&p.active)&&!careLog.some(e=>e.id===studySpotId(today))){const later=new Date(now.getTime()+2);logEvent({id:studySpotId(today),kind:'coin',at:later.toISOString(),item:'spot',n:STUDY_SPOT_COINS},later)}
   // A milestone session brings a rare find too (store/konoFinds).
   const sessions=focusSessions(careLog)+1,bonus=milestoneFind(sessions,careLog,found)
   if(bonus){const later=new Date(now.getTime()+1);logEvent({id:milestoneEventId(sessions),kind:'find',at:later.toISOString(),item:bonus.id},later);announce({line:milestoneLine(bonus,sessions),pose:'/garden/kono/excited.webp',at:now.getTime(),ms:10000,icon:findSrc(bonus.id)})}
@@ -636,7 +641,9 @@ function Workspace({store}:{store:Store}){
   const key='kono-last-seen:'+profile.id,mark=()=>{try{localStorage.setItem(key,String(Date.now()))}catch{/* private mode */}}
   let last=NaN;try{last=Number(localStorage.getItem(key))}catch{/* private mode */}
   const now=new Date(),hours=Number.isFinite(last)&&last>0?(now.getTime()-last)/3_600_000:0
-  const story=hours<AWAY_DAYS*24&&!bed.tucked?awayStory(hours,traits(profile.id,petGen.gen),null,now,profile.id+':'+last):null
+  const tale=hours<AWAY_DAYS*24&&!bed.tucked?awayStory(hours,traits(profile.id,petGen.gen),null,now,profile.id+':'+last):null
+  // …and what's waiting: snacks, a family gift, today's seashell (only nice things).
+  const story=tale?tale+awayWaiting({snacks:snacks.length,gift:gift?(gift.from||'your family'):null,shell:!careLog.some(e=>e.id===shellId(today))}):null
   mark();const timer=story?window.setTimeout(()=>announce({line:story,pose:'/garden/kono/happy.webp',at:Date.now(),ms:9000}),1500):0
   const onHide=()=>{if(document.visibilityState==='hidden')mark()},beat=window.setInterval(mark,60_000)
   document.addEventListener('visibilitychange',onHide)
@@ -862,9 +869,13 @@ function Workspace({store}:{store:Store}){
  const [overdueHiddenOn,setOverdueHiddenOn]=useLocalSetting('kono-overdue-hidden:'+profile.id,'')
  const overdue=overdueHiddenOn===localDate()?[]:tasks.filter(t=>!t.done&&t.due<localDate()&&personShown(t)).sort((a,b)=>a.due.localeCompare(b.due))
  const moveToToday=(ids:string[])=>void run(()=>save(d=>({...d,tasks:d.tasks.map(t=>ids.includes(t.id)&&t.profileId===profile.id?{...t,due:localDate(),plannedTime:undefined}:t)})),ids.length===1?'Moved to today.':ids.length+' assignments moved to today.',true)
+ // Up next › When?: a time today for it (and today as its day, if it was for later), shown on the card and the Planner.
+ const planForToday=(id:string,time:string)=>void run(()=>save(d=>({...d,tasks:d.tasks.map(t=>t.id===id&&t.profileId===profile.id?{...t,plannedTime:time,due:t.due>localDate()?t.due:localDate()}:t)})),'Planned for '+classTime(time)+'. KONO will remind you.',true)
+ // The catch-up pile, one a day: the first stays today, the next tomorrow, and so on.
+ const spreadOut=(ids:string[])=>void run(()=>save(d=>({...d,tasks:d.tasks.map(t=>{const i=ids.indexOf(t.id);return i>=0&&t.profileId===profile.id?{...t,due:addDays(localDate(),i),plannedTime:undefined}:t})})),'Spread out: one a day from today.',true)
  // "＋ Add" › Type it: saves the assignment or exam exactly as the preview showed it.
  const quickAdd=(g:QuickAddGuess&{link?:string})=>{setAdding(false);if(g.key==='familyTodos'){const t=g.todo??{};void run(()=>save(d=>({...d,familyTodos:[...(d.familyTodos??[]),{id:uid('todo'),profileId:profile.id,title:g.title,done:false,...(t.kidId?{forKidId:t.kidId}:{}),...(g.due?{due:g.due}:{}),...repeatFields(t.repeat,g.due||undefined,t.monthDay)}]})),'Added “'+g.title+'” to the family to-do list.',true);return}if(g.event){const ev=g.event;void quickAddFamilyEvent(g.due,{title:g.title,kind:ev.kind,kidIds:ev.kidIds,time:g.time,endTime:ev.endTime,repeatDays:ev.repeatDays,until:ev.until,...(ev.location?{location:ev.location}:{}),...(ev.travelMinutes?{travelMinutes:ev.travelMinutes}:{}),...(ev.driver?{driver:ev.driver}:{})});return}const id=uid(g.key);void run(()=>save(d=>g.key==='tasks'?{...d,tasks:[...d.tasks,{id,profileId:profile.id,subjectId:g.subjectId,title:g.title,due:g.due,done:false,notes:'',...(g.time?{plannedTime:g.time}:{}),...(g.link?{link:g.link}:{})}]}:{...d,exams:[...d.exams,{id,profileId:profile.id,subjectId:g.subjectId,title:g.title,due:g.due,done:false,notes:'',...(g.link?{link:g.link}:{})}]}),'Added “'+g.title+'” for '+dateLabel(g.due)+'.',true)}
- const overdueCard=<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(s=>s.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onLater={()=>setOverdueHiddenOn(localDate())}/>
+ const overdueCard=<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(s=>s.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onSpread={spreadOut} onLater={()=>setOverdueHiddenOn(localDate())}/>
  const openEditor=(edit:Edit)=>{if(hasDraft&&!editor){try{const old=JSON.parse(localStorage.getItem(draftScope)??'null') as Edit;if(old?.entry?.id===edit.entry.id){if(old.original&&edit.original&&!equal(old.original,edit.original)&&equal(old.entry,old.original)){localStorage.removeItem(draftScope);setHasDraft(false);setEditor(edit);return}setEditor(old);return}}catch{/* Offer a clear replacement choice. */}setConfirmation({text:'You have an unfinished edit. Discard it and open this item? Cancel keeps your draft; use Resume draft to finish it.',action:()=>{localStorage.removeItem(draftScope);localStorage.removeItem(draftScope+':assignment-dates');setHasDraft(false);setEditor(edit)}});return}setEditor(edit)}
  // The Add sheet's tiles use the Planner's chosen day when it's today or later.
  const addDate=page==='Planner'&&selectedDate>today?selectedDate:today
@@ -991,7 +1002,7 @@ function Workspace({store}:{store:Store}){
  const openExams=ownExams.filter(e=>!e.done&&e.due>=today).sort((a,b)=>a.due.localeCompare(b.due)),daysTo=(d:string)=>Math.round((Date.parse(d+'T12:00:00')-Date.parse(today+'T12:00:00'))/86400000)
  const pageSummary:Partial<Record<Page,string>>={
   // A family's week is mostly activities: count them too.
-  Planner:[parentMode&&eventsThisWeek?plural(eventsThisWeek,'event')+' this week':'',dueThisWeek?plural(dueThisWeek,'thing')+' due this week':parentMode&&eventsThisWeek?'':'Nothing due this week',lateCount?lateCount+' late':''].filter(Boolean).join(' · '),
+  Planner:[parentMode&&eventsThisWeek?plural(eventsThisWeek,'event')+' this week':'',dueThisWeek?plural(dueThisWeek,'thing')+' due this week':parentMode&&eventsThisWeek?'':'Nothing due this week',lateCount?lateCount+' to catch up':''].filter(Boolean).join(' · '),
   Subjects:subjects.length?plural(subjects.length,'class','classes'):'Add your classes to keep each one’s work together',
   Notes:notes.length?plural(notes.length,'note')+(notes.some(n=>n.pinned)?' · '+notes.filter(n=>n.pinned).length+' pinned':''):'Ideas, study notes and reminders',
   Exams:openExams.length?(openExams[0].title+' '+(daysTo(openExams[0].due)===0?'is today':daysTo(openExams[0].due)===1?'is tomorrow':'in '+daysTo(openExams[0].due)+' days')+(openExams.length>1?' · '+(openExams.length-1)+' more coming up':'')):'No tests coming up',
@@ -1259,11 +1270,11 @@ function Workspace({store}:{store:Store}){
     {(page==='Sanctuary'?[['sanctuary' as HomeWidget]]:[todayMain,todaySide]).map((ids,col)=><div key={col} className={page==='Sanctuary'?'today-col is-plain':'today-col '+(col?'today-side':'today-main')}>
      {page==='Today'&&col===0&&<TodayTop name={profile.name} hour={Number(nowClock.slice(0,2))} mood={mood} lateCount={overdue.length} coins={coins} coinLabel={'KONO Town: '+coinText(Math.max(0,coins))} showKono={islandSetting!=='off'} onKono={()=>navigate('Sanctuary')} onTown={()=>openTown('shops')}
      day={(()=>{const due=tasks.filter(t=>t.due===today),ex=ownExams.filter(e=>!e.done&&e.due>=today).sort((a,b)=>a.due.localeCompare(b.due))[0];return {due:due.length,done:due.filter(t=>t.done).length,test:ex?{title:ex.title||'Test',days:Math.round((Date.parse(ex.due+'T12:00:00')-Date.parse(today+'T12:00:00'))/864e5)}:null}})()}
-     overdue={overdue.length&&(!familyLean||lateOpen)?<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onLater={()=>setOverdueHiddenOn(localDate())} onFocus={(id,m)=>startFocusSession(id,m)}/>:null}
+     overdue={overdue.length&&(!familyLean||lateOpen)?<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onSpread={spreadOut} onLater={()=>setOverdueHiddenOn(localDate())} onFocus={(id,m)=>startFocusSession(id,m)}/>:null}
      family={parentMode&&profileKids.length?<Suspense fallback={null}><RidesToday data={view} profileId={profile.id} today={today} now={nowClock} me={myName} onWeek={()=>setPickupsOpen(true)} onOpen={e=>edit('calendarEvents',e as unknown as Entry)} onSetDriver={(ids,driver)=>void run(()=>save(d=>({...d,calendarEvents:d.calendarEvents.map(e=>ids.includes(e.id)?{...e,driver:driver||undefined}:e)})),driver?driver+' is driving.':'Driver cleared.')}/></Suspense>:null}
      review={reviewNow?{test:reviewNow.title.replace(/^Review: /,''),time:reviewNow.time,step:reviewNow.notes||'Review your notes',startLabel:reviewStart(reviewNow).label,onStart:()=>startReview(reviewNow),onDone:()=>finishReview(reviewNow.id)}:null}
      next={todayNext} free={freeNow} firstStep={parentMode||profile.kidId?null:!data.studySeasons.some(x=>x.profileId===profile.id)&&!subjects.length?{kind:'classes',onAction:()=>openAdd('school')}:!data.tasks.some(t=>t.profileId===profile.id)&&!ownExams.length?{kind:'homework',onAction:()=>setAdding(true),onPhoto:()=>openAdd('photos')}:null} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} today={today} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)}
-     onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}/>}
+     onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onPlan={planForToday} onSteps={id=>{const t=tasks.find(x=>x.id===id);if(t)edit('tasks',t as unknown as Entry)}}/>}
      {page==='Today'&&col===1&&<TodayThen items={thenList(tasks,ownExams,today,overdue.length?undefined:todayNext?.task?.id??todayNext?.exam?.id)} today={today} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}/>}
      {ids.map(id=><Fragment key={id}>
     {id==='week'&&<WeekAhead strip today={today} profileId={profile.id} data={data} monday={monday} recap={null} tasks={tasks} exams={ownExams} onPlan={openWeekPlan} onOpenDay={date=>{setSelectedDate(date);navigate('Planner')}} mondayWork={null}/>}
@@ -1309,7 +1320,8 @@ function Workspace({store}:{store:Store}){
      {townOpen&&<Suspense fallback={null}><KonoTown close={()=>setTownOpen(null)} sound={data.settings.sound} startTab={townOpen} balance={coins}
       today={today} outfitsOwned={unlockedOutfitIds} found={found} onBuy={buyItem}
       paints={{owned:paints,worn:paint,onWear:wearPaint}} rooms={{owned:rooms,current:roomStyle,onUse:setRoom}} furniture={{owned:furnitureOwned,onOpenHouse:()=>{setTownOpen(null);setHouseOpen(true)}}}
-     roundsLeft={roundsLeft(careLog,today)} onGame={playedGame} onBlastCoins={blastPaid} teeterIn={teeterIn}/></Suspense>}
+     roundsLeft={roundsLeft(careLog,today)} onGame={playedGame} onBlastCoins={blastPaid} teeterIn={teeterIn}
+      books={{perks:islandPerks,paints,furniture:furnitureOwned,today,outfits:unlockedOutfitIds,found,met:metFriends,tried,stickers:earned,presents:new Set(stamps.presents.map(p=>p.id)),gifts:new Set(giftsAt(bond.level).map(g=>g.id))}}/></Suspense>}
      {visitPick&&<Suspense fallback={null}><KonoVisit data={data} profileId={profile.id} coins={coins} sound={data.settings.sound} save={update=>save(update)} close={()=>setVisitPick(false)} onGave={line=>announce({line,pose:'/garden/kono/happy.webp',at:Date.now(),ms:5000})}/></Suspense>}
      {houseOpen&&<Suspense fallback={null}><KonoHouse close={closeHouse} room={roomStyle} rooms={[...rooms]} onRoom={setRoom} entering={enteredHouse} homes={homes.map(h=>({id:h.placement.id,label:h.asset.label}))} home={konoHome?.placement.id??null} onHome={setHome} house={house} owned={furnitureOwned} paint={look} outfit={shownOutfit} night={bed.tucked||meters.asleep} onSave={saveHouse} onPet={()=>petKono()} onShop={()=>{setHouseOpen(false);openTown('home')}}/></Suspense>}
      {askOpen&&<AskKono data={data} today={today} name={profile.name} pose={konoPose} onClose={()=>setAskOpen(false)} adder={konoAdd}/>}{nextUpOpen&&<Suspense fallback={null}><NextUp items={nextUpList(tasks,today,ownExams)} onClose={()=>setNextUpOpen(false)} onStart={item=>{setNextUpOpen(false);startFocusSession(item.exam?'':item.id,item.minutes,item.exam?item.title:undefined)}} onDone={item=>void run(()=>save(d=>completeTask(d,item.id)),'Done: '+item.title,true,item.exam?undefined:item.id)}/></Suspense>}

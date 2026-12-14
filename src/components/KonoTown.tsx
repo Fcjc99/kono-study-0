@@ -1,3 +1,5 @@
+import KonoBooks from './KonoBooks'
+import type {AlbumInput} from '../store/konoAlbum'
 import KonoIcon,{type KonoIconName} from './KonoIcon'
 import {dailyScoreEvent,dailySeed,familyBoard,skinsOwned,type TeeterHub} from '../store/teeter'
 import type {CareEvent} from '../store/konoCare'
@@ -13,8 +15,8 @@ import {boughtLine,foodStock,furnitureStock,outfitStock,paintStock,roomStock,tre
 import type {OutfitId} from '../store/konoWardrobe'
 import type {PaintId} from '../store/konoLooks'
 
-export type TownTab='shops'|'home'|'arcade'
-const TABS:{id:TownTab;icon:KonoIconName;label:string}[]=[{id:'shops',icon:'shop',label:'Shops'},{id:'home',icon:'palette',label:'Paint & home'},{id:'arcade',icon:'arcade',label:'Arcade'}]
+export type TownTab='shops'|'home'|'arcade'|'books'
+const TABS:{id:TownTab;icon:KonoIconName;label:string}[]=[{id:'shops',icon:'shop',label:'Shops'},{id:'home',icon:'palette',label:'Paint & home'},{id:'arcade',icon:'arcade',label:'Arcade'},{id:'books',icon:'album',label:'Books'}]
 
 /** KONO Town (the coin button in the KONO bar, or KONO's corner): where coins are spent and won: the shops (food, outfits,
  * treasures; colors for KONO and furniture for KONO's house) and the arcade (the first few rounds a day win coins).
@@ -30,10 +32,12 @@ function flyToPurse(el?:Element){
  const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2)
  c.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.45}px,${dy*.45-70}px) scale(1.15) rotate(-12deg)`,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.2) rotate(20deg)`,opacity:.2}],{duration:700,easing:'cubic-bezier(.45,0,.55,1)'}).onfinish=()=>c.remove()
 }
-export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab='shops',today,outfitsOwned,found,paints,furniture,rooms,onBuy,roundsLeft,onGame,teeterIn}:{
+export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab='shops',today,outfitsOwned,found,paints,furniture,rooms,onBuy,roundsLeft,onGame,teeterIn,books}:{
  /** What KONO Teeter Tower needs: skins bought, today's family board, and saving today's best. */
  teeterIn?:{profiles:{id:string;name:string;avatar?:string}[];care:Record<string,{log:{id:string;kind:string;n?:number}[]}|undefined>;profileId:string;log:CareEvent[];onEvent:(e:CareEvent)=>void}
  close:()=>void
+ /** The Visitor Book and the Island Album (components/KonoBooks), read from what each collection keeps. */
+ books?:AlbumInput
  /** Settings › Sounds: KONO Town's little sounds. */
  sound?:boolean
  balance:number
@@ -95,6 +99,7 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
     {shop('Walls & floors','The same room with new walls and floors. Furniture stays put.',roomStock(),'',useRoomButton)}
     {shop('Furniture shop','For KONO’s house. Place it in the room.',furnitureStock(),'',undefined,<p className="town-classic"><button type="button" className="primary" onClick={furniture.onOpenHouse}>🏠 Go to KONO’s house</button></p>)}
    </>}
+   {tab==='books'&&books&&<KonoBooks input={books}/>}
    {tab==='arcade'&&<section className="town-arcade" aria-label="Arcade">
     <BreakGames startedAt={0} arcade rounds={{left:roundsLeft,of:COIN_ROUNDS}} sound={sound} onBlastCoins={onBlastCoins} coins={{balance,onBuy}} teeter={teeter} onScore={(game,score)=>{const n=onGame(game,score);if(n){playSfx('coin',sound);coinBurst(document.querySelector('.town-purse'))}return n?'+'+coinText(n)+'! '+COIN_ICON:null}}/>
    </section>}

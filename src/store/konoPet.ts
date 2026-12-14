@@ -307,6 +307,15 @@ export function awayStory(hours:number,ts:[Trait,Trait],petpet:{name:string}|nul
  return '👋 You’re back! While you were away, '+options[hash('away:'+seed)%options.length].replace(/^KONO/,'KONO')
 }
 
+/** What's waiting when you come back (the cozy "while you were away" opening): only nice things, never
+ * a list of chores. Empty when nothing is waiting. */
+export function awayWaiting({snacks,gift,shell}:{snacks:number;gift?:string|null;shell:boolean}):string{
+ const bits=[snacks?(snacks===1?'a snack':snacks+' snacks')+' in the tray':'',gift?'a gift from '+gift:'',shell?'a seashell on the beach':''].filter(Boolean)
+ if(!bits.length)return ''
+ const list=bits.length===1?bits[0]:bits.slice(0,-1).join(', ')+' and '+bits[bits.length-1]
+ return ' Waiting for you: '+list+'.'
+}
+
 /* ── The KONO Times ───────────────────────────────────────────────────────────────────────────────────── */
 
 /** A weekly paper about the last seven days: a headline, a few stories from your KONO's week, and what the
