@@ -27,7 +27,9 @@ const CHEERS=['Ooh, {x}!','KONO loves the {x}!','Perfect spot for the {x}!','The
 const cheerFor=(label:string)=>CHEERS[Math.floor(Math.random()*CHEERS.length)].replace('{x}',label.toLowerCase())
 /** The category in season (it opens first and gets a sparkle): Christmas in December, Halloween in October. */
 const seasonCategory=(day:string)=>day.slice(5,7)==='12'?'christmas':day.slice(5,7)==='10'?'halloween':null
-const TIPS=['Tap a piece to drop it on the island, then drag it anywhere.','Tap a placed piece to resize, flip, copy or remove it.','Things lower on the island stand in front of things behind them.','Stuck for ideas? Try Surprise me.','Made a mistake? Undo has your back.']
+/** Snap grid: steps across (and down) the island. */
+const SNAP_STEPS=40
+const TIPS=['Tap a piece to drop it on the island, then drag it anywhere.','Tap a placed piece to resize, flip, copy or put it away (you keep it).','Things lower on the island stand in front of things behind them.','Stuck for ideas? Try Surprise me.','Made a mistake? Undo has your back.']
 /** Ideas: little ready-made scenes, placed in one tap (and taken back with one Undo). Offsets are from where
  * the scene lands, in shares of the island. */
 type Kit={id:string;name:string;note:string;season?:string;pieces:[string,number,number][]}
@@ -161,10 +163,14 @@ const [levelUp,setLevelUp]=useState<{title:string;at:number}|null>(null)
   setPops(ps=>[...ps,...added.map(a=>a.id)]);window.setTimeout(()=>setPops(ps=>ps.filter(x=>!added.some(a=>a.id===x))),900)
   setCheer({text:'A whole '+kit.name.toLowerCase()+'! KONO is delighted.',at:nowMs()})
  }
+ // Snap: pieces land on an even grid (1/40 of the island), handy for rows of trees or a neat path. Remembered on this device.
+ const [snap,setSnap]=useState(()=>{try{return localStorage.getItem('kono-decor-snap')==='1'}catch{return false}})
+ const toggleSnap=()=>{const next=!snap;setSnap(next);try{localStorage.setItem('kono-decor-snap',next?'1':'0')}catch{/* private mode */}}
+ const snapTo=(v:number)=>snap?clampCoord(Math.round(v*SNAP_STEPS)/SNAP_STEPS):v
  const fractionFromEvent=(e:{clientX:number;clientY:number}):{x:number;y:number}=>{
   const rect=canvasRef.current?.getBoundingClientRect()
   if(!rect||!rect.width||!rect.height)return {x:.5,y:.5}
-  return {x:clampCoord((e.clientX-rect.left)/rect.width),y:clampCoord((e.clientY-rect.top)/rect.height)}
+  return {x:snapTo(clampCoord((e.clientX-rect.left)/rect.width)),y:snapTo(clampCoord((e.clientY-rect.top)/rect.height))}
  }
 
  const place=(assetId:string,x:number,y:number)=>{
@@ -310,7 +316,7 @@ const [levelUp,setLevelUp]=useState<{title:string;at:number}|null>(null)
   lastLevel.current=charm.level
  },[charm.level,charm.title])
  useEffect(()=>{if(!levelUp)return;const t=window.setTimeout(()=>setLevelUp(null),2400);return ()=>window.clearTimeout(t)},[levelUp])
- // Keys on a computer: arrows nudge the piece in hand (Shift for bigger steps), Delete removes it, Escape
+ // Keys on a computer: arrows nudge the piece in hand (Shift for bigger steps), Delete puts it away, Escape
  // lets go, Ctrl/⌘+Z undoes and Ctrl/⌘+Shift+Z (or Ctrl+Y) redoes. Not while typing in a box.
  const keyRef=useRef<(e:KeyboardEvent)=>void>(()=>undefined)
  useEffect(()=>{keyRef.current=(e:KeyboardEvent)=>{
@@ -378,6 +384,7 @@ const [levelUp,setLevelUp]=useState<{title:string;at:number}|null>(null)
     <div className="decor-studio-tools">
      <button type="button" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo">↶</button>
      <button type="button" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo">↷</button>
+     <button type="button" className="decor-snap" aria-pressed={snap} onClick={toggleSnap} title="Line pieces up on a grid"><span aria-hidden="true">▦</span> Snap</button>
      <button type="button" className="decor-surprise" onClick={surprise}><span aria-hidden="true">🎲</span> Surprise me</button>
     </div>
    </div>
@@ -400,7 +407,7 @@ const [levelUp,setLevelUp]=useState<{title:string;at:number}|null>(null)
       <button type="button" onClick={rotateSelected} aria-label="Rotate" title="Rotate">⟳</button>
       <button type="button" aria-pressed={selectedPlacement.flipX} onClick={mirrorSelected} aria-label="Mirror" title="Mirror">⇋</button>
       <button type="button" onClick={duplicateSelected} aria-label="Duplicate" title="Duplicate">⧉</button>
-      <button type="button" className="is-danger" onClick={removeSelected} aria-label="Remove" title="Remove">🗑</button>
+      <button type="button" onClick={removeSelected} aria-label="Put away" title="Put away (it stays in your collection)">📦</button>
      </div>
      <div className="decor-size">
       <button type="button" onClick={()=>nudgeScale(-0.1)} aria-label="Smaller">−</button>

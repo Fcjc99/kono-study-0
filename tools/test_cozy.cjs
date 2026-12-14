@@ -31,4 +31,9 @@ test('collection books: the Visitor Book (friends, presents) and the Island Albu
  assert.equal(books.flatMap(b=>b.sections).length,sections.length,'every page is in one book')
  assert.ok(a.albumCount(books[1].sections).owned>=1,'the beanie is in the Island Album')
 })
+test('school newsletter: table rows, tab-separated cells and numbered lists become event lines; a date at the start of a line is kept',()=>{
+ const fh=load('src/store/familyHub.ts')
+ const lines=fh.eventLinesFrom('IMPORTANT DATES\nOct 17 | Picture Day | 8:30 AM\n10/24\tHalloween parade\t2pm\n1. Book fair Mon 10/27\nThanks for reading!')
+ assert.equal(lines.join(' ; '),'10/17 Picture Day 8:30 AM ; 10/24 Halloween parade 2pm ; Book fair 10/27')
+})
 console.log(passed+' cozy checks passed.')

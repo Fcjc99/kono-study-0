@@ -3,6 +3,7 @@
  * setting or the device's reduce-motion choice (html[data-motion], set in Workspace). */
 
 import {hop,lastTap,motionOn} from './motionCore'
+import {haptic} from './game/haptics'
 const PETALS=['✿','✦','❀','★','✧']
 
 function particle(text:string,x:number,y:number,className:string){
@@ -98,6 +99,8 @@ let turn=0
 /** Finishing an assignment: petals burst from where it was tapped and its card glows and settles, and one of
  * the bigger celebrations joins in by turns (a Done! stamp, confetti, KONO popping up to cheer). */
 export function celebrateDone(){
+ // The feel of finishing (game/haptics): the same happy buzz everywhere, even with motion turned down.
+ haptic('success')
  if(!motionOn())return
  const point=lastTap()
  const card=point?.target?.closest('.cozy-task-row,.wb-record,.overdue-card li,.swipe-row,article')

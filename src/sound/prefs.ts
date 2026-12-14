@@ -2,6 +2,15 @@
  * Whether KONO makes sounds at all is still Settings › Sound (settings.sound, synced); everything here is
  * how it sounds on this phone or computer: the pack, the volume, which moments play, your own uploaded
  * sounds (their names only; the audio itself is in IndexedDB, see engine.ts) and the Focus soundscape mix. */
+/** Sound captions (Settings › Look & feel › Accessibility, kept with store/a11yPrefs under 'kono-a11y'): what each sound means, in words. */
+export const CAPTIONS:Record<string,string>={done:'✓ Done chime',dayDone:'🎉 Day-clear fanfare',timer:'⏰ Focus timer bell',start:'▶ Focus start chime',add:'＋ Added pop',move:'↪ Moved swish',remove:'🗑 Put-away swoosh',tap:'• Tap',nope:'✕ Not-there bonk'}
+export const CAPTION_EVENT='kono-caption'
+export function caption(event:string){
+ if(typeof window==='undefined'||event==='tap')return
+ try{if(JSON.parse(localStorage.getItem('kono-a11y')??'{}')?.captions!==true)return}catch{return}
+ const text=CAPTIONS[event];if(text)window.dispatchEvent(new CustomEvent(CAPTION_EVENT,{detail:text}))
+}
+
 export type SoundPack='kono'|'soft'|'marimba'|'bells'|'arcade'
 export type SoundEvent='done'|'dayDone'|'timer'|'start'|'add'|'move'|'remove'|'tap'|'nope'
 export type ScapeKind='rain'|'brown'|'waves'|'fire'|'cafe'|'birds'
@@ -67,6 +76,7 @@ export const setSoundOn=(on:boolean)=>{master=on}
 export const soundOn=()=>master
 /** Play the sound for `event`, if sound is on and that moment is on (loads the engine the first time). */
 export function sound(event:SoundEvent,level=0){
+ caption(event)
  if(!master)return
  const p=readSoundPrefs();if(!p.events[event]||p.volume<=0)return
  void import('./engine').then(m=>m.playEvent(event,p,level)).catch(()=>undefined)

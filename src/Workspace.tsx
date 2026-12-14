@@ -128,6 +128,11 @@ import './studio.css'
 import './fresh.css'
 import './elevate.css'
 import {hop,stagger,trackPointer} from './motionCore'
+import {haptic} from './game/haptics'
+import {applyA11y} from './store/a11yPrefs'
+import SoundCaptions from './components/SoundCaptions'
+// This device's accessibility choices (Still, bigger buttons), before the first paint.
+applyA11y()
 /** Petals and hearts load in their own file, fetched shortly after KONO opens. */
 const effects=()=>import('./delight')
 const celebrateDone=()=>void effects().then(m=>m.celebrateDone()).catch(()=>undefined)
@@ -536,6 +541,7 @@ function Workspace({store}:{store:Store}){
  const tried=tasted(careLog)
  const feedKono=(taskId?:string)=>{
   const next=(taskId?snacks.find(s=>s.taskId===taskId):undefined)??nextSnack;if(!next)return
+  haptic('success')
   const now=new Date(),fav=next.treat.id===favorite.id,isNew=!tried.has(next.treat.id)
   void save(d=>{
    let care=addCareEvent(d.konoCare[profile.id],profile.id,{id:uid('care'),kind:'feed',at:now.toISOString(),taskId:next.taskId,item:next.treat.id},now)
@@ -548,6 +554,7 @@ function Workspace({store}:{store:Store}){
  // Play time from KONO's corner (once an hour counts): happier, and a little hungrier.
  const playKono=()=>{
   const now=new Date()
+  haptic('great')
   logEvent({id:uid('care'),kind:'play',at:now.toISOString()},now)
   setCareMoment({line:PLAY_LINES[now.getSeconds()%PLAY_LINES.length],pose:'/garden/kono/excited.webp',at:now.getTime(),ms:4000});setCelebrateSignal(now.getTime())
  }
@@ -556,6 +563,8 @@ function Workspace({store}:{store:Store}){
  const tapTimes=useRef<number[]>([]),highFived=useRef(new Set<string>())
  const petKono=(tapAt=0,onIsland=false)=>{
   const now=new Date()
+  // KONO's touch vocabulary (game/haptics): a light tap for a pat, a happy buzz for a snack, a firmer one for play.
+  if(!bed.tucked)haptic('tap')
   if(!bed.tucked&&tapAt>0&&!onIsland){const face=document.querySelector('.kono-corner-face > :first-child')??document.querySelector('.kono-mood-face > :first-child');hop(face);floatHearts(face)}
   if(bed.tucked){setCareMoment({line:'Shh… KONO is sleeping. 💤',pose:'/garden/kono/sleep.webp',at:now.getTime()});return}
   // Every tap gets a reaction; a pat is saved at most every ten minutes (see addCareEvent).
@@ -1317,6 +1326,7 @@ function Workspace({store}:{store:Store}){
        ...(visitable.length?[{id:'visit',icon:'🧳',label:'Visit family',detail:visitable.length===1?visitable[0].name+'’s KONO':visitable.length+' KONOs to visit',onOpen:()=>setVisitPick(true)}]:[]),
       ]}
       notes={<>{islandEvent&&<span className="kono-season">{islandEvent.emoji} <strong>{islandEvent.label}:</strong> {islandEvent.stickers.filter(t=>earned.has(t.id)).length}/{islandEvent.stickers.length} special stickers until {islandEvent.until}</span>}</>}/></Suspense>}
+     <SoundCaptions/>
      {townOpen&&<Suspense fallback={null}><KonoTown close={()=>setTownOpen(null)} sound={data.settings.sound} startTab={townOpen} balance={coins}
       today={today} outfitsOwned={unlockedOutfitIds} found={found} onBuy={buyItem}
       paints={{owned:paints,worn:paint,onWear:wearPaint}} rooms={{owned:rooms,current:roomStyle,onUse:setRoom}} furniture={{owned:furnitureOwned,onOpenHouse:()=>{setTownOpen(null);setHouseOpen(true)}}}

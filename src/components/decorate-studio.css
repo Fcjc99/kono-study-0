@@ -141,3 +141,4 @@
 
 .decor-tab-ideas .decor-tab-art,.decor-tab-recent .decor-tab-art{font-size:1.5rem}
 :root .workbench .decor-studio .decor-kit:not(#a):not(#b){overflow:hidden;min-width:0}
+:root .workbench .decor-studio .decor-studio-tools .decor-snap[aria-pressed=true]:not(#a):not(#b){background:var(--wb-accent,#c06b8a);color:#fff;border-color:transparent}

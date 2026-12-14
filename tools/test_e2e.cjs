@@ -1110,7 +1110,7 @@ test('Sanctuary: the island draws, zooms, expands and changes time; Decorate add
  await page.locator('.build-item.is-selected').waitFor()
  await page.locator('button[aria-label="Duplicate"]').click()
  await page.waitForFunction(()=>document.querySelectorAll('.build-item').length===2)
- await page.locator('button[aria-label="Remove"]').click()
+ await page.locator('button[aria-label="Put away"]').click()
  await page.waitForFunction(()=>document.querySelectorAll('.build-item').length===1)
  await flushSave(page,'"placements":[{')
  await page.reload()
