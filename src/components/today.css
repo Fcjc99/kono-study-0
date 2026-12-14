@@ -99,17 +99,27 @@
 .today-hero-stats>li.is-late{background:rgb(255 210 180/.28)}.today-hero-stats>li.is-coins{padding:0;border:0;background:none;margin-left:auto}
 .workbench .today-hero .today-coins:not(#x){min-height:30px!important;padding:0 12px!important;border-radius:99px!important;background:#fff!important;color:#6b4a00!important;border:0!important;font-weight:800}
 .workbench .up-next:not(.is-clear):not(#x){background:var(--wb-surface)!important;color:var(--wb-ink)!important;border:1px solid var(--wb-line)!important;box-shadow:inset 5px 0 0 var(--wb-accent),0 10px 30px -20px rgb(60 30 45/.4)!important}
-.workbench .up-next.is-late:not(#x){box-shadow:inset 5px 0 0 #e0783a,0 10px 30px -20px rgb(60 30 45/.4)!important}
+.workbench .up-next.is-late:not(#x){box-shadow:inset 5px 0 0 #7d9bd8,0 10px 30px -20px rgb(60 30 45/.4)!important}
 .workbench .up-next:not(.is-clear) .up-next-tag:not(#x){background:color-mix(in srgb,var(--wb-accent) 12%,transparent)!important;color:var(--wb-accent)!important}
-.workbench .up-next.is-late .up-next-tag:not(#x){background:#fde7d8!important;color:#a14a12!important}
+.workbench .up-next.is-late .up-next-tag:not(#x){background:#e8eefb!important;color:#2d4a85!important}
 .workbench .up-next:not(.is-clear) .up-next-focus:not(#x){background:var(--wb-accent)!important;color:#fff!important}
 .workbench .up-next:not(.is-clear) .up-next-done:not(#x){background:transparent!important;color:var(--wb-ink)!important;border:1px solid var(--wb-line)!important}
 .workbench .up-next .up-next-links button:not(#x):not(#y){border:0!important;text-decoration:underline;color:var(--wb-muted)!important}
 :root .workbench .today-hero:not(#x) :is(p,strong,small,b,i,li):not(.today-coins *):not(#y){color:#fff!important}
 /* Contrast (axe, WCAG AA): the late card's heading and its quiet links. */
-.workbench .up-next.is-late .up-next-tag:not(#x):not(#y) span{color:#7a3409!important}
+.workbench .up-next.is-late .up-next-tag:not(#x):not(#y) span{color:#24406f!important}
 :root:not([data-dark]) .workbench .up-next .up-next-links button:not(#x):not(#y):not(#z){color:#5f5158!important;opacity:1!important}
 :root[data-dark] .workbench .up-next .up-next-links button:not(#x):not(#y):not(#z){color:#b3a9b2!important;opacity:1!important}
 :root:not([data-dark]) .workbench .today-summary .is-calm:not(#x):not(#y){color:#275a32!important;opacity:1!important}
 .up-next-free{margin:4px 0 0!important;font-size:.85rem;font-weight:700;opacity:.92}
 :root .workbench .up-next.is-first-step .up-next-focus:not(#x):not(#y):not(#z){background:var(--wb-accent,#c06b8a)!important;color:#fff!important;border:0!important;min-height:44px;padding:0 18px!important;border-radius:999px!important;text-decoration:none!important}
+/* Start helpers on Up next: "Just 5 min", "When?" (a time today) and "Break into steps"; the first step shows above. */
+.up-next-step{margin:6px 0 0;font-size:.92rem}
+.up-next-starters{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:flex-start}
+.up-next-starters>button,.up-next-when>summary{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:transparent;color:inherit;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.up-next-when{position:relative}
+.up-next-when>summary{list-style:none}
+.up-next-when>summary::-webkit-details-marker{display:none}
+.up-next-when[open]>summary{background:color-mix(in srgb,currentColor 8%,transparent)}
+.up-next-when>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.up-next-when>div>button{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:var(--wb-surface,#fff);color:inherit;font:inherit;font-size:.86rem;cursor:pointer}

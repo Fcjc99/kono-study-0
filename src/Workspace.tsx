@@ -13,13 +13,13 @@ import {useSpeechToText} from './hooks/useSpeechToText'
 import {syncCurrentTaskCompletion,createSanctuaryProgress} from './game/progression/progressionEngine'
 import {konoMood} from './store/konoMood'
 import {resetDone,resetEvent,resetRange} from './store/weeklyReset'
-import {AWAY_DAYS,addCareEvent,ALL_TREATS,waitingGifts,treatFor,type Treat,ASLEEP_LINE,AWAY_LINE,bedtime,careMeters,favoriteSnack,fedLine,HELLO_LINE,HIGH_FIVE_MS,highFiveLine,isAwayVisit,nextPlayAt,pantry,PET_EVERY_MS,PET_LINES,PLAY_LINES,tasted,tasteEventId,tasteLine,TICKLE_LINES,type CareEvent} from './store/konoCare'
+import {AWAY_DAYS,addCareEvent,ALL_TREATS,waitingGifts,treatFor,type Treat,ASLEEP_LINE,AWAY_LINE,bedtime,careMeters,careMood,isForaged,favoriteSnack,fedLine,HELLO_LINE,HIGH_FIVE_MS,highFiveLine,isAwayVisit,nextPlayAt,pantry,PET_EVERY_MS,PET_LINES,PLAY_LINES,tasted,tasteEventId,tasteLine,TICKLE_LINES,type CareEvent} from './store/konoCare'
 import {dayGlance,daySummary} from './store/dayGlance'
 import {upcomingSpecial,daysAwayLabel} from './store/specialDays'
 import {leaveBy,mapsLink} from './store/leaveBy'
 import {OUTFITS,outfitsOffered,todaysWish,unlockedOutfits,wardrobeStats,wishEvent,wishGrantedOn,wishProgress,wishText,wornOutfit,type OutfitId} from './store/konoWardrobe'
 import KonoFace from './components/KonoFace'
-import {findFor,findSrc,foundCounts,foundLine,rollFrom,focusSessions,milestoneFind,milestoneEventId,milestoneLine} from './store/konoFinds'
+import {findFor,isLateNight,LATE_LINE,findSrc,foundCounts,foundLine,rollFrom,focusSessions,milestoneFind,milestoneEventId,milestoneLine} from './store/konoFinds'
 import {nextUpList} from './store/nextUp'
 import {bondLevel,bondLine,bondPoints,giftsAt,giftSrc,GIFTS,HEART_PATS_AT,PAT_HEART_LINES} from './store/konoBond'
 import {presentLine,presentSrc,stampCard,CARD_SIZE} from './store/konoStamps'
@@ -29,7 +29,9 @@ import {changeDetail,changeTitle,schoolChanges} from './store/schoolHeadsUp'
 import {APP_BADGE_SETTING,rememberBadgeChoice,showAppBadge} from './store/appBadge'
 import {BABBLE_SETTING} from './konoBabbleSetting'
 import {earnedStickers,seasonOn,stickerOffered,STICKERS} from './store/stickers'
-import {konoCelebration,konoStreakMilestone,STREAK_MILESTONES,type KonoPhrase} from './store/konoPhrases'
+import {konoCelebration,konoStudyDayMilestone,konoWeekRhythm,type KonoPhrase} from './store/konoPhrases'
+import {rhythmMoment,studyRhythm} from './store/studyRhythm'
+import {decorPerks,STUDY_SPOT_COINS,studySpotId,withPerks} from './store/decorPerks'
 import {useReducedMotion,useMusicController,usePhoneWidth,usePrefersDark} from './hooks/useComfort'
 import {useDueNotifications,useTimeBlockNotifications,useFamilyEventNotifications,useLeaveByNotifications} from './hooks/useDueNotifications'
 import {usePushReminders} from './hooks/usePushReminders'
@@ -126,6 +128,12 @@ import './studio.css'
 import './fresh.css'
 import './elevate.css'
 import {hop,stagger,trackPointer} from './motionCore'
+import {haptic} from './game/haptics'
+import {applyA11y} from './store/a11yPrefs'
+import SoundCaptions from './components/SoundCaptions'
+import FamilyJar from './components/FamilyJar'
+// This device's accessibility choices (Still, bigger buttons), before the first paint.
+applyA11y()
 /** Petals and hearts load in their own file, fetched shortly after KONO opens. */
 const effects=()=>import('./delight')
 const celebrateDone=()=>void effects().then(m=>m.celebrateDone()).catch(()=>undefined)
@@ -134,9 +142,9 @@ const coinBurst=(el:Element|null)=>void effects().then(m=>m.coinBurst(el)).catch
 const sfx=(kind:import('./konoSounds').Sfx,on:boolean)=>{if(on)void import('./konoSounds').then(m=>m.playSfx(kind)).catch(()=>undefined)}
 import ActionIcon from './components/ActionIcon'
 import BrandLogo from './components/BrandLogo'
-import {currentStreak as streakFrom,recapDay,weekRecap} from './store/weekRecap'
+import {recapDay,weekRecap} from './store/weekRecap'
 import {useLocalSetting} from './hooks/useLocalSetting'
-import {ancestors,awayStory,birthday,cleanliness,daily,generation,dailyBonusId,DAILY_BONUS,evolveLine,growth,grewLine,konoForm,konoPath,needs,shellCoins,shellId,STAGES,topSnack,traits} from './store/konoPet'
+import {ancestors,awayStory,awayWaiting,birthday,cleanliness,daily,generation,dailyBonusId,DAILY_BONUS,evolveLine,growth,grewLine,konoForm,konoPath,needs,shellCoins,shellId,STAGES,topSnack,traits} from './store/konoPet'
 import type {PetInfo} from './components/KonoPetPanels'
 import type {QuickDayItem} from './components/QuickDayAdd'
 import type {StartStep} from './components/GettingStarted'
@@ -148,6 +156,7 @@ void import('./components/day-tiles.css').catch(()=>undefined)
 /** A tap's time, for KONO's pat (three quick taps tickle). */
 const tapNow=()=>Date.now()
 import {fitFirst,freeWindow,thenList,upNext} from './store/upNext'
+import type {SavingGoal} from './components/KonoTown'
 import KonoPlay from './components/KonoPlay'
 import KidsNext from './components/KidsNext'
 import SwipeRow from './components/SwipeRow'
@@ -392,8 +401,11 @@ function Workspace({store}:{store:Store}){
  const sanctuaryProgress=syncCurrentTaskCompletion(data.sanctuaryProgress[profile.id]??createSanctuaryProgress(profile.id),ownTasks)
  // A day only ever counts once it's actually logged a completion -- if today has none yet, look at
  // yesterday first so an in-progress day doesn't read as a broken streak before it's even over.
- const currentStreak=streakFrom(sanctuaryProgress.completionDates,today)
+ const rhythm=studyRhythm(sanctuaryProgress.completionDates,today)
  const [familyBar]=useLocalSetting('kono-tabbar-family','on'),familyOnBar=familyBar!=='off'
+ // Saving up for something in KONO Town (this device): progress shows in KONO's notes until it's bought.
+ const [goalRaw,setGoalRaw]=useLocalSetting('kono-saving:'+profile.id,'')
+ const savingGoal=(()=>{try{const g=JSON.parse(goalRaw||'null') as SavingGoal|null;return g&&typeof g.key==='string'&&Number.isFinite(g.price)?g:null}catch{return null}})()
  const [startSkipRaw,setStartSkipRaw]=useLocalSetting('kono-getting-started:'+profile.id,''),[pushOn,setPushOn]=useState(false)
  // Reminders count as on once this device has a push subscription (checked when the page changes).
  useEffect(()=>{let live=true;currentPushSubscription().then(sub=>{if(live)setPushOn(!!sub)}).catch(()=>undefined);return()=>{live=false}},[page])
@@ -436,7 +448,9 @@ function Workspace({store}:{store:Store}){
  // Back after a couple of hours (but not a trip): KONO waves hello.
  const [helloVisit]=useState(()=>{try{const last=Number(localStorage.getItem(visitKey));return last>0&&Date.now()-last>2*3_600_000&&!isAwayVisit(last,new Date())}catch{return false}})
  useEffect(()=>{try{localStorage.setItem(visitKey,String(Date.now()))}catch{/* Storage unavailable: no homecoming line. */}},[visitKey,today])
- const meters=careMeters(careLog,ownTasks,careNow,awayVisit&&!careLog.some(e=>Date.parse(e.at)>careNow.getTime()-3_600_000)),snacks=pantry(ownTasks,careLog,careNow),gift=waitingGifts(careLog,careNow)[0],giftTreat=gift?ALL_TREATS.find(t=>t.id===gift.item):undefined
+ // Decor that does something (store/decorPerks): a home, a pond or a study spot on the island gives a small perk.
+ const islandPerks=decorPerks(resolvePlacements(data.sanctuaryDecor[profile.id]?.placements??[]).map(({asset})=>({id:asset.id,category:asset.category})))
+ const meters=withPerks(careMeters(careLog,ownTasks,careNow,awayVisit&&!careLog.some(e=>Date.parse(e.at)>careNow.getTime()-3_600_000)),islandPerks),snacks=pantry(ownTasks,careLog,careNow,{forage:true}),careFeel=careMood(meters,snacks.length>0),gift=waitingGifts(careLog,careNow)[0],giftTreat=gift?ALL_TREATS.find(t=>t.id===gift.item):undefined
  const [careMoment,setCareMoment]=useState<CareMomentValue|null>(null)
  // A fresh value makes the island's KONO play a one-off celebration (GardenCard's celebrateSignal),
  // bumped together with KONO's speech bubble so the reaction and the phrase fire at once.
@@ -504,9 +518,13 @@ function Workspace({store}:{store:Store}){
  // (store/konoFinds). Placed like a sticker from Decorate › Finds.
  const found=foundCounts(careLog)
  const focusDone=(minutes:number)=>{
-  const now=new Date(),find=findFor(minutes,rollFrom(now.getTime()),found,today)
+  const now=new Date()
+  if(isLateNight(now)){announce({line:LATE_LINE,pose:'/garden/kono/sleep.webp',at:now.getTime(),ms:6000});return}
+  const find=findFor(minutes,rollFrom(now.getTime()),found,today)
   if(!find){announce({line:'Nice focus! KONO kept you company the whole time. 📖',pose:'/garden/kono/happy.webp',at:now.getTime(),ms:5000});return}
   logEvent({id:uid('care'),kind:'find',at:now.toISOString(),item:find.id},now)
+  // A study spot on the island: the first focus find each day brings a few coins too.
+  if(islandPerks.some(p=>p.id==='study'&&p.active)&&!careLog.some(e=>e.id===studySpotId(today))){const later=new Date(now.getTime()+2);logEvent({id:studySpotId(today),kind:'coin',at:later.toISOString(),item:'spot',n:STUDY_SPOT_COINS},later)}
   // A milestone session brings a rare find too (store/konoFinds).
   const sessions=focusSessions(careLog)+1,bonus=milestoneFind(sessions,careLog,found)
   if(bonus){const later=new Date(now.getTime()+1);logEvent({id:milestoneEventId(sessions),kind:'find',at:later.toISOString(),item:bonus.id},later);announce({line:milestoneLine(bonus,sessions),pose:'/garden/kono/excited.webp',at:now.getTime(),ms:10000,icon:findSrc(bonus.id)})}
@@ -522,12 +540,13 @@ function Workspace({store}:{store:Store}){
   logCare('wake',now);setCareMoment({line,pose:'/garden/kono/excited.webp',at:now.getTime(),ms:12000});setCelebrateSignal(now.getTime())
  }
  // KONO's favorite snack this week (store/konoCare): eaten first when it's in the pantry, extra happy.
- const favorite=favoriteSnack(today),nextSnack=snacks.find(s=>s.treat.id===favorite.id)??snacks[0]
+ const favorite=favoriteSnack(today),nextSnack=snacks.find(s=>s.treat.id===favorite.id&&!isForaged(s.taskId))??snacks.find(s=>!isForaged(s.taskId))??snacks[0]
  // Feeds the next snack, or one picked from the snack tray in KONO's corner. A kind of snack KONO has
  // never had goes in its snack book (store/konoCare › tasted), and KONO says so after the meal.
  const tried=tasted(careLog)
  const feedKono=(taskId?:string)=>{
   const next=(taskId?snacks.find(s=>s.taskId===taskId):undefined)??nextSnack;if(!next)return
+  haptic('success')
   const now=new Date(),fav=next.treat.id===favorite.id,isNew=!tried.has(next.treat.id)
   void save(d=>{
    let care=addCareEvent(d.konoCare[profile.id],profile.id,{id:uid('care'),kind:'feed',at:now.toISOString(),taskId:next.taskId,item:next.treat.id},now)
@@ -540,6 +559,7 @@ function Workspace({store}:{store:Store}){
  // Play time from KONO's corner (once an hour counts): happier, and a little hungrier.
  const playKono=()=>{
   const now=new Date()
+  haptic('great')
   logEvent({id:uid('care'),kind:'play',at:now.toISOString()},now)
   setCareMoment({line:PLAY_LINES[now.getSeconds()%PLAY_LINES.length],pose:'/garden/kono/excited.webp',at:now.getTime(),ms:4000});setCelebrateSignal(now.getTime())
  }
@@ -548,6 +568,8 @@ function Workspace({store}:{store:Store}){
  const tapTimes=useRef<number[]>([]),highFived=useRef(new Set<string>())
  const petKono=(tapAt=0,onIsland=false)=>{
   const now=new Date()
+  // KONO's touch vocabulary (game/haptics): a light tap for a pat, a happy buzz for a snack, a firmer one for play.
+  if(!bed.tucked)haptic('tap')
   if(!bed.tucked&&tapAt>0&&!onIsland){const face=document.querySelector('.kono-corner-face > :first-child')??document.querySelector('.kono-mood-face > :first-child');hop(face);floatHearts(face)}
   if(bed.tucked){setCareMoment({line:'Shh… KONO is sleeping. 💤',pose:'/garden/kono/sleep.webp',at:now.getTime()});return}
   // Every tap gets a reaction; a pat is saved at most every ten minutes (see addCareEvent).
@@ -633,7 +655,9 @@ function Workspace({store}:{store:Store}){
   const key='kono-last-seen:'+profile.id,mark=()=>{try{localStorage.setItem(key,String(Date.now()))}catch{/* private mode */}}
   let last=NaN;try{last=Number(localStorage.getItem(key))}catch{/* private mode */}
   const now=new Date(),hours=Number.isFinite(last)&&last>0?(now.getTime()-last)/3_600_000:0
-  const story=hours<AWAY_DAYS*24&&!bed.tucked?awayStory(hours,traits(profile.id,petGen.gen),null,now,profile.id+':'+last):null
+  const tale=hours<AWAY_DAYS*24&&!bed.tucked?awayStory(hours,traits(profile.id,petGen.gen),null,now,profile.id+':'+last):null
+  // …and what's waiting: snacks, a family gift, today's seashell (only nice things).
+  const story=tale?tale+awayWaiting({snacks:snacks.length,gift:gift?(gift.from||'your family'):null,shell:!careLog.some(e=>e.id===shellId(today))}):null
   mark();const timer=story?window.setTimeout(()=>announce({line:story,pose:'/garden/kono/happy.webp',at:Date.now(),ms:9000}),1500):0
   const onHide=()=>{if(document.visibilityState==='hidden')mark()},beat=window.setInterval(mark,60_000)
   document.addEventListener('visibilitychange',onHide)
@@ -859,9 +883,13 @@ function Workspace({store}:{store:Store}){
  const [overdueHiddenOn,setOverdueHiddenOn]=useLocalSetting('kono-overdue-hidden:'+profile.id,'')
  const overdue=overdueHiddenOn===localDate()?[]:tasks.filter(t=>!t.done&&t.due<localDate()&&personShown(t)).sort((a,b)=>a.due.localeCompare(b.due))
  const moveToToday=(ids:string[])=>void run(()=>save(d=>({...d,tasks:d.tasks.map(t=>ids.includes(t.id)&&t.profileId===profile.id?{...t,due:localDate(),plannedTime:undefined}:t)})),ids.length===1?'Moved to today.':ids.length+' assignments moved to today.',true)
+ // Up next › When?: a time today for it (and today as its day, if it was for later), shown on the card and the Planner.
+ const planForToday=(id:string,time:string)=>void run(()=>save(d=>({...d,tasks:d.tasks.map(t=>t.id===id&&t.profileId===profile.id?{...t,plannedTime:time,due:t.due>localDate()?t.due:localDate()}:t)})),'Planned for '+classTime(time)+'. KONO will remind you.',true)
+ // The catch-up pile, one a day: the first stays today, the next tomorrow, and so on.
+ const spreadOut=(ids:string[])=>void run(()=>save(d=>({...d,tasks:d.tasks.map(t=>{const i=ids.indexOf(t.id);return i>=0&&t.profileId===profile.id?{...t,due:addDays(localDate(),i),plannedTime:undefined}:t})})),'Spread out: one a day from today.',true)
  // "＋ Add" › Type it: saves the assignment or exam exactly as the preview showed it.
  const quickAdd=(g:QuickAddGuess&{link?:string})=>{setAdding(false);if(g.key==='familyTodos'){const t=g.todo??{};void run(()=>save(d=>({...d,familyTodos:[...(d.familyTodos??[]),{id:uid('todo'),profileId:profile.id,title:g.title,done:false,...(t.kidId?{forKidId:t.kidId}:{}),...(g.due?{due:g.due}:{}),...repeatFields(t.repeat,g.due||undefined,t.monthDay)}]})),'Added “'+g.title+'” to the family to-do list.',true);return}if(g.event){const ev=g.event;void quickAddFamilyEvent(g.due,{title:g.title,kind:ev.kind,kidIds:ev.kidIds,time:g.time,endTime:ev.endTime,repeatDays:ev.repeatDays,until:ev.until,...(ev.location?{location:ev.location}:{}),...(ev.travelMinutes?{travelMinutes:ev.travelMinutes}:{}),...(ev.driver?{driver:ev.driver}:{})});return}const id=uid(g.key);void run(()=>save(d=>g.key==='tasks'?{...d,tasks:[...d.tasks,{id,profileId:profile.id,subjectId:g.subjectId,title:g.title,due:g.due,done:false,notes:'',...(g.time?{plannedTime:g.time}:{}),...(g.link?{link:g.link}:{})}]}:{...d,exams:[...d.exams,{id,profileId:profile.id,subjectId:g.subjectId,title:g.title,due:g.due,done:false,notes:'',...(g.link?{link:g.link}:{})}]}),'Added “'+g.title+'” for '+dateLabel(g.due)+'.',true)}
- const overdueCard=<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(s=>s.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onLater={()=>setOverdueHiddenOn(localDate())}/>
+ const overdueCard=<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(s=>s.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onSpread={spreadOut} onLater={()=>setOverdueHiddenOn(localDate())}/>
  const openEditor=(edit:Edit)=>{if(hasDraft&&!editor){try{const old=JSON.parse(localStorage.getItem(draftScope)??'null') as Edit;if(old?.entry?.id===edit.entry.id){if(old.original&&edit.original&&!equal(old.original,edit.original)&&equal(old.entry,old.original)){localStorage.removeItem(draftScope);setHasDraft(false);setEditor(edit);return}setEditor(old);return}}catch{/* Offer a clear replacement choice. */}setConfirmation({text:'You have an unfinished edit. Discard it and open this item? Cancel keeps your draft; use Resume draft to finish it.',action:()=>{localStorage.removeItem(draftScope);localStorage.removeItem(draftScope+':assignment-dates');setHasDraft(false);setEditor(edit)}});return}setEditor(edit)}
  // The Add sheet's tiles use the Planner's chosen day when it's today or later.
  const addDate=page==='Planner'&&selectedDate>today?selectedDate:today
@@ -988,7 +1016,7 @@ function Workspace({store}:{store:Store}){
  const openExams=ownExams.filter(e=>!e.done&&e.due>=today).sort((a,b)=>a.due.localeCompare(b.due)),daysTo=(d:string)=>Math.round((Date.parse(d+'T12:00:00')-Date.parse(today+'T12:00:00'))/86400000)
  const pageSummary:Partial<Record<Page,string>>={
   // A family's week is mostly activities: count them too.
-  Planner:[parentMode&&eventsThisWeek?plural(eventsThisWeek,'event')+' this week':'',dueThisWeek?plural(dueThisWeek,'thing')+' due this week':parentMode&&eventsThisWeek?'':'Nothing due this week',lateCount?lateCount+' late':''].filter(Boolean).join(' · '),
+  Planner:[parentMode&&eventsThisWeek?plural(eventsThisWeek,'event')+' this week':'',dueThisWeek?plural(dueThisWeek,'thing')+' due this week':parentMode&&eventsThisWeek?'':'Nothing due this week',lateCount?lateCount+' to catch up':''].filter(Boolean).join(' · '),
   Subjects:subjects.length?plural(subjects.length,'class','classes'):'Add your classes to keep each one’s work together',
   Notes:notes.length?plural(notes.length,'note')+(notes.some(n=>n.pinned)?' · '+notes.filter(n=>n.pinned).length+' pinned':''):'Ideas, study notes and reminders',
   Exams:openExams.length?(openExams[0].title+' '+(daysTo(openExams[0].due)===0?'is today':daysTo(openExams[0].due)===1?'is tomorrow':'in '+daysTo(openExams[0].due)+' days')+(openExams.length>1?' · '+(openExams.length-1)+' more coming up':'')):'No tests coming up',
@@ -1081,13 +1109,13 @@ function Workspace({store}:{store:Store}){
  }
  const toggle=(key:Collection,entry:Entry)=>{if(key==='tasks'){void run(async()=>{const saved=await save(d=>completeTask(d,entry.id));if(saved&&!entry.done){celebrateDone();const clears=entry.due===today&&!ownTasks.some(t=>t.id!==entry.id&&!t.done&&t.due===today);if(data.settings.sound){vibrate(18);sound(clears?'dayDone':'done')}if(clears){
    // completeTask credits completionDates[today] on a profile's very first completion of the day
-   // (any task, not just ones due today) -- so "today had no credit yet" is exactly "this
-   // completion is about to extend the streak," computed here instead of watched reactively so it
-   // can't race the "today's list is cleared" celebration below for the same click.
-   const extendsStreak=(sanctuaryProgress.completionDates[today]??0)===0
-   const resultingStreak=extendsStreak?currentStreak+1:currentStreak
-   if(extendsStreak&&STREAK_MILESTONES.includes(resultingStreak))void import('./confetti').then(m=>m.confetti()).catch(()=>undefined)
-   setKonoPhrase(extendsStreak&&STREAK_MILESTONES.includes(resultingStreak)?konoStreakMilestone(resultingStreak):konoCelebration())
+   // (any task, not just ones due today) -- so "today had no credit yet" is exactly "this is a new
+   // study day," computed here instead of watched reactively so it can't race the "today's list is
+   // cleared" celebration below for the same click. The rhythm only ever cheers: the week's goal
+   // reached, or a lifetime milestone (store/studyRhythm); nothing is ever "broken".
+   const moment=rhythmMoment(sanctuaryProgress.completionDates,today)
+   if(moment.milestone||moment.weekMet)void import('./confetti').then(m=>m.confetti()).catch(()=>undefined)
+   setKonoPhrase(moment.milestone?konoStudyDayMilestone(moment.lifetime):moment.weekMet?konoWeekRhythm():konoCelebration())
    setCelebrateSignal(Date.now())
   }}return saved},entry.done?'Assignment reopened.':'Done: '+titleOf(entry),!entry.done,entry.done?undefined:entry.id);return}const field=key==='notes'?'completed':'done';void patch(key,entry,{[field]:!entry[field]})}
  // Deleting goes straight to Trash with an Undo bar (no "Are you sure?"): a slip is one tap to fix.
@@ -1256,11 +1284,11 @@ function Workspace({store}:{store:Store}){
     {(page==='Sanctuary'?[['sanctuary' as HomeWidget]]:[todayMain,todaySide]).map((ids,col)=><div key={col} className={page==='Sanctuary'?'today-col is-plain':'today-col '+(col?'today-side':'today-main')}>
      {page==='Today'&&col===0&&<TodayTop name={profile.name} hour={Number(nowClock.slice(0,2))} mood={mood} lateCount={overdue.length} coins={coins} coinLabel={'KONO Town: '+coinText(Math.max(0,coins))} showKono={islandSetting!=='off'} onKono={()=>navigate('Sanctuary')} onTown={()=>openTown('shops')}
      day={(()=>{const due=tasks.filter(t=>t.due===today),ex=ownExams.filter(e=>!e.done&&e.due>=today).sort((a,b)=>a.due.localeCompare(b.due))[0];return {due:due.length,done:due.filter(t=>t.done).length,test:ex?{title:ex.title||'Test',days:Math.round((Date.parse(ex.due+'T12:00:00')-Date.parse(today+'T12:00:00'))/864e5)}:null}})()}
-     overdue={overdue.length&&(!familyLean||lateOpen)?<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onLater={()=>setOverdueHiddenOn(localDate())} onFocus={(id,m)=>startFocusSession(id,m)}/>:null}
+     overdue={overdue.length&&(!familyLean||lateOpen)?<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onSpread={spreadOut} onLater={()=>setOverdueHiddenOn(localDate())} onFocus={(id,m)=>startFocusSession(id,m)}/>:null}
      family={parentMode&&profileKids.length?<Suspense fallback={null}><RidesToday data={view} profileId={profile.id} today={today} now={nowClock} me={myName} onWeek={()=>setPickupsOpen(true)} onOpen={e=>edit('calendarEvents',e as unknown as Entry)} onSetDriver={(ids,driver)=>void run(()=>save(d=>({...d,calendarEvents:d.calendarEvents.map(e=>ids.includes(e.id)?{...e,driver:driver||undefined}:e)})),driver?driver+' is driving.':'Driver cleared.')}/></Suspense>:null}
      review={reviewNow?{test:reviewNow.title.replace(/^Review: /,''),time:reviewNow.time,step:reviewNow.notes||'Review your notes',startLabel:reviewStart(reviewNow).label,onStart:()=>startReview(reviewNow),onDone:()=>finishReview(reviewNow.id)}:null}
      next={todayNext} free={freeNow} firstStep={parentMode||profile.kidId?null:!data.studySeasons.some(x=>x.profileId===profile.id)&&!subjects.length?{kind:'classes',onAction:()=>openAdd('school')}:!data.tasks.some(t=>t.profileId===profile.id)&&!ownExams.length?{kind:'homework',onAction:()=>setAdding(true),onPhoto:()=>openAdd('photos')}:null} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} today={today} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)}
-     onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}/>}
+     onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onPlan={planForToday} onSteps={id=>{const t=tasks.find(x=>x.id===id);if(t)edit('tasks',t as unknown as Entry)}}/>}
      {page==='Today'&&col===1&&<TodayThen items={thenList(tasks,ownExams,today,overdue.length?undefined:todayNext?.task?.id??todayNext?.exam?.id)} today={today} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onFocus={(id,m)=>startFocusSession(id,m)} onStudy={label=>startFocusSession('',undefined,label)} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)}/>}
      {ids.map(id=><Fragment key={id}>
     {id==='week'&&<WeekAhead strip today={today} profileId={profile.id} data={data} monday={monday} recap={null} tasks={tasks} exams={ownExams} onPlan={openWeekPlan} onOpenDay={date=>{setSelectedDate(date);navigate('Planner')}} mondayWork={null}/>}
@@ -1273,15 +1301,22 @@ function Workspace({store}:{store:Store}){
         doing, one care action, stickers, and "do next" / "ask". The day's wish (and an island season)
         sit in a small line under it; Ask KONO and What should I do now? open below when asked. */}
     {islandSetting!=='off'&&<>
-    <section className={'wb-panel kono-mood kono-bar is-'+mood.id} aria-label="KONO today"><div className="kono-mood-row"><button type="button" className={'kono-mood-face'+(!cornerOpen&&careMoment&&!careMoment.pose.includes('sleep')?' is-reacting':'')+(!cornerOpen&&careMoment?.react?' is-'+careMoment.react:'')} data-costume={shownOutfit?undefined:islandEvent?.emoji} aria-label="Open KONO’s corner" aria-haspopup="dialog" onClick={()=>setCornerOpen(true)}>{shownOutfit||look?<KonoFace imgKey={careMoment?.at} pose={konoPose} outfit={shownOutfit} size={40}/>:<KonoSprite size={40} pose={konoPose} asleep={bed.tucked||meters.asleep} react={cornerOpen||!careMoment?undefined:careMoment.eat?'eat':careMoment.react??'pet'} reactAt={cornerOpen?undefined:careMoment?.at} fallback={<KonoFace imgKey={careMoment?.at} pose={konoPose} outfit={shownOutfit} size={40}/>}/>}{!cornerOpen&&careMoment?.react&&careMoment.react!=='tickle'&&<span key={careMoment.at} className={'kono-react is-'+careMoment.react} aria-hidden="true">{careMoment.react==='wave'?'👋':careMoment.react==='heart'?'💗':'✋'}</span>}{!cornerOpen&&(pet.needs[0]||(pet.daily.all&&!pet.daily.claimed))&&<span className="kono-need-badge" aria-hidden="true" title={pet.needs[0]?.label}>{pet.needs[0]?.icon??'🎁'}</span>}</button><p aria-live="polite">{konoLine}{careMoment?.icon&&<img className="kono-find-icon" src={careMoment.icon} alt=""/>}</p>
-     <div className="kono-care" role="group" aria-label="How KONO is doing">
-      {([['full','🍙','Full'],['rested','💤',meters.asleep?'Sleeping':'Rested'],['happy','💛','Happy']] as const).map(([key,icon,label])=><span key={key} className={'kono-care-meter is-'+key+(meters[key]<35&&!(key==='rested'&&meters.asleep)?' is-low':'')+(meterGain.some(g=>g.key===key)?' is-up':'')} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={meters[key]} title={label+': '+meters[key]+'%'+(key==='full'?' · Finished work earns KONO snacks.':'')}><span aria-hidden="true">{icon}</span><span className="kono-care-bar"><i style={{width:meters[key]+'%'}}/></span>{meterGain.filter(g=>g.key===key).map(g=><b key={g.at} className="kono-care-gain" aria-hidden="true">+{g.n}</b>)}</span>)}
-      {/* One action at a time: Wake up in the morning; in the evening dinner first (while KONO is hungry
-          and there's a snack), then Tuck in; otherwise Feed when there's a snack. */}
-      {careAction}
+    <section className={'wb-panel kono-bar kono-today is-'+mood.id} aria-label="KONO today">
+     {/* KONO today, one card under the island: KONO and what it's saying (with your coins), then its mood
+         and one main care action, four small ones that always look the same, and a short list of notes
+         (a gift, a nudge, the day's wish). */}
+     <div className="kt-head"><button type="button" className={'kono-mood-face'+(!cornerOpen&&careMoment&&!careMoment.pose.includes('sleep')?' is-reacting':'')+(!cornerOpen&&careMoment?.react?' is-'+careMoment.react:'')} data-costume={shownOutfit?undefined:islandEvent?.emoji} aria-label="Open KONO’s corner" aria-haspopup="dialog" onClick={()=>setCornerOpen(true)}>{shownOutfit||look?<KonoFace imgKey={careMoment?.at} pose={konoPose} outfit={shownOutfit} size={40}/>:<KonoSprite size={40} pose={konoPose} asleep={bed.tucked||meters.asleep} react={cornerOpen||!careMoment?undefined:careMoment.eat?'eat':careMoment.react??'pet'} reactAt={cornerOpen?undefined:careMoment?.at} fallback={<KonoFace imgKey={careMoment?.at} pose={konoPose} outfit={shownOutfit} size={40}/>}/>}{!cornerOpen&&careMoment?.react&&careMoment.react!=='tickle'&&<span key={careMoment.at} className={'kono-react is-'+careMoment.react} aria-hidden="true">{careMoment.react==='wave'?'👋':careMoment.react==='heart'?'💗':'✋'}</span>}{!cornerOpen&&(pet.needs[0]||(pet.daily.all&&!pet.daily.claimed))&&<span className="kono-need-badge" aria-hidden="true" title={pet.needs[0]?.label}>{pet.needs[0]?.icon??'🎁'}</span>}</button><div className="kt-say"><p aria-live="polite">{konoLine}{careMoment?.icon&&<img className="kono-find-icon" src={careMoment.icon} alt=""/>}</p></div><button type="button" className="kono-coins-open" aria-label={'KONO Town: '+coinText(Math.max(0,coins))} aria-haspopup="dialog" onClick={()=>openTown('shops')}><span aria-hidden="true">{COIN_ICON}</span> {Math.max(0,coins).toLocaleString()}</button></div>
+     <div className="kt-controls">
+      <div className="kono-care kt-main" role="group" aria-label="How KONO is doing">
+       {/* One mood in words, not three gauges (the cozy promise: needs pause, they never nag). The gauges live in KONO's corner. */}
+       <span className={'kono-care-mood is-'+careFeel.id+(meterGain.length?' is-up':'')} title={careFeel.hint}><span aria-hidden="true">{careFeel.icon}</span> <span className="kono-care-mood-word">{careFeel.word}</span>{meterGain.slice(-1).map(g=><b key={g.at} className="kono-care-gain" aria-hidden="true">+{g.n}</b>)}</span>
+       {/* One action at a time: Wake up in the morning; in the evening dinner first (while KONO is hungry
+           and there's a snack), then Tuck in; otherwise Feed when there's a snack. */}
+       {careAction}
+      </div>
+      <div className="kono-bar-tools kt-tools"><button type="button" className="kono-pet-quick" aria-label="Pet KONO" disabled={bed.tucked} onClick={()=>petKono(tapNow())}><span aria-hidden="true">✋</span> Pet</button><button type="button" className="kono-play-quick" aria-label="Play in the arcade" aria-haspopup="dialog" onClick={()=>openTown('arcade')}><span aria-hidden="true"><KonoIcon name="arcade" size={18}/></span> Play</button><button type="button" className="ask-kono-open" aria-label="Ask KONO" aria-expanded={askOpen} onClick={()=>{setNextUpOpen(false);setKonoPhrase(null);setAskOpen(v=>!v)}}><span aria-hidden="true"><KonoIcon name="ask" size={18}/></span> Talk</button><button type="button" className="next-up-open" aria-label="What should I do now?" aria-expanded={nextUpOpen} onClick={()=>{setAskOpen(false);setNextUpOpen(v=>!v)}}><span aria-hidden="true"><KonoIcon name="next" size={18}/></span> Next</button></div>
      </div>
-     <div className="kono-bar-tools"><button type="button" className="kono-pet-quick" aria-label="Pet KONO" disabled={bed.tucked} onClick={()=>petKono(tapNow())}><span aria-hidden="true">✋</span> Pet</button><button type="button" className="kono-play-quick" aria-label="Play in the arcade" aria-haspopup="dialog" onClick={()=>openTown('arcade')}><span aria-hidden="true"><KonoIcon name="arcade" size={18}/></span> Play</button><button type="button" className="kono-coins-open" aria-label={'KONO Town: '+coinText(Math.max(0,coins))} aria-haspopup="dialog" onClick={()=>openTown('shops')}><span aria-hidden="true">{COIN_ICON}</span> {Math.max(0,coins).toLocaleString()}</button><button type="button" className="next-up-open" aria-label="What should I do now?" aria-expanded={nextUpOpen} onClick={()=>{setAskOpen(false);setNextUpOpen(v=>!v)}}><span aria-hidden="true"><KonoIcon name="next" size={18}/></span> Next</button><button type="button" className="ask-kono-open" aria-label="Ask KONO" aria-expanded={askOpen} onClick={()=>{setNextUpOpen(false);setKonoPhrase(null);setAskOpen(v=>!v)}}><span aria-hidden="true"><KonoIcon name="ask" size={18}/></span> Talk</button></div></div>
-     <p className="kono-bar-notes">{gift&&<span className="kono-note is-gift" role="status">🎁 {gift.from||'Your family'} sent KONO {giftTreat?(giftTreat.name==='boba tea'?'':'a ')+giftTreat.name+' '+giftTreat.emoji:'a snack'}{gift.note?': “'+gift.note+'”':''}</span>}{note&&!(nextUpOpen&&'item' in note)&&<span className={'kono-note is-'+note.kind} role="status">{noteText(note)}{note.kind==='ask'&&<span className="kono-note-choices" role="group" aria-label={'How did '+note.test.title+' go?'}>{MOODS.map(m=><button type="button" key={m.mood} aria-label={m.label} title={m.label} onClick={()=>answerTest(note.test,m.mood)}>{m.emoji}</button>)}</span>}{note.kind==='nudge'&&<span className="kono-note-choices"><button type="button" onClick={()=>{answerNudge(true);startFocusSession(note.item.exam?'':note.item.id,note.item.minutes,note.item.exam?note.item.title:undefined)}}>Start</button><button type="button" onClick={()=>answerNudge(false)}>Not now</button></span>}</span>}<span className={'kono-wish'+(wishGranted?' is-granted':'')}>{wishGranted?'✨ Today’s wish came true.':'✨ KONO wishes you’d '+wishText(wish)+(wish.goal>1?' · '+wishDone+'/'+wish.goal:'')}</span>{!note&&!snacks.length&&meters.full<45&&!bed.tucked&&<span className="kono-care-hint">🍙 Finish something to earn KONO a snack</span>}</p>
+     <div className="kono-bar-notes kt-notes">{gift&&<div className="kono-note is-gift" role="status">🎁 {gift.from||'Your family'} sent KONO {giftTreat?(giftTreat.name==='boba tea'?'':'a ')+giftTreat.name+' '+giftTreat.emoji:'a snack'}{gift.note?': “'+gift.note+'”':''}</div>}{note&&!(nextUpOpen&&'item' in note)&&<div className={'kono-note is-'+note.kind} role="status">{noteText(note)}{note.kind==='ask'&&<span className="kono-note-choices" role="group" aria-label={'How did '+note.test.title+' go?'}>{MOODS.map(m=><button type="button" key={m.mood} aria-label={m.label} title={m.label} onClick={()=>answerTest(note.test,m.mood)}>{m.emoji}</button>)}</span>}{note.kind==='nudge'&&<span className="kono-note-choices"><button type="button" onClick={()=>{answerNudge(true);startFocusSession(note.item.exam?'':note.item.id,note.item.minutes,note.item.exam?note.item.title:undefined)}}>Start</button><button type="button" onClick={()=>answerNudge(false)}>Not now</button></span>}</div>}{savingGoal&&<div className={'kono-goal'+(coins>=savingGoal.price?' is-ready':'')}>{coins>=savingGoal.price?<>🎉 You have enough for the {savingGoal.name}!<span className="kono-note-choices"><button type="button" onClick={()=>openTown('shops')}>Go shopping</button></span></>:<>🎯 Saving for the {savingGoal.name} <span className="kono-goal-bar" role="img" aria-label={Math.max(0,coins)+' of '+savingGoal.price+' coins'}><i style={{width:Math.min(100,Math.round(Math.max(0,coins)/savingGoal.price*100))+'%'}}/></span><small>{Math.max(0,coins)}/{savingGoal.price}</small></>}</div>}<div className={'kono-wish'+(wishGranted?' is-granted':'')}>{wishGranted?'✨ Today’s wish came true.':'✨ KONO wishes you’d '+wishText(wish)+(wish.goal>1?' · '+wishDone+'/'+wish.goal:'')}</div>{!note&&!snacks.length&&meters.full<45&&!bed.tucked&&<div className="kono-care-hint">🍙 Finish something to earn KONO a snack</div>}</div>
      {cornerOpen&&<Suspense fallback={null}><KonoCorner close={()=>setCornerOpen(false)} pose={konoPose} outfit={shownOutfit} costume={shownOutfit?undefined:islandEvent?.emoji} line={konoLine}
       faceClass={(careMoment&&!careMoment.pose.includes('sleep')?' is-reacting':'')+(careMoment?.react?' is-'+careMoment.react:'')}
       reaction={careMoment?.react&&careMoment.react!=='tickle'?<span key={careMoment.at} className={'kono-react is-'+careMoment.react} aria-hidden="true">{careMoment.react==='wave'?'👋':careMoment.react==='heart'?'💗':'✋'}</span>:null}
@@ -1291,7 +1326,7 @@ function Workspace({store}:{store:Store}){
       action={bed.tucked?null:bed.canWake||bed.canTuck&&(!snacks.length||meters.full>=70)?careAction:null}
       snacks={snacks} favorite={favorite} tried={tried} allTreats={ALL_TREATS} onFeed={taskId=>feedKono(taskId)}
       asleep={meters.asleep} playAt={nextPlayAt(careLog)} onPlay={playKono} now={careNow.getTime()} pet={pet}
-      streak={currentStreak} week={{done:weekDone,total:weekTotal}}
+      rhythm={rhythm} week={{done:weekDone,total:weekTotal}}
       tiles={[
        {id:'stickers',icon:'🏅',label:'Stickers',detail:earned.size+' of '+offeredStickers+' earned',ariaLabel:'Your stickers: '+earned.size+' of '+offeredStickers+' earned',onOpen:()=>{setDecorateStart('stickers');openDecorate()}},
        {id:'stamps',icon:'🐾',label:'Stamp card',detail:stamps.stamped.length+' of '+CARD_SIZE+' stamps',ariaLabel:'Stamp card: '+stamps.stamped.length+' of '+CARD_SIZE+' stamps',onOpen:()=>{setDecorateStart('presents');openDecorate()}},
@@ -1302,10 +1337,13 @@ function Workspace({store}:{store:Store}){
        ...(visitable.length?[{id:'visit',icon:'🧳',label:'Visit family',detail:visitable.length===1?visitable[0].name+'’s KONO':visitable.length+' KONOs to visit',onOpen:()=>setVisitPick(true)}]:[]),
       ]}
       notes={<>{islandEvent&&<span className="kono-season">{islandEvent.emoji} <strong>{islandEvent.label}:</strong> {islandEvent.stickers.filter(t=>earned.has(t.id)).length}/{islandEvent.stickers.length} special stickers until {islandEvent.until}</span>}</>}/></Suspense>}
+     <SoundCaptions/>
      {townOpen&&<Suspense fallback={null}><KonoTown close={()=>setTownOpen(null)} sound={data.settings.sound} startTab={townOpen} balance={coins}
       today={today} outfitsOwned={unlockedOutfitIds} found={found} onBuy={buyItem}
       paints={{owned:paints,worn:paint,onWear:wearPaint}} rooms={{owned:rooms,current:roomStyle,onUse:setRoom}} furniture={{owned:furnitureOwned,onOpenHouse:()=>{setTownOpen(null);setHouseOpen(true)}}}
-     roundsLeft={roundsLeft(careLog,today)} onGame={playedGame} onBlastCoins={blastPaid} teeterIn={teeterIn}/></Suspense>}
+     roundsLeft={roundsLeft(careLog,today)} onGame={playedGame} onBlastCoins={blastPaid} teeterIn={teeterIn}
+      goal={{key:savingGoal?.key??'',set:g=>setGoalRaw(g?JSON.stringify(g):'')}}
+      books={{perks:islandPerks,paints,furniture:furnitureOwned,today,outfits:unlockedOutfitIds,found,met:metFriends,tried,stickers:earned,presents:new Set(stamps.presents.map(p=>p.id)),gifts:new Set(giftsAt(bond.level).map(g=>g.id))}}/></Suspense>}
      {visitPick&&<Suspense fallback={null}><KonoVisit data={data} profileId={profile.id} coins={coins} sound={data.settings.sound} save={update=>save(update)} close={()=>setVisitPick(false)} onGave={line=>announce({line,pose:'/garden/kono/happy.webp',at:Date.now(),ms:5000})}/></Suspense>}
      {houseOpen&&<Suspense fallback={null}><KonoHouse close={closeHouse} room={roomStyle} rooms={[...rooms]} onRoom={setRoom} entering={enteredHouse} homes={homes.map(h=>({id:h.placement.id,label:h.asset.label}))} home={konoHome?.placement.id??null} onHome={setHome} house={house} owned={furnitureOwned} paint={look} outfit={shownOutfit} night={bed.tucked||meters.asleep} onSave={saveHouse} onPet={()=>petKono()} onShop={()=>{setHouseOpen(false);openTown('home')}}/></Suspense>}
      {askOpen&&<AskKono data={data} today={today} name={profile.name} pose={konoPose} onClose={()=>setAskOpen(false)} adder={konoAdd}/>}{nextUpOpen&&<Suspense fallback={null}><NextUp items={nextUpList(tasks,today,ownExams)} onClose={()=>setNextUpOpen(false)} onStart={item=>{setNextUpOpen(false);startFocusSession(item.exam?'':item.id,item.minutes,item.exam?item.title:undefined)}} onDone={item=>void run(()=>save(d=>completeTask(d,item.id)),'Done: '+item.title,true,item.exam?undefined:item.id)}/></Suspense>}
@@ -1337,7 +1375,7 @@ function Workspace({store}:{store:Store}){
       <Suspense fallback={null}><RotationToday data={data} save={save} today={today} kids={profileKids} family={parentMode} onCalendar={store.user&&!lockedPlan?()=>openSettings('Import & export'):undefined} onOpenClass={label=>{const c=todayClasses.find(x=>x.block.label===label);if(c)setClassSheet(c)}}/></Suspense>
       {pastReminders.length>0&&<div className="tomorrow-extra-list today-card-reminders"><strong>Reminders</strong>{pastReminders.map(e=>card('calendarEvents',e as unknown as Entry,false,true))}</div>}
       {quickDayOpen==='today'&&<QuickDayAdd date={today} dayName="today" subjects={subjects} onAdd={item=>quickDay(today,item)} onClose={()=>setQuickDayOpen(null)}/>}
-      {(!familyHome||tasks.some(t=>t.due===today))&&<AssignmentProgress tasks={tasks} date={today} label="Today's" streak={currentStreak} week={{done:weekDone,total:weekTotal}}/>}{weeklyDayLabels(today).map(label=><p className="school-day-label" key={label}>{label}</p>)}
+      {(!familyHome||tasks.some(t=>t.due===today))&&<AssignmentProgress tasks={tasks} date={today} label="Today's" rhythm={rhythm} week={{done:weekDone,total:weekTotal}}/>}{weeklyDayLabels(today).map(label=><p className="school-day-label" key={label}>{label}</p>)}
       <div className="today-schedule-list">{todayClasses.map(renderCompactClass)}</div>
       {parentMode&&profileKids.length>0&&<Suspense fallback={null}><ChoresDay data={data} profileId={profile.id} date={today} today={today} kids={profileKids} shown={id=>personShown(id)} onTick={(id,on)=>todoOps.tick(id,on)}/></Suspense>}
       {todayLoose.length>0&&<div className="tomorrow-extra-list"><strong>Also today</strong>{todayLoose.map(e=>card(e.key,e.entry,false,true))}</div>}
@@ -1371,7 +1409,7 @@ function Workspace({store}:{store:Store}){
     {id==='focus'&&!familyLean&&<section className="wb-panel focus-launch" aria-label="Focus"><img className="focus-launch-kono" src="/garden/kono/read.webp" alt="" aria-hidden="true" width={64} height={64}/><div><h2>Focus</h2><p className="wb-muted">A timer with KONO beside you, full screen.</p></div><button type="button" className="primary" onClick={()=>startFocusSession('')}>▶ Start a focus session</button></section>}
     </Fragment>)}
     </div>)}
-    {page==='Sanctuary'&&<KonoPlay onTown={()=>openTown('shops')} onArcade={()=>openTown('arcade')} onDecorate={()=>{setDecorateStart(undefined);openDecorate();window.scrollTo({top:0,behavior:reduced?'auto':'smooth'})}} coins={coins} townOnly={islandSetting==='full'&&!(islandMin&&islandMode==='view'&&!expanded)}/>}
+    {page==='Sanctuary'&&<KonoPlay onTown={()=>openTown('shops')} onBooks={()=>openTown('books')} onArcade={()=>openTown('arcade')} onDecorate={()=>{setDecorateStart(undefined);openDecorate();window.scrollTo({top:0,behavior:reduced?'auto':'smooth'})}} coins={coins} townOnly={islandSetting==='full'&&!(islandMin&&islandMode==='view'&&!expanded)}/>}
     {page==='Today'&&<p className="home-customize"><button type="button" onClick={()=>setCustomizing(true)}><Icon name="pencil" size={18}/> Customize Home</button></p>}
     {customizing&&<Suspense fallback={null}><HomeCustomize layout={homeLayout} available={homeAvailable} close={()=>setCustomizing(false)} onChange={l=>setHomeLine(isDefault(l)?'':writeLayout(l))}/></Suspense>}
    </div>}
@@ -1380,7 +1418,7 @@ function Workspace({store}:{store:Store}){
    {page==='Kids'&&meAsKid&&<div className="wb-notice self-kid-notice" role="note"><span><strong>{meAsKid.name}</strong> is listed as you and as a kid, so things can read “{meAsKid.name} & …”. Merge them, and what’s tagged {meAsKid.name} becomes yours.</span><button type="button" className="primary" onClick={()=>void run(()=>save(d=>mergeSelfKid(d,meAsKid.id)),'Merged '+meAsKid.name+' into you.',true)}>Merge into me</button></div>}
    {page==='Kids'&&<KidsPage onSetup={()=>setFamilySetupOpen(true)} data={data} create={create} edit={edit} remove={remove} patch={patch} openSettings={openSettings} onOpenKidPlan={makeKidPlan} cards={profileKids.length>0&&<Suspense fallback={null}><KidsGlance data={data} profileId={profile.id} today={today} from={myName==='Me'?'Your family':myName} save={save} onOpen={(_kid,planId)=>planId?switchPlan(planId):undefined} onMakePlan={makeKidPlan} onEdit={kid=>edit('kids',kid as unknown as Entry)} onRemove={kid=>remove('kids',kid as unknown as Entry)} onDayOff={()=>setDayOffFor(today)}/><KidTeams data={data} profileId={profile.id} today={today} save={save} onOpen={e=>edit('calendarEvents',e as unknown as Entry)} onUpdate={openTeamSchedule}/><StarChart data={data} profileId={profile.id} kids={profileKids} today={today} weekStart={starWeek} save={save} onTick={id=>todoOps.tick(id)}/></Suspense>}/>}
    {/* The family page: each kid (KidsPage), then what the household shares: the to-do list and dinners. */}
-   {page==='Kids'&&parentMode&&profileKids.length>0&&!profile.kidId&&<section className="family-shared" aria-label="Shared"><div className="family-shared-head"><h2>Shared</h2><div className="family-shared-tabs" role="group" aria-label="Shared lists"><button type="button" aria-pressed={sharedTab!=='meals'} onClick={()=>setSharedTab('todos')}>To-do</button><button type="button" aria-pressed={sharedTab==='meals'} onClick={()=>setSharedTab('meals')}>Dinners & groceries</button></div></div>{sharedTab==='meals'?<Suspense fallback={null}><MealPlan data={data} profileId={profile.id} today={today} save={save}/></Suspense>:<Suspense fallback={null}><FamilyTodos data={data} profileId={profile.id} today={today} save={save} ops={todoOps}/></Suspense>}</section>}
+   {page==='Kids'&&parentMode&&profileKids.length>0&&!profile.kidId&&<section className="family-shared" aria-label="Shared"><FamilyJar data={data} today={today}/><div className="family-shared-head"><h2>Shared</h2><div className="family-shared-tabs" role="group" aria-label="Shared lists"><button type="button" aria-pressed={sharedTab!=='meals'} onClick={()=>setSharedTab('todos')}>To-do</button><button type="button" aria-pressed={sharedTab==='meals'} onClick={()=>setSharedTab('meals')}>Dinners & groceries</button></div></div>{sharedTab==='meals'?<Suspense fallback={null}><MealPlan data={data} profileId={profile.id} today={today} save={save}/></Suspense>:<Suspense fallback={null}><FamilyTodos data={data} profileId={profile.id} today={today} save={save} ops={todoOps}/></Suspense>}</section>}
    {page==='Subjects'&&<SubjectsPage w={w}/>}
    {page==='Study'&&<StudyPage w={w}/>}
    {page==='Notes'&&<NotesPage w={w}/>}

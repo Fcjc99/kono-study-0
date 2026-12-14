@@ -1,3 +1,4 @@
+import {readA11y,saveA11y,type A11yPrefs} from './store/a11yPrefs'
 import type {Remembered,Repeatable} from './store/eventMemory'
 import './components/family-page.css'
 import './components/quick-add-event.css'
@@ -199,9 +200,24 @@ export function Appearance({settings,setting}:{settings:SettingsData;setting:<K 
  return <section className="wb-panel"><h2>Color palette</h2><div className="wb-themes">{cozyPalettes.map(swatch)}</div>
   <h3>Dark mode</h3><div className="dark-mode-choice" role="group" aria-label="Dark mode">{([['light','☀️ Light'],['phone','📱 Match my phone'],['dark','🌙 Dark']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={(settings.darkMode??'phone')===id} onClick={()=>void setting('darkMode',id)}>{label}</button>)}</div>
   <p className="wb-muted">“Match my phone” turns dark when your phone or computer is set to dark mode (on iPhone: Settings › Display &amp; Brightness).</p>
-  <div className="look-choices"><div className="look-choice" role="group" aria-label="Text size"><b>Text size</b><div>{([["normal","Normal"],["large","Large"]] as const).map(([v,l])=><button key={v} type="button" aria-pressed={(settings.textSize??"normal")===v} onClick={()=>void setting("textSize",v)}><span className={"look-aa is-"+v} aria-hidden="true">Aa</span>{l}</button>)}</div></div><div className="look-choice" role="group" aria-label="Spacing"><b>Spacing</b><div>{([["comfortable","Comfortable"],["compact","Compact"]] as const).map(([v,l])=><button key={v} type="button" aria-pressed={(settings.density??"comfortable")===v} onClick={()=>void setting("density",v)}><span className={"look-rows is-"+v} aria-hidden="true"><i/><i/><i/></span>{l}</button>)}</div></div><div className="look-choice" role="group" aria-label="Board background"><b>Board background</b><div>{([["paper","Cream paper"],["cork","Cork"],["plain","Plain"]] as const).map(([v,l])=><button key={v} type="button" aria-pressed={(settings.boardStyle??"paper")===v} onClick={()=>void setting("boardStyle",v)}><span className={"look-board is-"+v} aria-hidden="true"/>{l}</button>)}</div></div></div><div className="wb-form-grid"><label className="wb-check"><input type="checkbox" checked={settings.decoration!==false} onChange={e=>void setting('decoration',e.target.checked)}/>Decorative details</label><HapticsSwitch/></div><p>Interface themes never recolor your Sanctuary artwork.</p></section>
+  <div className="look-choices"><div className="look-choice" role="group" aria-label="Text size"><b>Text size</b><div>{([["normal","Normal"],["large","Large"]] as const).map(([v,l])=><button key={v} type="button" aria-pressed={(settings.textSize??"normal")===v} onClick={()=>void setting("textSize",v)}><span className={"look-aa is-"+v} aria-hidden="true">Aa</span>{l}</button>)}</div></div><div className="look-choice" role="group" aria-label="Spacing"><b>Spacing</b><div>{([["comfortable","Comfortable"],["compact","Compact"]] as const).map(([v,l])=><button key={v} type="button" aria-pressed={(settings.density??"comfortable")===v} onClick={()=>void setting("density",v)}><span className={"look-rows is-"+v} aria-hidden="true"><i/><i/><i/></span>{l}</button>)}</div></div><div className="look-choice" role="group" aria-label="Board background"><b>Board background</b><div>{([["paper","Cream paper"],["cork","Cork"],["plain","Plain"]] as const).map(([v,l])=><button key={v} type="button" aria-pressed={(settings.boardStyle??"paper")===v} onClick={()=>void setting("boardStyle",v)}><span className={"look-board is-"+v} aria-hidden="true"/>{l}</button>)}</div></div></div><div className="wb-form-grid"><label className="wb-check"><input type="checkbox" checked={settings.decoration!==false} onChange={e=>void setting('decoration',e.target.checked)}/>Decorative details</label><HapticsSwitch/></div><p>Interface themes never recolor your Sanctuary artwork.</p><AccessibilityChoices settings={settings} setting={setting}/></section>
 }
 
+/** Accessibility (store/a11yPrefs): how much things move (Follow device, Full, Gentle, or Still: nothing
+ * moves at all), bigger buttons, and captions for sounds. Motion's Full/Gentle/Follow is the synced setting;
+ * Still, bigger buttons and captions are kept on this device. */
+function AccessibilityChoices({settings,setting}:{settings:SettingsData;setting:<K extends keyof SettingsData>(key:K,value:SettingsData[K])=>Promise<boolean>}){
+ const [a11y,setA11y]=useState(readA11y)
+ const update=(patch:Partial<A11yPrefs>)=>{const next={...a11y,...patch};setA11y(next);saveA11y(next)}
+ const motion=a11y.still?'still':settings.motionPreference==='full'?'full':settings.motionPreference==='reduced'?'gentle':'system'
+ const pick=(m:string)=>{update({still:m==='still'});void setting('motionPreference',m==='full'?'full':m==='system'?'system':'reduced')}
+ return <div className="a11y-choices" aria-labelledby="a11y-h"><h3 id="a11y-h">Accessibility</h3>
+  <div className="look-choice" role="group" aria-label="Motion"><b>Motion</b><div>{([['system','Follow device'],['full','Full'],['gentle','Gentle'],['still','Still']] as const).map(([v,l])=><button key={v} type="button" aria-pressed={motion===v} onClick={()=>pick(v)}>{l}</button>)}</div>
+   <small>{motion==='still'?'Nothing moves: no animations, no floating hearts.':motion==='gentle'?'Soft fades only, no bouncing or flying.':motion==='full'?'Every animation on.':'Follows your phone or computer’s reduce-motion setting.'}</small></div>
+  <div className="wb-form-grid"><label className="wb-check"><input type="checkbox" checked={a11y.bigTargets} onChange={e=>update({bigTargets:e.target.checked})}/>Bigger buttons (easier to tap)</label>
+  <label className="wb-check"><input type="checkbox" checked={a11y.captions} onChange={e=>update({captions:e.target.checked})}/>Sound captions (show what each sound means)</label></div>
+ </div>
+}
 /** Haptics (game/haptics): a tap you can feel in the games and when you tick something off. This device only. */
 function HapticsSwitch(){
  const [on,setOn]=useState(readHaptics)

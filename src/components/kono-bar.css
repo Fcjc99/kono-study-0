@@ -99,3 +99,12 @@
  #workspace-main .sanctuary-stage .kono-bar>.kono-mood-row>p:not(#x):not(#y):not(#z){flex:1 1 calc(100% - 84px)!important;margin-left:6px!important}
 }
 @media(prefers-reduced-motion:reduce){#workspace-main .sanctuary-stage .kono-bar .kono-mood-face>:first-child{animation:none!important}}
+/* KONO's mood in words (one pill where the three meters were). Soft colors only: there is no "low" state. */
+#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-care-mood:not(#x):not(#y):not(#z){--m:#7fae5a;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 12px;border-radius:16px;font-weight:700;font-size:.86rem;white-space:nowrap;color:var(--wb-ink,#2f2a2a);background:color-mix(in srgb,var(--m) 12%,var(--wb-surface,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--m) 22%,transparent);grid-column:span 6;flex:1.6 1 120px}
+#workspace-main .sanctuary-stage .kono-bar .kono-care-mood.is-snack:not(#x):not(#y):not(#z){--m:#e08a3a}
+#workspace-main .sanctuary-stage .kono-bar .kono-care-mood.is-cuddle:not(#x):not(#y):not(#z){--m:#d0507f}
+#workspace-main .sanctuary-stage .kono-bar .kono-care-mood:is(.is-sleepy,.is-sleeping):not(#x):not(#y):not(#z){--m:#5a7fd0}
+#workspace-main .sanctuary-stage .kono-bar .kono-care-mood.is-cozy:not(#x):not(#y):not(#z){--m:#d4a417}
+#workspace-main .sanctuary-stage .kono-bar .kono-care-mood .kono-care-gain{position:absolute;top:-6px;right:8px;font-size:.72rem;color:color-mix(in srgb,var(--m) 80%,#000)}
+:root[data-dark=true] #workspace-main .sanctuary-stage .kono-bar .kono-care-mood:not(#x):not(#y):not(#z){color:var(--wb-ink,#f4eee8);background:color-mix(in srgb,var(--m) 18%,var(--wb-surface,#222))}
+@media(max-width:560px){#workspace-main .sanctuary-stage .kono-bar>.kono-mood-row .kono-care-mood:not(#x):not(#y):not(#z){grid-column:1/-1!important}}

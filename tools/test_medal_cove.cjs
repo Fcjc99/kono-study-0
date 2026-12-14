@@ -90,6 +90,6 @@ await test('COMBO and FEVER TIME: pockets in quick succession build a combo that
  let slow=P.newCove(rnd,100,true);slow=P.pocket(slow,'spin');slow={...slow,frame:slow.frame+P.FEVER_WINDOW+1};slow=P.pocket(slow,'lamp');slow=P.pocket(slow,'tower');assert.equal(P.inFever(slow),false,'too far apart: no fever')
 })
 // In KONO: medals finished with pay coins at the arcade's rate for the cove (1 for every 8).
-assert.equal(coins.gameCoins('cove',80),10);assert.equal(coins.gameCoins('cove',0),0)
+assert.equal(coins.gameCoins('cove',80),2);assert.equal(coins.gameCoins('cove',0),0)
 console.log(passed+'/6 KONO Medal Cove groups passed.')
 })().catch(error=>{console.error('FAIL',error);process.exit(1)})

@@ -14,7 +14,7 @@ import {FURNITURE,furnitureSrc} from './konoFurniture'
  * or once owned. Nothing is saved for it: it's read from what each collection already keeps. */
 export type AlbumItem={id:string;name:string;owned:boolean;how:string;emoji?:string;img?:string;outfit?:string}
 export type AlbumSection={id:string;title:string;items:AlbumItem[]}
-export type AlbumInput={paints:Set<PaintId>;furniture:Map<string,number>;today:string;outfits:Set<OutfitId>;found:Map<string,number>;met:Map<string,number>;tried:Set<string>;stickers:Set<string>;presents:Set<string>;gifts:Set<string>}
+export type AlbumInput={perks?:import('./decorPerks').Perk[];paints:Set<PaintId>;furniture:Map<string,number>;today:string;outfits:Set<OutfitId>;found:Map<string,number>;met:Map<string,number>;tried:Set<string>;stickers:Set<string>;presents:Set<string>;gifts:Set<string>}
 
 export function albumSections(a:AlbumInput):AlbumSection[]{
  return [
@@ -29,3 +29,15 @@ export function albumSections(a:AlbumInput):AlbumSection[]{
  ]
 }
 export const albumCount=(sections:AlbumSection[])=>({owned:sections.reduce((n,s)=>n+s.items.filter(i=>i.owned).length,0),total:sections.reduce((n,s)=>n+s.items.length,0)})
+
+/** The two collection books (KONO Town › Books): the Visitor Book (friends who came to the island, and the
+ * presents and friendship gifts KONO was given) and the Island Album (everything else). Each page counts
+ * up; nothing is ever lost from a book. */
+export type AlbumBook={id:'visitors'|'island';title:string;emoji:string;sections:AlbumSection[]}
+export function albumBooks(sections:AlbumSection[]):AlbumBook[]{
+ const visitors=new Set(['friends','presents'])
+ return [
+  {id:'visitors',title:'Visitor Book',emoji:'📖',sections:sections.filter(s=>visitors.has(s.id))},
+  {id:'island',title:'Island Album',emoji:'🏝️',sections:sections.filter(s=>!visitors.has(s.id))},
+ ]
+}

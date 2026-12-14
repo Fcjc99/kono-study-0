@@ -96,9 +96,9 @@ export function needs(m:KonoMeters,clean:number,log:CareEvent[],now:Date,canTuck
  if(m.asleep||m.away)return []
  const today=localDay(now),played=log.some(e=>(e.kind==='play'||arcadeRound(e))&&dayOf(e.at)===today)
  const out:Need[]=[]
- if(m.full<40)out.push({id:'hungry',icon:'🍙',label:'Hungry',hint:'Feed KONO a snack'})
+ if(m.full<40)out.push({id:'hungry',icon:'🍙',label:'Peckish',hint:'A snack would be nice'})
  if(canTuck&&m.rested<45)out.push({id:'sleepy',icon:'🥱',label:'Sleepy',hint:'Tuck KONO in for the night'})
- if(clean<45)out.push({id:'messy',icon:'🫧',label:'Messy',hint:'Give KONO a bubble bath'})
+ if(clean<45)out.push({id:'messy',icon:'🫧',label:'Bath time?',hint:'Give KONO a bubble bath'})
  if(m.happy<45)out.push({id:'lonely',icon:'🤗',label:'Wants a cuddle',hint:'Rub KONO to pet it'})
  if(!played&&now.getHours()>=15)out.push({id:'bored',icon:'⚽',label:'Wants to play',hint:'Throw the ball, or play in the Arcade'})
  return out.slice(0,3)
@@ -305,6 +305,15 @@ export function awayStory(hours:number,ts:[Trait,Trait],petpet:{name:string}|nul
  ]
  const options=[byTrait[ts[0].id],byTrait[ts[1].id],...general].filter(Boolean)
  return '👋 You’re back! While you were away, '+options[hash('away:'+seed)%options.length].replace(/^KONO/,'KONO')
+}
+
+/** What's waiting when you come back (the cozy "while you were away" opening): only nice things, never
+ * a list of chores. Empty when nothing is waiting. */
+export function awayWaiting({snacks,gift,shell}:{snacks:number;gift?:string|null;shell:boolean}):string{
+ const bits=[snacks?(snacks===1?'a snack':snacks+' snacks')+' in the tray':'',gift?'a gift from '+gift:'',shell?'a seashell on the beach':''].filter(Boolean)
+ if(!bits.length)return ''
+ const list=bits.length===1?bits[0]:bits.slice(0,-1).join(', ')+' and '+bits[bits.length-1]
+ return ' Waiting for you: '+list+'.'
 }
 
 /* ── The KONO Times ───────────────────────────────────────────────────────────────────────────────────── */

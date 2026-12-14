@@ -22,7 +22,7 @@ export default function Landing({store,onUseDevice,onDemo}:{store:Store;onUseDev
    <img className="landing-island" src="/landing/island.webp" alt="" width={960} height={720} decoding="async" fetchPriority="high"/>
    <img className="landing-kono" src="/garden/kono/happy.webp" alt=""/>
    <span className="landing-chip is-done"><b>✓</b> Math worksheet done</span>
-   <span className="landing-chip is-streak"><b>🔥</b> 4-day streak</span>
+   <span className="landing-chip is-streak"><b>📅</b> 4/4 days this week</span>
   </figure>
  </main>
 }

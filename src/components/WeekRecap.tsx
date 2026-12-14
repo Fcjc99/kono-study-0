@@ -12,8 +12,8 @@ function tiles(r:Recap){
  return [
   {icon:'✅',value:String(r.assignmentsDone+r.examsDone),label:r.assignmentsDone+r.examsDone===1?'thing done':'things done'},
   {icon:'📚',value:String(r.studySessions),label:r.studySessions===1?'study session':'study sessions',note:r.studyMinutes?studyTime(r.studyMinutes):undefined},
-  {icon:'🔥',value:String(r.streak),label:'day streak'},
-  {icon:'🌱',value:r.activeDays+'/7',label:'active days'},
+  {icon:'📅',value:r.activeDays+'/7',label:'study days'},
+  {icon:'🌱',value:String(r.studyDays),label:r.studyDays===1?'study day in all':'study days in all'},
  ]
 }
 

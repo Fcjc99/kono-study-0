@@ -146,7 +146,8 @@ test('while you were away: a story after four hours or more, from KONO’s trait
  const ts=pet.traits('p'),now=at(15)
  assert.equal(pet.awayStory(3.9,ts,null,now,'x'),null)
  const a=pet.awayStory(5,ts,{name:'Pip'},now,'visit-1');assert.match(a,/^👋 You’re back! While you were away, KONO/);assert.equal(pet.awayStory(5,ts,{name:'Pip'},now,'visit-1'),a)
- const many=new Set(Array.from({length:40},(_,i)=>pet.awayStory(6,ts,{name:'Pip'},now,'v'+i)));assert.ok(many.size>=4,'stories vary');assert.ok([...many].some(x=>/with Pip/.test(x)))
+ const many=new Set(Array.from({length:40},(_,i)=>pet.awayStory(6,ts,{name:'Pip'},now,'v'+i)));
+ assert.equal(pet.awayWaiting({snacks:0,shell:false}),'');assert.equal(pet.awayWaiting({snacks:2,gift:'Mom',shell:true}),' Waiting for you: 2 snacks in the tray, a gift from Mom and a seashell on the beach.');assert.equal(pet.awayWaiting({snacks:1,shell:false}),' Waiting for you: a snack in the tray.');assert.ok(many.size>=4,'stories vary');assert.ok([...many].some(x=>/with Pip/.test(x)))
 })
 test('the KONO Times: a headline and stories from the last seven days, and what the family’s KONOs did',()=>{
  const now=at(18),log=[ev('feed',at(9)),ev('feed',at(10,'2026-09-28')),ev('bath',at(11)),round(at(12),1),{id:'shell-2026-09-29',kind:'coin',at:at(9,'2026-09-29').toISOString(),n:4},ev('feed',at(9,'2026-09-10'))]

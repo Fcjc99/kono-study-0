@@ -52,3 +52,59 @@
 .town-classic button{margin:0!important}
 /* On a tablet or computer, KONO Town opens wide: more of each shop in view (the item grids fill the room). */
 @media (min-width:900px){.wb-dialog:has(>.kono-town),.wb-dialog:has(.kono-town){width:min(960px,calc(100% - 48px))}}
+/* KONO Town › Books: the Visitor Book and the Island Album. */
+.kono-books{display:grid;gap:14px;margin-top:10px}
+.kono-books-pick{display:flex;flex-wrap:wrap;gap:8px}
+.kono-books-pick button{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:var(--wb-surface,#fff);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.kono-books-pick button[aria-selected=true]{background:color-mix(in srgb,var(--wb-accent,#c06b8a) 14%,var(--wb-surface,#fff));border-color:var(--wb-accent,#c06b8a)}
+.kono-books-pick small{font-weight:600;margin-left:4px;color:var(--wb-ink,inherit)}
+.kono-book-page h3{margin:4px 0 8px;font-size:1rem}
+.kono-book-page h3 small{font-weight:600;font-size:.8rem;margin-left:6px}
+.kono-book-page ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.kono-book-page li{display:grid;justify-items:center;text-align:center;gap:3px;padding:8px 6px;border-radius:14px;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 6%,var(--wb-surface,#fff));font-size:.78rem;line-height:1.25}
+.kono-book-page li strong{font-size:.8rem}
+.kono-book-page li small{font-size:.7rem;color:var(--wb-ink,inherit)}
+.kono-book-pic{width:52px;height:52px;display:grid;place-items:center;font-size:1.9rem}
+.kono-book-pic img{max-width:100%;max-height:100%;object-fit:contain}
+.kono-book-face{position:relative;display:block;width:48px;height:48px}
+.kono-book-face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.kono-book-face>img.kono-outfit{inset:auto}
+.kono-book-page li.is-missing .kono-book-pic{filter:grayscale(1) brightness(.2);opacity:.28}
+.kono-perks ul{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
+.island-year{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.island-year li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 6%,var(--wb-surface,#fff))}
+.island-year li.is-now{box-shadow:inset 0 0 0 2px var(--wb-accent,#c06b8a)}
+.island-year-icon{font-size:1.7rem;text-align:center}
+.island-year li div{display:grid;gap:2px}
+.island-year li small{font-size:.8rem;color:var(--wb-ink,inherit)}
+.island-year li b{font-size:.82rem;white-space:nowrap}
+
+/* Polish: one row for the tabs and the coins, calm shop sections, clear price buttons. */
+.kono-town .town-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kono-town .town-tabs:not(#a){display:flex;flex-wrap:wrap;gap:6px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--wb-ink,#352d31) 5%,var(--wb-surface,#fff));border:1px solid var(--wb-line,#e5ddd2)}
+.wb-dialog .kono-town .town-tabs button:not(#a):not(#b){min-height:38px!important;height:38px;padding:0 14px!important;border-radius:999px!important;border:0!important;background:transparent!important;color:var(--wb-ink,#352d31)!important;
+ font-weight:700!important;font-size:.88rem!important;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;box-shadow:none!important}
+.wb-dialog .kono-town .town-tabs button[aria-current=page]:not(#a):not(#b){background:var(--wb-surface,#fff)!important;color:var(--wb-accent,#a74358)!important;box-shadow:0 2px 8px -4px rgb(60 30 40/.35)!important}
+.kono-town .town-tabs .kicon,.kono-town .town-tabs svg{width:18px;height:18px}
+.kono-town .town-purse:not(#a){display:inline-flex;align-items:center;gap:6px;margin:0;padding:0 14px;height:40px;border-radius:999px;font-size:1rem;background:color-mix(in srgb,#e0a92a 14%,var(--wb-surface,#fff));border:1px solid color-mix(in srgb,#e0a92a 35%,transparent)}
+.kono-town .town-purse strong{font-weight:800}
+.kono-town .town-earn{margin:-4px 2px 0}
+.kono-town .town-earn small{color:var(--wb-muted,#665b60);font-size:.8rem}
+.kono-town .town-note:not(#a){padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--wb-accent,#a74358) 9%,var(--wb-surface,#fff));font-weight:700}
+.kono-town .town-shop{padding:14px;border-radius:18px;border:1px solid var(--wb-line,#e5ddd2);background:color-mix(in srgb,var(--wb-ink,#352d31) 2%,var(--wb-surface,#fff))}
+.kono-town .town-shop h3{margin:0 0 10px;font-size:1rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.kono-town .town-shop h3 small{color:var(--wb-muted,#665b60)}
+.kono-town .town-items:not(#a){grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
+.kono-town .town-items li:not(#a){gap:6px;padding:12px 8px 10px;border-radius:16px;align-content:start}
+.kono-town .town-items strong{font-size:.86rem}
+.wb-dialog .kono-town .town-items button:not(#a):not(#b){min-height:36px!important;padding:0 14px!important;border-radius:999px!important;font-weight:800!important;font-size:.88rem!important;display:inline-flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 5px;line-height:1.1;height:auto!important;min-width:76px;
+ background:var(--wb-accent,#a74358)!important;color:var(--wb-accent-ink,#fff)!important;border:0!important;box-shadow:none!important;opacity:1!important}
+.wb-dialog .kono-town .town-items button.is-short:not(#a):not(#b){background:color-mix(in srgb,var(--wb-ink,#352d31) 6%,var(--wb-surface,#fff))!important;color:var(--wb-ink,#352d31)!important;cursor:default;min-height:42px!important}
+.wb-dialog .kono-town .town-items button.is-short .town-short{flex-basis:100%;text-align:center;font-size:.7rem;font-weight:600;color:var(--wb-muted,#665b60)}
+.kono-town .town-items li>.town-short{font-size:.72rem;color:var(--wb-muted,#665b60)}
+.wb-dialog .kono-town .town-items button[aria-pressed]:not(#a):not(#b){background:var(--wb-surface,#fff)!important;color:var(--wb-ink,#352d31)!important;border:1px solid var(--wb-line,#e5ddd2)!important}
+.wb-dialog .kono-town .town-items button[aria-pressed=true]:not(#a):not(#b){background:var(--wb-accent,#a74358)!important;color:var(--wb-accent-ink,#fff)!important;border-color:transparent!important}
+@media (max-width:560px){.kono-town .town-top{flex-direction:column-reverse;align-items:stretch}.kono-town .town-tabs:not(#a){border-radius:16px;justify-content:space-between}.wb-dialog .kono-town .town-tabs button:not(#a):not(#b){flex:1 1 40%;justify-content:center;padding:0 8px!important}.kono-town .town-purse:not(#a){align-self:flex-start}.kono-town .town-items:not(#a){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kono-town .town-items li:not(#a){padding:10px 4px 8px}.kono-town .town-item-art{width:48px;height:48px}.kono-town .town-shop{padding:12px}}
+.wb-dialog .kono-town .town-items button.is-short:not(:disabled):not(#a):not(#b){cursor:pointer}
+.wb-dialog .kono-town .town-items button.is-goal:not(#a):not(#b){background:color-mix(in srgb,#e0a92a 22%,var(--wb-surface,#fff))!important;box-shadow:inset 0 0 0 2px #e0a92a!important}
+:root[data-dark=true] .wb-dialog .kono-town .town-tabs button[aria-current=page]:not(#a):not(#b){color:var(--wb-ink,#f4eee8)!important;background:color-mix(in srgb,var(--wb-accent,#a74358) 30%,var(--wb-surface,#222))!important}

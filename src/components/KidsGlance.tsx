@@ -35,7 +35,7 @@ export default function KidsGlance({data,profileId,today,from,save,onOpen,onMake
   const todayLines=[
    ...(r.classes.length?['🏫 '+r.classes.slice(0,3).join(', ')+(r.classes.length>3?' +'+(r.classes.length-3):'')]:[]),
    ...(r.next?['🕒 '+r.next.title+' '+classTime(r.next.time)+(r.next.travelMinutes?' · leave '+classTime(leaveBy(r.next.time,r.next.travelMinutes)!):'')+(r.laterToday?' (+'+r.laterToday+' more)':'')]:[]),
-   ...(r.late?['⚠ '+r.late+' late']:[]),
+   ...(r.late?['🧺 '+r.late+' to catch up']:[]),
    ...(r.doneToday.length?['✓ '+r.doneToday.length+' done today'+(r.doneToday.length<=2?': '+r.doneToday.join(', '):'')]:[]),
    ...r.tests.filter(t=>t.due===today).map(t=>'📝 '+t.title+' today'),
   ]

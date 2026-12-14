@@ -24,3 +24,10 @@
 .workbench .family-shared-tabs button:not(#x){font-size:.9rem!important}
 
 .kid-card-days dd>span .kicon{vertical-align:-3px;margin-right:4px;color:var(--kid-color,var(--wb-accent))}
+/* The family jar: one shared jar of marbles for everything finished this week. */
+.family-jar{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 7%,var(--wb-surface,#fff))}
+.family-jar h3{margin:0;font-size:1rem}.family-jar h3 small{font-weight:600;font-size:.8rem;margin-left:6px}
+.family-jar p{margin:3px 0 0;font-size:.9rem}
+.family-jar-glass{position:relative;width:56px;height:68px;border:3px solid color-mix(in srgb,var(--wb-ink,#333) 30%,transparent);border-top-width:6px;border-radius:10px 10px 18px 18px;overflow:hidden;background:rgb(255 255 255/.5)}
+.family-jar-glass>i{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 16%,transparent)}
+.family-jar-glass>b{position:absolute;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--wb-accent,#c06b8a) 60%)}

@@ -110,3 +110,19 @@ const MILESTONE_LINES:Record<number,string>={
 export function konoStreakMilestone(streak:number):KonoPhrase{
  return {kind:'milestone',text:MILESTONE_LINES[streak]??streak+' days in a row. Keep going.'}
 }
+
+/** Lifetime study days (store/studyRhythm): a count that only goes up, so every line is pure cheer. */
+const STUDY_DAY_LINES:Record<number,string>={
+ 10:'Ten study days! KONO is keeping a little tally on the wall.',
+ 25:'Twenty-five study days. That’s a real habit growing.',
+ 50:'Fifty study days. KONO made you a tiny paper crown.',
+ 100:'One hundred study days. However you got here, remember it.',
+ 365:'365 study days. A whole year’s worth of showing up.',
+}
+export function konoStudyDayMilestone(days:number):KonoPhrase{
+ return {kind:'milestone',text:STUDY_DAY_LINES[days]??days+' study days in all. KONO is so proud of you.'}
+}
+/** The week's rhythm reached (4 study days, store/studyRhythm › WEEK_TARGET). */
+export function konoWeekRhythm():KonoPhrase{
+ return {kind:'milestone',text:'That’s your rhythm for the week: four study days! Anything more is a bonus. Rest days are good too.'}
+}

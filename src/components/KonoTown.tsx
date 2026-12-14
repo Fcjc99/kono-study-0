@@ -1,3 +1,5 @@
+import KonoBooks from './KonoBooks'
+import type {AlbumInput} from '../store/konoAlbum'
 import KonoIcon,{type KonoIconName} from './KonoIcon'
 import {dailyScoreEvent,dailySeed,familyBoard,skinsOwned,type TeeterHub} from '../store/teeter'
 import type {CareEvent} from '../store/konoCare'
@@ -8,13 +10,13 @@ import KonoFace from './KonoFace'
 import BreakGames from './BreakGames'
 import {playSfx} from '../konoSounds'
 import {coinBurst} from '../delight'
-import {COIN_ICON,COIN_ROUNDS,coinText,type GameId,type ShopItem} from '../store/konoCoins'
+import {COIN_ICON,COIN_ROUNDS,coinText,PER_FINISHED,type GameId,type ShopItem} from '../store/konoCoins'
 import {boughtLine,foodStock,furnitureStock,outfitStock,paintStock,roomStock,treasureStock} from '../store/konoShops'
 import type {OutfitId} from '../store/konoWardrobe'
 import type {PaintId} from '../store/konoLooks'
 
-export type TownTab='shops'|'home'|'arcade'
-const TABS:{id:TownTab;icon:KonoIconName;label:string}[]=[{id:'shops',icon:'shop',label:'Shops'},{id:'home',icon:'palette',label:'Paint & home'},{id:'arcade',icon:'arcade',label:'Arcade'}]
+export type TownTab='shops'|'home'|'arcade'|'books'
+const TABS:{id:TownTab;icon:KonoIconName;label:string}[]=[{id:'shops',icon:'shop',label:'Shops'},{id:'home',icon:'palette',label:'Paint & home'},{id:'arcade',icon:'arcade',label:'Arcade'},{id:'books',icon:'album',label:'Books'}]
 
 /** KONO Town (the coin button in the KONO bar, or KONO's corner): where coins are spent and won: the shops (food, outfits,
  * treasures; colors for KONO and furniture for KONO's house) and the arcade (the first few rounds a day win coins).
@@ -30,10 +32,16 @@ function flyToPurse(el?:Element){
  const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2)
  c.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.45}px,${dy*.45-70}px) scale(1.15) rotate(-12deg)`,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.2) rotate(20deg)`,opacity:.2}],{duration:700,easing:'cubic-bezier(.45,0,.55,1)'}).onfinish=()=>c.remove()
 }
-export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab='shops',today,outfitsOwned,found,paints,furniture,rooms,onBuy,roundsLeft,onGame,teeterIn}:{
+/** What you're saving up for in KONO Town (kept on this device; see Workspace › savingGoal). */
+export type SavingGoal={key:string;name:string;price:number;emoji?:string}
+export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab='shops',today,outfitsOwned,found,paints,furniture,rooms,onBuy,roundsLeft,onGame,teeterIn,books,goal}:{
  /** What KONO Teeter Tower needs: skins bought, today's family board, and saving today's best. */
  teeterIn?:{profiles:{id:string;name:string;avatar?:string}[];care:Record<string,{log:{id:string;kind:string;n?:number}[]}|undefined>;profileId:string;log:CareEvent[];onEvent:(e:CareEvent)=>void}
  close:()=>void
+ /** The Visitor Book and the Island Album (components/KonoBooks), read from what each collection keeps. */
+ books?:AlbumInput
+ /** Saving up (this device): the item you're saving for, and setting or clearing it. */
+ goal?:{key:string;set:(item:SavingGoal|null)=>void}
  /** Settings › Sounds: KONO Town's little sounds. */
  sound?:boolean
  balance:number
@@ -63,8 +71,10 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
    <span className={'town-item-art is-'+item.kind} aria-hidden="true">{item.kind==='outfit'?<span className="kono-face-box"><KonoFace pose="/garden/kono/happy.webp" outfit={item.id} size={56}/></span>:item.img?<img src={item.img} alt=""/>:<span>{item.emoji}</span>}</span>
    <strong>{item.name[0].toUpperCase()+item.name.slice(1)}</strong>
    {item.sale&&<em className="town-sale">Sale!</em>}
-   {owned?.(item)??<><button type="button" disabled={short>0} aria-label={'Buy '+item.name+' for '+(item.price?coinText(item.price):'free')} onClick={e=>buy(item,e.currentTarget)}>{item.price?<>{COIN_ICON} {item.price}</>:'Free'}</button>
-   {short>0&&<small className="town-short">{coinText(short)} more</small>}</>}
+   {owned?.(item)??(short>0&&goal
+    // Not enough yet: tap to save up for it (or stop saving). Nothing is ever locked away for good.
+    ?<button type="button" className={'town-buy is-short'+(goal.key===item.key?' is-goal':'')} aria-pressed={goal.key===item.key} aria-label={(goal.key===item.key?'Stop saving for ':'Save up for ')+item.name+': '+coinText(item.price)+', '+coinText(short)+' more to go'} onClick={()=>{const on=goal.key===item.key;goal.set(on?null:{key:item.key,name:item.name,price:item.price,emoji:item.emoji});setNote(on?'Not saving for anything right now.':'🎯 Saving up for the '+item.name+'. KONO will tell you when you have enough!')}}><span aria-hidden="true">{COIN_ICON}</span> {item.price}<small className="town-short">{goal.key===item.key?'🎯 saving up':short+' more'}</small></button>
+    :<button type="button" className={'town-buy'+(short>0?' is-short':'')} disabled={short>0} aria-label={'Buy '+item.name+' for '+(item.price?coinText(item.price):'free')+(short>0?' ('+coinText(short)+' more to go)':'')} onClick={e=>{buy(item,e.currentTarget);if(goal?.key===item.key)goal.set(null)}}>{item.price?<><span aria-hidden="true">{COIN_ICON}</span> {item.price}</>:'Free'}{short>0&&<small className="town-short">{short} more</small>}</button>)}
    {item.kind==='furniture'&&!!furniture.owned.get(item.id)&&<small className="town-short">You have {furniture.owned.get(item.id)}</small>}
   </li>})}</ul>:<p className="wb-muted">{empty}</p>}
   {after}
@@ -82,8 +92,12 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
  }
  return <Modal title="KONO Town" close={close}>
   <div className="kono-town">
-   <p className="town-purse" aria-live="polite"><span aria-hidden="true">{COIN_ICON}</span> <strong>{coinText(Math.max(0,balance))}</strong><small>Finish things, grant KONO’s wishes and play to earn more.</small></p>
-   <nav className="town-tabs" aria-label="KONO Town">{TABS.map(t=><button type="button" key={t.id} aria-current={tab===t.id?'page':undefined} onClick={()=>{setTab(t.id);setNote('')}}><KonoIcon name={t.icon} size={24}/> {t.label}</button>)}</nav>
+   {/* One row: the four places (pill tabs) and your coins. How to earn more is one tap on the coins. */}
+   <div className="town-top">
+    <nav className="town-tabs" aria-label="KONO Town">{TABS.map(t=><button type="button" key={t.id} aria-current={tab===t.id?'page':undefined} onClick={()=>{setTab(t.id);setNote('')}}><KonoIcon name={t.icon} size={20}/> {t.label}</button>)}</nav>
+    <p className="town-purse" aria-live="polite" title="Finish things, grant KONO’s wishes and play to earn more."><span aria-hidden="true">{COIN_ICON}</span> <strong>{coinText(Math.max(0,balance))}</strong></p>
+   </div>
+   {tab!=='arcade'&&tab!=='books'&&<p className="town-earn"><small>Coins come from finishing things (+{PER_FINISHED} each), focus finds and KONO’s wishes. Games add a little too.</small></p>}
    {note&&<p className="town-note" role="status">{note}</p>}
    {tab==='shops'&&<>
     {shop('Food shop','For KONO’s snacks. New stock every day.',food,'Sold out! Come back tomorrow.')}
@@ -95,6 +109,7 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
     {shop('Walls & floors','The same room with new walls and floors. Furniture stays put.',roomStock(),'',useRoomButton)}
     {shop('Furniture shop','For KONO’s house. Place it in the room.',furnitureStock(),'',undefined,<p className="town-classic"><button type="button" className="primary" onClick={furniture.onOpenHouse}>🏠 Go to KONO’s house</button></p>)}
    </>}
+   {tab==='books'&&books&&<KonoBooks input={books}/>}
    {tab==='arcade'&&<section className="town-arcade" aria-label="Arcade">
     <BreakGames startedAt={0} arcade rounds={{left:roundsLeft,of:COIN_ROUNDS}} sound={sound} onBlastCoins={onBlastCoins} coins={{balance,onBuy}} teeter={teeter} onScore={(game,score)=>{const n=onGame(game,score);if(n){playSfx('coin',sound);coinBurst(document.querySelector('.town-purse'))}return n?'+'+coinText(n)+'! '+COIN_ICON:null}}/>
    </section>}

@@ -12,8 +12,11 @@ import type {OutfitId} from './konoWardrobe'
  * devices agree on what was won. */
 export const COIN_ICON='🪙',COIN_NAME='coins'
 export const coinText=(n:number)=>n.toLocaleString()+' '+(n===1?COIN_NAME.replace(/s$/,''):COIN_NAME)
-/** Coins for each thing finished, each wish granted and each find from a focus session. */
-export const PER_FINISHED=10,PER_WISH=15,PER_FIND=5
+/** Coins for each thing finished, each wish granted and each find from a focus session. Study always
+ * out-earns the arcade (KONO's promises): one finished assignment is worth more than a day's best round. */
+export const PER_FINISHED=20,PER_WISH=15,PER_FIND=15
+/** The most one arcade round can win (three coin rounds a day, so at most 30 a day from games). */
+export const ROUND_MAX=10
 
 const hash=(text:string)=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 
@@ -54,8 +57,8 @@ export function wheelSlice(roll:number):number{
 }
 export const spinEvent=(today:string,slice:number,now:Date):CareEvent=>({id:spinEventId(today),kind:'coin',at:now.toISOString(),item:'spin',n:WHEEL[slice]})
 
-/** The arcade: any game, any time. The first few rounds a day win coins (by score); after that it's just
- * for fun. */
+/** The arcade: any game, any time. The first few rounds a day win a few coins (by score); after that it's
+ * just for fun. Games never start another round by themselves. */
 export const COIN_ROUNDS=3
 /** The arcade's games, and each land's own game on the world map (components/LandGames). */
 export type GameId='catch'|'memory'|'peekaboo'|'bubbles'|'blast'|'meow'|'gems'|'candy'|'chase'|'tumble'|'sled'|'flap'|'paper'|'flow'|'beat'|'stack'|'teeter'|'bloom'|'cove'
@@ -63,7 +66,8 @@ const gamePrefix=(today:string)=>'game-'+today+'-'
 export const roundsLeft=(log:CareEvent[],today:string)=>Math.max(0,COIN_ROUNDS-log.filter(e=>e.kind==='coin'&&e.id.startsWith(gamePrefix(today))).length)
 export function gameCoins(game:GameId,score:number):number{
  const n=game==='memory'?60-score*2:game==='peekaboo'||game==='chase'?score*3:game==='tumble'?score/8:game==='blast'?score/12:game==='meow'?score*5:game==='gems'?score/1200:game==='candy'?score/60:game==='flap'?score*3:game==='paper'?score:game==='flow'?score/400:game==='beat'?score:game==='stack'?score:game==='teeter'?score*2:game==='bloom'?score/30:game==='cove'?score/8:score*2
- return Math.max(score>0?5:0,Math.min(50,Math.round(n)))
+ // Scaled down from the old 5–50 so games stay a small bonus next to schoolwork.
+ return Math.max(score>0?2:0,Math.min(ROUND_MAX,Math.round(n*ROUND_MAX/50)))
 }
 /** The next coin round's entry, or null when today's coin rounds are used up. */
 export function gameEvent(log:CareEvent[],today:string,game:GameId,score:number,now:Date):CareEvent|null{
@@ -76,7 +80,7 @@ export function gameEvent(log:CareEvent[],today:string,game:GameId,score:number,
 /** KONO blast pays as you play: each move that clears lines banks coins straight away (so leaving a game
  * keeps them): lines × lines (1, 4, 9…), times the combo (the clearing moves in a row, up to ×5), up to
  * BLAST_DAILY a day. Each payout is its own entry, 'blast-<day>-<n>'. */
-export const BLAST_DAILY=75
+export const BLAST_DAILY=15
 export const blastCoins=(lines:number,streak:number)=>lines*lines*(1+Math.min(streak,4))
 const blastPrefix=(today:string)=>'blast-'+today+'-'
 export const blastToday=(log:CareEvent[],today:string)=>log.filter(e=>e.kind==='coin'&&e.id.startsWith(blastPrefix(today))).reduce((n,e)=>n+(e.n??0),0)

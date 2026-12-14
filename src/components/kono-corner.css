@@ -26,3 +26,22 @@
 .kono-corner-face.is-drop-target{box-shadow:0 0 0 4px #ffd58a,0 0 24px #ffd58aaa!important;transform:scale(1.04)}
 .kono-corner-play{display:grid;justify-items:center}
 .kono-corner-play .break-games{width:100%}
+
+/* Polish (matches the KONO page): one calm card style for needs, the snack tray, Play and the tiles. */
+.kono-corner :is(.pet-needs li):not(#a):not(#b){display:grid!important;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:10px 12px!important;border-radius:14px!important;
+ border:1px solid var(--wb-line,#dfcfd0)!important;background:var(--wb-surface,#fffdf9)!important;color:var(--wb-ink,#352d31)!important;box-shadow:none!important}
+.kono-corner .pet-needs li>span[aria-hidden]:not(#a):not(#b){grid-row:1/3;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;background:color-mix(in srgb,var(--wb-accent,#a74358) 10%,var(--wb-surface,#fff))}
+.kono-corner .pet-needs li b:not(#a):not(#b){font-size:.9rem;color:var(--wb-ink,#352d31)}
+.kono-corner .pet-needs li small:not(#a):not(#b){font-size:.78rem;color:var(--wb-muted,#665b60)}
+.kono-corner .kono-snack-tray:not(#a):not(#b){background:color-mix(in srgb,var(--wb-accent,#a74358) 5%,var(--wb-surface,#fff))!important;border:1px solid var(--wb-line,#dfcfd0)!important;border-radius:16px!important;box-shadow:none!important}
+.kono-corner .kono-corner-play>.kono-play:not(#a):not(#b){width:100%;min-height:46px!important;border-radius:14px!important;border:1px solid var(--wb-line,#dfcfd0)!important;background:var(--wb-surface,#fff)!important;color:var(--wb-ink,#352d31)!important;font-weight:700!important;font-size:.95rem!important;box-shadow:none!important}
+.kono-corner .kono-corner-play>.kono-play:not(:disabled):hover{background:color-mix(in srgb,var(--wb-accent,#a74358) 7%,var(--wb-surface,#fff))!important}
+.kono-corner .kono-corner-tiles:not(#a):not(#b){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))!important;gap:8px!important}
+.kono-corner .kono-corner-tile:not(#a):not(#b){grid-template-columns:40px minmax(0,1fr)!important;grid-template-rows:auto auto;justify-items:start!important;align-items:center;column-gap:10px;row-gap:0!important;text-align:left!important;
+ padding:10px 12px!important;min-height:64px!important;border-radius:14px!important;border:1px solid var(--wb-line,#dfcfd0)!important;background:var(--wb-surface,#fff)!important;box-shadow:none!important}
+.kono-corner .kono-corner-tile:hover:not(#a):not(#b){background:color-mix(in srgb,var(--wb-accent,#a74358) 6%,var(--wb-surface,#fff))!important}
+.kono-corner .kono-corner-tile-icon:not(#a):not(#b){grid-row:1/3;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:1.25rem;background:color-mix(in srgb,var(--wb-accent,#a74358) 10%,var(--wb-surface,#fff))}
+.kono-corner .kono-corner-tile strong:not(#a):not(#b){font-size:.92rem!important;line-height:1.2;color:var(--wb-ink,#352d31)!important;font-weight:750}
+.kono-corner .kono-corner-tile small:not(#a):not(#b){font-size:.76rem!important;color:var(--wb-muted,#665b60)!important}
+:root[data-dark=true] .kono-corner :is(.pet-needs li,.kono-corner-tile,.kono-corner-play>.kono-play):not(#a):not(#b){background:color-mix(in srgb,var(--wb-surface,#222) 92%,#fff)!important}
+@media (max-width:560px){.kono-corner .kono-corner-tiles:not(#a):not(#b){grid-template-columns:1fr 1fr!important}.kono-corner .kono-corner-tile:not(#a):not(#b){grid-template-columns:34px minmax(0,1fr)!important;padding:9px 10px!important}.kono-corner .kono-corner-tile-icon:not(#a):not(#b){width:34px;height:34px}}

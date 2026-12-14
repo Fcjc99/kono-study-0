@@ -1,0 +1,122 @@
+/* The KONO page as one designed place (loaded after kono-bar.css, which it replaces for the KONO today card).
+ * One set of rules for every theme and dark mode, all from the theme tokens:
+ * - KONO today: KONO's face and what it says (with your coins), its mood and ONE main care action, four
+ *   small actions that always look the same, then a short list of notes.
+ * - The island toolbar: compact Decorate / Arcade on the left, quiet round icon buttons on the right.
+ * - Under the island: plain cards for KONO Town and the Books, the same width as the island.
+ * The :not(#a)… chains only lift these rules above the older layered ones; they match nothing. */
+#workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d){
+ --kt-ink:var(--wb-ink,#352d31);--kt-muted:var(--wb-muted,#665b60);--kt-line:var(--wb-line,#dfcfd0);--kt-surface:var(--wb-surface,#fffdf9);--kt-accent:var(--wb-accent,#a74358);
+ --kt-soft:color-mix(in srgb,var(--kt-accent) 8%,var(--kt-surface));
+ display:grid!important;gap:10px!important;padding:12px 16px 14px!important;margin:0!important;
+ background:var(--kt-surface)!important;color:var(--kt-ink)!important;border:0!important;box-shadow:none!important;border-radius:0 0 22px 22px!important;text-align:left
+}
+#workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d) button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* Head: face, speech bubble, coins. */
+#workspace-main .kono-today .kt-head:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px}
+#workspace-main .kono-today .kt-head>.kono-mood-face:not(#a):not(#b):not(#c):not(#d){position:relative;width:52px!important;height:52px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:0!important;display:grid!important;place-items:center;overflow:visible;
+ background:radial-gradient(circle at 50% 40%,var(--kt-surface) 30%,var(--kt-soft))!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--kt-accent) 22%,transparent),0 6px 14px -8px rgb(60 30 40/.35)!important}
+#workspace-main .kono-today .kt-head>.kono-mood-face>img:first-child,#workspace-main .kono-today .kt-head>.kono-mood-face>:first-child{max-width:44px;max-height:44px}
+#workspace-main .kono-today .kt-say:not(#a):not(#b):not(#c):not(#d){position:relative;min-width:0}
+#workspace-main .kono-today .kt-say>p:not(#a):not(#b):not(#c):not(#d){position:relative;margin:0!important;padding:10px 14px!important;border-radius:16px!important;background:var(--kt-soft)!important;color:var(--kt-ink)!important;border:0!important;box-shadow:none!important;
+ font-size:.97rem!important;font-weight:600!important;line-height:1.35!important;text-align:left!important}
+#workspace-main .kono-today .kt-say>p::before{content:'';position:absolute;left:-6px;top:50%;width:12px;height:12px;background:inherit;transform:translateY(-50%) rotate(45deg);border-radius:2px}
+#workspace-main .kono-today .kt-head>.kono-coins-open:not(#a):not(#b):not(#c):not(#d){height:36px!important;min-height:36px!important;padding:0 12px!important;margin:0!important;border-radius:999px!important;border:1px solid var(--kt-line)!important;background:var(--kt-surface)!important;color:var(--kt-ink)!important;
+ font-weight:700!important;font-size:.88rem!important;display:inline-flex!important;align-items:center;gap:5px;box-shadow:none!important;white-space:nowrap}
+/* Controls: mood + one main action, then four equal small actions. */
+#workspace-main .kono-today .kt-controls:not(#a):not(#b):not(#c):not(#d){display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+#workspace-main .kono-today .kt-main:not(#a):not(#b):not(#c):not(#d){display:flex!important;gap:8px;flex:1 1 300px;min-width:0;margin:0!important;padding:0!important;background:none!important;border:0!important}
+#workspace-main .kono-today .kt-main>.kono-care-mood:not(#a):not(#b):not(#c):not(#d){--m:#7fae5a;flex:0 0 auto;display:inline-flex!important;align-items:center;gap:6px;min-height:44px;height:auto;padding:0 14px!important;margin:0!important;border-radius:14px!important;
+ background:color-mix(in srgb,var(--m) 12%,var(--kt-surface))!important;color:var(--kt-ink)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--m) 26%,transparent)!important;font-weight:700!important;font-size:.88rem!important;white-space:nowrap;grid-column:auto!important}
+#workspace-main .kono-today .kono-care-mood.is-snack:not(#a):not(#b):not(#c):not(#d){--m:#e08a3a}
+#workspace-main .kono-today .kono-care-mood.is-cuddle:not(#a):not(#b):not(#c):not(#d){--m:#d0507f}
+#workspace-main .kono-today .kono-care-mood:is(.is-sleepy,.is-sleeping):not(#a):not(#b):not(#c):not(#d){--m:#5a7fd0}
+#workspace-main .kono-today .kono-care-mood.is-cozy:not(#a):not(#b):not(#c):not(#d){--m:#d4a417}
+#workspace-main .kono-today .kt-main>button:not(#a):not(#b):not(#c):not(#d){flex:1 1 auto;min-height:44px!important;height:auto!important;padding:0 16px!important;margin:0!important;border-radius:14px!important;border:0!important;
+ background:var(--kt-accent)!important;color:var(--wb-accent-ink,#fff)!important;font-weight:750!important;font-size:.95rem!important;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;
+ box-shadow:0 8px 16px -10px color-mix(in srgb,var(--kt-accent) 80%,transparent)!important;transition:transform .12s ease,filter .12s ease}
+#workspace-main .kono-today .kt-main>button:hover{filter:brightness(1.06)}
+#workspace-main .kono-today .kt-main>button:active{transform:scale(.97)}
+#workspace-main .kono-today .kt-main>button small{font-weight:600;opacity:1;color:inherit}
+#workspace-main .kono-today .kt-tools:not(#a):not(#b):not(#c):not(#d){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 320px;margin:0!important;padding:0!important}
+#workspace-main .kono-today .kt-tools>button:not(#a):not(#b):not(#c):not(#d){min-height:44px!important;height:auto!important;width:auto!important;min-width:0!important;padding:0 8px!important;margin:0!important;border-radius:14px!important;
+ border:1px solid var(--kt-line)!important;background:var(--kt-surface)!important;color:var(--kt-ink)!important;font-weight:650!important;font-size:.86rem!important;display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;
+ box-shadow:none!important;text-shadow:none!important;transition:background .12s ease,transform .12s ease}
+#workspace-main .kono-today .kt-tools>button:hover:not(:disabled){background:var(--kt-soft)!important}
+#workspace-main .kono-today .kt-tools>button:active:not(:disabled){transform:scale(.96)}
+#workspace-main .kono-today .kt-tools>button[aria-expanded=true]{background:var(--kt-soft)!important;border-color:var(--kt-accent)!important}
+#workspace-main .kono-today .kt-tools>button:disabled{opacity:.45;cursor:default}
+#workspace-main .kono-today .kt-tools>button>span[aria-hidden]{display:inline-flex;font-size:1.05rem;line-height:1}
+#workspace-main .kono-today .kt-tools>button .kicon{width:18px;height:18px}
+/* Notes: one list, every row the same shape. */
+#workspace-main .kono-today .kt-notes:not(#a):not(#b):not(#c):not(#d){list-style:none;margin:0!important;padding:0!important;display:grid!important;gap:6px;grid-template-columns:minmax(0,1fr)!important;justify-content:stretch!important;justify-items:stretch!important;width:auto!important;max-width:none!important;background:none!important;border:0!important}
+#workspace-main .kono-today .kt-notes>div:not(#a):not(#b):not(#c):not(#d){display:flex!important;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0!important;padding:7px 12px!important;min-height:40px;border-radius:14px!important;border:1px solid var(--kt-line)!important;
+ background:var(--kt-surface)!important;color:var(--kt-ink)!important;font-size:.9rem!important;font-weight:600;line-height:1.35;text-align:left;box-shadow:none!important;width:auto!important;max-width:none!important;justify-content:flex-start!important}
+#workspace-main .kono-today .kt-notes>div.kono-wish:not(#a):not(#b):not(#c):not(#d){background:var(--kt-soft)!important;border-color:transparent!important;font-weight:600}
+#workspace-main .kono-today .kt-notes>div.kono-wish.is-granted:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#d4a417 14%,var(--kt-surface))!important}
+#workspace-main .kono-today .kt-notes>div.is-gift:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#d0507f 9%,var(--kt-surface))!important;border-color:transparent!important}
+#workspace-main .kono-today .kt-notes .kono-note-choices:not(#a):not(#b):not(#c):not(#d){display:inline-flex;gap:6px;margin-left:auto}
+#workspace-main .kono-today .kt-notes .kono-note-choices>button:not(#a):not(#b):not(#c):not(#d){min-height:32px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--kt-line)!important;background:var(--kt-surface)!important;color:var(--kt-ink)!important;font-weight:700!important;font-size:.85rem!important;box-shadow:none!important}
+#workspace-main .kono-today .kt-notes .kono-note-choices>button:first-child:not(#a):not(#b):not(#c):not(#d){background:var(--kt-accent)!important;border-color:var(--kt-accent)!important;color:var(--wb-accent-ink,#fff)!important}
+/* Phones: the main action takes the row; the four small ones sit under it, icon over label. */
+@media (max-width:560px){
+ #workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d){padding:12px 12px 14px!important;gap:10px!important}
+ #workspace-main .kono-today .kt-head:not(#a):not(#b):not(#c):not(#d){grid-template-columns:48px minmax(0,1fr);gap:10px}
+ #workspace-main .kono-today .kt-head>.kono-mood-face:not(#a):not(#b):not(#c):not(#d){width:48px!important;height:48px!important}
+ #workspace-main .kono-today .kt-head>.kono-coins-open:not(#a):not(#b):not(#c):not(#d){position:absolute;top:10px;right:12px;height:30px!important;min-height:30px!important;font-size:.8rem!important;padding:0 10px!important}
+ #workspace-main .kono-today .kt-say>p:not(#a):not(#b):not(#c):not(#d){font-size:.92rem!important;padding:9px 12px!important;margin-top:22px!important}
+ #workspace-main .kono-today .kt-main:not(#a):not(#b):not(#c):not(#d){flex-basis:100%}
+ #workspace-main .kono-today .kt-tools:not(#a):not(#b):not(#c):not(#d){flex-basis:100%}
+ #workspace-main .kono-today .kt-tools>button:not(#a):not(#b):not(#c):not(#d){flex-direction:column!important;gap:2px;min-height:56px!important;font-size:.78rem!important}
+}
+#workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d){position:relative}
+/* Dark mode: same shapes, the tokens do the rest; the bubble and soft fills just need a little more lift. */
+:root[data-dark=true] #workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d){--kt-soft:color-mix(in srgb,var(--kt-accent) 18%,var(--kt-surface))}
+
+/* The island toolbar: compact buttons on the left, round icons on the right. */
+#workspace-main .wb-island .wb-scene-toolbar:not(#a):not(#b):not(#c){display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px!important}
+#workspace-main .wb-island .wb-scene-left:not(#a):not(#b):not(#c){flex:1 1 auto;min-width:0;display:flex;justify-content:flex-start}
+#workspace-main .wb-island .island-mode-tabs:not(#a):not(#b):not(#c){display:flex!important;justify-content:flex-start!important;gap:8px;width:auto!important;min-width:0}
+#workspace-main .wb-island .island-mode-tabs>button:not(#a):not(#b):not(#c){flex:0 0 auto!important;width:auto!important;min-height:40px!important;height:40px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--wb-line)!important;
+ background:var(--wb-surface)!important;color:var(--wb-ink)!important;font-weight:700!important;font-size:.88rem!important;display:inline-flex!important;align-items:center;gap:6px;box-shadow:none!important}
+#workspace-main .wb-island .island-mode-tabs>button[aria-pressed=true]:not(#a):not(#b):not(#c){background:var(--wb-accent)!important;border-color:var(--wb-accent)!important;color:var(--wb-accent-ink,#fff)!important}
+#workspace-main .wb-island .wb-scene-controls:not(#a):not(#b):not(#c){display:flex!important;align-items:center;gap:6px;margin-left:auto}
+#workspace-main .wb-island .wb-scene-controls>button:not(.wb-island-reset):not(#a):not(#b):not(#c){width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border-radius:50%!important;border:1px solid var(--wb-line)!important;
+ background:var(--wb-surface)!important;color:var(--wb-ink)!important;display:inline-grid!important;place-items:center;box-shadow:none!important}
+#workspace-main .wb-island .wb-scene-controls>button .wb-btn-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Under the island: KONO Town and the Books as plain, matching cards. */
+#workspace-main .kono-play.is-town-only:not(#a):not(#b):not(#c){width:100%;max-width:880px;margin:14px 0 0!important;padding:0!important;justify-self:start}
+#workspace-main .kono-play.is-town-only .kono-play-grid:not(#a):not(#b):not(#c){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#workspace-main .kono-play-tile:not(#a):not(#b):not(#c){min-height:84px!important;padding:14px 16px 14px 74px!important;border-radius:18px!important;border:1px solid var(--wb-line)!important;background:var(--wb-surface)!important;color:var(--wb-ink)!important;
+ text-align:left!important;align-content:center!important;box-shadow:0 10px 24px -20px rgb(60 30 40/.5)!important;transition:transform .12s ease,box-shadow .12s ease}
+#workspace-main .kono-play-tile:hover:not(#a):not(#b):not(#c){transform:translateY(-1px);box-shadow:0 14px 28px -20px rgb(60 30 40/.55)!important}
+#workspace-main .kono-play-tile b:not(#a):not(#b):not(#c){font-size:1rem;color:var(--wb-ink)}
+#workspace-main .kono-play-tile small:not(#a):not(#b):not(#c){color:var(--wb-muted,#665b60)!important;text-shadow:none!important;max-width:none!important;opacity:1!important;font-size:.8rem!important}
+#workspace-main .kono-play-tile>span:not(#a):not(#b):not(#c){left:16px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--wb-accent) 12%,var(--wb-surface))}
+#workspace-main .kono-play-tile>span svg,#workspace-main .kono-play-tile>span .kicon{width:26px!important;height:26px!important;color:var(--wb-accent)!important;opacity:1}
+@media (max-width:560px){#workspace-main .kono-play.is-town-only .kono-play-grid:not(#a):not(#b):not(#c){grid-template-columns:1fr 1fr;gap:10px}#workspace-main .kono-play-tile:not(#a):not(#b):not(#c){padding:12px 10px 12px 62px!important;min-height:76px!important}#workspace-main .kono-play-tile>span:not(#a):not(#b):not(#c){left:10px;width:40px;height:40px}}
+@media (prefers-reduced-motion:reduce){#workspace-main .kono-today button,#workspace-main .kono-play-tile{transition:none!important}}
+
+/* Phones: the toolbar stays on one line (smaller buttons), and the two cards stack. */
+@media (max-width:560px){
+ #workspace-main .wb-island .wb-scene-toolbar:not(#a):not(#b):not(#c){flex-wrap:nowrap!important;padding:8px!important;gap:6px}
+ #workspace-main .wb-island .island-mode-tabs>button:not(#a):not(#b):not(#c){height:38px!important;min-height:38px!important;padding:0 11px!important;font-size:.82rem!important;gap:5px}
+ #workspace-main .wb-island .wb-scene-controls:not(#a):not(#b):not(#c){flex-wrap:nowrap!important;gap:4px}
+ #workspace-main .wb-island .wb-scene-controls>button:not(.wb-island-reset):not(#a):not(#b):not(#c){width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}
+ #workspace-main .kono-play.is-town-only .kono-play-grid:not(#a):not(#b):not(#c){grid-template-columns:1fr!important;gap:10px}
+ #workspace-main .kono-play-tile:not(#a):not(#b):not(#c){padding:12px 14px 12px 68px!important;min-height:68px!important}
+ #workspace-main .kono-play-tile>span:not(#a):not(#b):not(#c){left:12px}
+}
+
+/* While decorating, the studio takes the space under the island (KONO today steps aside). */
+#workspace-main:has(.decor-studio:not(.is-wardrobe)) .kono-today:not(#a):not(#b):not(#c):not(#d){display:none!important}
+/* Decorate's long row of categories scrolls inside the island's width instead of stretching the column
+ * (which pushed the island 36px off to the side). */
+#workspace-main .sanctuary-stage:has(.decor-studio):not(#a):not(#b){max-width:880px;min-width:0}
+#workspace-main .sanctuary-stage .decor-studio:not(#a):not(#b),#workspace-main .sanctuary-stage .decor-studio>*:not(#a):not(#b){min-width:0;max-width:100%}
+/* Saving up (KONO Town): a slim progress row in KONO's notes; it turns golden when there's enough. */
+#workspace-main .kono-today .kt-notes>div.kono-goal .kono-goal-bar{flex:1 1 80px;max-width:180px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--kt-ink) 10%,transparent);overflow:hidden;display:inline-block}
+#workspace-main .kono-today .kt-notes>div.kono-goal .kono-goal-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#e0a92a,#f2c94c)}
+#workspace-main .kono-today .kt-notes>div.kono-goal small{font-variant-numeric:tabular-nums;color:var(--kt-muted);font-weight:700}
+#workspace-main .kono-today .kt-notes>div.kono-goal.is-ready:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#e0a92a 16%,var(--kt-surface))!important;border-color:transparent!important}

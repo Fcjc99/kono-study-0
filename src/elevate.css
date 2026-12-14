@@ -171,3 +171,8 @@
 :root .workbench :is(.wb-family-event.is-over,.wb-class.is-over):not(#a):not(#b):not(#c){opacity:.55!important;filter:saturate(.55)!important;transition:opacity .4s,filter .4s}
 :root .workbench :is(.wb-family-event.is-over,.wb-class.is-over):not(#a):not(#b):not(#c):is(:hover,:focus-within){opacity:.92!important;filter:none!important}
 @media(prefers-reduced-motion:reduce){.workbench :is(.wb-family-event.is-over,.wb-class.is-over):not(#a):not(#b){transition:none}}
+/* Accessibility (store/a11yPrefs): Still means nothing moves; Bigger buttons means 48 px targets. */
+html[data-still] *,html[data-still] *::before,html[data-still] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-big-targets] :is(button,[role=button],summary,select,input[type=checkbox],input[type=radio],a.button):not(#x){min-height:48px;min-width:48px}
+html[data-big-targets] input[type=checkbox],html[data-big-targets] input[type=radio]{min-height:28px!important;min-width:28px!important}
+.sound-caption{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;padding:8px 14px;border-radius:999px;background:rgb(30 24 32/.9);color:#fff;font-size:.9rem;font-weight:600;pointer-events:none}

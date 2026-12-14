@@ -72,6 +72,7 @@ function tidy(line: string) {
 }
 export function eventLinesFrom(text: string): string[] {
   return [...new Set(text.split(/\r?\n|(?<=[.!?])\s+(?=[A-Z])/)
-    .map(l => tidy(l.replace(/^[\s>*•\-–—\d.)]+/, '').replace(/\s+/g, ' ').trim()))
+    // A newsletter's table rows ("Oct 17 | Picture Day | 8:30 AM", or cells split by tabs) read as one line.
+    .map(l => tidy(l.replace(/\s*[|\t]\s*/g, ' ').replace(/^(?:[\s>*•\-–—]+|\d{1,2}[.)]\s+)+/, '').replace(/\s+/g, ' ').trim()))
     .filter(l => l.length >= 4 && l.length <= 160 && DAYISH.test(l)))].slice(0, 20)
 }
