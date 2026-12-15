@@ -5370,7 +5370,7 @@ test('Round 52: Paint KONO in the paint shop (it shows in the KONO bar), buy fur
  await town.getByRole('region',{name:'Walls & floors'}).getByRole('button',{name:'Mint cottage is in KONO’s house'}).waitFor()
  await shop.getByRole('button',{name:'🏠 Go to KONO’s house'}).click()
  const house=page.getByRole('dialog',{name:'KONO’s house'})
- await house.getByText('KONO’s house is empty!',{exact:false}).waitFor()
+ await house.getByText('KONO’s house is empty.',{exact:false}).waitFor()
  assert.ok((await house.locator('.house-room').getAttribute('style')).includes('room-mint.webp'),'the house has its new walls and floor')
  await house.getByLabel('Walls & floor').selectOption('classic')
  await waitFor(()=>care().room==='classic','switching back never reached the account')
