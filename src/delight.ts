@@ -135,3 +135,17 @@ export function konoLook(){
  window.addEventListener('pointermove',move,{passive:true});window.addEventListener('pointerdown',move,{passive:true})
  return ()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerdown',move);cancelAnimationFrame(raf)}
 }
+
+/** A snack flying from the button that gave it into KONO's mouth (Feed KONO): an arc, a little spin, then a
+ * hop and a crumb of hearts when it lands. */
+export function flyTo(from:Element|null,to:Element|null,emoji:string){
+ if(!motionOn()||!from||!to)return
+ const a=from.getBoundingClientRect(),b=to.getBoundingClientRect()
+ const x0=a.left+a.width/2,y0=a.top+a.height/2,dx=b.left+b.width/2-x0,dy=b.top+b.height/2-y0
+ const el=particle(emoji,x0,y0,'is-fly')
+ el.animate([
+  {transform:'translate(-50%,-50%) scale(.6)',opacity:0},
+  {transform:`translate(calc(-50% + ${dx*.5}px),calc(-50% + ${dy*.5-70}px)) scale(1.35) rotate(-20deg)`,opacity:1,offset:.5},
+  {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.5) rotate(10deg)`,opacity:.9},
+ ],{duration:620,easing:'cubic-bezier(.3,.7,.4,1)'}).finished.then(()=>{el.remove();hop(to.firstElementChild??to);floatHearts(to,2)}).catch(()=>el.remove())
+}

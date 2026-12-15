@@ -16,7 +16,7 @@ export type CornerTile={id:string;icon:string;label:string;detail:string;ariaLab
 /** KONO's corner (tap KONO's face in the KONO bar): a big KONO to pat, how it's doing, the one care
  * action that fits right now, and everything that grows with KONO (stickers, stamp card, wardrobe,
  * bond hearts) in one place, so the KONO bar itself stays a single slim strip. */
-export default function KonoCorner({close,pose,outfit,costume,line,faceClass,reaction,live,onPet,meters,action,extras,rhythm,week,tiles,notes,snacks,favorite,tried,allTreats,onFeed,asleep,playAt,onPlay,now,pet}:{
+export default function KonoCorner({startTab,close,pose,outfit,costume,line,faceClass,reaction,live,onPet,meters,action,extras,rhythm,week,tiles,notes,snacks,favorite,tried,allTreats,onFeed,asleep,playAt,onPlay,now,pet}:{
  close:()=>void
  pose:string;outfit:string|null;costume?:string;line:string;faceClass:string;reaction:ReactNode
  /** For the animated KONO (KonoSprite): the latest reaction. Left out when KONO wears an outfit or a paint the animation doesn't have. */
@@ -26,6 +26,8 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
  action:ReactNode
  extras?:ReactNode
  rhythm:{thisWeek:number;target:number;lifetime:number};week:{done:number;total:number}
+ /** Which tab opens first (KONO's day on the KONO page opens Today). */
+ startTab?:'care'|'today'|'profile'
  tiles:CornerTile[]
  notes:ReactNode
  /** The snack tray: earned snacks (tap one, or drag it onto KONO), this week's favorite, and the snack book. */
@@ -42,7 +44,7 @@ export default function KonoCorner({close,pose,outfit,costume,line,faceClass,rea
  const canPlay=!asleep&&now>=playAt
  const play=()=>{setPlaying(Date.now());onPlay()}
  // KONO as a pet: which tab, which tool is in your hand (pat, or the sponge), the bubbles, the ball, a care game.
- const [tab,setTab]=useState<'care'|'today'|'profile'>('care'),[tool,setTool]=useState<'pet'|'bath'>('pet')
+ const [tab,setTab]=useState<'care'|'today'|'profile'>(startTab??'care'),[tool,setTool]=useState<'pet'|'bath'>('pet')
  const [suds,setSuds]=useState(0),[bubbles,setBubbles]=useState<{id:number;x:number;y:number}[]>([]),[ball,setBall]=useState(0)
  const rub=useRef({x:0,y:0,d:0,on:false}),bubbleSeq=useRef(0)
  // Hearts where your finger is when you pat or rub KONO; a snack flying in when KONO eats.

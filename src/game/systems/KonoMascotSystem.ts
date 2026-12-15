@@ -9,7 +9,8 @@ import type { MascotObstacle } from '../data/buildAssets'
 import { OUTFIT_FITS, POSE_HEADS, outfitBox, outfitSrcFor } from '../data/konoOutfits'
 
 const SOURCE_HEIGHT = 1_086
-const MASCOT_HEIGHT_RATIO = 0.064
+// About a third bigger than it was (0.064), so KONO reads as a character on the island, not a dot.
+const MASCOT_HEIGHT_RATIO = 0.085
 const ASSET_ROOT = '/garden/kono'
 const outfitKey = (outfit: string, pose: string) => 'kono-outfit-' + outfit + (pose ? '-' + pose : '')
 
