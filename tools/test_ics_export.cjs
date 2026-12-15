@@ -134,7 +134,7 @@ test('the school schedule: each rotation day as an all-day “Day 2”, days off
  assert.match(ics,/LOCATION:Rm 12/)
  assert.match(ics,/DTSTART;VALUE=DATE:20261015\r\nSUMMARY:Day 1/,'the day off doesn’t use up a rotation day')
  assert.ok(!ics.includes('school-dms-2026-10-17'),'no Saturday')
- assert.ok(!ics.includes('20261215'),'two months ahead at most')
+ assert.ok(!/DTSTART[^\r]*20261215/.test(ics),'two months ahead at most (start dates only: DTSTAMP is the real clock)')
 })
 
 let passed=0

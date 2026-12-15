@@ -183,3 +183,10 @@
 .kono-snack-carry{position:fixed;z-index:9999;font-size:2.2rem;pointer-events:none;transform:translate(-50%,-60%) scale(1.1);filter:drop-shadow(0 6px 6px rgb(0 0 0/.3))}
 .kono-snack{touch-action:none}
 @media(prefers-reduced-motion:reduce){.pet-heart,.pet-nom,.pet-crumbs i,.kono-corner-face.is-eating .kono-corner-facebox,.kono-corner-face.is-fetching .kono-corner-facebox{animation:none!important}.pet-heart,.pet-nom{display:none}}
+/* Polish: the small "go" buttons inside need cards and the day's list match the rest (no purple gradient). */
+:root .kono-corner .pet-go:not(#a):not(#b):not(#c):not(#d){background:var(--wb-surface,#fff)!important;color:var(--wb-accent,#a74358)!important;border:1px solid color-mix(in srgb,var(--wb-accent,#a74358) 40%,transparent)!important;box-shadow:none!important;font-weight:700!important}
+.kono-corner .pet-needs li .pet-go:not(#a){grid-column:2;grid-row:3}
+/* Polish: KONO's day as a calm card (accent ring and dark text) instead of a loud gradient banner. */
+.kono-corner .pet-today-head:not(#a){color:var(--wb-ink,#352d31);background:color-mix(in srgb,var(--wb-accent,#a74358) 8%,var(--wb-surface,#fff));border:1px solid color-mix(in srgb,var(--wb-accent,#a74358) 18%,transparent)}
+.kono-corner .pet-today-head p:not(#a){color:var(--wb-muted,#665b60);opacity:1}
+.kono-corner .pet-ring:not(#a){color:var(--wb-ink,#352d31);background:radial-gradient(closest-side,var(--wb-surface,#fff) 78%,transparent 80% 100%),conic-gradient(var(--wb-accent,#a74358) calc(var(--p)*1%),color-mix(in srgb,var(--wb-accent,#a74358) 16%,transparent) 0)}
