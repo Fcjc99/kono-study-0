@@ -3479,6 +3479,43 @@ test('Taking care of KONO: finished work earns a snack, Feed KONO feeds it in th
  assert.ok(await value('Full')>fullBefore,'the meters come from the saved log after a reload')
 })
 
+test('KONO’s handheld: the card turns into a pocket pet with a pixel screen; its icons bathe, pet and play with KONO, A picks and B does, the stats show hearts, it stays a handheld on this device, and passes axe in light and dark',async({context,page})=>{
+ const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId
+ await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const today=(await kono(page)).getByRole('region',{name:'KONO today'})
+ await today.getByRole('button',{name:'Handheld view'}).click()
+ const hh=today.locator('.hh');await hh.getByRole('img',{name:/^KONO on the little screen/}).waitFor()
+ assert.equal(await today.getByRole('group',{name:'How KONO is doing'}).count(),0,'the handheld takes the card’s place')
+ const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ await hh.getByRole('toolbar',{name:'Care'}).getByRole('button',{name:'Bath',exact:true}).click()
+ await waitFor(()=>log().some(e=>e.kind==='bath'),'the bath never reached the account')
+ await hh.getByRole('button',{name:'Pet',exact:true}).click()
+ await waitFor(()=>log().some(e=>e.kind==='pet'),'the pat never reached the account')
+ await hh.getByRole('button',{name:'Play',exact:true}).click()
+ await waitFor(()=>log().some(e=>e.kind==='play'),'play never reached the account')
+ // A tapped icon is the picked one; A picks the next (Pet, then the stats) and B does it.
+ await hh.getByRole('button',{name:'Pet',exact:true}).click()
+ await hh.getByRole('button',{name:'A: pick the next icon'}).click()
+ const b=hh.getByRole('button',{name:/^B: /});assert.equal(await b.getAttribute('aria-label'),'B: How KONO is doing')
+ await b.click()
+ const stats=hh.getByRole('button',{name:'How KONO is doing',exact:true});assert.equal(await stats.getAttribute('aria-pressed'),'true')
+ await hh.getByRole('status').filter({hasText:/^Full \d+, happy \d+, clean \d+\. .+, \d+ days? old\.$/}).waitFor()
+ await hh.getByRole('button',{name:'C: back'}).click();assert.equal(await stats.getAttribute('aria-pressed'),'false')
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ for(const scheme of ['light','dark']){
+  await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(300)
+  await page.addScriptTag({content:axeSrc})
+  const found=await page.evaluate(async()=>(await axe.run(document.querySelector('.kono-today'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' ×'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | ')))
+  assert.deepEqual(found,[],scheme)
+ }
+ await page.reload();await heading(page,'Sanctuary')
+ await today.locator('.hh').waitFor()
+ await today.getByRole('button',{name:'Card view'}).click()
+ await today.getByRole('group',{name:'How KONO is doing'}).waitFor()
+})
+
 test('Bedtime and wake-up: in the evening KONO can be tucked in and shows tomorrow’s plan (without talking), sleeps until morning (pats just get a "shh"), and in the morning Wake up shows today’s plan, all inside the card',async({context,page})=>{
  const cloud=fakeCloud(),plan=cloud.users.alice.plan.data,pid=plan.activeProfileId
  plan.calendarEvents.push({id:'soccer',profileId:pid,title:'Soccer practice',date:'2026-10-01',time:'17:00',kind:'personal',done:false,notes:''})

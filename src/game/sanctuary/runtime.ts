@@ -22,6 +22,8 @@ export const SANCTUARY_EVENTS = {
   petted: 'sanctuary:kono-petted',
   need: 'sanctuary:kono-need',
   feed: 'sanctuary:kono-feed',
+  drops: 'sanctuary:kono-drops',
+  dropTap: 'sanctuary:kono-drop-tap',
   mood: 'sanctuary:kono-mood',
   outfit: 'sanctuary:kono-outfit',
   paint: 'sanctuary:kono-paint',

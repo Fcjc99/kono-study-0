@@ -149,3 +149,36 @@ export function flyTo(from:Element|null,to:Element|null,emoji:string){
   {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.5) rotate(10deg)`,opacity:.9},
  ],{duration:620,easing:'cubic-bezier(.3,.7,.4,1)'}).finished.then(()=>{el.remove();hop(to.firstElementChild??to);floatHearts(to,2)}).catch(()=>el.remove())
 }
+
+/** A number or word that pops out of an element and floats away (+20 🪙 when coins come in): chunky
+ * outlined letters that overshoot, settle, then drift up and fade, like the numbers in an arcade game. */
+export function popNumber(target:Element|null,text:string,tone:'gold'|'pink'='gold'){
+ if(!motionOn()||!target)return
+ const r=target.getBoundingClientRect()
+ const el=particle(text,r.left+r.width/2,r.top+r.height*.2,'is-pop is-'+tone)
+ el.animate([
+  {transform:'translate(-50%,-50%) scale(.3)',opacity:0},
+  {transform:'translate(-50%,-70%) scale(1.3)',opacity:1,offset:.14},
+  {transform:'translate(-50%,-80%) scale(1)',opacity:1,offset:.26},
+  {transform:'translate(-50%,-80%) scale(1)',opacity:1,offset:.55},
+  {transform:'translate(-50%,-230%) scale(.95)',opacity:0},
+ ],{duration:1400,easing:'ease-out'}).finished.finally(()=>el.remove())
+}
+
+/** KONO grew up: a beam of light over the island and a big golden banner that bounces in, holds, and fades. */
+export function levelUp(target:Element|null,text:string){
+ if(!target)return
+ const r=target.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+Math.min(r.height*.42,window.innerHeight*.4)
+ const banner=particle(text,x,y,'is-levelup')
+ if(!motionOn()){window.setTimeout(()=>banner.remove(),2600);return}
+ const beam=particle('',x,y,'is-beam')
+ beam.animate([{opacity:0,transform:'translate(-50%,-50%) scaleX(.2)'},{opacity:1,transform:'translate(-50%,-50%) scaleX(1)',offset:.2},{opacity:1,offset:.7},{opacity:0,transform:'translate(-50%,-50%) scaleX(1.4)'}],{duration:2400,easing:'ease-out'}).finished.finally(()=>beam.remove())
+ banner.animate([
+  {transform:'translate(-50%,-50%) scale(.2) rotate(-8deg)',opacity:0},
+  {transform:'translate(-50%,-50%) scale(1.25) rotate(3deg)',opacity:1,offset:.12},
+  {transform:'translate(-50%,-50%) scale(1) rotate(0)',opacity:1,offset:.2},
+  {transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.8},
+  {transform:'translate(-50%,-90%) scale(1.05)',opacity:0},
+ ],{duration:2600,easing:'ease-out'}).finished.finally(()=>banner.remove())
+ burst(x,y,22)
+}

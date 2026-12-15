@@ -13,7 +13,7 @@
 }
 #workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d) button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* Head: face, speech bubble, coins. */
-#workspace-main .kono-today .kt-head:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px}
+#workspace-main .kono-today .kt-head:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;align-items:center;gap:12px}
 #workspace-main .kono-today .kt-head>.kono-mood-face:not(#a):not(#b):not(#c):not(#d){position:relative;width:52px!important;height:52px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:0!important;display:grid!important;place-items:center;overflow:visible;
  background:radial-gradient(circle at 50% 40%,var(--kt-surface) 30%,var(--kt-soft))!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--kt-accent) 22%,transparent),0 6px 14px -8px rgb(60 30 40/.35)!important}
 #workspace-main .kono-today .kt-head>.kono-mood-face>img:first-child,#workspace-main .kono-today .kt-head>.kono-mood-face>:first-child{max-width:44px;max-height:44px}
@@ -67,9 +67,10 @@
  #workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d){padding:12px 12px 14px!important;gap:10px!important}
  #workspace-main .kono-today .kt-head:not(#a):not(#b):not(#c):not(#d){grid-template-columns:48px minmax(0,1fr);gap:10px}
  #workspace-main .kono-today .kt-head>.kono-mood-face:not(#a):not(#b):not(#c):not(#d){width:48px!important;height:48px!important}
- #workspace-main .kono-today .kt-head>.kono-coins-open:not(#a):not(#b):not(#c):not(#d){position:absolute;top:10px;right:12px;height:30px!important;min-height:30px!important;font-size:.8rem!important;padding:0 10px!important}
+ #workspace-main .kono-today .kt-head>.kono-coins-open:not(#a):not(#b):not(#c):not(#d){position:absolute;top:10px;right:52px;height:30px!important;min-height:30px!important;font-size:.8rem!important;padding:0 10px!important}
  #workspace-main .kono-today .kt-say>p:not(#a):not(#b):not(#c):not(#d){font-size:.92rem!important;padding:9px 12px!important;margin-top:22px!important}
  #workspace-main .kono-today .kt-main:not(#a):not(#b):not(#c):not(#d){flex-basis:100%}
+ #workspace-main .kono-today .kt-head>.kt-look:not(#a):not(#b){position:absolute;top:10px;right:12px;width:32px;height:32px}
  #workspace-main .kono-today .kt-tools:not(#a):not(#b):not(#c):not(#d){flex-basis:100%}
  #workspace-main .kono-today .kt-tools>button:not(#a):not(#b):not(#c):not(#d){flex-direction:column!important;gap:2px;min-height:56px!important;font-size:.78rem!important}
 }
@@ -183,3 +184,13 @@
 #workspace-main .kono-today .kt-dayrow>.kono-wish:not(#a):not(#b){flex:1 1 220px;display:flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:14px;background:var(--kt-soft);font-size:.88rem;font-weight:600;line-height:1.3}
 #workspace-main .kono-today .kt-dayrow>.kono-wish.is-granted:not(#a):not(#b){background:color-mix(in srgb,#d4a417 14%,var(--kt-surface))}
 @media (max-width:560px){#workspace-main .kono-today .kt-dayrow>.kt-day:not(#a):not(#b):not(#c):not(#d){flex-basis:100%}}
+/* Arcade-style pop numbers and the grown-up banner (delight.ts › popNumber, levelUp). */
+.delight-particle.is-pop{font:900 24px/1 "Arial Rounded MT Bold","Nunito",system-ui,sans-serif;color:#ffd84a;-webkit-text-stroke:5px #4a2618;paint-order:stroke fill;letter-spacing:.01em;white-space:nowrap}
+.delight-particle.is-pop.is-pink{color:#ff8fbd}
+.delight-particle.is-levelup{font:900 clamp(30px,7vw,52px)/1 "Arial Rounded MT Bold","Nunito",system-ui,sans-serif;color:#ffe066;-webkit-text-stroke:7px #5a2e0c;paint-order:stroke fill;white-space:nowrap;text-shadow:0 6px 0 #5a2e0c,0 12px 24px rgb(90 46 12/.45);letter-spacing:.02em;transform:translate(-50%,-50%)}
+.delight-particle.is-beam{width:min(260px,60vw);height:200vh;background:linear-gradient(90deg,transparent,rgb(255 236 150/.55) 30%,rgb(255 250 220/.85) 50%,rgb(255 236 150/.55) 70%,transparent);filter:blur(6px);z-index:2147482999;mix-blend-mode:screen}
+/* The switch to KONO's handheld, beside the coins. */
+#workspace-main .kono-today .kt-head>.kt-look:not(#a):not(#b){all:unset;box-sizing:border-box;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--kt-accent);background:var(--kt-surface);box-shadow:inset 0 0 0 1px var(--kt-line)}
+#workspace-main .kono-today .kt-head>.kt-look:hover{background:var(--kt-soft)}
+#workspace-main .kono-today .kt-head>.kt-look:focus-visible{outline:2.5px solid var(--kt-accent);outline-offset:2px}
+#workspace-main .kono-today .hh-wait{height:340px}
