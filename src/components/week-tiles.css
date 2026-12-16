@@ -53,6 +53,7 @@
 .week-grid .week-grid-head button strong{font-size:.95rem;font-weight:600;color:#3d3442}
 .week-grid .week-grid-head button.is-today strong:not(#x){display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .2em;border-radius:999px;background:#e5604d;color:#fff;font-size:.8rem;font-weight:800}
 .week-grid .week-grid-head button[aria-pressed=true]:not(#x){background:#faf6f8!important}
+.week-grid .week-grid-head button:focus-visible:not(#x){outline:2px solid var(--wb-accent,#e0705c)!important;outline-offset:-3px;border-radius:10px!important}
 .week-grid .week-grid-day.is-today:not(#x),.week-grid .week-grid-day.is-selected:not(#x){background:transparent}
 .week-grid .week-grid-day:not(#x){border-left:1px solid #f1ecef!important}
 .week-grid .week-grid-slot:not(#x){border-top:1px solid #f3eef1!important}
