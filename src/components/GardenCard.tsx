@@ -89,6 +89,8 @@ interface GardenCardProps {
   /** Snacks waiting to be eaten, dropped on the island near KONO (up to three); a tap on one calls onDropTap. */
   drops?: string[]
   onDropTap?: () => void
+  /** What KONO just said, shown in a speech balloon over it on the island (a fresh `at` shows it again). */
+  say?: { at: number; text: string } | null
   /** How KONO is doing (the KONO bar's meters), so the island's KONO naps, looks hungry or bounces now and then. */
   konoMood?: { full: number; rested: number; happy: number; asleep: boolean; clean?: number } | null
   /** The outfit KONO is wearing (Decorate › Wardrobe), or null. */
@@ -139,7 +141,7 @@ const formatDebugTime = (minutes: number) => {
 const debugFromUrl = () =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sanctuaryDebug') === '1'
 
-export default function GardenCard({ phase, weather, reducedMotion, progress, decorations = [], paused, celebrateSignal, focusCompanionActive, onKonoPet, konoNeed = null, feedSignal = null, drops = [], onDropTap, konoMood = null, outfit = null, paint = null, petpet = null, activitySignal = null, onActivityDone, visitor = null, enterHome = null, leaveHome = null, onKonoInside }: GardenCardProps) {
+export default function GardenCard({ phase, weather, reducedMotion, progress, decorations = [], paused, celebrateSignal, focusCompanionActive, onKonoPet, konoNeed = null, feedSignal = null, drops = [], onDropTap, say = null, konoMood = null, outfit = null, paint = null, petpet = null, activitySignal = null, onActivityDone, visitor = null, enterHome = null, leaveHome = null, onKonoInside }: GardenCardProps) {
   const onPetRef = useRef(onKonoPet)
   const onInsideRef = useRef(onKonoInside), onDropRef = useRef(onDropTap)
   useEffect(() => { onDropRef.current = onDropTap }, [onDropTap])
@@ -467,6 +469,12 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
     gameRef.current?.registry.set('sanctuaryMood', konoMood)
     gameRef.current?.events.emit(SANCTUARY_EVENTS.mood, konoMood)
   }, [moodKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sayAt = say?.at ?? 0, sayText = say?.text ?? ''
+  useEffect(() => {
+    if (!sayAt || !sayText) return
+    gameRef.current?.events.emit(SANCTUARY_EVENTS.say, { text: sayText })
+  }, [sayAt, sayText])
 
   const dropsKey = drops.join('|')
   useEffect(() => {
