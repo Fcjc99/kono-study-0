@@ -137,6 +137,8 @@ export function KidsPage({data,create,edit,remove,patch,openSettings,onOpenKidPl
    {kids.map(k=><li key={k.id} style={{'--kid-color':k.color} as CSSProperties}><KidAvatar kid={k}/><strong>{k.name}</strong>{onOpenKidPlan&&<button type="button" className="kid-plan-open" onClick={()=>onOpenKidPlan(k)}>{planForKid(data,k.id)?'Open '+k.name+'’s plan':'Make '+k.name+'’s plan'}</button>}<button type="button" onClick={()=>edit('kids',k as unknown as Entry)}>Edit</button><button type="button" className="kid-roster-remove" aria-label={'Move '+k.name+' to Trash'} title="Move to Trash" onClick={()=>remove('kids',k as unknown as Entry)}>🗑</button></li>)}
   </ul>}
   {!kids.length&&<p className="wb-muted">No kids added yet. Add one to start tagging their assignments, exams, classes and events on your calendar.</p>}
+  {/* With no kids yet, the first step is a button you can see (it was only in ⋯). */}
+  {!kids.length&&<div className="wb-toolbar family-empty-actions"><button type="button" className="primary" onClick={()=>create('kids')}>＋ Add a kid</button>{onSetup&&<button type="button" onClick={onSetup}>Quick setup</button>}</div>}
   {appearanceOpen&&<KidAppearancePanel data={data} patch={patch} close={()=>setAppearanceOpen(false)}/>}
  </section>
 }

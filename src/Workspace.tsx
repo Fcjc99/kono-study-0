@@ -832,6 +832,9 @@ function Workspace({store}:{store:Store}){
  useLeaveByNotifications(Boolean(data.settings.browserNotifications),view.calendarEvents.filter(e=>e.profileId===profile.id&&e.date===today&&e.travelMinutes&&e.time).map(e=>({...e,title:(data.kids.find(k=>k.id===e.kidId)?.name?data.kids.find(k=>k.id===e.kidId)!.name+': ':'')+e.title})),today)
  useEffect(()=>{const pop=()=>setPage(pageFromURL());window.addEventListener('popstate',pop);const timer=window.setInterval(()=>{setToday(localDate());setMinute(Math.floor(Date.now()/60000))},30000);return()=>{window.removeEventListener('popstate',pop);clearInterval(timer)}},[])
  useEffect(()=>{document.documentElement.dataset.motion=reduced?'reduced':'full'},[reduced])
+ // Large text scales the page root, so every size set in rem grows with it (most of the app's text; on .workbench
+ // alone it only reached the few sizes set in em).
+ useEffect(()=>{const root=document.documentElement;if(data.settings.textSize==='large')root.dataset.text='large';else delete root.dataset.text;return()=>{delete root.dataset.text}},[data.settings.textSize])
  // Each page's cards ease in one after another when it opens (no remount, so nothing loses its state).
  const pageScope=useRef<HTMLDivElement>(null)
  useEffect(()=>{stagger(pageScope.current)},[page])

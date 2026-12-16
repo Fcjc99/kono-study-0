@@ -379,7 +379,9 @@ html[data-theme] .brand:has(.kono-weather-chip):after,html[data-theme] .sidebar:
 .workbench .time-12-input{display:flex;gap:4px}.workbench .time-12-input select{padding:8px 5px;min-width:54px}
 
 .workbench .weather-mode-grid{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
-.workbench.text-large{font-size:1.125rem}.text-large button:where(:not(.medal-cove button)),.text-large input:where(:not(.medal-cove input)),.text-large select,.text-large textarea{font-size:1.125rem}
+/* Large text: the page root is 112.5% (Workspace sets html[data-text]), so every rem size grows; the workbench and
+   its controls are 1rem of that (1.125rem here would have stacked to 127%). */
+html[data-text=large]{font-size:112.5%}.workbench.text-large{font-size:1rem}.text-large button:where(:not(.medal-cove button)),.text-large input:where(:not(.medal-cove input)),.text-large select,.text-large textarea{font-size:1rem}
 .workbench.density-compact .wb-panel{padding:16px;margin-bottom:14px}.density-compact .wb-record{padding:12px;margin:8px 0}
 .workbench[data-decoration="false"] .wb-sticky{box-shadow:none}.workbench[data-decoration="false"] .wb-brand>span{border-radius:6px}
 .wb-bottom-nav{display:none}
@@ -440,7 +442,9 @@ html[data-theme] .brand:has(.kono-weather-chip):after,html[data-theme] .sidebar:
 @media(prefers-reduced-motion:reduce){.workbench *{scroll-behavior:auto!important;transition:none!important}}
 .workbench .people-filter .people-filter-all{--kid-color:#8a7f86}
 .workbench .people-filter .people-filter-all[aria-pressed=false]{text-decoration:none;opacity:.85;border-style:solid!important}
-.save-toast{position:fixed;inset:auto auto max(20px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);margin:0;z-index:2147483000;display:flex;align-items:center;gap:10px;max-width:min(92vw,520px);padding:10px 12px 10px 16px;border:0;border-radius:999px;background:#2f6b4a;color:#fff;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.22);animation:save-toast-in .22s ease-out}
+/* width:max-content: centered by left:50%, the toast only had half the screen to fill, so short messages wrapped
+   into a tall narrow bubble. */
+.save-toast{width:max-content;position:fixed;inset:auto auto max(20px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);margin:0;z-index:2147483000;display:flex;align-items:center;gap:10px;max-width:min(92vw,520px);padding:10px 12px 10px 16px;border:0;border-radius:999px;background:#2f6b4a;color:#fff;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.22);animation:save-toast-in .22s ease-out}
 .save-toast.is-problem{background:#9b2d43}
 .save-toast button{background:rgba(255,255,255,.18)!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:999px!important;min-height:0!important;width:28px;height:28px;padding:0!important;flex:none}
 @keyframes save-toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
