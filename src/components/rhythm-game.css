@@ -11,6 +11,11 @@
 .game-screen:has(.beat-pick){background:radial-gradient(90% 50% at 85% 0,#fde8f2 0,rgba(253,232,242,0) 60%),linear-gradient(180deg,#f6f2ff,#efe9ff);color:#1d1533}
 .game-screen:has(.beat-pick)>header .game-screen-leave:not(#x),.game-screen:has(.beat-pick)>header .game-screen-tool:not(#x){background:#fff!important;color:#1d1533!important;border-color:#e7e1f5!important}
 .game-screen-body:has(>.beat-pick){align-content:start}
+/* Dark mode paints every dialog dark (dark-mode.css), which left the song select's dark text on a dark screen:
+   keep it light there too, header buttons included. */
+:root .workbench dialog.game-screen:has(.beat-pick):not(#x):not(#y){background:radial-gradient(90% 50% at 85% 0,#fde8f2 0,rgba(253,232,242,0) 60%),linear-gradient(180deg,#f6f2ff,#efe9ff)!important;color:#1d1533!important}
+:root .workbench dialog.game-screen:has(.beat-pick)>header :is(strong,h2):not(#x){color:#1d1533!important}
+:root dialog.game-screen:has(.beat-pick)>header :is(.game-screen-leave,.game-screen-tool):not(#x):not(#y):not(#z){background:#fff!important;color:#1d1533!important;border:1px solid #e7e1f5!important;box-shadow:0 2px 6px rgb(60 40 120/.12)!important}
 .game-screen-body>.beat-pick{max-width:1040px}
 .beat-pick{display:grid;gap:16px;padding:2px 2px 18px;color:var(--ink)}
 @media(min-width:860px){.beat-pick{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:22px;padding-top:8px}}

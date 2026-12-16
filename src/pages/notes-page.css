@@ -81,3 +81,9 @@
 .notes-cards-copy small{font-size:.8rem;font-weight:650;color:var(--wb-muted,#777)}
 :root .workbench .notes-cards>:not(summary):not(#a){margin-left:16px!important;margin-right:16px!important}
 :root .workbench .notes-cards>:last-child:not(summary):not(#a){margin-bottom:16px!important}
+/* Touch screens show the ‹ › and ⋯ all the time, so the note keeps a strip at its top for them (they sat on its
+   tag and title), and ⋯ stays a small circle (the app's 44 px tap minimum stretched it into a tall oval). */
+@media(hover:none),(max-width:600px){
+ :root .workbench .wb-board .cozy-note-record .kono-sticky:not(#a):not(#b):not(#c):not(#d){padding-top:42px!important}
+}
+:root .workbench .wb-board .cozy-note-record .note-more>summary:not(#a):not(#b):not(#c){min-height:0!important;max-height:26px;padding:0!important;line-height:1}
