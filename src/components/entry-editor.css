@@ -3,6 +3,8 @@
 @media (max-width:700px){
  .wb-dialog .event-kind-chips:not(#x){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding:2px 4px 4px;scroll-snap-type:x proximity}
  .wb-dialog .event-kind-chips:not(#x)::-webkit-scrollbar{display:none}
+ /* The row's right end fades, so the types past the edge read as "swipe for more" (a chip cut in half looked broken). */
+ .wb-dialog .event-kind-chips:not(#x){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:28px}
  .wb-dialog .event-kind-chips:not(#x) button{flex:none;scroll-snap-align:start}
 }
 .editor-more>summary{padding:12px 0;font-weight:700;cursor:pointer}
@@ -37,9 +39,15 @@ dialog.entry-editor :is(fieldset,form)>label{min-width:0;max-width:100%}
 :root dialog.entry-editor .editor-actions>.editor-delete:not(#x):not(#y):hover{background:color-mix(in srgb,#b13c2a 8%,transparent)!important}
 /* The dialog's own title row: smaller, so the item's title leads. */
 :root dialog.entry-editor>header h2:not(#x):not(#y){font-size:1rem!important;color:var(--wb-muted)!important;font-weight:700!important}
+/* A new one has no title yet, so its heading reads like the Add chooser's (it looked like a step down from it). */
+:root dialog.entry-editor.is-new>header h2:not(#x):not(#y){font-size:1.3rem!important;color:var(--wb-ink)!important;font-weight:800!important}
 :root dialog.entry-editor form>fieldset>label>:is(input:not([type=checkbox]):not([type=radio]),select,textarea):not(#x):not(#y):not(#z){box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important}
 :root dialog.entry-editor .wb-field-label:not(#x){display:block;margin-bottom:6px;font-size:.72rem!important;font-weight:800!important;letter-spacing:.06em;text-transform:uppercase;color:var(--wb-muted,#7a6670)!important}
 /* A new event: quick start times above the exact ones. */
 .event-start-picks{display:flex;flex-wrap:wrap;gap:6px}
 :root dialog.entry-editor .event-start-picks button:not(#a):not(#b):not(#c){min-height:38px!important;margin:0!important;padding:0 13px!important;border-radius:12px!important;border:1px solid var(--wb-line)!important;background:var(--wb-surface,#fff)!important;color:var(--wb-ink)!important;font-weight:700!important;font-size:.88rem!important;box-shadow:none!important}
 :root dialog.entry-editor .event-start-picks button[aria-pressed=true]:not(#a):not(#b):not(#c){background:var(--wb-accent)!important;border-color:var(--wb-accent)!important;color:#fff!important}
+/* The "Soon" day row (Today, Tomorrow, the next days) runs past the edge too: fade its end the same way. */
+.wb-dialog .event-length-chips[aria-label="Soon"]:not(#x){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:28px;scrollbar-width:none}
+.wb-dialog .event-length-chips[aria-label="Soon"]:not(#x)::-webkit-scrollbar{display:none}
+.wb-dialog .event-length-chips[aria-label="Soon"]:not(#x)>button{flex:none}
