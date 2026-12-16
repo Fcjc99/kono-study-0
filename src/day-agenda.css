@@ -76,6 +76,7 @@
 :root[data-experience] .workbench .cozy-task-row:not(#x):not(#y) .cozy-task-copy::before{display:none!important}
 :root[data-experience] .workbench .cozy-task-row:not(#x):not(#y) .cozy-task-copy>h3{margin:0!important;font-size:1.02rem!important;font-weight:750;line-height:1.25;color:var(--wb-ink,#3a2b33);overflow-wrap:anywhere}
 :root[data-experience] .workbench .cozy-task-row:not(#x):not(#y) .cozy-task-copy>h3 .card-title-button{all:unset;cursor:pointer}
+:root[data-experience] .workbench .cozy-task-row:not(#x):not(#y) .cozy-task-copy>h3 .card-title-button:focus-visible{outline:2px solid var(--wb-accent,#e0607a);outline-offset:3px;border-radius:4px}
 :root[data-experience] .workbench .cozy-task-row:not(#x):not(#y) .cozy-task-copy>p{margin:2px 0 0!important;font-size:.8rem!important;color:var(--wb-muted,#7a6670)}
 :root[data-experience] .workbench .cozy-task-row.is-complete:not(#x):not(#y) .cozy-task-copy>h3{text-decoration:line-through;opacity:.6}
 :root[data-experience] .workbench .cozy-task-row:not(#x):not(#y) .cozy-task-actions{display:flex!important;flex-direction:row!important;align-items:center;gap:2px!important;margin:0!important;grid-column:auto!important;width:auto!important}
