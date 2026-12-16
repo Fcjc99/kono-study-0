@@ -23,7 +23,7 @@
 :root[data-experience='cozy'] .cozy-navigation .sidebar .nav-button[data-tab]:not(#a):not(#b):not(#c):not(#d)::after{display:none!important}
 :root[data-experience='cozy']:not([data-dark]):not([data-team]) .cozy-navigation .sidebar :is(.sidebar-music-slot>*,.profile-switcher,.sidebar-profile):not(#a){background:var(--wb-bg)!important;border-color:var(--wb-line)!important;box-shadow:none!important}
 /* The phone tab bar: white, a hairline, no glow. */
-:root[data-experience='cozy']:not([data-dark]) .mobile-nav.is-tabbar:not(#a){background:rgba(255,255,255,.94)!important;border-top:1px solid var(--wb-line)!important;box-shadow:none!important;backdrop-filter:blur(14px)}
+:root[data-experience='cozy']:not([data-dark]) .mobile-nav.is-tabbar:not(#a){background:#fff!important;border-top:1px solid var(--wb-line)!important;box-shadow:none!important;backdrop-filter:none}
 /* Buttons: plain ones (no class of their own) quiet white with a hairline; the main one in the accent. */
 :root[data-experience='cozy']:not([data-dark]) .workbench :is(.wb-panel,.card) :is(button:not([class]),button.secondary):not([aria-pressed=true]):not([role=tab]):not(#x){background:#fff!important;border:1px solid var(--wb-line)!important;box-shadow:none!important}
 /* Header chips (Search, ⋯, Set up): the same quiet white. */
