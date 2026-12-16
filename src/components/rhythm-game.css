@@ -38,7 +38,8 @@
 /* The levels: three cards, each with its rating and your best there. */
 .beat-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .beat-ui .beat-levels button:not(#x){display:grid!important;gap:1px!important;padding:9px 11px 9px!important;border-radius:16px!important;background:var(--card)!important;border:2px solid var(--line)!important;color:var(--ink)!important;transition:transform .12s!important}
-.beat-levels button span{font-size:.7rem;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--lv);white-space:nowrap}
+.beat-levels button span{font-size:.7rem;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--lv) 72%,#000);white-space:nowrap}
+/* (The level's name is a darker shade of its color: orange Medium on white was too faint to read.) */
 .beat-levels button b{font-size:1.65rem;font-weight:850;line-height:1.05;font-variant-numeric:tabular-nums}
 .beat-levels button small{font-size:.72rem;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .beat-ui .beat-levels button[aria-pressed=true]:not(#x){border-color:var(--lv)!important;background:color-mix(in srgb,var(--lv) 9%,white)!important;box-shadow:0 8px 18px -10px var(--lv)!important}
@@ -171,3 +172,8 @@
 .beat-mini-stars>i.is-on:not(#x){color:#f2b400;text-shadow:0 0 6px rgb(255 197 61/.45)}
 .beat-songs .beat-song-best{position:absolute;right:10px;top:50%;translate:0 -50%;display:flex;align-items:center;gap:8px}
 .beat-levels .beat-mini-stars:not(#x){font-size:.82rem}
+/* The song select is light in dark mode too, so its small grey text keeps its own color (dark mode lightens small
+   text for dark backgrounds, which made "Not played" and the song details faint on these white cards). */
+:root[data-dark] .beat-pick :is(.beat-levels small,.beat-songs small,.beat-list-head span,.beat-blurb,.beat-warmup span):not(#x){color:var(--sub)}
+:root[data-dark] .beat-pick :is(.beat-levels b,.beat-songs b,.beat-list h3):not(#x){color:var(--ink)}
+:root[data-dark] .beat-pick .beat-levels button span:not(#x){color:color-mix(in srgb,var(--lv) 72%,#000)}

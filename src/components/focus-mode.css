@@ -11,6 +11,9 @@
 .fm-spacer{width:40px}
 .fm-body{flex:1;display:grid;justify-items:center;align-content:center;gap:14px;text-align:center;padding:12px 0}
 .fm-body h2{margin:0;font-size:clamp(1.4rem,5.6vw,1.9rem);font-weight:800;color:#fff;max-width:28ch}
+/* The coral theme colors every heading with its ink (dark brown): on the always-dark focus screen that hid the
+   task's name in light mode. */
+:root .fm-body h2:not(#x){color:#fff}
 .fm-sub{margin:-6px 0 0;font-size:.92rem;opacity:.72;max-width:40ch}
 .fm-pick{display:flex;gap:8px;align-items:center;font-size:.82rem;opacity:.85}
 .focus-mode .fm-pick select:not(#x){max-width:240px!important;min-height:36px!important;margin:0!important;padding:6px 10px!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.25)!important;background:rgba(255,255,255,.08)!important;box-shadow:none!important;color:#fff!important;font:inherit!important;font-size:16px!important}
