@@ -65,7 +65,11 @@ export default function EntryEditor({edit,data,save,share,photoCloud=null,draftS
  // a copy of it, joined to its series.
  const [moreDates,setMoreDates]=useState<string[]>([]),[moreOpen,setMoreOpen]=useState(false)
  // On a phone the optional extras (where, repeat, driver, steps, how long) sit behind "More options", unless this item already uses them.
- const [extrasOpen,setExtrasOpen]=useState(()=>{try{if(!window.matchMedia('(max-width:700px)').matches)return true}catch{return true}return !!(entry.endDate||entry.location||entry.travelMinutes||entry.driver||entry.estimatedMinutes||(entry.subtasks as unknown[]|undefined)?.length)})
+ // Today › "Break into steps" opens this editor with the steps showing.
+ // The flag is cleared after commit: a render React throws away (while something below suspends) must not use it up.
+ const [toSteps]=useState(()=>{try{return sessionStorage.getItem('kono-open-steps')===String(entry.id)}catch{return false}})
+ useEffect(()=>{try{sessionStorage.removeItem('kono-open-steps')}catch{/* fine */}if(!toSteps)return;const t=window.setTimeout(()=>document.querySelector('dialog[open] .wb-subtasks')?.scrollIntoView({block:'center'}),250);return()=>window.clearTimeout(t)},[toSteps])
+ const [extrasOpen,setExtrasOpen]=useState(()=>{if(toSteps)return true;try{if(!window.matchMedia('(max-width:700px)').matches)return true}catch{return true}return !!(entry.endDate||entry.location||entry.travelMinutes||entry.driver||entry.estimatedMinutes||(entry.subtasks as unknown[]|undefined)?.length)})
  const seriesDays=new Set(seriesId?(isEvent?data.calendarEvents.filter(e=>e.recurringId===seriesId).map(e=>e.date):data.tasks.filter(t=>t.recurringId===seriesId).map(t=>t.due)):[])
  const added=moreDates.filter(d=>d!==(isEvent?eventDate:due)&&!seriesDays.has(d))
  const saveExtraDates=(next:string[])=>{setExtraDates(next);try{localStorage.setItem(extraDatesKey,JSON.stringify(next))}catch{/* Best effort; the editor is still the source of truth while open. */}}
