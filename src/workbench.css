@@ -108,7 +108,8 @@ html:has(.workbench){scroll-padding-bottom:76px}
 .kono-speech-bubble button{position:absolute;top:2px;right:2px;min-height:26px;min-width:26px;width:26px;height:26px;padding:0;border:0;background:transparent;color:var(--wb-muted);line-height:1;font-size:1rem}
 @keyframes kono-bubble-in{0%{opacity:0;transform:translateY(-8px)}100%{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.kono-speech-bubble{animation:none}}
-@media(max-width:700px){.kono-speech-bubble{top:calc(env(safe-area-inset-top,0px) + 12px);right:12px}}
+/* Phones: just under the sticky header (z-index 60), which used to cover the top of the bubble. */
+@media(max-width:700px){.kono-speech-bubble{top:calc(env(safe-area-inset-top,0px) + 60px);right:12px}}
 .wb-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .workbench .save-status{margin:0;padding:0;border:0;background:none;color:inherit}
 .wb-panel,.workbench .card{padding:22px;margin:0 0 22px;border:1px solid var(--wb-line);border-radius:var(--wb-radius);background:var(--wb-surface);box-shadow:0 3px 12px #00000005;color:var(--wb-ink);min-width:0}
@@ -366,6 +367,8 @@ html[data-theme] .brand:has(.kono-weather-chip):after,html[data-theme] .sidebar:
 .wb-check{display:flex!important;gap:10px;align-items:center;min-height:44px}
 .wb-weekday-picker{row-gap:6px}
 .wb-weekday-all{font-weight:600;padding-right:12px;margin-right:2px;border-right:1px solid var(--wb-line)}
+/* Phones: the days in two even columns under "Every day" (they wrapped into ragged rows). */
+@media(max-width:600px){.wb-weekday-picker:not(#x){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}.wb-weekday-picker>label:not(#x){white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:0}.wb-weekday-picker>.wb-weekday-all:not(#x){grid-column:1/-1;border-right:0;padding-right:0;margin-right:0;padding-bottom:6px;border-bottom:1px solid var(--wb-line)}}
 .wb-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin:20px 0}
 .wb-themes button{display:grid;gap:8px;text-align:left}.wb-themes span{height:32px;width:100%;border-radius:5px;background:#b15363}
 .wb-themes [aria-pressed="true"]{outline:2px solid var(--wb-accent)}.theme-sakura span{background:#ba6e96}.theme-professional span{background:#305476}.theme-forest span{background:#326e4e}.theme-ocean span{background:#2987ab}.theme-midnight span{background:#24304c}.theme-paper span{background:#d5d1c5}
@@ -377,7 +380,9 @@ html[data-theme] .brand:has(.kono-weather-chip):after,html[data-theme] .sidebar:
 .workbench .time-12-input{display:flex;gap:4px}.workbench .time-12-input select{padding:8px 5px;min-width:54px}
 
 .workbench .weather-mode-grid{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
-.workbench.text-large{font-size:1.125rem}.text-large button:where(:not(.medal-cove button)),.text-large input:where(:not(.medal-cove input)),.text-large select,.text-large textarea{font-size:1.125rem}
+/* Large text: the page root is 112.5% (Workspace sets html[data-text]), so every rem size grows; the workbench and
+   its controls are 1rem of that (1.125rem here would have stacked to 127%). */
+html[data-text=large]{font-size:112.5%}.workbench.text-large{font-size:1rem}.text-large button:where(:not(.medal-cove button)),.text-large input:where(:not(.medal-cove input)),.text-large select,.text-large textarea{font-size:1rem}
 .workbench.density-compact .wb-panel{padding:16px;margin-bottom:14px}.density-compact .wb-record{padding:12px;margin:8px 0}
 .workbench[data-decoration="false"] .wb-sticky{box-shadow:none}.workbench[data-decoration="false"] .wb-brand>span{border-radius:6px}
 .wb-bottom-nav{display:none}
@@ -438,7 +443,9 @@ html[data-theme] .brand:has(.kono-weather-chip):after,html[data-theme] .sidebar:
 @media(prefers-reduced-motion:reduce){.workbench *{scroll-behavior:auto!important;transition:none!important}}
 .workbench .people-filter .people-filter-all{--kid-color:#8a7f86}
 .workbench .people-filter .people-filter-all[aria-pressed=false]{text-decoration:none;opacity:.85;border-style:solid!important}
-.save-toast{position:fixed;inset:auto auto max(20px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);margin:0;z-index:2147483000;display:flex;align-items:center;gap:10px;max-width:min(92vw,520px);padding:10px 12px 10px 16px;border:0;border-radius:999px;background:#2f6b4a;color:#fff;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.22);animation:save-toast-in .22s ease-out}
+/* width:max-content: centered by left:50%, the toast only had half the screen to fill, so short messages wrapped
+   into a tall narrow bubble. */
+.save-toast{width:max-content;position:fixed;inset:auto auto max(20px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);margin:0;z-index:2147483000;display:flex;align-items:center;gap:10px;max-width:min(92vw,520px);padding:10px 12px 10px 16px;border:0;border-radius:999px;background:#2f6b4a;color:#fff;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.22);animation:save-toast-in .22s ease-out}
 .save-toast.is-problem{background:#9b2d43}
 .save-toast button{background:rgba(255,255,255,.18)!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:999px!important;min-height:0!important;width:28px;height:28px;padding:0!important;flex:none}
 @keyframes save-toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}

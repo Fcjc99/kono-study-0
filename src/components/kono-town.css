@@ -70,6 +70,8 @@
 .kono-book-face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .kono-book-face>img.kono-outfit{inset:auto}
 .kono-book-page li.is-missing .kono-book-pic{filter:grayscale(1) brightness(.2);opacity:.28}
+/* Dark mode: a friend not met yet is a soft light silhouette (dark on the dark card, it all but vanished). */
+:root[data-dark] .kono-book-page li.is-missing .kono-book-pic{filter:grayscale(1) brightness(1.6) contrast(.4);opacity:.3}
 .kono-perks ul{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
 .island-year{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .island-year li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 6%,var(--wb-surface,#fff))}

@@ -1,4 +1,4 @@
-import type {CSSProperties} from 'react'
+import {useEffect,useState,type CSSProperties} from 'react'
 import type {Entry} from '../store/workspace'
 import {lazyPanel} from '../lazyPanel'
 import {toneVars} from '../store/tones'
@@ -10,7 +10,10 @@ const Flashcards=lazyPanel(()=>import('../components/Flashcards'))
 export default function NotesPage({w}:{w:PageContext}){
  const {notes,run,save,profile,data,create,edit,subjects,subject,setSubject,boardView,setBoardView,card,draftScope,navigate,hiddenPages}=w
  // Study › Flashcards › Practice opens the Notes page with the flashcards open.
- const openCards=(()=>{try{const on=sessionStorage.getItem('kono-open-flashcards')==='1';sessionStorage.removeItem('kono-open-flashcards');return on}catch{return false}})()
+ // Read the flag once (a re-render would otherwise close the cards again; it is cleared after commit) and bring them into view (again once the
+ // lazily loaded cards have made the page long enough).
+ const [openCards]=useState(()=>{try{return sessionStorage.getItem('kono-open-flashcards')==='1'}catch{return false}})
+ useEffect(()=>{try{sessionStorage.removeItem('kono-open-flashcards')}catch{/* fine */}if(!openCards)return;const go=()=>document.getElementById('flashcards')?.scrollIntoView({block:'start'}),timers=[150,700,1400].map(ms=>window.setTimeout(go,ms));return()=>timers.forEach(t=>window.clearTimeout(t))},[openCards])
  const reorder=(from:string,to:string)=>{const sorted=[...notes].sort((a,b)=>(a.position??0)-(b.position??0)),moving=sorted.find(n=>n.id===from);if(!moving||from===to)return;const order=sorted.filter(n=>n.id!==from);order.splice(order.findIndex(n=>n.id===to),0,moving);void run(()=>save(d=>({...d,notes:d.notes.map(n=>n.profileId===profile.id?{...n,position:order.findIndex(x=>x.id===n.id)}:n)})),'Board order saved.')}
  const move=(id:string,by:number)=>{const sorted=[...notes].sort((a,b)=>(a.position??0)-(b.position??0)),index=sorted.findIndex(n=>n.id===id),target=index+by;if(!sorted[target])return;[sorted[index],sorted[target]]=[sorted[target],sorted[index]];void run(()=>save(d=>({...d,notes:d.notes.map(n=>n.profileId===profile.id?{...n,position:sorted.findIndex(x=>x.id===n.id)}:n)})),'Board order saved.')}
  const noteBoard=(pinnedOnly=false)=><section className={'wb-panel wb-board board-'+(data.settings.boardStyle??'paper')}>

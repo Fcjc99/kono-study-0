@@ -2928,7 +2928,9 @@ test('Sanctuary: KONO today is a slim bar right under the island window, inside 
  const above=await page.waitForFunction(()=>{const b=document.querySelector('.kono-bar')?.getBoundingClientRect(),i=document.querySelector('.wb-island')?.getBoundingClientRect();if(!b||!i)return false;const key=Math.round(b.top)+':'+Math.round(i.bottom),w=window;const settled=w.__konoBarKey===key;w.__konoBarKey=key;return settled&&{gap:b.top-i.bottom}},null,{timeout:10000,polling:250}).then(h=>h.jsonValue())
  const b=await bar.boundingBox(),i=await island.boundingBox(),docY=await page.evaluate(()=>scrollY)
  if(process.env.KONO_SHOTS){await page.screenshot({fullPage:true,path:process.env.KONO_SHOTS+'/kono-bar.png',clip:{x:b.x-10,y:b.y+docY-10,width:b.width+20,height:b.height+200}});await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);const pb=await bar.evaluate(e=>{const r=e.getBoundingClientRect();return {y:r.top+scrollY,height:r.height}});await page.screenshot({fullPage:true,path:process.env.KONO_SHOTS+'/kono-bar-phone.png',clip:{x:0,y:Math.max(0,pb.y-10),width:390,height:pb.height+160}});await page.setViewportSize({width:1280,height:900});await page.waitForTimeout(400)}
- assert.ok(b.height<260,'the KONO bar stays compact (speech bubble, meters, one row of buttons, a note from KONO): '+b.height+'px')
+ // 260px at normal text; this plan uses large text, which scales the page root (112.5%), so the limit scales too.
+ const textScale=await page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).fontSize)/16)
+ assert.ok(b.height<260*textScale,'the KONO bar stays compact (speech bubble, meters, one row of buttons, a note from KONO): '+b.height+'px at text ×'+textScale)
  assert.ok(Math.abs(above.gap)<=1,'the KONO bar sits right under the island window, in the same card: '+above.gap+'px')
  await (await kono(page)).getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'Decorate'}).click()
  const nav=page.getByRole('navigation',{name:'Decoration categories'})

@@ -19,6 +19,7 @@
 .landing-form .primary:hover:not(:disabled){transform:translateY(-1px);filter:saturate(1.08)}
 .landing-form .primary:active:not(:disabled){transform:translateY(1px) scale(.99)}
 .landing .onboarding-demo{margin:2px 0 0;font-size:.95rem}
+.landing .onboarding-demo small{display:block;margin-top:6px}
 .landing-demo{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--wb-accent,#d4574a) 45%,transparent);background:transparent;color:var(--wb-accent,#c2493d);font-weight:700;cursor:pointer}
 .landing-demo:hover{background:color-mix(in srgb,var(--wb-accent,#d4574a) 9%,transparent)}
 .landing-demo:focus-visible{outline:3px solid color-mix(in srgb,var(--wb-accent,#d4574a) 55%,transparent);outline-offset:2px}

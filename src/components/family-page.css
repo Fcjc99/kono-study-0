@@ -3,6 +3,8 @@
 .family-shared>h2{margin:0 2px}
 /* Family: the kid picker and ⋯ on top; the shared lists as two tabs. */
 .family-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+/* No kids yet: the ⋯ menu sits at the right end of the card (alone on the left it looked stray). */
+.family-head:not(:has(.family-kids)){justify-content:flex-end;margin-bottom:4px}
 .family-kids{flex:1;display:flex;gap:8px;overflow-x:auto;padding:2px}
 .workbench .family-kids button:not(#x){flex:none!important;display:inline-flex!important;align-items:center!important;gap:7px!important;margin:0!important;min-height:40px!important;padding:3px 14px 3px 4px!important;border-radius:99px!important;border:1px solid var(--wb-line)!important;background:var(--wb-surface)!important;box-shadow:none!important;color:var(--wb-ink)!important;font-weight:800!important}
 .workbench .family-kids button[aria-pressed=true]:not(#x){background:var(--kid-color,var(--wb-accent))!important;border-color:transparent!important;color:#fff!important}

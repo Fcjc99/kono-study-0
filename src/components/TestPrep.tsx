@@ -27,7 +27,7 @@ export default function TestPrep({data,profileId,exam,today,nowClock,subject,sav
  return <Modal title={'Get ready: '+exam.title} close={close}><div className="test-prep">
   <p className="test-prep-when"><b>{new Date(exam.due+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</b> · {left<=0?'today':left===1?'tomorrow':'in '+left+' days'}{subject?' · '+subject:''}</p>
   <div className="test-prep-kono"><img src={what?'/garden/kono/read.webp':'/garden/kono/question.webp'} alt="" aria-hidden="true" width={56} height={56}/>
-   <p>{left<=0?'It’s today! A quick look at your flashcards, then you’ve got this.':what?'You have '+what+(subject?' for '+subject:'')+'. A little each day sticks better than one long night.':'No flashcards'+(subject?' for '+subject:'')+' yet. Make a study set from your notes and every session has something to practise.'}</p></div>
+   <p>{left<=0?'It’s today! A quick look at your flashcards, then you’ve got this.':what?'You have '+what+(subject?' for '+subject:'')+'. A little each day sticks better than one long night.':'No flashcards'+(subject?' for '+subject:'')+' yet. Make a study set from your notes and every session has something to practice.'}</p></div>
   {!what&&left>0&&<button type="button" className="test-prep-make" onClick={()=>{close();onMakeSet()}}>✍️ Make a study set now</button>}
   {left<=0&&m.cardsDue>0&&<button type="button" className="primary" onClick={()=>{close();onPractice()}}>Practise {m.cardsDue} card{m.cardsDue===1?'':'s'}</button>}
   {already.length>0&&<p className="wb-muted test-prep-already">{already.length} review session{already.length===1?' is':'s are'} already planned. Adding these replaces {already.length===1?'it':'them'}.</p>}

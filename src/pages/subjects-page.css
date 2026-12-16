@@ -36,6 +36,10 @@
 .workbench .class-cards .class-card:not(#x):not(#y):hover{transform:translateY(-3px)}
 .workbench .class-cards .class-card.active:not(#x):not(#y){outline:0!important;box-shadow:0 0 0 3px var(--wb-surface,#fff),0 0 0 6px var(--subject,#7a6672),0 16px 30px -14px color-mix(in srgb,var(--subject,#7a6672) 85%,#000)!important}
 .workbench .class-cards .class-card strong:not(#x){padding-right:44px;font-size:1.12rem}
+/* Unassigned has no progress ring in its corner, so its name uses the whole width (it broke as "Unassign-ed" on a
+   folding phone); no class name breaks mid-word. */
+.workbench .class-cards .class-card.is-loose strong:not(#x){padding-right:0}
+.workbench .class-cards .class-card strong:not(#x){overflow-wrap:normal;word-break:normal;hyphens:manual}
 .workbench .class-cards .class-card>span:last-child:not(.class-card-ring){display:inline-flex;align-self:end;justify-self:start;margin-top:auto;padding:4px 10px!important;border-radius:99px;background:rgba(255,255,255,.22);backdrop-filter:blur(4px)}
 .class-card-ring{--p:100;position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.28) 0);margin:0!important;padding:0!important}
 .class-card-ring::before{content:'';position:absolute;inset:4px;border-radius:50%;background:color-mix(in srgb,var(--subject,#7a6672) 82%,#000)}

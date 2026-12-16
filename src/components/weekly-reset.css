@@ -1,7 +1,9 @@
 /* The weekly reset with KONO (WeeklyReset.tsx), loaded with it. */
 .weekly-reset{display:grid;gap:14px}
 .wr-steps{display:flex;gap:6px;list-style:none;margin:0;padding:0}
-.wr-steps li{flex:1;height:6px;border-radius:999px;background:color-mix(in srgb,var(--wb-text,#333) 12%,transparent)}
+.wr-steps li{flex:1;height:6px;border-radius:999px;background:color-mix(in srgb,var(--wb-ink,#333) 16%,transparent)}
+/* Dark mode: the steps still to come were dark grey on dark (only the current one showed). */
+:root[data-dark] .wr-steps li:not(.is-now):not(.is-past){background:rgb(255 255 255/.16)}
 .wr-steps li.is-past{background:color-mix(in srgb,var(--wb-accent,#c06b8a) 55%,transparent)}
 .wr-steps li.is-now{background:var(--wb-accent,#c06b8a)}
 .wr-kono{display:flex;align-items:flex-end;gap:10px}

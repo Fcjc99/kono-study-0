@@ -11,6 +11,11 @@
 .game-screen:has(.beat-pick){background:radial-gradient(90% 50% at 85% 0,#fde8f2 0,rgba(253,232,242,0) 60%),linear-gradient(180deg,#f6f2ff,#efe9ff);color:#1d1533}
 .game-screen:has(.beat-pick)>header .game-screen-leave:not(#x),.game-screen:has(.beat-pick)>header .game-screen-tool:not(#x){background:#fff!important;color:#1d1533!important;border-color:#e7e1f5!important}
 .game-screen-body:has(>.beat-pick){align-content:start}
+/* Dark mode paints every dialog dark (dark-mode.css), which left the song select's dark text on a dark screen:
+   keep it light there too, header buttons included. */
+:root .workbench dialog.game-screen:has(.beat-pick):not(#x):not(#y){background:radial-gradient(90% 50% at 85% 0,#fde8f2 0,rgba(253,232,242,0) 60%),linear-gradient(180deg,#f6f2ff,#efe9ff)!important;color:#1d1533!important}
+:root .workbench dialog.game-screen:has(.beat-pick)>header :is(strong,h2):not(#x){color:#1d1533!important}
+:root dialog.game-screen:has(.beat-pick)>header :is(.game-screen-leave,.game-screen-tool):not(#x):not(#y):not(#z){background:#fff!important;color:#1d1533!important;border:1px solid #e7e1f5!important;box-shadow:0 2px 6px rgb(60 40 120/.12)!important}
 .game-screen-body>.beat-pick{max-width:1040px}
 .beat-pick{display:grid;gap:16px;padding:2px 2px 18px;color:var(--ink)}
 @media(min-width:860px){.beat-pick{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:22px;padding-top:8px}}
@@ -33,7 +38,8 @@
 /* The levels: three cards, each with its rating and your best there. */
 .beat-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .beat-ui .beat-levels button:not(#x){display:grid!important;gap:1px!important;padding:9px 11px 9px!important;border-radius:16px!important;background:var(--card)!important;border:2px solid var(--line)!important;color:var(--ink)!important;transition:transform .12s!important}
-.beat-levels button span{font-size:.7rem;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--lv);white-space:nowrap}
+.beat-levels button span{font-size:.7rem;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--lv) 72%,#000);white-space:nowrap}
+/* (The level's name is a darker shade of its color: orange Medium on white was too faint to read.) */
 .beat-levels button b{font-size:1.65rem;font-weight:850;line-height:1.05;font-variant-numeric:tabular-nums}
 .beat-levels button small{font-size:.72rem;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .beat-ui .beat-levels button[aria-pressed=true]:not(#x){border-color:var(--lv)!important;background:color-mix(in srgb,var(--lv) 9%,white)!important;box-shadow:0 8px 18px -10px var(--lv)!important}
@@ -166,3 +172,8 @@
 .beat-mini-stars>i.is-on:not(#x){color:#f2b400;text-shadow:0 0 6px rgb(255 197 61/.45)}
 .beat-songs .beat-song-best{position:absolute;right:10px;top:50%;translate:0 -50%;display:flex;align-items:center;gap:8px}
 .beat-levels .beat-mini-stars:not(#x){font-size:.82rem}
+/* The song select is light in dark mode too, so its small grey text keeps its own color (dark mode lightens small
+   text for dark backgrounds, which made "Not played" and the song details faint on these white cards). */
+:root[data-dark] .beat-pick :is(.beat-levels small,.beat-songs small,.beat-list-head span,.beat-blurb,.beat-warmup span):not(#x){color:var(--sub)}
+:root[data-dark] .beat-pick :is(.beat-levels b,.beat-songs b,.beat-list h3):not(#x){color:var(--ink)}
+:root[data-dark] .beat-pick .beat-levels button span:not(#x){color:color-mix(in srgb,var(--lv) 72%,#000)}

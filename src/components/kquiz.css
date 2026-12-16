@@ -60,6 +60,7 @@ button.kquiz-material-row:hover{border-color:var(--wb-accent)}
 .kquiz-make-steps{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
 .kquiz-make-steps li{padding:4px 10px;border-radius:99px;font-size:.78rem;font-weight:800;background:rgba(255,255,255,.6);color:var(--wb-muted)}
 .kquiz-make-steps li.is-on{background:#6a4fe0;color:#fff}
+:root[data-dark] .kquiz-make-steps li:not(.is-on):not(#x){background:rgb(255 255 255/.1)!important;color:#d9d0e6!important;opacity:1!important}
 .kquiz-make .kquiz-entry{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .workbench .kquiz-make .kquiz-entry button:not(#x){display:grid!important;justify-items:center!important;align-content:start!important;gap:4px!important;margin:0!important;min-height:96px!important;padding:12px 6px!important;border-radius:16px!important;background:var(--wb-surface)!important;border:1px solid var(--wb-line)!important;box-shadow:none!important;text-align:center!important;color:var(--wb-ink)!important}
 .workbench .kquiz-make .kquiz-entry button[aria-pressed=true]:not(#x){border:2px solid #6a4fe0!important;background:color-mix(in srgb,#6a4fe0 8%,var(--wb-surface))!important}
