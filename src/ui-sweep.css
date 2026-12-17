@@ -51,6 +51,8 @@ html :is(.workbench,.wb-dialog) button:is(.primary,.secondary){font-size:inherit
 .workbench .account-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .workbench .account-actions>.button-link{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;border:1px solid var(--wb-line);border-radius:14px;background:var(--wb-surface);color:var(--wb-ink);font-size:inherit!important;font-weight:650;cursor:pointer}
 :root[data-experience='cozy'] .workbench .account-actions>.button-link{border-radius:16px;border-color:var(--cute-edge);background:linear-gradient(180deg,#fffdfb,#ffedf4);color:var(--cute-ink);box-shadow:inset 0 2px 0 #fff,0 3px 0 #dcb6c5,0 5px 9px #78465a0c}
+/* Dark: the file-picker label matches the dark buttons beside it (it kept its light pink gradient). */
+:root[data-dark][data-experience='cozy'] .workbench .account-actions>.button-link{background:var(--dark-raised,#2a2330);color:var(--wb-ink);border-color:var(--wb-line);box-shadow:none}
 .workbench .account-actions>.button-link input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}
 .workbench .account-actions>.button-link:focus-within{outline:3px solid var(--wb-accent);outline-offset:2px}
 /* Loose disclosures directly in a settings panel get the same card as the ones inside Backups. */
