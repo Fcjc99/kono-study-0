@@ -285,6 +285,12 @@ function Workspace({store}:{store:Store}){
  // While an action that shows its own "Done… · Undo" runs, and for a few seconds after (KONO saving the
  // stickers or snack it earned), saves don't also flash "✓ Saved": on a phone they stacked up.
  const ownConfirmation=useRef(false),quietUntil=useRef(0)
+ // A ⋯ menu that would open under the tab bar (or past the screen's bottom) opens upward instead.
+ useEffect(()=>{const flip=(e:Event)=>{const d=e.target;if(!(d instanceof HTMLDetailsElement))return;d.classList.remove('menu-up');if(!d.open)return
+  const panel=d.querySelector<HTMLElement>(':scope>.header-more-menu,:scope>.today-card-menu,:scope.card-more>div');if(!panel)return
+  const r=panel.getBoundingClientRect(),floor=innerHeight-(matchMedia('(max-width:900px)').matches?96:12)
+  if(r.bottom>floor&&d.getBoundingClientRect().top-r.height>70)d.classList.add('menu-up')}
+  document.addEventListener('toggle',flip,true);return()=>document.removeEventListener('toggle',flip,true)},[])
  useEffect(()=>{const mark=()=>{lastInput.current=Date.now()};window.addEventListener('pointerdown',mark,true);window.addEventListener('keydown',mark,true);return()=>{window.removeEventListener('pointerdown',mark,true);window.removeEventListener('keydown',mark,true)}},[])
  // Something just added (an event, homework or a test) that the Me/kids filter would hide is shown again, so
  // it never seems to vanish (revealAdded is set further down, where the filter lives).
