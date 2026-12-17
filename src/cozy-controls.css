@@ -32,7 +32,8 @@
 :root[data-experience='cozy'] :is(.nav-button,.mobile-nav button):nth-child(6)>span:first-child{background:linear-gradient(#ffe9df,#efbfac);color:#8f5745}
 :root[data-experience='cozy'] :is(.nav-icon,.mobile-nav button>span) svg{width:23px;height:23px;stroke-width:2;filter:drop-shadow(0 1px 0 #fff8)}
 :root[data-experience='cozy'] .mobile-nav button.active{background:#f9d8e7;border:2px solid #b3527d;color:#70324e;box-shadow:inset 0 2px 0 white,0 3px 0 #b77f96}
-:root[data-experience='cozy'] .kono-action-icon{background:#f8dbe8;border-radius:7px;padding:3px;box-sizing:content-box;color:#8b3b61}
+/* Action icons sit on a soft tile of the plan's accent, mixed into the surface so dark mode gets a dark tile. */
+:root[data-experience='cozy'] .kono-action-icon{background:color-mix(in srgb,var(--wb-accent,#c65053) 16%,var(--wb-surface,#fff));border-radius:7px;padding:3px;box-sizing:content-box;color:color-mix(in srgb,var(--wb-accent,#c65053) 78%,var(--wb-ink,#3d2a33))}
 :root[data-experience='cozy'] .icon-copy{background:#e8dff6;color:#6f4c93}
 :root[data-experience='cozy'] .icon-trash{background:#f9dfd9;color:#963e3e}
 :root[data-experience='cozy'] .cozy-task-actions button:last-child{background:#fff4f0;color:#923f42;border-color:#dfafa5}

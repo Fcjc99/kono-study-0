@@ -6,7 +6,7 @@
  * itself carries no theme/experience scoping, so it still matches every <aside class="kono-radio">
  * regardless of where it's mounted). Without cancelling it here, the cassette renders pinned to the
  * viewport's own corner instead of sitting inside its actual container -- looking randomly
- * off-center wherever that corner doesn't line up with the panel around it. */:root[data-theme='professional'] .kono-radio:after{display:none!important}
+ * off-center wherever that corner doesn't line up with the panel around it. */
 
 /* Keep individual pinboard notes paper-sized, including a board with one note. */
 .wb-board-canvas:not(.is-list){grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
@@ -40,59 +40,15 @@
 .workbench .wb-sticky{position:relative;padding:28px 18px 18px;border-radius:3px 3px 12px 4px;border:1px solid #ffffff88;background:var(--note-paper);color:var(--note-ink);box-shadow:3px 8px 12px #40251738,inset 0 1px #ffffffcc}.wb-sticky h3{font-family:Georgia,serif;font-size:1.25rem!important}.wb-note-wrap:nth-child(even) .push-pin{background:#2c83d1}.wb-note-wrap:nth-child(3n) .push-pin{background:#56b994}.wb-sticky .push-pin{top:-10px;pointer-events:none}.workbench .wb-sticky .wb-toolbar button,.workbench .wb-sticky .wb-actions summary{background:#ffffffa8;color:var(--note-ink);border-color:#00000018;font-size:.875rem}.workbench .wb-move button{background:#fff7e5;color:#63422f;border-color:#71483844;min-height:44px}
 :root[data-theme='coral']{--wb-bg:#fcf3ec;--wb-surface:#fffdf8;--wb-ink:#4b302a;--wb-accent:#c65053;--wb-line:#efcfc3}.workbench:where([data-decoration='true']){background:radial-gradient(ellipse at 90% 2%,#efb8c330,transparent 34%),var(--wb-bg)}
 :root[data-theme='sakura'] .wb-header{background:linear-gradient(120deg,#fffaf1,#ffe7ef);border-color:#ecc1ce}:root[data-theme='sakura'] .wb-sidebar{background:linear-gradient(100deg,#ffffff12,transparent 24%),linear-gradient(#755040,#5b392f)}
-:root[data-theme='professional']{--wb-bg:#f5f5f7;--wb-surface:#fff;--wb-ink:#1d1d1f;--wb-muted:#61616a;--wb-accent:#303c48;--wb-line:#dcdce2}
-:root[data-theme='professional'] .workbench{background:#f5f5f7}:root[data-theme='professional'] .workbench .wb-sidebar{background:linear-gradient(180deg,#303b45,#202a32);border-color:#1e262d;box-shadow:inset -1px 0 #ffffff12}:root[data-theme='professional'] .wb-brand>.brand-mark{background:linear-gradient(#fafafa,#dce1e5);border-color:#b6bec5;color:#2b3540;box-shadow:0 3px 0 #111b22}:root[data-theme='professional'] .wb-brand i,:root[data-theme='professional'] .wb-sidebar nav button:after{display:none!important}
-:root[data-theme='professional'] .workbench .wb-sidebar nav button[aria-current='page']{background:#f4f6f7;color:#26343e;border:1px solid #fff;border-radius:9px;box-shadow:0 3px 8px #0002}:root[data-theme='professional'] .wb-sidebar [aria-current='page'] .wb-nav-icon{background:#e0e7ec;color:#334d5e}:root[data-theme='professional'] .wb-tabs-label{color:#c3cdd5}:root[data-theme='professional'] .wb-profile{background:#edf0f3;border-color:#bdc8d1;color:#26343e;box-shadow:none}
-:root[data-theme='professional'] .workbench .wb-header{background:linear-gradient(#fff,#f7f7f9);border:1px solid #dedee3;border-radius:18px}:root[data-theme='professional'] .workbench h1,:root[data-theme='professional'] .workbench h2,:root[data-theme='professional'] .wb-sticky h3{font-family:system-ui,sans-serif}
-:root[data-theme='professional'] .workbench .wb-board:not(.board-plain){border:7px solid #aeb7bf;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #f5f7f8,0 10px 26px #17233114}:root[data-theme='professional'] .wb-board:not(.board-plain)>.wb-board-heading{background:linear-gradient(#fff,#edf0f3);color:#27343d;border-color:#d8dee3}:root[data-theme='professional'] .wb-board:not(.board-plain)>.wb-toolbar{background:#f7f8fa;color:#27343d;border-color:#d8dee3}:root[data-theme='professional'] .wb-board:not(.board-plain)>.wb-board-canvas{background:#f0f2f4;background-image:none}:root[data-theme='professional'] .wb-board-empty{background:#f0f2f4;color:#52606a;font-family:system-ui,sans-serif}:root[data-theme='professional'] .wb-board-tray{background:linear-gradient(#d7dce1,#a9b4bd);border-color:#eef1f4}:root[data-theme='professional'] .wb-board-tray span{visibility:hidden}
-:root[data-theme='professional'] .workbench .wb-sticky{background:#fff!important;color:#25313b!important;border:1px solid #d3dae0;border-top:4px solid #657e91;border-radius:5px;box-shadow:0 4px 10px #24303b0c}:root[data-theme='professional'] .workbench .wb-move button{background:#fff;color:#34424d;border-color:#ccd5dd}:root[data-theme='professional'] .workbench .sanctuary-card{border-color:#aab4bd!important;box-shadow:0 10px 25px #17233114;filter:none!important}
-:root[data-theme='midnight'] .wb-header{background:var(--wb-surface);border-color:var(--wb-line)}:root[data-theme='midnight'] .workbench .wb-panel:not(.wb-board){background:var(--wb-surface)}
 /* planner-day-board/tomorrow-extra-list/wb-class-due are "recessed paper" zones with a hardcoded
  * cream background everywhere else, so their (inherited) text stays a readable dark ink. Midnight's
  * ink is light for its own dark surfaces, so those same zones need a dark recess instead, or the
  * text goes near-invisible. */
-:root[data-theme='midnight'] .planner-day-board,:root[data-theme='midnight'] .tomorrow-extra-list,:root[data-theme='midnight'] .wb-class-due{background:var(--wb-bg);border-color:var(--wb-line)}
 /* Modern needs the same counter-overrides Professional needed above: everything in this file down to
  * here is unscoped Cozy restoration (brown sidebar, cream/pink header, flower accents, decorative
  * board frame) that otherwise leaks straight through any experience that doesn't explicitly cancel it. */
-:root[data-theme='modern'] .workbench{background:var(--wb-bg)}
-:root[data-theme='modern'] .workbench .wb-sidebar{background:var(--wb-surface);border-color:var(--wb-line);box-shadow:none}
-:root[data-theme='modern'] .wb-brand>.brand-mark{background:var(--wb-bg);border-color:var(--wb-line);color:var(--wb-ink);box-shadow:none}
-:root[data-theme='modern'] .wb-brand i,:root[data-theme='modern'] .wb-sidebar nav button:after{display:none!important}
-:root[data-theme='modern'] .workbench .wb-sidebar nav button[aria-current='page']{background:color-mix(in srgb,var(--wb-accent) 12%,transparent);color:var(--wb-accent);border:0;border-radius:10px;box-shadow:none}
-:root[data-theme='modern'] .wb-sidebar [aria-current='page'] .wb-nav-icon{background:transparent;color:var(--wb-accent)}
-:root[data-theme='modern'] .wb-tabs-label{color:var(--wb-muted)}
-:root[data-theme='modern'] .wb-profile{background:var(--wb-bg);border-color:var(--wb-line);color:var(--wb-ink);box-shadow:none}
-:root[data-theme='modern'] .workbench .wb-header{background:none;border:0;border-radius:0}
-:root[data-theme='modern'] .workbench h1,:root[data-theme='modern'] .workbench h2,:root[data-theme='modern'] .wb-sticky h3{font-family:-apple-system,system-ui,sans-serif}
-:root[data-theme='modern'] .workbench .wb-board:not(.board-plain){border:1px solid var(--wb-line);border-radius:18px;background:var(--wb-surface);box-shadow:0 1px 2px #0000000a,0 10px 26px #0000000a}
-:root[data-theme='modern'] .wb-board:not(.board-plain)>.wb-board-heading{background:var(--wb-surface);color:var(--wb-ink);border-color:var(--wb-line)}
-:root[data-theme='modern'] .wb-board:not(.board-plain)>.wb-toolbar{background:var(--wb-surface);color:var(--wb-ink);border-color:var(--wb-line)}
-:root[data-theme='modern'] .wb-board:not(.board-plain)>.wb-board-canvas{background:var(--wb-surface);background-image:none}
-:root[data-theme='modern'] .wb-board-empty{background:var(--wb-surface);color:var(--wb-muted);font-family:-apple-system,system-ui,sans-serif}
-:root[data-theme='modern'] .workbench .wb-sticky{background:var(--wb-surface)!important;color:var(--wb-ink)!important;border:1px solid var(--wb-line);border-top:1px solid var(--wb-line);border-radius:14px;box-shadow:0 1px 2px #0000000a,0 8px 20px #0000000a}
-:root[data-theme='modern'] .workbench .wb-move button{background:var(--wb-bg);color:var(--wb-ink);border-color:var(--wb-line)}
-:root[data-theme='modern'] .workbench .sanctuary-card{border-color:var(--wb-line)!important;box-shadow:0 1px 2px #0000000a,0 12px 28px #0000000a;filter:none!important}
 /* Zen Ink needs the same counter-overrides Professional/Modern needed above, cancelling the same
  * unscoped Cozy notebook restoration before its own experiences.css block draws the ink-wash look. */
-:root[data-theme='sumi'] .workbench{background:var(--wb-bg)}
-:root[data-theme='sumi'] .workbench .wb-sidebar{background:var(--wb-nav);border-color:var(--wb-line);box-shadow:none}
-:root[data-theme='sumi'] .wb-brand>.brand-mark{background:transparent;border:1px solid color-mix(in srgb,var(--wb-nav-ink) 35%,transparent);color:var(--wb-nav-ink);box-shadow:none;border-radius:0}
-:root[data-theme='sumi'] .wb-brand i,:root[data-theme='sumi'] .wb-sidebar nav button:after{display:none!important}
-:root[data-theme='sumi'] .workbench .wb-sidebar nav button[aria-current='page']{background:transparent;color:var(--wb-nav-ink);border:0;border-left:2px solid var(--wb-accent-ink);border-radius:0;box-shadow:none}
-:root[data-theme='sumi'] .wb-sidebar [aria-current='page'] .wb-nav-icon{background:transparent;color:var(--wb-accent-ink)}
-:root[data-theme='sumi'] .wb-tabs-label{color:color-mix(in srgb,var(--wb-nav-ink) 65%,transparent)}
-:root[data-theme='sumi'] .wb-profile{background:transparent;border-color:color-mix(in srgb,var(--wb-nav-ink) 25%,transparent);color:var(--wb-nav-ink);box-shadow:none}
-:root[data-theme='sumi'] .workbench .wb-header{background:none;border:0;border-radius:0}
-:root[data-theme='sumi'] .workbench h1,:root[data-theme='sumi'] .workbench h2,:root[data-theme='sumi'] .wb-sticky h3{font-family:'Zen Old Mincho',Georgia,serif}
-:root[data-theme='sumi'] .workbench .wb-board:not(.board-plain){border:1px solid var(--wb-line);border-radius:2px;background:var(--wb-surface);box-shadow:none}
-:root[data-theme='sumi'] .wb-board:not(.board-plain)>.wb-board-heading{background:var(--wb-surface);color:var(--wb-ink);border-color:var(--wb-line)}
-:root[data-theme='sumi'] .wb-board:not(.board-plain)>.wb-toolbar{background:var(--wb-surface);color:var(--wb-ink);border-color:var(--wb-line)}
-:root[data-theme='sumi'] .wb-board:not(.board-plain)>.wb-board-canvas{background:var(--wb-surface);background-image:none}
-:root[data-theme='sumi'] .wb-board-empty{background:var(--wb-surface);color:var(--wb-muted);font-family:'Zen Kaku Gothic New',sans-serif}
-:root[data-theme='sumi'] .workbench .wb-sticky{background:var(--wb-surface)!important;color:var(--wb-ink)!important;border:1px solid var(--wb-line);border-top:1px solid var(--wb-line);border-radius:2px;box-shadow:none}
-:root[data-theme='sumi'] .workbench .wb-move button{background:var(--wb-bg);color:var(--wb-ink);border-color:var(--wb-line)}
-:root[data-theme='sumi'] .workbench .sanctuary-card{border-color:var(--wb-line)!important;box-shadow:none;filter:none!important}
 .workbench[data-decoration='false'] .brand-mark i,.workbench[data-decoration='false'] .wb-board-tray span,.workbench[data-decoration='false'] .push-pin{display:none}
 @media(max-width:1000px) and (min-width:701px){.workbench{grid-template-columns:215px minmax(0,1fr)}.wb-brand strong{font-size:1.35rem}.wb-brand small{font-size:.75rem;letter-spacing:0}.wb-note-wrap.size-large{grid-column:auto}}
 @media(max-width:700px){.workbench{display:block}.workbench .wb-header{padding:16px;border-radius:18px}.workbench .wb-header h1{font-size:1.6rem}.workbench .sanctuary-card{border-width:5px!important;border-radius:19px!important}.workbench .wb-board:not(.board-plain){border-width:6px;border-radius:17px}.wb-board:not(.board-plain)>.wb-board-heading,.wb-board:not(.board-plain)>.wb-toolbar{padding:14px}.wb-board:not(.board-plain)>.wb-board-canvas{padding:25px 14px 18px;gap:20px}.wb-sticky .wb-toolbar{gap:5px}.workbench .wb-bottom-nav{border-top:2px solid #d9aaa0;box-shadow:0 -4px 18px #603b2812}.wb-header small{font-size:.75rem;letter-spacing:.07em}}

@@ -38,7 +38,7 @@ test('the stylesheet fits in 85 KB gzipped and imports nothing from other sites 
 
 // The startup CSS grew by stacking overrides (!important and :not(#x) boosters to win specificity fights). These
 // numbers may only go down: lower them when a cleanup removes some, never raise them.
-const MAX_IMPORTANT=2885,MAX_ID_BOOSTERS=773
+const MAX_IMPORTANT=2869,MAX_ID_BOOSTERS=773
 test('the startup CSS adds no new !important or :not(#x) specificity boosters (the cleanup ratchet)',()=>{
  const css=fs.readFileSync(path.join(CLIENT,sheets[0]),'utf8'),important=(css.match(/!important/g)||[]).length,boosters=(css.match(/:not\(#/g)||[]).length
  console.log('  startup CSS: '+important+' !important, '+boosters+' :not(#x) boosters')

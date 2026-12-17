@@ -19,15 +19,6 @@ export const PAGE_TITLE:Partial<Record<Page,string>>={Kids:'Family',Subjects:'Cl
 // Team colors are offered in both Cozy and Simplified, under their own heading.
 export const cozyPalettes=['coral','sakura','lavender','mint','honey','zen','floral','ocean']
 export const cozyPalette=(theme:string)=>cozyPalettes.includes(theme)?theme:'coral'
-// Modern and Zen Ink are each one opinionated, fully art-directed look rather than a color you
-// pick — they carry their own fixed palette instead of showing the swatch picker.
-export const fixedPaletteExperiences:string[]=['modern','sumi']
-export const experienceOptions=[
- {id:'cozy',title:'Cozy',glyph:'🌸',description:'Notebook tabs, colorful pinned papers and gentle movement.'},
- {id:'simplified',title:'Simplified',glyph:'▢',description:'A compact workspace with straightforward cards and bottom navigation.'},
- {id:'modern',title:'Clean',glyph:'⚪',description:'Minimal and spacious: white cards, quiet type, one accent color and nothing extra. KONO and the island stay.'},
- {id:'sumi',title:'Zen Ink',glyph:'⛩️',description:'Sumi ink and washi paper — muted indigo and charcoal, hairline rules and quiet type, in the spirit of Japanese ink-wash art.'},
-] as const
 export const own=(data:AppData,key:Collection)=>records(data,key).filter(r=>r.profileId===data.activeProfileId)
 
 // Dates and kinds of planner entries (Home, the Planner calendar and record cards).
