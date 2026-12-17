@@ -3787,6 +3787,31 @@ test('Family plans: a parent makes a kid’s own plan from Kids, the kid’s pla
  assert.match(cloud.users.alice.plan.data.settings.parentPin,/^[0-9a-f]{64}$/,'only the PIN’s hash is saved')
 })
 
+test('Adding with only one kid showing: an event for no one (Me) still appears, the filter turns Me back on and says so, and Filters says when someone is hidden',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data
+ await page.clock.setFixedTime(new Date('2026-10-13T08:00:00'))
+ d.settings.textSize='normal'
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await go(page,'Planner')
+ await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Week',exact:true}).click()
+ await openFilters(page)
+ const people=page.getByRole('group',{name:'Whose things to show'})
+ await people.getByRole('button',{name:/Emma/}).click()
+ assert.equal(await people.getByRole('button',{name:'Alice'}).getAttribute('aria-pressed'),'false')
+ assert.match(await page.locator('details.planner-filters > summary').innerText(),/some hidden/,'Filters says someone is hidden')
+ // ＋ Add › Event, a title, Save: no kid on it, so it is Alice's (Me), which the filter was hiding.
+ await page.locator('button:visible').filter({hasText:/^＋ Add$/}).first().click()
+ const add=page.getByRole('dialog').last()
+ await add.getByRole('button',{name:'Event',exact:true}).click()
+ await page.getByRole('dialog').last().getByRole('textbox').first().fill('testing')
+ await page.getByRole('dialog').last().getByRole('button',{name:'Save',exact:true}).click()
+ await waitFor(()=>cloud.users.alice.plan.data.calendarEvents.some(e=>e.title==='testing'),'the event was not saved')
+ await page.locator('#workspace-main').getByText('testing',{exact:true}).first().waitFor()
+ assert.equal(await people.getByRole('button',{name:'Alice'}).getAttribute('aria-pressed'),'true','Me is shown again')
+ await page.getByText(/Showing your things again so “testing” is on your calendar/).first().waitFor()
+})
+
 test('Family plan: Emma’s own plan shows in the parent’s Home and Planner as hers, names tap on and off, Kids today sums each kid up, an event for Emma lands in her plan, “Who’s using KONO?” opens a shared device on the right plan, plans can be renamed and the family plan can be another plan; tapping a name shows only theirs; an event can be for two kids and shows in each kid’s plan',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
  await page.clock.setFixedTime(new Date('2026-10-13T08:00:00')) // a Tuesday

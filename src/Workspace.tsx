@@ -247,6 +247,10 @@ function StartupWait(){
 }
 /** Rendered with the first real screen: the opening animation can go. */
 function SplashOff(){useEffect(()=>splashDone(),[]);return null}
+type AddedEntry={id:string;profileId:string;title?:string;kidId?:string;kidIds?:string[]}
+/** Events, homework and tests in `after` (the active plan's) that `before` didn't have. */
+const newlyAdded=(before:AppData,after:AppData):AddedEntry[]=>(['calendarEvents','tasks','exams'] as const).flatMap(k=>{const had=new Set((before[k] as AddedEntry[]).map(x=>x.id));return (after[k] as AddedEntry[]).filter(x=>!had.has(x.id)&&x.profileId===after.activeProfileId)})
+
 export default function WorkspaceApp(){
  const store=usePlannerRepository()
  useEffect(()=>{const {theme}=store.data.settings,root=document.documentElement;root.dataset.experience='cozy';root.dataset.theme=cozyPalette(theme)
@@ -273,10 +277,16 @@ function Workspace({store}:{store:Store}){
  // stickers or snack it earned), saves don't also flash "✓ Saved": on a phone they stacked up.
  const ownConfirmation=useRef(false),quietUntil=useRef(0)
  useEffect(()=>{const mark=()=>{lastInput.current=Date.now()};window.addEventListener('pointerdown',mark,true);window.addEventListener('keydown',mark,true);return()=>{window.removeEventListener('pointerdown',mark,true);window.removeEventListener('keydown',mark,true)}},[])
+ // Something just added (an event, homework or a test) that the Me/kids filter would hide is shown again, so
+ // it never seems to vanish (revealAdded is set further down, where the filter lives).
+ const revealAdded=useRef<(added:AddedEntry[])=>void>(()=>{})
  const save=useCallback(async(action:SetStateAction<AppData>,options?:{undoable?:boolean})=>{
   const before=repository.changeCount,recent=Date.now()-lastInput.current<90_000
-  const ok=await repository.update(action,options)
+  let added:AddedEntry[]=[]
+  const tracked=typeof action==='function'?(d:AppData)=>{const next=action(d);if(next!==d)added=newlyAdded(d,next);return next}:action
+  const ok=await repository.update(tracked,options)
   if(ok&&recent&&repository.changeCount!==before&&!ownConfirmation.current&&Date.now()>quietUntil.current)setSavedToast(n=>n+1)
+  if(ok&&added.length&&added.length<=3)revealAdded.current(added)
   return ok
  },[repository])
  const experience='cozy' as NonNullable<typeof data.settings.experience>
@@ -794,6 +804,13 @@ function Workspace({store}:{store:Store}){
  const [hiddenPeopleRaw,setHiddenPeopleRaw]=useLocalSetting('kono-hidden-people:'+profile.id,'')
  const hiddenPeople=new Set(parentMode?hiddenPeopleRaw.split(',').filter(Boolean):[])
  const personShown=(x?:unknown)=>{const ids=(x&&typeof x==='object'?peopleOf(x as {kidId?:string;kidIds?:string[]}):typeof x==='string'?[x]:[]).filter(id=>profileKids.some(k=>k.id===id));return ids.length?ids.some(id=>!hiddenPeople.has(id)):!hiddenPeople.has('me')}
+ useEffect(()=>{revealAdded.current=added=>{const hidden=added.filter(x=>!personShown(x));if(!hidden.length)return
+  const unhide=new Set<string>();for(const x of hidden){const ids=peopleOf(x).filter(id=>profileKids.some(k=>k.id===id));for(const id of ids.length?ids:['me'])unhide.add(id)}
+  setHiddenPeopleRaw([...hiddenPeople].filter(id=>!unhide.has(id)).join(','))
+  const whose=[...unhide].map(id=>id==='me'?'your':(profileKids.find(k=>k.id===id)?.name??'their')+'’s').join(' and ')
+  const note='Showing '+whose+' things again so “'+(hidden[0].title||'it')+'” is on your calendar.'
+  // After the save's own message ("Added …"), which run() sets once the save returns.
+  window.setTimeout(()=>setMessage(m=>m?m+' '+note:note),0)}})
  // Tap a name to see only that person's things; tap them again (or Everyone) to see everyone.
  const peopleIds=['me',...profileKids.map(k=>k.id)]
  const onlyShown=peopleIds.filter(id=>!hiddenPeople.has(id)).length===1?peopleIds.find(id=>!hiddenPeople.has(id)):undefined
