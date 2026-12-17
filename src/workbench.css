@@ -450,3 +450,7 @@ html[data-text=large]{font-size:112.5%}.workbench.text-large{font-size:1rem}.tex
 .save-toast button{background:rgba(255,255,255,.18)!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:999px!important;min-height:0!important;width:28px;height:28px;padding:0!important;flex:none}
 @keyframes save-toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.save-toast{animation:none}}
+/* A just-added item pulses once where it landed (Workspace's flashAdded). Reduced motion: a still ring. */
+@keyframes just-added{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--wb-accent,#c65053) 55%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.is-just-added{animation:just-added 1s ease-out 2;outline:2px solid var(--wb-accent,#c65053);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.is-just-added{animation:none}}
