@@ -3868,7 +3868,7 @@ test('Family plan: Emma’s own plan shows in the parent’s Home and Planner as
  const sheet=page.getByRole('dialog',{name:'Whose plan?'})
  assert.match(await sheet.getByRole('button',{name:/My study plan/}).innerText(),/Family plan/)
  // Rename plans and pick the family plan, right in the sheet.
- await sheet.getByText(/^✎ Rename plans/).click()
+ await sheet.getByText(/^Rename plans/).click()
  await sheet.getByLabel('Kid’s name · Emma’s plan').fill('Em')
  await sheet.getByRole('listitem').filter({has:page.getByLabel('Kid’s name · Emma’s plan')}).getByRole('button',{name:'Save'}).click()
  await waitFor(()=>cloud.users.alice.plan.data.kids.find(k=>k.id==='kid-emma')?.name==='Em'&&cloud.users.alice.plan.data.profiles.find(p=>p.id==='plan-emma').label==='Em’s plan','renaming Emma never reached the account')
@@ -3889,7 +3889,7 @@ test('Family plan: Emma’s own plan shows in the parent’s Home and Planner as
  assert.equal(await fresh.getByRole('region',{name:'Your kids'}).count(),0,'Emma’s plan has no parent tools')
  // The family plan can be another of my plans: the kids go with it.
  await page.getByRole('button',{name:'Whose plan?'}).first().click()
- await sheet.getByText(/^✎ Rename plans/).click()
+ await sheet.getByText(/^Rename plans/).click()
  await sheet.getByRole('group',{name:/Family plan/}).getByLabel('⭐ Work').check()
  await waitFor(()=>cloud.users.alice.plan.data.kids.every(k=>k.profileId==='plan-work'),'the kids never moved to the Work plan')
  assert.match(await sheet.getByRole('button',{name:/^Work/}).innerText(),/Family plan/)
