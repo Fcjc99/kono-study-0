@@ -16,15 +16,11 @@ const params = new URLSearchParams(window.location.search)
 captureInstallPrompt()
 applyLite()
 
-/** KONO's Google Fonts (DM Sans, Newsreader, Caveat; the Zen pair only once Zen Ink is picked). Added from
+/** KONO's Google Fonts (DM Sans, Newsreader, Caveat). Added from
  * here rather than a CSS @import so they never hold up the first paint: the page shows in the system font
  * and swaps when they arrive. */
 const addFont = (href: string) => { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = href; document.head.append(link) }
-addFont('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600&family=Caveat:wght@600;700&display=swap')
-const zenFont = () => { if (document.documentElement.dataset.experience !== 'sumi') return; addFont('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap'); zenWatch.disconnect() }
-const zenWatch = new MutationObserver(zenFont)
-zenWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-experience'] })
-zenFont()
+addFont('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,600&family=Caveat:wght@600;700&display=swap')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

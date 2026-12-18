@@ -5,7 +5,7 @@ import MusicPlayer from './MusicPlayer'
 import BrandLogo from './BrandLogo'
 import Icon from './Icon'
 
-const navItems=['Today','Planner','Kids','Subjects','Study','Notes','K-Quiz','Exams','Sanctuary','Settings'] as const
+const navItems=['Today','Planner','Kids','Subjects','Study','Notes','K-Quiz','Exams','Sanctuary','Settings','Trash'] as const
 /** Notes, K-Quiz and Exams are Study's pages: the navigation shows Study for them. */
 const studyPages=new Set<string>(['Notes','K-Quiz','Exams'])
 /** What a tab is called, where it isn't its page's name (the Sanctuary is KONO's page; Kids is the family's). */
@@ -13,7 +13,7 @@ const navLabel=(item:string)=>item==='Sanctuary'?'KONO':item==='Kids'?'Family':i
 export type ViewName=typeof navItems[number]
 
 /** Each tab's icon (components/Icon): one drawn set for every look. */
-const tabIcon:Record<ViewName,string>={Today:'today',Planner:'planner',Kids:'family',Subjects:'classes',Study:'study',Notes:'notes','K-Quiz':'kquiz',Exams:'tests',Sanctuary:'kono',Settings:'settings'}
+const tabIcon:Record<ViewName,string>={Today:'today',Planner:'planner',Kids:'family',Subjects:'classes',Study:'study',Notes:'notes','K-Quiz':'kquiz',Exams:'tests',Sanctuary:'kono',Settings:'settings',Trash:'trash'}
 export function NavIcon({name}:{name:ViewName;experience?:string}){
  return <Icon name={tabIcon[name]??'info'} className="nav-glyph"/>
 }
@@ -53,7 +53,7 @@ export default function Sidebar({hidden=[],view:page,onView,profile='Sophia',sch
  // A device locked to a kid's plan has no Settings tab (a parent unlocks it from Whose plan?).
  // Simple view keeps just Today, the Planner, Notes and KONO (and Settings when the device isn't locked).
  const me=profiles.find(p=>p.id===activeProfileId),view=(studyPages.has(page)?'Study':page) as ViewName
- const items=navItems.filter(item=>!studyPages.has(item)&&!hidden.includes(item)&&(item!=='Kids'||parentMode)&&!(locked&&item==='Settings')&&(!simple||['Today','Planner','Study','Sanctuary','Settings'].includes(item))&&(item!=='Study'||[...studyPages].some(x=>!hidden.includes(x))))
+ const items=navItems.filter(item=>!studyPages.has(item)&&!hidden.includes(item)&&(item!=='Kids'||parentMode)&&!(locked&&(item==='Settings'||item==='Trash'))&&(!simple||['Today','Planner','Study','Sanctuary','Settings'].includes(item))&&(item!=='Study'||[...studyPages].some(x=>!hidden.includes(x))))
  // Phones: a bottom tab bar with the everyday pages (Today, the Planner, the family for a parent, KONO), ＋ Add in
  // the middle, and More for the rest.
  const everyday=(['Today','Planner',...(parentMode&&familyOnBar&&items.includes('Kids')?['Kids']:[]),'Sanctuary'] as ViewName[]).filter(i=>items.includes(i))

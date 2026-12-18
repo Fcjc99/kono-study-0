@@ -26,7 +26,7 @@
  --kono-space-4:22px;
  --kono-space-5:30px;
  --kono-display:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
- --kono-ui:Inter,"Segoe UI",system-ui,sans-serif;
+ --kono-ui:"DM Sans","Segoe UI",system-ui,sans-serif;
 }
 html[data-theme='sakura'] body{font-family:var(--kono-ui);background:
  radial-gradient(circle at 92% 4%,rgba(248,201,219,.55),transparent 28%),
@@ -78,7 +78,7 @@ html[data-theme='sakura']{
  --sakura-ink:#342b35;--sakura-muted:#776a73;--sakura-moss:#6f8c68;--sakura-gold:#d7a64a;--sakura-sky:#dceefa;
  --sakura-wood:#8e5d43;--sakura-wood-dark:#5f3b2b;--sakura-cork:#d9ad82;--sakura-line:rgba(111,54,82,.14);
  --kono-display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
- --kono-ui:Inter,"Avenir Next","Segoe UI",system-ui,sans-serif;
+ --kono-ui:"DM Sans","Avenir Next","Segoe UI",system-ui,sans-serif;
 }
 html[data-theme='sakura'] body{font-family:var(--kono-ui);background:
  radial-gradient(circle at 8% 5%,rgba(245,181,205,.34),transparent 25%),
@@ -343,7 +343,7 @@ html[data-theme='sakura'] .task-title-v2{
   width:100%!important;
   margin:0!important;
   color:#352f43!important;
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  font-family:'DM Sans',ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;
   font-size:16px!important;
   font-weight:750!important;
   line-height:1.25!important;

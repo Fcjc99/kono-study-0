@@ -79,3 +79,8 @@
 .kono-privacy ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .kono-privacy li{display:grid;grid-template-columns:26px 1fr;gap:8px;line-height:1.4;font-size:.9rem}
 .kono-privacy .kono-privacy-do small{color:inherit}
+/* Collapsible sections inside a Settings page: a chevron at the row's right instead of the browser's ▶. */
+.workbench[data-page=settings] .wb-panel details:not(.settings-group)>summary{list-style:none;position:relative;padding-right:34px;cursor:pointer}
+.workbench[data-page=settings] .wb-panel details:not(.settings-group)>summary::-webkit-details-marker{display:none}
+.workbench[data-page=settings] .wb-panel details:not(.settings-group)>summary::after{content:'';position:absolute;right:14px;top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--wb-muted,#8a7469);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.workbench[data-page=settings] .wb-panel details[open]:not(.settings-group)>summary::after{margin-top:-2px;transform:rotate(-135deg)}

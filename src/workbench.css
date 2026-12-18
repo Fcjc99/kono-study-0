@@ -19,14 +19,6 @@
 :root[data-theme="ocean"]{--wb-bg:#e8f4fb;--wb-surface:#fafdff;--wb-ink:#193e54;--wb-muted:#496979;--wb-accent:#14678a;--wb-nav:#154960;--wb-line:#b5d6e3}
 
 
-/* Modern (experiences.css) — a fixed, non-swappable palette, since it's one whole art-directed look
- * rather than a color applied over the same shapes. Apple.com's own register: off-white, near-black
- * text, one quiet blue, hairline dividers, generous rounding. */
-:root[data-theme="modern"]{--wb-bg:#f5f5f7;--wb-surface:#ffffff;--wb-ink:#1d1d1f;--wb-muted:#636366;--wb-accent:#0066cc;--wb-nav:#ffffff;--wb-nav-ink:#1d1d1f;--wb-line:#d2d2d7;--wb-radius:18px}
-/* Zen Ink (experiences.css) — a second fixed, non-swappable palette: unbleached washi paper, sumi-
- * ink charcoal text and one quiet indigo (aiiro), with hairline rules instead of shadows and almost
- * no corner rounding. */
-:root[data-theme="sumi"]{--wb-bg:#eee8d9;--wb-surface:#faf6ea;--wb-ink:#26221e;--wb-muted:#6b6459;--wb-accent:#33475c;--wb-accent-ink:#f3ecd9;--wb-nav:#1c2530;--wb-nav-ink:#e9e0c9;--wb-line:#d7cbab;--wb-radius:2px}
 html:has(.workbench),body:has(.workbench){background:var(--wb-bg)!important;color:var(--wb-ink)!important;min-width:0;overflow-x:clip}
 body:has(.workbench)::before,body:has(.workbench)::after{display:none!important}
 .workbench{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100dvh;color:var(--wb-ink);font:400 1rem/1.55 system-ui,sans-serif;background:var(--wb-bg)}
@@ -450,3 +442,7 @@ html[data-text=large]{font-size:112.5%}.workbench.text-large{font-size:1rem}.tex
 .save-toast button{background:rgba(255,255,255,.18)!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:999px!important;min-height:0!important;width:28px;height:28px;padding:0!important;flex:none}
 @keyframes save-toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.save-toast{animation:none}}
+/* A just-added item pulses once where it landed (Workspace's flashAdded). Reduced motion: a still ring. */
+@keyframes just-added{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--wb-accent,#c65053) 55%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.is-just-added{animation:just-added 1s ease-out 2;outline:2px solid var(--wb-accent,#c65053);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.is-just-added{animation:none}}

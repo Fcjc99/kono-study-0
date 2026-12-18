@@ -62,7 +62,10 @@
    two colors when two people share it. */
 :root[data-experience] .workbench .week-grid .week-item-timed:not(#a):not(#b):not(#c):not(#d){
  --c1:var(--item-color,var(--wb-accent));--c2:var(--item-color-2,var(--c1));--tile-bg:color-mix(in srgb,var(--c1) 12%,var(--wb-surface,#fff));
- border:1.5px solid transparent!important;border-radius:10px!important;background:linear-gradient(var(--tile-bg),var(--tile-bg)) padding-box,linear-gradient(100deg,var(--c1),var(--c2)) border-box!important;box-shadow:none!important;color:var(--wb-ink,inherit)!important;padding:4px 6px!important;overflow:hidden}
+ border:var(--wk-border,1.5px solid transparent)!important;border-radius:var(--wk-radius,10px)!important;background:var(--wk-bg,linear-gradient(var(--tile-bg),var(--tile-bg)) padding-box,linear-gradient(100deg,var(--c1),var(--c2)) border-box)!important;box-shadow:none!important;color:var(--wb-ink,inherit)!important;padding:var(--wk-pad,4px 6px)!important;overflow:hidden}
+/* Phones: narrow columns. A tinted block with a solid bar on its left (two colors stacked when shared) leaves the
+   title more room than a border all round. */
+@media(max-width:700px){.week-grid .week-item-timed{--wk-border:0 solid transparent;--wk-radius:6px;--wk-pad:2px 3px 2px 6px;--wk-bg:linear-gradient(180deg,var(--c1),var(--c2)) left/3px 100% no-repeat,color-mix(in srgb,var(--c1) 8%,var(--tile-bg))}}
 :root[data-experience] .workbench .week-grid .week-item-timed:not(#a):not(#b):not(#c):not(#d)::before{display:none!important}
 :root[data-experience] .workbench .week-grid .week-item-timed:not(#a):not(#b):not(#c):not(#d) .week-item-title{color:inherit!important;font-weight:750!important}
 :root[data-experience] .workbench .week-grid .week-item-timed:not(#a):not(#b):not(#c):not(#d) small{color:inherit!important;opacity:.7}
