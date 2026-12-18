@@ -85,9 +85,10 @@
 
 /* Overhaul · the phone's tab bar floats: a rounded bar a little above the edge, the current tab in a soft
    pill of its color. The bar is solid (it was frosted glass, but page text showed through behind the tab labels,
-   and some browsers don't blur at all). */
-@media(max-width:720px){
- :root[data-experience='cozy'] .mobile-nav.is-tabbar:not(#a):not(#b){left:10px!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:auto!important;border-radius:26px!important;border:1px solid var(--wb-line)!important;background:var(--wb-surface,#fff)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 14px 34px -14px rgb(40 20 50/.45),0 2px 6px rgb(40 20 50/.08)!important;padding-bottom:6px!important;padding-top:6px!important}
+   and some browsers don't blur at all). Up to the Fold's 900px, at most 600px wide and centred, so its tabs
+   don't spread across the whole screen. */
+@media(max-width:900px){
+ :root[data-experience='cozy'] .mobile-nav.is-tabbar:not(#a):not(#b){left:max(10px,calc(50% - 300px))!important;right:max(10px,calc(50% - 300px))!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:auto!important;border-radius:26px!important;border:1px solid var(--wb-line)!important;background:var(--wb-surface,#fff)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 14px 34px -14px rgb(40 20 50/.45),0 2px 6px rgb(40 20 50/.08)!important;padding-bottom:6px!important;padding-top:6px!important}
  :root[data-dark][data-experience='cozy'] .mobile-nav.is-tabbar:not(#a):not(#b){background:#221d27!important;border-color:rgb(255 255 255/.1)!important}
 }
 /* Dinners: the week as one row of small days that scrolls, not a grid of empty boxes. */
