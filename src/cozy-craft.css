@@ -31,8 +31,8 @@
  @keyframes desk-mark{to{scale:.82}}
 }
 /* Changing page (Workspace › navigate, View Transitions): the page content cross-fades with a small rise,
-   while the header, the tab bar and the sidebar stay put. */
-.mobile-desk-header{view-transition-name:desk-header}
+   while the tab bar and the sidebar stay put. (The phone header has no transition name: one would make it a
+   backdrop root, and the glass tab bar inside it would blur nothing.) */
 .mobile-nav{view-transition-name:tab-bar}
 .sidebar{view-transition-name:side-bar}
 ::view-transition-old(root){animation:vt-out .18s ease-in both}

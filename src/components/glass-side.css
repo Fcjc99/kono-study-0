@@ -94,3 +94,9 @@
 }
 @media(max-width:900px){.glass-side{display:none}}
 @media(prefers-reduced-motion:reduce){.glass-side *,.glass-side *::after,.workbench.workbench:has(>.cozy-navigation>.glass-side){transition:none}.gs-tip{animation:none}}
+
+/* Phones and the Fold get the same glass: the top bar frosts what scrolls under it (on a pseudo-element, since a
+   backdrop filter on the bar itself would trap the fixed tab bar inside it), and the tab bar is a glass pill. */
+@media(max-width:900px){
+ .mobile-desk-header::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+}

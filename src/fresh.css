@@ -54,7 +54,7 @@
 :root[data-experience='cozy'] dialog.wb-dialog>header h2:not(#x){font-family:'DM Sans',ui-sans-serif,system-ui,sans-serif!important;font-weight:800!important;color:var(--wb-ink)!important}
 /* Phones: a slim white top bar (logo, KONO, whose plan), so the page starts higher. */
 @media(max-width:720px){
- :root[data-experience='cozy']:not([data-dark]) .mobile-desk-header:not(#a):not(#b){background:rgba(255,255,255,.94)!important;background-image:none!important;border-bottom:1px solid var(--wb-line)!important;box-shadow:none!important}
+ :root[data-experience='cozy']:not([data-dark]) .mobile-desk-header:not(#a):not(#b){background:rgba(255,255,255,.7)!important;background-image:none!important;border-bottom:1px solid var(--wb-line)!important;box-shadow:none!important}
  :root[data-experience='cozy'] .mobile-desk-header:not(#a):not(#b){padding:6px 12px!important}
  :root[data-experience='cozy'] .mobile-desk-header .mobile-brand-lockup p:not(#a){display:none!important}
  :root[data-experience='cozy'] .mobile-desk-header .brand-mark:not(#a){width:32px!important;height:32px!important}

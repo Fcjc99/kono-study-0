@@ -88,8 +88,8 @@
    and some browsers don't blur at all). Up to the Fold's 900px, at most 600px wide and centred, so its tabs
    don't spread across the whole screen. */
 @media(max-width:900px){
- :root[data-experience='cozy'] .mobile-nav.is-tabbar:not(#a):not(#b){left:max(10px,calc(50% - 300px))!important;right:max(10px,calc(50% - 300px))!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:auto!important;border-radius:26px!important;border:1px solid var(--wb-line)!important;background:var(--wb-surface,#fff)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 14px 34px -14px rgb(40 20 50/.45),0 2px 6px rgb(40 20 50/.08)!important;padding-bottom:6px!important;padding-top:6px!important}
- :root[data-dark][data-experience='cozy'] .mobile-nav.is-tabbar:not(#a):not(#b){background:#221d27!important;border-color:rgb(255 255 255/.1)!important}
+ :root[data-experience='cozy'] .mobile-nav.is-tabbar:not(#a):not(#b){left:max(10px,calc(50% - 300px))!important;right:max(10px,calc(50% - 300px))!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:auto!important;border-radius:26px!important;border:1px solid rgb(255 255 255/.75)!important;background:color-mix(in srgb,var(--wb-surface,#fff) 70%,transparent)!important;-webkit-backdrop-filter:blur(20px) saturate(1.7)!important;backdrop-filter:blur(20px) saturate(1.7)!important;box-shadow:inset 0 1px 0 rgb(255 255 255/.6),0 16px 36px -14px rgb(40 20 50/.42),0 2px 6px rgb(40 20 50/.06)!important;padding-bottom:6px!important;padding-top:6px!important}
+ :root[data-dark][data-experience='cozy'] .mobile-nav.is-tabbar:not(#a):not(#b){background:rgb(34 29 39/.72)!important;border-color:rgb(255 255 255/.12)!important}
 }
 /* Dinners: the week as one row of small days that scrolls, not a grid of empty boxes. */
 .workbench .meal-days:not(#x){display:flex!important;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}

@@ -182,7 +182,7 @@ dialog.wb-dialog.is-drawer>header{padding:16px 20px}
 /* ── Subjects: a calm header band (no gradient or tape) over the subject's details. */
 #workspace-main [class*=subject-hero]:not(#x),#workspace-main [class*=subject-banner]:not(#x){background-image:none!important}
 /* Phones (default Coral and Sakura palettes): the brand row is light paper like the sidebar, and slimmer. */
-html:is([data-theme='coral'],[data-theme='sakura']) .workbench[data-experience='cozy'] .mobile-desk-header:not(#x):not(#y){background:var(--wb-surface)!important;background-image:none!important;color:var(--wb-ink)!important;border-bottom:1px solid var(--wb-line)!important;box-shadow:none!important;padding-top:8px!important;padding-bottom:8px!important}
+html:is([data-theme='coral'],[data-theme='sakura']) .workbench[data-experience='cozy'] .mobile-desk-header:not(#x):not(#y){background:color-mix(in srgb,var(--wb-surface) 72%,transparent)!important;background-image:none!important;color:var(--wb-ink)!important;border-bottom:1px solid var(--wb-line)!important;box-shadow:none!important;padding-top:8px!important;padding-bottom:8px!important}
 html:is([data-theme='coral'],[data-theme='sakura']) .workbench[data-experience='cozy'] .mobile-desk-header:not(#x):not(#y) :is(h1,p,.brand-title-row){color:var(--wb-ink)!important;text-shadow:none!important}
 html:is([data-theme='coral'],[data-theme='sakura']) .workbench[data-experience='cozy'] .mobile-desk-header:not(#x):not(#y) p{color:var(--wb-muted)!important}
 html:is([data-theme='coral'],[data-theme='sakura']) .workbench[data-experience='cozy'] .mobile-desk-header:not(#x):not(#y) .mobile-profile-chip{box-shadow:none!important;border:1px solid var(--wb-line)!important}
