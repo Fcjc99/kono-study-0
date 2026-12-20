@@ -1,3 +1,4 @@
+import Icon from './Icon'
 import {Fragment,lazy,Suspense,useEffect,useRef,useState,type CSSProperties,type DragEvent,type PointerEvent as ReactPointerEvent,type ReactNode,type TouchEvent} from 'react'
 import {holdDrag} from './touchDrag'
 import {PLAN_TYPE,hoverWeek,weekSlotAt} from './weekSlot'
@@ -162,7 +163,7 @@ export default function PlannerCalendar({remove,todoOps,onWall,menu,openSpecial,
    onDragStart={e=>{e.dataTransfer.setData(PLAN_TYPE,i.key+':'+i.entry.id);e.dataTransfer.effectAllowed='copy';window.setTimeout(()=>setTrayDragging(true))}} onDragEnd={()=>{setTrayDragging(false);hoverWeek(null)}}
    onPointerDown={e=>holdDrag(e,{hit:(x,y)=>{const slot=weekSlotAt(x,y);hoverWeek(slot);return slot?slot.day+'|'+slot.time:''},onStart:()=>setTrayDragging(true),onOver:()=>undefined,onDrop:k=>{const [day,time]=k.split('|');if(day&&time)planDrop(i.key+':'+i.entry.id,day,time)},onEnd:()=>{setTrayDragging(false);hoverWeek(null)}})}
    onClick={()=>edit(i.key,i.entry)}>
-   <i aria-hidden="true">{i.key==='exams'?'📝':'📌'}</i><span><b>{i.title}</b><small>{dueText(i.due)}{i.minutes?' · '+i.minutes+' min':''}</small></span><em aria-hidden="true">⋮⋮</em>
+   <i aria-hidden="true"><Icon name={i.key==='exams'?'tests':'pin'} size={18}/></i><span><b>{i.title}</b><small>{dueText(i.due)}{i.minutes?' · '+i.minutes+' min':''}</small></span><em aria-hidden="true">⋮⋮</em>
   </button></li>)}</ul>
  </section>:null
  const dropOnWeek=(drag:string,day:string,time?:string)=>{

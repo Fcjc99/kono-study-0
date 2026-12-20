@@ -35,7 +35,9 @@ export function EmailSignIn({store,button='Email me a sign-in link',onUseDevice,
 }
 const SNOOZE_KEY='kono-save-to-email-snoozed-until'
 /** Top-of-page account notices: who you're helping in support mode, or a nudge to save a device-only plan to an email account. */
-export function AccountBanners({store}:{store:Store}){
+/** quiet: a page other than Today and Settings, where the one-line save nudge stays out of the way (a form you
+ * opened stays; support and sync-conflict notices always show). */
+export function AccountBanners({store,quiet=false}:{store:Store;quiet?:boolean}){
  const [snoozed,setSnoozed]=useState(()=>{try{return Number(localStorage.getItem(SNOOZE_KEY)??0)>Date.now()}catch{return false}})
  // The full explanation and form took a big card on every page (half the screen on an iPhone): one line
  // until tapped, on every screen size.
@@ -48,6 +50,7 @@ export function AccountBanners({store}:{store:Store}){
  if(supportBanner)return supportBanner
  if(!store.ready||store.user||snoozed||store.repository.signInProvider!=='email')return null
  const snooze=()=>{try{localStorage.setItem(SNOOZE_KEY,String(Date.now()+86_400_000))}catch{/* storage unavailable */}setSnoozed(true)}
+ if(!open&&quiet)return null
  if(!open)return <section className="save-to-email-banner is-compact" aria-label="Save your plan to your email"><p><strong>{phone?'Only saved on this device.':'Your plan is only saved in this browser.'}</strong>{!phone&&' Back it up to your email so it’s safe and on every device.'}</p><button type="button" className="primary" onClick={()=>setOpen(true)}>{phone?'Back it up':'Save to my email…'}</button><button type="button" className="save-to-email-later" onClick={snooze}>{phone?'Later':'Remind me tomorrow'}</button></section>
  return <section className="save-to-email-banner" aria-label="Save your plan to your email"><p><strong>Your plan is only saved in this browser.</strong> If this browser’s data is cleared, it’s gone. Save it to your email so it’s backed up and on every device you sign in on.</p><EmailSignIn store={store} button="Save to my email"/><button type="button" className="save-to-email-later" onClick={snooze}>Remind me tomorrow</button></section>
 }
