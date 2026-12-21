@@ -1,0 +1,29 @@
+/* KONO's palettes (Look & feel › Color palette). Each is a whole world, not just an accent: its own page,
+   card, line, text and accent colours, in light and in dark (a dark set made from the same hue, never one
+   shared purple-black). Loaded last; the selectors outrank fresh.css's neutral light set and dark-mode.css's
+   dark set without !important. --tp-* are the same colours for the palette's preview in Settings. */
+:root[data-experience][data-theme]:not([data-dark]):not([data-team]){--wb-surface:var(--tl-surface);--wb-bg:var(--tl-bg);--wb-ink:var(--tl-ink);--wb-muted:var(--tl-muted);--wb-line:var(--tl-line);--wb-accent:var(--tl-accent);--wb-nav:var(--tl-ink)}
+:root[data-dark][data-experience][data-theme]:not([data-team]){--wb-surface:var(--td-surface);--wb-bg:var(--td-bg);--wb-ink:var(--td-ink);--wb-muted:var(--td-muted);--wb-line:var(--td-line);--wb-accent:var(--td-accent);--wb-nav:var(--td-bg);--rf-tint:color-mix(in srgb,var(--td-accent) 22%,var(--td-surface));--rf-line:var(--td-line)}
+
+/* Coral: warm and bright. Peach cream by day, ember brown at night. */
+:root[data-theme=coral],.theme-coral{--tl-bg:#fbf1ea;--tl-surface:#fffaf7;--tl-ink:#3a221f;--tl-muted:#6e5450;--tl-line:#f0dcd3;--tl-accent:#c4473f;--td-bg:#1a1312;--td-surface:#261c1a;--td-ink:#f7ece8;--td-muted:#cdb9b3;--td-line:#45342f;--td-accent:#d9584d}
+/* Sakura: soft spring pink. Blossom white by day, plum night. */
+:root[data-theme=sakura],.theme-sakura{--tl-bg:#fbeef3;--tl-surface:#fffafc;--tl-ink:#3b2430;--tl-muted:#70566a;--tl-line:#f1d9e3;--tl-accent:#b8466f;--td-bg:#1a1218;--td-surface:#271b24;--td-ink:#f8ebf2;--td-muted:#d2bccb;--td-line:#47323f;--td-accent:#d0608a}
+/* Lavender: violet. Lilac mist by day, deep indigo at night. */
+:root[data-theme=lavender],.theme-lavender{--tl-bg:#efecfa;--tl-surface:#fdfcff;--tl-ink:#2b2442;--tl-muted:#635b7d;--tl-line:#dfd9f1;--tl-accent:#6a4fc0;--td-bg:#12111f;--td-surface:#1c1a30;--td-ink:#eeebfb;--td-muted:#bdb6d9;--td-line:#363256;--td-accent:#8a70e0}
+/* Matcha: green tea calm. Rice paper by day, forest at night. */
+:root[data-theme=mint],.theme-mint{--tl-bg:#ecf3e9;--tl-surface:#fbfdf9;--tl-ink:#21322a;--tl-muted:#56685d;--tl-line:#d9e5d8;--tl-accent:#3d7a4f;--td-bg:#0f1612;--td-surface:#18221c;--td-ink:#e9f3ec;--td-muted:#b3c7b9;--td-line:#2d4035;--td-accent:#4f9a66}
+/* Honey: golden afternoons. Butter cream by day, espresso at night. */
+:root[data-theme=honey],.theme-honey{--tl-bg:#f9f1de;--tl-surface:#fffcf4;--tl-ink:#38281a;--tl-muted:#6f5c48;--tl-line:#eedfc2;--tl-accent:#a4601a;--td-bg:#17130e;--td-surface:#221c14;--td-ink:#f6eee2;--td-muted:#cfc1ab;--td-line:#41362a;--td-accent:#c47a26}
+/* Stone: quiet and minimal. Warm grey paper by day, charcoal at night, a moss accent. */
+:root[data-theme=zen],.theme-zen{--tl-bg:#efeee9;--tl-surface:#fbfaf8;--tl-ink:#22221f;--tl-muted:#5f5e57;--tl-line:#e0ded6;--tl-accent:#56664a;--td-bg:#131312;--td-surface:#1d1d1b;--td-ink:#efeee9;--td-muted:#bcbab1;--td-line:#363531;--td-accent:#73875f}
+/* Berry: bold and juicy. Blush by day, wine at night. */
+:root[data-theme=floral],.theme-floral{--tl-bg:#f6eaf2;--tl-surface:#fffbfd;--tl-ink:#35172a;--tl-muted:#6c4b60;--tl-line:#ecd6e4;--tl-accent:#962a6b;--td-bg:#170e15;--td-surface:#241520;--td-ink:#f9eaf3;--td-muted:#d5b8ca;--td-line:#47293c;--td-accent:#c13f8a}
+/* Ocean: deep sea blues. Sea foam by day, navy at night. */
+:root[data-theme=ocean],.theme-ocean{--tl-bg:#e8f2f5;--tl-surface:#fbfdfe;--tl-ink:#132c38;--tl-muted:#4b6470;--tl-line:#d4e4ea;--tl-accent:#0d6b84;--td-bg:#0c141b;--td-surface:#142029;--td-ink:#e8f2f6;--td-muted:#b0c6d1;--td-line:#2a3d4a;--td-accent:#1f8aa6}
+
+/* The palette picker: each choice previews its own day and night side by side. */
+.workbench .wb-themes>button>span:first-child{position:relative;display:block;height:46px;border-radius:12px;overflow:hidden;background:linear-gradient(105deg,var(--tl-bg) 0 50%,var(--td-bg) 50% 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tl-ink) 12%,transparent)}
+.workbench .wb-themes>button>span:first-child::before,.workbench .wb-themes>button>span:first-child::after{content:"";position:absolute;top:10px;bottom:10px;width:calc(50% - 16px);border-radius:8px;background:linear-gradient(90deg,var(--tl-accent) 0 26%,var(--tl-surface) 26%);box-shadow:0 2px 6px -2px color-mix(in srgb,var(--tl-ink) 30%,transparent)}
+.workbench .wb-themes>button>span:first-child::before{left:8px}
+.workbench .wb-themes>button>span:first-child::after{right:8px;background:linear-gradient(90deg,var(--td-accent) 0 26%,var(--td-surface) 26%)}

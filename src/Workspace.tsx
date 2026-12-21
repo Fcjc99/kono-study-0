@@ -129,6 +129,7 @@ import './fresh.css'
 import './elevate.css'
 import './components/glass-side.css'
 import './platform-polish.css'
+import './themes.css'
 import {hop,stagger,trackPointer} from './motionCore'
 import {haptic} from './game/haptics'
 import {applyA11y} from './store/a11yPrefs'
@@ -268,7 +269,9 @@ export default function WorkspaceApp(){
   delete root.dataset.team},[store.data.settings])
  // Dark mode (dark-mode.css): always, never, or following the phone's own setting.
  const phoneDark=usePrefersDark(),darkMode=store.data.settings.darkMode??'phone',dark=darkMode==='dark'||(darkMode==='phone'&&phoneDark)
- useEffect(()=>{const root=document.documentElement;if(dark)root.dataset.dark='true';else delete root.dataset.dark;for(const m of document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]'))m.content=dark?'#16131a':'#f8f5f3';if(isNativeApp())nativeStatusBar(dark);if(store.ready)rememberSplashDark(darkMode)},[dark,darkMode,store.ready])
+ const paletteNow=store.data.settings.theme
+ useEffect(()=>{const id=requestAnimationFrame(()=>{const bg=getComputedStyle(document.documentElement).getPropertyValue('--wb-bg').trim()||(dark?'#16131a':'#f8f5f3');for(const m of document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]'))m.content=bg});return()=>cancelAnimationFrame(id)},[dark,paletteNow])
+ useEffect(()=>{const root=document.documentElement;if(dark)root.dataset.dark='true';else delete root.dataset.dark;if(isNativeApp())nativeStatusBar(dark);if(store.ready)rememberSplashDark(darkMode)},[dark,darkMode,store.ready])
  useEffect(()=>{delete document.documentElement.dataset.premium},[])
  if(!store.ready)return <main className="startup-card"><h1>KONO</h1><p role="status">Opening your study plan…</p><section className="kono-skel" aria-hidden="true"><i/><i/><i/><i/></section><StartupWait/></main>
  // AccountPanel (rendered inside Onboarding) shows its own SaveStatus in context -- a second

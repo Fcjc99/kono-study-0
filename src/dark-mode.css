@@ -7,7 +7,7 @@
 :root[data-dark][data-experience][data-theme]{
  --wb-bg:#16131a;--wb-surface:#221d27;--wb-ink:#f1ebf0;--wb-muted:#c3b8c2;--wb-line:#473d49;
  --wb-nav:#0f0d12;--wb-nav-ink:#f1ebf0;
- --cute-ink:#f6e6ee;--rf-tint:color-mix(in srgb,var(--wb-accent) 22%,#221d27);--rf-line:#473d49;
+ --cute-ink:#f6e6ee;--rf-tint:color-mix(in srgb,var(--wb-accent) 22%,var(--wb-surface,#221d27));--rf-line:#473d49;
 }
 :root[data-dark] body{background:var(--wb-bg)}
 
@@ -30,7 +30,7 @@
 /* Fixed dark label colors in some looks (Sakura's board ribbon, Zen Ink's tabs). */
 :root[data-dark] .workbench .board-ribbon :is(strong,small,span){color:var(--wb-ink)!important}
 /* Zen Ink's accent is a dark indigo made for paper; on a dark page it needs to be lighter. */
-:root[data-dark] .workbench .week-grid-head .is-today strong{color:var(--wb-accent-ink,#16131a)!important}
+:root[data-dark] .workbench .week-grid-head .is-today strong{color:var(--wb-accent-ink,var(--wb-bg,#16131a))!important}
 /* Found with axe (WCAG AA) in dark mode: the current page's name in the sidebar was dark-on-dark, and the
    rose accent used as text, the Planner's today label and an event's time read too faintly. */
 :root[data-dark] .sidebar .nav-button.active:not(#x),:root[data-dark] .sidebar .nav-button.active:not(#x) :is(span,strong){color:#fff4f8!important}
