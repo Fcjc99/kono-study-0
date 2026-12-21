@@ -31,8 +31,8 @@
  @keyframes desk-mark{to{scale:.82}}
 }
 /* Changing page (Workspace › navigate, View Transitions): the page content cross-fades with a small rise,
-   while the header, the tab bar and the sidebar stay put. */
-.mobile-desk-header{view-transition-name:desk-header}
+   while the tab bar and the sidebar stay put. (The phone header has no transition name: one would make it a
+   backdrop root, and the glass tab bar inside it would blur nothing.) */
 .mobile-nav{view-transition-name:tab-bar}
 .sidebar{view-transition-name:side-bar}
 ::view-transition-old(root){animation:vt-out .18s ease-in both}
@@ -48,7 +48,7 @@
    tabs fell back to the wooden desk header's cream text on this light bar (near-invisible) and to a 7-column
    grid for 5 tabs. Readable muted labels and five even columns at every width. */
 :root[data-experience='cozy'] .mobile-nav.is-tabbar{grid-template-columns:repeat(var(--tabs,5),minmax(0,1fr))!important}
-:root[data-experience='cozy'] .mobile-nav.is-tabbar button:not(.active){color:var(--wb-muted,#7a6670)!important}
+:root[data-experience='cozy'] .mobile-nav.is-tabbar button:not(.active){color:color-mix(in srgb,var(--wb-muted,#7a6670) 60%,var(--wb-ink,#352d31))!important}
 /* Notebook tabs that look like it: each page has its own color (its icon's), and the page you're on is an
    index tab that runs out to the page's edge in that color. The phone's tab bar uses the same colors.
    (!important throughout: the palettes' older tab rules are, too.) */
