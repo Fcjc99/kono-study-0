@@ -1,4 +1,5 @@
-import type {ReactNode} from 'react'
+import {useContext,type ReactNode} from 'react'
+import {IconSetContext,iconSets} from './iconSet'
 
 /** KONO's icons: one hand-drawn set on a 24px grid, 1.8px rounded strokes with a soft fill (currentColor at low
  * opacity) for depth. Used for the tabs, page titles, Play tiles and Study; colors come from the CSS around it. */
@@ -52,5 +53,9 @@ const P:Record<string,ReactNode>={
 }
 export type IconName=keyof typeof P
 export default function Icon({name,size=24,className}:{name:string;size?:number;className?:string}){
+ // A theme with its own icon set (Sakura's brush icons) draws its version where it has one.
+ const set=useContext(IconSetContext)
+ const own=set==='base'?undefined:iconSets[set]?.[name]
+ if(own)return <svg className={'kicon is-brush is-'+set+(className?' '+className:'')} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{own}</svg>
  return <svg className={'kicon'+(className?' '+className:'')} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{P[name]??P.info}</svg>
 }

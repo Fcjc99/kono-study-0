@@ -36,6 +36,16 @@ test('the stylesheet fits in 85 KB gzipped and imports nothing from other sites 
  assert.ok(!/@import\s+url\(\s*['"]?https?:/i.test(css),'the CSS @imports another site; load it from src/main.tsx instead')
 })
 
+// The startup CSS grew by stacking overrides (!important and :not(#x) boosters to win specificity fights). These
+// numbers may only go down: lower them when a cleanup removes some, never raise them.
+const MAX_IMPORTANT=2869,MAX_ID_BOOSTERS=773
+test('the startup CSS adds no new !important or :not(#x) specificity boosters (the cleanup ratchet)',()=>{
+ const css=fs.readFileSync(path.join(CLIENT,sheets[0]),'utf8'),important=(css.match(/!important/g)||[]).length,boosters=(css.match(/:not\(#/g)||[]).length
+ console.log('  startup CSS: '+important+' !important, '+boosters+' :not(#x) boosters')
+ assert.ok(important<=MAX_IMPORTANT,important+' !important in the startup CSS (limit '+MAX_IMPORTANT+'): use a design token or a cleaner selector instead')
+ assert.ok(boosters<=MAX_ID_BOOSTERS,boosters+' :not(#x) boosters in the startup CSS (limit '+MAX_ID_BOOSTERS+')')
+})
+
 test('a splash is in the page itself and the stylesheet comes after it, so something shows before any download finishes',()=>{
  const root=html.indexOf('<div id="root">'),sheet=html.indexOf('<link rel="stylesheet"')
  assert.ok(root>0&&sheet>root,'the stylesheet should come after #root')
@@ -101,4 +111,4 @@ test('one game\'s stylesheet never restyles every game\'s screen (a bare .game-s
  }
 })
 
-console.log(`${passed}/9 first-load groups passed.`)
+console.log(`${passed}/10 first-load groups passed.`)

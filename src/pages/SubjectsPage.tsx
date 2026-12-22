@@ -1,5 +1,5 @@
 import './subjects-page.css'
-import type {CSSProperties} from 'react'
+import {useEffect,useRef,type CSSProperties} from 'react'
 import {completeTask,type Entry} from '../store/workspace'
 import {addDays} from '../store/studyScheduler'
 import {classOccurrences,classTime} from '../store/classSchedule'
@@ -12,6 +12,10 @@ const shortDay=(date:string,today:string)=>date===today?'today':date===addDays(t
 
 export default function SubjectsPage({w}:{w:PageContext}){
  const {subjects,subject,tasks,today,data,create,setSubject,profile,edit,remove,subjectTab,setSubjectTab,card,notes,navigate,renderClass,experience,run,save,focusOn,celebrate}=w
+ // The chosen class card stays in view in its swipe row: a new class goes in at the front, and the row's scroll-snap
+ // kept the old card where it was, pushing the new (chosen) one off the left edge.
+ const cardsRef=useRef<HTMLElement>(null),classCount=subjects.length
+ useEffect(()=>{const row=cardsRef.current,on=row?.querySelector<HTMLElement>('.class-card.active');if(!row||!on)return;const r=row.getBoundingClientRect(),c=on.getBoundingClientRect();if(c.left<r.left||c.right>r.right)row.scrollBy({left:c.left-r.left-16,behavior:'instant' as ScrollBehavior})},[subject,classCount])
  // The Subjects page, built only when it's the page showing (it looks four weeks of classes ahead).
  const subjectWorkspace=()=>{
  const selectedSubject=subjects.find(s=>s.id===subject)??(subject==='__unassigned__'?undefined:subjects[0])
@@ -19,7 +23,7 @@ export default function SubjectsPage({w}:{w:PageContext}){
  const subjectTasks=tasks.filter(t=>selectedSubject? t.subjectId===selectedSubject.id : !subjects.some(s=>s.id===t.subjectId))
  const subjectClasses=Array.from({length:28},(_,i)=>addDays(today,i)).flatMap(date=>classOccurrences(data,date)).filter(c=>selectedSubject&&c.block.subjectId===selectedSubject.id)
  return <>
-  <div className="subjects-layout restored-subjects"><nav className="class-cards" aria-label="Choose a subject">{subjects.map(s=>{const open=tasks.filter(t=>t.subjectId===s.id&&!t.done),late=open.filter(t=>t.due<today).length,test=data.exams.filter(e=>e.profileId===profile.id&&!e.done&&e.subjectId===s.id&&e.due>=today&&e.due<=addDays(today,14)).sort((a,b)=>a.due.localeCompare(b.due))[0],next=open.filter(t=>t.due>=today).sort((a,b)=>a.due.localeCompare(b.due))[0]
+  <div className="subjects-layout restored-subjects"><nav ref={cardsRef} className="class-cards" aria-label="Choose a subject">{subjects.map(s=>{const open=tasks.filter(t=>t.subjectId===s.id&&!t.done),late=open.filter(t=>t.due<today).length,test=data.exams.filter(e=>e.profileId===profile.id&&!e.done&&e.subjectId===s.id&&e.due>=today&&e.due<=addDays(today,14)).sort((a,b)=>a.due.localeCompare(b.due))[0],next=open.filter(t=>t.due>=today).sort((a,b)=>a.due.localeCompare(b.due))[0]
    const status=[late?'🧺 '+late+' to catch up':'',test?'Test '+shortDay(test.due,today):'',!late&&!test&&next?next.title+' · '+shortDay(next.due,today):''].filter(Boolean).join(' · ')||'All caught up ✓'
    return <button type="button" key={s.id} aria-current={selectedSubject?.id===s.id?'true':undefined} className={'class-card'+(selectedSubject?.id===s.id?' active':'')} style={{'--subject':s.color} as CSSProperties} onClick={()=>setSubject(s.id)}>{(()=>{const all=tasks.filter(t=>t.subjectId===s.id),pct=all.length?Math.round((all.length-open.length)/all.length*100):100;return <span className="class-card-ring" aria-hidden="true" title={(all.length-open.length)+' of '+all.length+' done'} style={{'--p':pct} as CSSProperties}><b>{open.length}</b></span>})()}<strong>{s.name}</strong><small>{[s.teacher,s.room].filter(Boolean).join(' · ')||open.length+' to do'}</small><span>{status}</span></button>})}
    <button type="button" className={'class-card is-loose'+(!selectedSubject?' active':'')} aria-current={!selectedSubject?'true':undefined} onClick={()=>setSubject('__unassigned__')}><strong>Unassigned</strong><small>Work without a subject</small></button>

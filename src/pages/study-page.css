@@ -34,9 +34,10 @@
 
 /* ── New look: a hero for the next test, then the sections as cards in a grid, each with its color. */
 .workbench .study-page:not(#x){max-width:none}
-.study-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;padding:20px 22px;border-radius:28px;color:#fff;background:radial-gradient(80% 120% at 100% 0%,rgba(255,255,255,.16),transparent 60%),linear-gradient(135deg,#4f78b8,#6a4fb8 60%,#8a4fa8);box-shadow:0 22px 44px -26px #4f5fb8}
-.study-hero.is-clear{background:radial-gradient(80% 120% at 100% 0%,rgba(255,255,255,.2),transparent 60%),linear-gradient(135deg,#3f8f8a,#4f78b8)}
-.study-hero-ring{--p:0;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;align-content:center;background:radial-gradient(closest-side,#5a5ab8 78%,transparent 80% 100%),conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.25) 0)}
+.study-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;padding:20px 22px;border-radius:28px;color:#fff;background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,#fff 22%,transparent),transparent 55%),linear-gradient(140deg,color-mix(in srgb,var(--wb-accent) 92%,#fff),color-mix(in srgb,var(--wb-accent) 68%,#1b0f2e));box-shadow:0 18px 40px -22px color-mix(in srgb,var(--wb-accent) 80%,#000)}
+/* The Study hero wears the plan's accent, like Today's (it was its own blue-purple, and teal when clear). */
+.study-hero.is-clear{background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,#fff 26%,transparent),transparent 55%),linear-gradient(140deg,color-mix(in srgb,var(--wb-accent) 84%,#fff),color-mix(in srgb,var(--wb-accent) 72%,#1b0f2e))}
+.study-hero-ring{--p:0;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;align-content:center;background:radial-gradient(closest-side,color-mix(in srgb,var(--wb-accent) 75%,#1b0f2e) 78%,transparent 80% 100%),conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.25) 0)}
 .study-hero-ring b{font-size:2rem;font-weight:850;line-height:1}
 .study-hero-ring small{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
 .study-hero-kono{image-rendering:pixelated;filter:drop-shadow(0 6px 10px rgba(0,0,0,.2))}
@@ -55,6 +56,8 @@
 :root .workbench .study-page .study-count:not(#a){background:linear-gradient(150deg,color-mix(in srgb,var(--sec) 75%,#fff),var(--sec));color:#fff;box-shadow:0 8px 16px -10px var(--sec)}
 :root .workbench .study-page :is(.study-emoji,.study-set-icon):not(#a){background:linear-gradient(150deg,color-mix(in srgb,var(--sec) 75%,#fff),var(--sec));color:#fff;box-shadow:0 8px 16px -10px var(--sec)}
 :root .workbench .study-page .study-pill:not(#a):not(#b){background:var(--sec)!important;color:#fff!important}
+/* Flashcards' amber is too light for white text: dark text on it (as in dark mode). */
+:root .workbench .study-page .study-cards .study-pill:not(#a):not(#b){color:#3b2a06!important}
 @media(min-width:1000px){.workbench .study-page:has(>.study-hero):not(#x):not(#y){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.workbench .study-page>:is(.study-tabs,.study-hero):not(#x){grid-column:1/-1}}
-:root[data-dark] .study-hero-ring{background:radial-gradient(closest-side,#3a3a7a 78%,transparent 80% 100%),conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.2) 0)}
-@media(max-width:600px){.study-hero-stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px!important;padding:0 16px}:root .workbench .study-hero-stats li:not(#a){flex:none;font-size:.8rem}}
+:root[data-dark] .study-hero-ring{background:radial-gradient(closest-side,color-mix(in srgb,var(--wb-accent) 55%,#1b0f2e) 78%,transparent 80% 100%),conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.2) 0)}
+@media(max-width:600px){.study-hero-stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px!important;padding:0 16px}.study-page .study-hero-stats:not(#a){width:auto!important;padding-inline:16px!important}:root .workbench .study-hero-stats li:not(#a){flex:none;font-size:.8rem;padding:6px 10px!important}.study-page .study-hero-stats:not(#a){gap:6px}}

@@ -33,9 +33,11 @@
 :root[data-experience] .workbench .wb-agenda-day>summary .agenda-leaf:not(#a):not(#b){display:none!important}
 :root[data-experience] .workbench .wb-agenda-day>summary h3:not(#a):not(#b){margin:0!important;font-size:1.05rem!important;font-weight:800!important;letter-spacing:-.01em}
 :root[data-experience] .workbench .wb-agenda-day>summary .wb-agenda-day-date:not(#a){font-size:.78rem;font-weight:600;opacity:.55}
-:root[data-experience] .workbench .wb-agenda-day>summary .wb-agenda-day-meta:not(#a){margin-left:auto;font-size:.72rem;opacity:.6}
+:root[data-experience] .workbench .wb-agenda-day>summary .wb-agenda-day-meta:not(#a){margin-left:auto;font-size:.72rem;opacity:1}
 :root[data-experience] .workbench .wb-agenda-day-wrap.is-today .wb-agenda-day>summary h3:not(#a):not(#b){color:var(--wb-accent)}
 :root[data-experience] .workbench .wb-agenda-day-wrap>.wb-agenda-add:not(#a):not(#b):not(#c){position:absolute;top:6px;right:0;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;border-radius:50%;font-size:1rem;box-shadow:none}
+/* The day's round ＋ sits over the header's right end: leave it room, so it never covers the "1 item" count. */
+:root[data-experience] .workbench .wb-agenda-day-wrap.has-add>.wb-agenda-day>summary .wb-agenda-day-meta:not(#a):not(#b):not(#c){margin-right:40px!important}
 
 /* Each thing: time | rail with a dot | what, who; no box around it. */
 :root[data-experience] .workbench :is(.wb-agenda-day,.planner-day-board) :is(.wb-family-event,.wb-class-compact):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){position:relative;margin:0!important;padding:9px 40px 9px 0!important;border-color:transparent!important;border-width:0!important;border-radius:0!important;background:none!important;background-image:none!important;box-shadow:none!important;min-height:0!important}

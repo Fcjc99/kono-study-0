@@ -31,8 +31,8 @@
  @keyframes desk-mark{to{scale:.82}}
 }
 /* Changing page (Workspace › navigate, View Transitions): the page content cross-fades with a small rise,
-   while the header, the tab bar and the sidebar stay put. */
-.mobile-desk-header{view-transition-name:desk-header}
+   while the tab bar and the sidebar stay put. (The phone header has no transition name: one would make it a
+   backdrop root, and the glass tab bar inside it would blur nothing.) */
 .mobile-nav{view-transition-name:tab-bar}
 .sidebar{view-transition-name:side-bar}
 ::view-transition-old(root){animation:vt-out .18s ease-in both}
@@ -48,12 +48,12 @@
    tabs fell back to the wooden desk header's cream text on this light bar (near-invisible) and to a 7-column
    grid for 5 tabs. Readable muted labels and five even columns at every width. */
 :root[data-experience='cozy'] .mobile-nav.is-tabbar{grid-template-columns:repeat(var(--tabs,5),minmax(0,1fr))!important}
-:root[data-experience='cozy'] .mobile-nav.is-tabbar button:not(.active){color:var(--wb-muted,#7a6670)!important}
+:root[data-experience='cozy'] .mobile-nav.is-tabbar button:not(.active){color:color-mix(in srgb,var(--wb-muted,#7a6670) 60%,var(--wb-ink,#352d31))!important}
 /* Notebook tabs that look like it: each page has its own color (its icon's), and the page you're on is an
    index tab that runs out to the page's edge in that color. The phone's tab bar uses the same colors.
    (!important throughout: the palettes' older tab rules are, too.) */
 [data-tab=Sanctuary]{--tab:#c2577f}[data-tab=Planner]{--tab:#7a5cc0}[data-tab=Kids]{--tab:#3f8f6b}[data-tab=Subjects]{--tab:#a8742a}
-[data-tab=Notes]{--tab:#3f7fb0}[data-tab=K-Quiz]{--tab:#b5633f}[data-tab=Exams]{--tab:#b0487a}[data-tab=Settings]{--tab:#8a5a78}[data-tab=Today]{--tab:#c98a2a}[data-tab=Study]{--tab:#4f78b8}
+[data-tab=Notes]{--tab:#3f7fb0}[data-tab=K-Quiz]{--tab:#b5633f}[data-tab=Exams]{--tab:#b0487a}[data-tab=Settings]{--tab:#8a5a78}[data-tab=Trash]{--tab:#8a7a80}[data-tab=Today]{--tab:#c98a2a}[data-tab=Study]{--tab:#4f78b8}
 :root[data-experience='cozy']:not([data-team]) .sidebar .nav-button[data-tab]:not(#x):not(#y){gap:12px;font-weight:700;transition:transform .15s,background .15s}
 :root[data-experience='cozy']:not([data-team]) .sidebar .nav-button[data-tab]:not(#x):not(#y) .nav-icon{width:44px!important;height:44px!important;border:0!important;border-radius:13px!important;background:radial-gradient(120% 90% at 30% 15%,#fffdf6 40%,color-mix(in srgb,var(--tab) 22%,#fff4e2))!important;box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--tab) 26%,transparent),0 3px 7px color-mix(in srgb,var(--tab) 32%,transparent)!important;transition:transform .15s}
 :root[data-experience='cozy']:not([data-team]) .sidebar .nav-button[data-tab]:not(#x):not(#y) .nav-icon :is(svg,img){width:38px!important;height:38px!important;filter:none!important;object-fit:contain}

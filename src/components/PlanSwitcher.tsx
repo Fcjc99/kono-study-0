@@ -1,5 +1,6 @@
 import {useState,type CSSProperties} from 'react'
 import Modal from './Modal'
+import Icon from './Icon'
 import type {AppData} from '../store/model'
 import type {PlannerRepository} from '../store/repository'
 import {addKidPlan,familyPlanId,hashPin,kidOfPlan,makeFamilyPlan,planForKid,renamePlan,validPin} from '../store/familyPlans'
@@ -45,8 +46,8 @@ export default function PlanSwitcher({data,save,close,lockedTo,setLock,onSwitch,
    {own.map(p=><li key={p.id}><button type="button" aria-current={p.id===active?.id?'true':undefined} onClick={()=>{onSwitch(p.id);close()}}><strong>{p.label}</strong><small>{p.id===familyId?'⭐ Family plan · everyone’s schedule':p.name}</small></button></li>)}
    {kids.map(k=>{const plan=planForKid(data,k.id);return <li key={k.id} style={{'--kid-color':k.color} as CSSProperties}><button type="button" className="is-kid" disabled={busy} aria-current={plan&&plan.id===active?.id?'true':undefined} onClick={()=>void openKid(k.id)}><strong>{(k.emoji?k.emoji+' ':'')+k.name+'’s plan'}</strong><small>{plan?'School, homework and island':'Make '+k.name+'’s own plan'}</small></button></li>})}
   </ul>
-  {!kids.length&&<div className="plan-switcher-family"><p className="wb-muted">Planning for your kids too? Make this your family plan: add each kid, see everyone’s schedule here (tap names to show or hide them), and give each kid a plan of their own.</p><button type="button" onClick={()=>{close();onSetUpFamily()}}>👪 Set up my family</button></div>}
-  <details className="plan-switcher-manage"><summary>✎ Rename plans{familyId&&own.length>1?' · choose the family plan':''}</summary>
+  {!kids.length&&<div className="plan-switcher-family"><p className="wb-muted">Planning for your kids too? Make this your family plan: add each kid, see everyone’s schedule here (tap names to show or hide them), and give each kid a plan of their own.</p><button type="button" onClick={()=>{close();onSetUpFamily()}}><Icon name="family" size={20} className="btn-icon"/>Set up my family</button></div>}
+  <details className="plan-switcher-manage"><summary><Icon name="pencil" size={18} className="btn-icon"/>Rename plans{familyId&&own.length>1?' · choose the family plan':''}</summary>
    {familyId&&own.length>1&&<fieldset className="plan-switcher-family-pick"><legend>Family plan (shows everyone’s schedule)</legend>{own.map(p=><label key={p.id}><input type="radio" name="family-plan" checked={p.id===familyId} disabled={busy} onChange={()=>void save(d=>makeFamilyPlan(d,p.id))}/> ⭐ {p.label}</label>)}</fieldset>}
    <ul className="plan-switcher-rename">{[...own,...data.profiles.filter(p=>p.kidId)].map(p=><PlanName key={p.id} plan={p} kid={!!p.kidId} save={change=>save(d=>renamePlan(d,p.id,change))}/>)}</ul>
   </details>

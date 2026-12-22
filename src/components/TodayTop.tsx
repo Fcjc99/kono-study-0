@@ -5,6 +5,20 @@ import {taskMinutes,type FreeWindow} from '../store/upNext'
 import {classTime} from '../store/classSchedule'
 import './today.css'
 import Icon from './Icon'
+import type {ComponentType} from 'react'
+import type {HangTag,HeroProps} from '../themes/heroTypes'
+import type {Skin} from '../themes/skins'
+import {lazyPanel} from '../lazyPanel'
+/** Each theme's own Today hero, loaded only when that theme is on (nothing shows while it loads, a moment at most). */
+const HEROES:Record<Skin,ComponentType<HeroProps>>={
+ sakura:lazyPanel(()=>import('./SakuraHero'),null),
+ starry:lazyPanel(()=>import('../themes/StarryHero'),null),
+ matcha:lazyPanel(()=>import('../themes/MatchaHero'),null),
+ honey:lazyPanel(()=>import('../themes/HoneyHero'),null),
+ stone:lazyPanel(()=>import('../themes/StoneHero'),null),
+ berry:lazyPanel(()=>import('../themes/BerryHero'),null),
+ ocean:lazyPanel(()=>import('../themes/OceanHero'),null),
+}
 
 const niceDate=(date:string)=>new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})
 const dueLabel=(due:string,today:string)=>due===today?'due today':due===addDays(today,1)?'due tomorrow':'due '+niceDate(due)
@@ -20,7 +34,9 @@ function startTimes(hour:number):[string,string][]{
  for(let h=Math.max(hour+1,7);h<=21&&out.length<4;h++)out.push([String(h).padStart(2,'0')+':00',(h%12||12)+(h<12?' AM':' PM')])
  return out
 }
-export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,review=null,subjectName,today,onFocus,onStudy,onDone,onPlan,onSteps,day}:{
+export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,review=null,subjectName,today,onFocus,onStudy,onDone,onPlan,onSteps,day,skin,tags=[]}:{
+ /** A theme that builds the hero its own way (Sakura: a branch with today's things hanging as tags). */
+ skin?:Skin;tags?:HangTag[]
  /** Today at a glance, for the hero: what's due today and how much of it is done, and the next test. */
  day?:{due:number;done:number;test:{title:string;days:number}|null}
  name:string;hour:number;mood:KonoMood;lateCount:number;coins:number;coinLabel:string;showKono:boolean;onKono:()=>void;onTown:()=>void
@@ -42,8 +58,10 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
  const hello=hour<5?'Hi':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'
  const line=lateCount?(lateCount===1?'One thing in the catch-up pile. Whenever you’re ready.':lateCount+' things in the catch-up pile. One at a time, KONO’s with you.'):mood.line
  const t=next?.task,e=next?.exam
+ const Hero=skin?HEROES[skin]:undefined
  return <div className="today-top">
-  {showKono&&<section className="today-kono today-hero" aria-label="KONO">
+  {showKono&&Hero&&<Hero today={today} tags={tags} hello={hello+(name?', '+name:'')} line={line} pose={mood.pose} onKono={onKono} coins={coins} coinLabel={coinLabel} onTown={onTown} progress={day}/>}
+  {showKono&&!Hero&&<section className="today-kono today-hero" aria-label="KONO">
    {/* The day itself, big; then KONO and how it's going; then the day in a few numbers. */}
    <div className="today-hero-head">
     <p className="today-hero-date"><small>{new Date(today+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}</small><strong>{new Date(today+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'})}</strong></p>
@@ -74,9 +92,9 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
    {firstOpenStep(t)&&<p className="up-next-step">👣 First step: <strong>{firstOpenStep(t)}</strong></p>}
    <div className="up-next-actions"><button type="button" className="up-next-focus" aria-label={'Focus on: '+t.title} onClick={()=>onFocus(t.id,free?Math.min(taskMinutes(t),free.minutes):t.estimatedMinutes)}>▶ Focus {free?Math.min(taskMinutes(t),free.minutes):taskMinutes(t)} min</button><button type="button" className="up-next-done" aria-label={'Done: '+t.title} onClick={()=>onDone(t.id)}>✓ Done</button></div>
    <div className="up-next-starters" role="group" aria-label="Get started">
-    <button type="button" onClick={()=>onFocus(t.id,5)} aria-label={'Just 5 minutes on: '+t.title}>⏱ Just 5 min</button>
-    {onPlan&&startTimes(hour).length>0&&<details className="up-next-when"><summary>🕓 When?</summary><div>{startTimes(hour).map(([time,label])=><button type="button" key={time} onClick={e=>{(e.currentTarget.closest('details') as HTMLDetailsElement|null)?.removeAttribute('open');onPlan(t.id,time)}}>{label}</button>)}</div></details>}
-    {onSteps&&!t.subtasks?.length&&<button type="button" onClick={()=>onSteps(t.id)}>👣 Break into steps</button>}
+    <button type="button" onClick={()=>onFocus(t.id,5)} aria-label={'Just 5 minutes on: '+t.title}><Icon name="clock" className="btn-glyph"/>Just 5 min</button>
+    {onPlan&&startTimes(hour).length>0&&<details className="up-next-when"><summary><Icon name="planner" className="btn-glyph"/>When?</summary><div>{startTimes(hour).map(([time,label])=><button type="button" key={time} onClick={e=>{(e.currentTarget.closest('details') as HTMLDetailsElement|null)?.removeAttribute('open');onPlan(t.id,time)}}>{label}</button>)}</div></details>}
+    {onSteps&&!t.subtasks?.length&&<button type="button" onClick={()=>onSteps(t.id)}><Icon name="sets" className="btn-glyph"/>Break into steps</button>}
    </div>
   </section>:e?<section className="up-next" aria-label="Up next">
    <h2 className="up-next-tag">Coming up · {e.subjectId&&subjectName(e.subjectId)?subjectName(e.subjectId)+' · ':''}{dueLabel(e.due,today)}</h2>

@@ -123,3 +123,5 @@
 .up-next-when[open]>summary{background:color-mix(in srgb,currentColor 8%,transparent)}
 .up-next-when>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .up-next-when>div>button{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:var(--wb-surface,#fff);color:inherit;font:inherit;font-size:.86rem;cursor:pointer}
+/* Icons from the drawn set in the Up next buttons (they were emoji). */
+.btn-glyph{width:1.15em;height:1.15em;flex:none;margin-right:6px;vertical-align:-.2em}

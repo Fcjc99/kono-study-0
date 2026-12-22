@@ -59,7 +59,7 @@ html[data-motion=reduced] .kono-care-gain,html[data-motion=reduced] .kono-care-m
 .today-card-more{position:relative}
 .today-card-more>summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:40px;height:40px;border-radius:999px;border:1px solid var(--wb-line,#eee1d6);background:var(--wb-surface,#fffdf9);font-weight:800}
 .today-card-more>summary::-webkit-details-marker{display:none}
-.today-card-menu{position:absolute;right:0;top:46px;z-index:20;display:grid;gap:8px;min-width:230px;padding:12px;border-radius:16px;border:1px solid var(--wb-line,#eee1d6);background:var(--wb-surface,#fffdf9);box-shadow:0 18px 40px -20px #3b2a2566}
+.today-card-menu{position:absolute;right:0;top:46px;z-index:20;display:grid;gap:4px;min-width:230px;padding:8px;border-radius:var(--menu-radius,16px);border:0;background:var(--wb-surface,#fffdf9);box-shadow:var(--menu-shadow)}
 .today-card-menu .schedule-view-picker{display:grid;gap:6px}
 .today-card-menu-title{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--wb-muted,#8a7469)}
 .today-card-body{display:grid;gap:10px}
@@ -171,7 +171,11 @@ html[data-motion=reduced] .kono-corner-meter .kono-corner-meter-label>span,html[
 .kids-glance-day{padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--kid-color) 20%,transparent);font-weight:700}
 
 .workbench .rotation-today-calendar{justify-self:start;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;padding:2px 0!important;text-decoration:underline;font-weight:600;font-size:.88rem;color:inherit!important}
-.plan-switcher-manage summary{cursor:pointer;font-weight:700}
+.plan-switcher-manage summary{cursor:pointer;font-weight:700;list-style:none;position:relative;display:flex;align-items:center;gap:8px;padding:10px 34px 10px 12px;border-radius:12px;background:color-mix(in srgb,var(--wb-ink,#3d2a33) 4%,transparent)}
+.plan-switcher-manage summary::-webkit-details-marker{display:none}
+.plan-switcher-manage summary::after{content:'';position:absolute;right:14px;top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--wb-muted,#8a7469);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.plan-switcher-manage[open] summary::after{margin-top:-2px;transform:rotate(-135deg)}
+.plan-switcher .btn-icon{flex:none;margin-right:6px;vertical-align:-.25em}
 .plan-switcher-manage[open]{display:grid;gap:10px}
 .plan-switcher-family-pick{display:grid;gap:6px;border:1px solid var(--wb-line,#e3d7da);border-radius:12px;padding:8px 12px;margin:8px 0 0}
 .plan-switcher-family-pick label{display:flex!important;align-items:center;gap:8px;font-weight:600}

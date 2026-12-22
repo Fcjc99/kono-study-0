@@ -160,8 +160,8 @@ button{cursor:pointer}
 .bubble-complete span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(145deg,#ffdff1,#bba1ee);color:#ffb82e;border:2px solid white}
 /* v0.7.8 — Sakura Refinement */
 :root{
-  --font-ui:Inter,"SF Pro Text","Segoe UI",system-ui,-apple-system,sans-serif;
-  --font-display:Inter,"SF Pro Display","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-ui:"DM Sans","SF Pro Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-display:"DM Sans","SF Pro Display","Segoe UI",system-ui,-apple-system,sans-serif;
 }
 html,body,button,input,select,textarea{font-family:var(--font-ui)}
 h1,h2,h3,h4,.eyebrow{font-family:var(--font-display)}

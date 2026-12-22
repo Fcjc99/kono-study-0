@@ -1,3 +1,4 @@
+import Icon from './Icon'
 import {Fragment,lazy,Suspense,useEffect,useRef,useState,type CSSProperties,type DragEvent,type PointerEvent as ReactPointerEvent,type ReactNode,type TouchEvent} from 'react'
 import {holdDrag} from './touchDrag'
 import {PLAN_TYPE,hoverWeek,weekSlotAt} from './weekSlot'
@@ -68,6 +69,8 @@ export default function PlannerCalendar({remove,todoOps,onWall,menu,openSpecial,
  const [hintOpen,setHintOpen]=useState(()=>{try{const n=Number(localStorage.getItem('kono-week-hint')??0);localStorage.setItem('kono-week-hint',String(n+1));return n<1}catch{return false}})
  // Whose things show (Me and each kid) is Workspace's filter, shared with Home.
  const kidVisible=personShown
+ // Me or a kid switched off in the people filter (inside Filters) counts as "some hidden" too.
+ const peopleHidden=parentMode&&kids.length>0&&(!personShown(undefined)||kids.some(k=>!personShown(k.id)))
  const kidOf=(kidId?:string)=>kidId?kids.find(k=>k.id===kidId):undefined
  const scheduleClasses=(day:string)=>classOccurrences(data,day).filter(c=>shown(classSource(c))&&kidVisible(c.block.kidId?c.block:c.season))
  const entries=[
@@ -160,7 +163,7 @@ export default function PlannerCalendar({remove,todoOps,onWall,menu,openSpecial,
    onDragStart={e=>{e.dataTransfer.setData(PLAN_TYPE,i.key+':'+i.entry.id);e.dataTransfer.effectAllowed='copy';window.setTimeout(()=>setTrayDragging(true))}} onDragEnd={()=>{setTrayDragging(false);hoverWeek(null)}}
    onPointerDown={e=>holdDrag(e,{hit:(x,y)=>{const slot=weekSlotAt(x,y);hoverWeek(slot);return slot?slot.day+'|'+slot.time:''},onStart:()=>setTrayDragging(true),onOver:()=>undefined,onDrop:k=>{const [day,time]=k.split('|');if(day&&time)planDrop(i.key+':'+i.entry.id,day,time)},onEnd:()=>{setTrayDragging(false);hoverWeek(null)}})}
    onClick={()=>edit(i.key,i.entry)}>
-   <i aria-hidden="true">{i.key==='exams'?'📝':'📌'}</i><span><b>{i.title}</b><small>{dueText(i.due)}{i.minutes?' · '+i.minutes+' min':''}</small></span><em aria-hidden="true">⋮⋮</em>
+   <i aria-hidden="true"><Icon name={i.key==='exams'?'tests':'pin'} size={18}/></i><span><b>{i.title}</b><small>{dueText(i.due)}{i.minutes?' · '+i.minutes+' min':''}</small></span><em aria-hidden="true">⋮⋮</em>
   </button></li>)}</ul>
  </section>:null
  const dropOnWeek=(drag:string,day:string,time?:string)=>{
@@ -245,11 +248,11 @@ export default function PlannerCalendar({remove,todoOps,onWall,menu,openSpecial,
  const anyProgress=kids.length>0&&['',...kids.map(k=>k.id)].some(id=>progressToday(data,data.activeProfileId,localDate(),id).total>0)
  return <section className="wb-panel cozy-calendar-shell"><div className="calendar-hero planner-head"><div className="planner-head-row"><div className="planner-head-title"><h2>{heroDate.toLocaleDateString(undefined,{month:'long'})} <span>{heroDate.getFullYear()}</span></h2><small>{date===todayDate?'Today · ':''}{heroDate.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</small></div><div className="calendar-hero-tools">{date!==todayDate&&<button type="button" className="calendar-today" title="Go back to today on the calendar and daily page" onClick={()=>{selectDate(todayDate);setMonth(todayDate.slice(0,7))}}>↩ Back to today</button>}{onWall&&<button type="button" className="calendar-wall" title="KONO laid out for a tablet on the wall or the counter" onClick={onWall}><span aria-hidden="true">📺</span> Wall &amp; tablet mode</button>}</div>{menu}</div><div className="calendar-views" role="group" aria-label="Calendar view">{views.map(([label,id,pick,on])=><button type="button" key={id} className={'calendar-view-'+id} aria-pressed={on} onClick={()=>smoothly(pick)}>{label}</button>)}</div>{weekStrip}</div>
   {/* What to show (sources, to-dos, whose things): one Filters control, open on a wide screen. */}
-  <details className="planner-filters"><summary>Filters{hiddenSources.size||todosHidden?' · some hidden':''}</summary>
+  {(available.length>1||hasTodos||!!peopleFilter)&&<details className="planner-filters"><summary>Filters{hiddenSources.size||todosHidden||peopleHidden?' · some hidden':''}</summary>
   {(available.length>1||hasTodos)&&<div className="planner-source-chips" role="group" aria-label="Show on calendar"><span className="planner-chips-label" aria-hidden="true">Show</span>{available.length>1&&PLANNER_SOURCES.filter(s=>available.includes(s.id)).map(s=><button type="button" key={s.id} title={s.title} aria-pressed={shown(s.id)} className={'source-chip source-'+s.id} onClick={()=>toggleSource(s.id)}>{s.label}</button>)}{hasTodos&&<button type="button" title="The family to-dos with a day" aria-pressed={!todosHidden} className="source-chip source-todos" onClick={toggleTodos}>✔ To-dos</button>}</div>}
 
   {peopleFilter}
-  </details>
+  </details>}
   {(mode==='week'||mode==='month')&&anyProgress&&<ul className="people-progress" aria-label="Today, person by person">{[{id:'',name:data.profiles.find(p=>p.id===data.activeProfileId)?.name??'Me',color:myColor??'#8c7265'},...kids.filter(k=>kidVisible({kidId:k.id})).map(k=>({id:k.id,name:k.name,color:k.color}))].map(p=>{const {done,total}=progressToday(data,data.activeProfileId,localDate(),p.id)
    return <li key={p.id||'me'} style={{'--kid-color':p.color} as CSSProperties} aria-label={p.name+': '+done+' of '+total+' done today'}><i aria-hidden="true">{p.name.trim()[0]?.toUpperCase()}</i><span><b>{p.name}</b><small>{done}/{total}</small><em aria-hidden="true"><u style={{width:(total?done/total*100:0)+'%'}}/></em></span></li>})}</ul>}
   {mode==='week'&&<><div className="wb-section-head week-grid-nav"><button aria-label={whole?'Previous week':span===1?'Previous day':'Previous days'} onClick={()=>selectDate(addDays(date,-weekStep))}>‹</button><h3>{span===1?new Date(weekDays[0]+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}):<>{new Date(weekDays[0]+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})} – {new Date(weekDays[weekDays.length-1]+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}</>}</h3><button type="button" className="week-grid-help" aria-label="How the calendar works" aria-expanded={hintOpen} onClick={()=>setHintOpen(v=>!v)}><KonoIcon name="help"/></button><button aria-label={whole?'Next week':span===1?'Next day':'Next days'} onClick={()=>selectDate(addDays(date,weekStep))}>›</button></div>{hintOpen&&<p className="wb-muted week-grid-hint">{phone?(span<7?'Swipe for more days. ':'')+'Tap to open or add. Hold something for Edit, Move or Delete (or hold and drag it); hold an empty time and drag to draw how long. Drag the bottom edge to make it longer.':'Tap anything to open it, or an empty time to add something then. Drag across empty time to draw how long. Drag something to move it, or hold or right-click it for Edit, Move or Delete; drag its bottom edge to make it longer. Keys: ← → to move, T for today, 1–4 for the views, N to add.'}</p>}{planTray}<div className={'week-grid-scroll'+(phone&&span>3?' is-fit':'')} {...(phone?swipe:{})}><WeekGrid days={weekDays} items={weekItems} selected={date} onSelect={selectDate} onAddAt={addAt} onOpen={openOnWeek} onDrop={dropOnWeek} onStretch={stretchOnWeek} onDelete={remove||todoOps?deleteOnWeek:undefined} dayLabel={dateLabel} onExternalDrop={planDrop}/></div></>}

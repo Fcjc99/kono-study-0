@@ -24,10 +24,15 @@
 .card-more>summary::-webkit-details-marker{display:none}
 /* A menu that floats under the ⋯ (it never squeezes the card): while it's open, the card and the rows around it
    stop clipping so the menu shows in full. */
-.card-more>div{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:grid;gap:2px;min-width:200px;padding:6px;border-radius:16px;background:var(--wb-surface,#fff);box-shadow:0 0 0 1px var(--wb-line,rgba(0,0,0,.08)),0 18px 40px -14px rgba(40,20,50,.45);animation:menu-in .14s ease-out}
+/* One menu recipe for every ⋯ popover (an item's, a page's, Your day's, the Planner's): a surface with one
+   shadow level (--menu-shadow), list rows without borders, a soft hover, and only an item's Move to Trash in red.
+   The generic "white bordered button" rules skip menu buttons (:where in refresh.css and fresh.css). */
+:root{--menu-radius:16px;--menu-shadow:0 0 0 1px var(--wb-line,rgba(0,0,0,.08)),0 18px 40px -14px rgba(40,20,50,.45)}
+:root[data-dark]{--menu-shadow:0 0 0 1px rgb(255 255 255/.08),0 18px 40px -14px rgb(0 0 0/.7)}
+.card-more>div{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:grid;gap:2px;min-width:200px;padding:6px;border-radius:var(--menu-radius);background:var(--wb-surface,#fff);box-shadow:var(--menu-shadow);animation:menu-in .14s ease-out}
 @keyframes menu-in{from{opacity:0;transform:translateY(-4px)}}
-.card-more>div button{width:100%;justify-content:flex-start!important;text-align:left!important;min-height:40px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;font-weight:650!important}
-.card-more>div button:hover{background:color-mix(in srgb,var(--wb-ink,#333) 6%,transparent)!important}
+:is(.card-more>div,.header-more-menu,.today-card-menu) button{width:100%;justify-content:flex-start!important;text-align:left!important;min-height:40px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;font-weight:650!important}
+:is(.card-more>div,.header-more-menu,.today-card-menu) button:hover{background:color-mix(in srgb,var(--wb-ink,#333) 6%,transparent)!important}
 .card-more>div button:last-child:not(:first-child){color:#b13c2a!important}
 :is(article,li,.wb-draggable,.wb-agenda-day,.wb-agenda-day-wrap,.planner-day-board,.tomorrow-extra-list):has(.card-more[open]){overflow:visible!important;z-index:30;position:relative}
 .cozy-task-actions{align-items:center;flex-wrap:wrap}
@@ -550,3 +555,5 @@ button .kono-icon,a .kono-icon{margin-right:2px}
 /* Midnight's periwinkle accent is light: counts on it use the palette's dark ink, and links take the accent. */
 
 
+/* Workspace flips a menu that would open under the tab bar so it opens upward. */
+#workspace-main#workspace-main details.menu-up>:is(.header-more-menu,.today-card-menu),#workspace-main#workspace-main details.card-more.menu-up>div{top:auto;bottom:calc(100% + 6px)}

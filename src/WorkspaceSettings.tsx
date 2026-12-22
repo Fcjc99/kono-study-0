@@ -17,6 +17,7 @@ import {planForKid} from './store/familyPlans'
 import type {Collection,Entry} from './store/workspace'
 import {cozyPalette,cozyPalettes,type Page,type SettingsTab} from './workspaceShared'
 import TimeField from './components/TimeField'
+import ThemePoster from './themes/ThemePosters'
 import {useLocalSetting} from './hooks/useLocalSetting'
 import {haptic,readHaptics,saveHaptics} from './game/haptics'
 
@@ -137,6 +138,8 @@ export function KidsPage({data,create,edit,remove,patch,openSettings,onOpenKidPl
    {kids.map(k=><li key={k.id} style={{'--kid-color':k.color} as CSSProperties}><KidAvatar kid={k}/><strong>{k.name}</strong>{onOpenKidPlan&&<button type="button" className="kid-plan-open" onClick={()=>onOpenKidPlan(k)}>{planForKid(data,k.id)?'Open '+k.name+'’s plan':'Make '+k.name+'’s plan'}</button>}<button type="button" onClick={()=>edit('kids',k as unknown as Entry)}>Edit</button><button type="button" className="kid-roster-remove" aria-label={'Move '+k.name+' to Trash'} title="Move to Trash" onClick={()=>remove('kids',k as unknown as Entry)}>🗑</button></li>)}
   </ul>}
   {!kids.length&&<p className="wb-muted">No kids added yet. Add one to start tagging their assignments, exams, classes and events on your calendar.</p>}
+  {/* With no kids yet, the first step is a button you can see (it was only in ⋯). */}
+  {!kids.length&&<div className="wb-toolbar family-empty-actions"><button type="button" className="primary" onClick={()=>create('kids')}>＋ Add a kid</button>{onSetup&&<button type="button" onClick={onSetup}>Quick setup</button>}</div>}
   {appearanceOpen&&<KidAppearancePanel data={data} patch={patch} close={()=>setAppearanceOpen(false)}/>}
  </section>
 }
@@ -195,8 +198,8 @@ function KidAppearanceEditor({kid,patch,tabbed,others=[]}:{kid:Kid;patch:(key:Co
 }
 export function Appearance({settings,setting}:{settings:SettingsData;setting:<K extends keyof SettingsData>(key:K,value:SettingsData[K])=>Promise<boolean>}){
  const activePalette=cozyPalette(settings.theme)
- const paletteLabel=(theme:string)=>({coral:'Coral · Colorful',sakura:'Sakura · Colorful',lavender:'Lavender Dream',mint:'Mint Study',honey:'Honey Desk',zen:'Zen Garden · Minimal',floral:'Floral Chic',ocean:'Ocean Breeze · Beachy',professional:'Professional · Muted'}[theme]??theme[0].toUpperCase()+theme.slice(1))
- const swatch=(t:string)=>{const [name,note]=paletteLabel(t).split(' · ');return <button className={'theme-'+t} key={t} aria-pressed={activePalette===t} onClick={()=>void setting('theme',t)}><span/><strong>{name}</strong>{note&&<small>{note}</small>}</button>}
+ const paletteLabel=(theme:string)=>({coral:'Coral · Classic KONO',sakura:'Sakura · Blossom branch',lavender:'Starry Night · Constellations',mint:'Matcha Café · Chalkboard menu',honey:'Honey Hive · Honeycomb',zen:'Stone Garden · Stepping stones',floral:'Berry Pop · Sticker zine',ocean:'Ocean Tide · Depth gauge',professional:'Professional · Muted'}[theme]??theme[0].toUpperCase()+theme.slice(1))
+ const swatch=(t:string)=>{const [name,note]=paletteLabel(t).split(' · ');return <button className={'theme-'+t} key={t} aria-pressed={activePalette===t} onClick={()=>void setting('theme',t)}><ThemePoster theme={t}/><strong>{name}</strong>{note&&<small>{note}</small>}</button>}
  return <section className="wb-panel"><h2>Color palette</h2><div className="wb-themes">{cozyPalettes.map(swatch)}</div>
   <h3>Dark mode</h3><div className="dark-mode-choice" role="group" aria-label="Dark mode">{([['light','☀️ Light'],['phone','📱 Match my phone'],['dark','🌙 Dark']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={(settings.darkMode??'phone')===id} onClick={()=>void setting('darkMode',id)}>{label}</button>)}</div>
   <p className="wb-muted">“Match my phone” turns dark when your phone or computer is set to dark mode (on iPhone: Settings › Display &amp; Brightness).</p>

@@ -247,7 +247,7 @@ test('every Settings tab opens, and a theme choice survives a reload',async({pag
   assert.equal(await page.locator('.lazy-panel-error').count(),0,`a panel on ${tab} failed to load`)
  }
  await settingsTab(page,'Look & feel')
- await page.getByRole('button',{name:/^Lavender/}).first().click()
+ await page.getByRole('button',{name:/^Starry Night/}).first().click()
  const experience=()=>page.evaluate(()=>document.documentElement.dataset.theme)
  const chosen=await experience()
  assert.equal(chosen,'lavender')
@@ -422,6 +422,45 @@ test('launch check: in every plan, finishing a task, reopening it and finishing 
  }
 })
 
+test('Sakura theme: today\u2019s homework hangs from a blossom branch, done work gets a red seal, the icons turn to brush strokes, and switching back restores the usual Today',async({page})=>{
+ await createPlan(page)
+ const pick=async theme=>{await go(page,'Settings');await settingsTab(page,'Look & feel');await page.locator('.wb-themes button.theme-'+theme).click();await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)}
+ await pick('sakura')
+ await go(page,'Today')
+ const hero=page.locator('.sk-hero')
+ await hero.waitFor()
+ // The demo's homework is due today: it hangs as a tag, and the date is written beside the branch.
+ await hero.getByRole('list',{name:'Due today'}).getByText('Try completing an assignment').waitFor()
+ assert.ok(await page.locator('svg.kicon.is-brush').count()>0,'the brush icons replace the usual set')
+ // Done: the tag gets its seal.
+ await page.getByRole('region',{name:'Up next'}).getByRole('button',{name:/Done/}).first().click()
+ await hero.locator('li.is-done .sk-seal').waitFor()
+ await pick('coral')
+ await go(page,'Today')
+ await page.locator('.today-hero:not(.sk-hero)').waitFor()
+ assert.equal(await page.locator('.sk-hero, svg.kicon.is-brush').count(),0,'back to the usual Today and icons')
+})
+test('Every theme with a world of its own: each palette builds Today its own way (its hero shows today\u2019s homework), swaps in its own icons, and passes an axe scan in light and dark',async({page})=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ await createPlan(page)
+ const skins={sakura:['sk-hero','sakura'],lavender:['sn-hero','starry'],mint:['mc-hero','matcha'],honey:['hh-hero','honey'],zen:['sg-hero','stone'],floral:['bp-hero','berry'],ocean:['ot-hero','ocean']}
+ for(const [palette,[hero,set]] of Object.entries(skins)){
+  await go(page,'Settings');await settingsTab(page,'Look & feel');await page.locator('.wb-themes button.theme-'+palette).click()
+  await page.waitForFunction(t=>document.documentElement.dataset.theme===t,palette)
+  await go(page,'Today')
+  const h=page.locator('.'+hero)
+  await h.getByRole('list',{name:'Due today'}).getByText('Try completing an assignment').waitFor()
+  await page.locator('svg.kicon.is-'+set).first().waitFor()
+  for(const scheme of ['light','dark']){
+   await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(500)
+   await page.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming?.().iterations!==Infinity).map(a=>a.finished.catch(()=>undefined))),new Promise(r=>setTimeout(r,3000))]))
+   await page.addScriptTag({content:axeSrc})
+   const found=await page.evaluate(async()=>(await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' \u00d7'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'').slice(0,90)).join(' | ')))
+   assert.deepEqual(found,[],palette+' '+scheme+' Today')
+  }
+  await page.emulateMedia({colorScheme:'light'})
+ }
+})
 test('accessibility: the main pages pass an axe scan (WCAG 2.1 AA: contrast, labels, roles) in light and dark mode',async({context,page})=>{
  const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
  const cloud=fakeCloud()
@@ -2928,7 +2967,9 @@ test('Sanctuary: KONO today is a slim bar right under the island window, inside 
  const above=await page.waitForFunction(()=>{const b=document.querySelector('.kono-bar')?.getBoundingClientRect(),i=document.querySelector('.wb-island')?.getBoundingClientRect();if(!b||!i)return false;const key=Math.round(b.top)+':'+Math.round(i.bottom),w=window;const settled=w.__konoBarKey===key;w.__konoBarKey=key;return settled&&{gap:b.top-i.bottom}},null,{timeout:10000,polling:250}).then(h=>h.jsonValue())
  const b=await bar.boundingBox(),i=await island.boundingBox(),docY=await page.evaluate(()=>scrollY)
  if(process.env.KONO_SHOTS){await page.screenshot({fullPage:true,path:process.env.KONO_SHOTS+'/kono-bar.png',clip:{x:b.x-10,y:b.y+docY-10,width:b.width+20,height:b.height+200}});await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);const pb=await bar.evaluate(e=>{const r=e.getBoundingClientRect();return {y:r.top+scrollY,height:r.height}});await page.screenshot({fullPage:true,path:process.env.KONO_SHOTS+'/kono-bar-phone.png',clip:{x:0,y:Math.max(0,pb.y-10),width:390,height:pb.height+160}});await page.setViewportSize({width:1280,height:900});await page.waitForTimeout(400)}
- assert.ok(b.height<260,'the KONO bar stays compact (speech bubble, meters, one row of buttons, a note from KONO): '+b.height+'px')
+ // 260px at normal text; this plan uses large text, which scales the page root (112.5%), so the limit scales too.
+ const textScale=await page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).fontSize)/16)
+ assert.ok(b.height<260*textScale,'the KONO bar stays compact (speech bubble, meters, one row of buttons, a note from KONO): '+b.height+'px at text ×'+textScale)
  assert.ok(Math.abs(above.gap)<=1,'the KONO bar sits right under the island window, in the same card: '+above.gap+'px')
  await (await kono(page)).getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'Decorate'}).click()
  const nav=page.getByRole('navigation',{name:'Decoration categories'})
@@ -3801,6 +3842,31 @@ test('Family plans: a parent makes a kid’s own plan from Kids, the kid’s pla
  assert.match(cloud.users.alice.plan.data.settings.parentPin,/^[0-9a-f]{64}$/,'only the PIN’s hash is saved')
 })
 
+test('Adding with only one kid showing: an event for no one (Me) still appears, the filter turns Me back on and says so, and Filters says when someone is hidden',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data
+ await page.clock.setFixedTime(new Date('2026-10-13T08:00:00'))
+ d.settings.textSize='normal'
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await go(page,'Planner')
+ await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Week',exact:true}).click()
+ await openFilters(page)
+ const people=page.getByRole('group',{name:'Whose things to show'})
+ await people.getByRole('button',{name:/Emma/}).click()
+ assert.equal(await people.getByRole('button',{name:'Alice'}).getAttribute('aria-pressed'),'false')
+ assert.match(await page.locator('details.planner-filters > summary').innerText(),/some hidden/,'Filters says someone is hidden')
+ // ＋ Add › Event, a title, Save: no kid on it, so it is Alice's (Me), which the filter was hiding.
+ await page.locator('button:visible').filter({hasText:/^＋ Add$/}).first().click()
+ const add=page.getByRole('dialog').last()
+ await add.getByRole('button',{name:'Event',exact:true}).click()
+ await page.getByRole('dialog').last().getByRole('textbox').first().fill('testing')
+ await page.getByRole('dialog').last().getByRole('button',{name:'Save',exact:true}).click()
+ await waitFor(()=>cloud.users.alice.plan.data.calendarEvents.some(e=>e.title==='testing'),'the event was not saved')
+ await page.locator('#workspace-main').getByText('testing',{exact:true}).first().waitFor()
+ assert.equal(await people.getByRole('button',{name:'Alice'}).getAttribute('aria-pressed'),'true','Me is shown again')
+ await page.getByText(/Showing your things again so “testing” is on your calendar/).first().waitFor()
+})
+
 test('Family plan: Emma’s own plan shows in the parent’s Home and Planner as hers, names tap on and off, Kids today sums each kid up, an event for Emma lands in her plan, “Who’s using KONO?” opens a shared device on the right plan, plans can be renamed and the family plan can be another plan; tapping a name shows only theirs; an event can be for two kids and shows in each kid’s plan',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
  await page.clock.setFixedTime(new Date('2026-10-13T08:00:00')) // a Tuesday
@@ -3857,7 +3923,7 @@ test('Family plan: Emma’s own plan shows in the parent’s Home and Planner as
  const sheet=page.getByRole('dialog',{name:'Whose plan?'})
  assert.match(await sheet.getByRole('button',{name:/My study plan/}).innerText(),/Family plan/)
  // Rename plans and pick the family plan, right in the sheet.
- await sheet.getByText(/^✎ Rename plans/).click()
+ await sheet.getByText(/^Rename plans/).click()
  await sheet.getByLabel('Kid’s name · Emma’s plan').fill('Em')
  await sheet.getByRole('listitem').filter({has:page.getByLabel('Kid’s name · Emma’s plan')}).getByRole('button',{name:'Save'}).click()
  await waitFor(()=>cloud.users.alice.plan.data.kids.find(k=>k.id==='kid-emma')?.name==='Em'&&cloud.users.alice.plan.data.profiles.find(p=>p.id==='plan-emma').label==='Em’s plan','renaming Emma never reached the account')
@@ -3878,7 +3944,7 @@ test('Family plan: Emma’s own plan shows in the parent’s Home and Planner as
  assert.equal(await fresh.getByRole('region',{name:'Your kids'}).count(),0,'Emma’s plan has no parent tools')
  // The family plan can be another of my plans: the kids go with it.
  await page.getByRole('button',{name:'Whose plan?'}).first().click()
- await sheet.getByText(/^✎ Rename plans/).click()
+ await sheet.getByText(/^Rename plans/).click()
  await sheet.getByRole('group',{name:/Family plan/}).getByLabel('⭐ Work').check()
  await waitFor(()=>cloud.users.alice.plan.data.kids.every(k=>k.profileId==='plan-work'),'the kids never moved to the Work plan')
  assert.match(await sheet.getByRole('button',{name:/^Work/}).innerText(),/Family plan/)
