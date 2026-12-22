@@ -247,7 +247,7 @@ test('every Settings tab opens, and a theme choice survives a reload',async({pag
   assert.equal(await page.locator('.lazy-panel-error').count(),0,`a panel on ${tab} failed to load`)
  }
  await settingsTab(page,'Look & feel')
- await page.getByRole('button',{name:/^Lavender/}).first().click()
+ await page.getByRole('button',{name:/^Starry Night/}).first().click()
  const experience=()=>page.evaluate(()=>document.documentElement.dataset.theme)
  const chosen=await experience()
  assert.equal(chosen,'lavender')
