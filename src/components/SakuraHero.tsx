@@ -36,7 +36,7 @@ export default function SakuraHero({today,tags,hello,line,pose,onKono,coins,coin
      {t.done&&<span className="sk-seal" aria-hidden="true"><Icon name="check" size={18}/></span>}
     </li>):<li className="is-empty" style={{'--drop':'14px','--tilt':'-1.5deg'} as React.CSSProperties}><small>Today</small><b>Nothing due</b></li>}
    </ul>
-   <p className="sk-date" aria-label={d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}><strong aria-hidden="true">{d.getDate()}</strong><small aria-hidden="true">{d.toLocaleDateString(undefined,{month:'long'})} · {d.toLocaleDateString(undefined,{weekday:'long'})}</small></p>
+   <p className="sk-date"><span className="sk-sr">{d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span><strong aria-hidden="true">{d.getDate()}</strong><small aria-hidden="true">{d.toLocaleDateString(undefined,{month:'long'})} · {d.toLocaleDateString(undefined,{weekday:'long'})}</small></p>
   </div>
   <div className="sk-hero-kono">
    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={pose} alt="" width={48} height={48}/></button>
