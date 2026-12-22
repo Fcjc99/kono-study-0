@@ -91,3 +91,19 @@ html[data-theme=lavender]:not(#sn):not(#sn2) #workspace-main :is(button.primary,
 .sn-labels small{font-size:.75rem}
 .sn-phase{font-size:.78rem}
 html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .mobile-nav.is-tabbar button:not(.active) small{color:color-mix(in srgb,var(--wb-muted) 55%,var(--wb-ink))!important;opacity:1!important}
+
+/* Planner: today is the bright star, the view switch glows, events are lit by a single point of light */
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week-grid-head button.is-today strong{border-radius:50%!important;background:radial-gradient(circle at 35% 30%,#8f9bff,#4a56d4 70%)!important;color:#fff!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--sn-glow) 28%,transparent),0 0 14px -2px var(--sn-glow)!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week-grid-head button.is-today small{color:color-mix(in srgb,var(--wb-accent) 65%,var(--wb-ink))!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week-grid-day.is-today{background:linear-gradient(180deg,color-mix(in srgb,var(--sn-glow) 16%,transparent),transparent 70%)!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .calendar-views{border-radius:99px!important;background:var(--sn-glass)!important;box-shadow:inset 0 0 0 1px var(--sn-edge)!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .calendar-views button{border-radius:99px!important;font-family:var(--sn-sans)!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .calendar-views button[aria-pressed=true]{background:radial-gradient(circle at 35% 30%,#7f8bf5,#4a56d4 75%)!important;color:#fff!important;box-shadow:0 0 16px -4px var(--sn-glow)!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week-item{border-radius:10px!important;border-left:0!important;padding-left:13px!important;background-image:radial-gradient(circle at 6px 9px,var(--item-color) 0 2.5px,transparent 3px)!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week-grid-now{background:var(--sn-glow)!important;box-shadow:0 0 8px var(--sn-glow)!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .month-grid .month-cell.is-today{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sn-glow) 70%,transparent),inset 0 0 18px -6px var(--sn-glow)!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .month-grid .month-cell.is-today .month-day-num{border-radius:50%!important;background:radial-gradient(circle at 35% 30%,#8f9bff,#4a56d4 70%)!important;color:#fff!important}
+
+/* The phone day strip marks today the same way as the week */
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today b{display:inline-grid!important;place-items:center!important;min-width:1.9em!important;height:1.9em!important;border-radius:50%!important;background:radial-gradient(circle at 35% 30%,#8f9bff,#4a56d4 70%)!important;color:#fff!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--sn-glow) 28%,transparent),0 0 14px -2px var(--sn-glow)!important}
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today{color:var(--wb-ink)!important}

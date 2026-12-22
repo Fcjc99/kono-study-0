@@ -83,3 +83,19 @@ html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) #workspace-main .wb-heade
 html[data-theme=honey]:not(#hh):not(#hh2) .workbench :is(.wb-panel,.card,.today-then,.settings-me,.class-card):not(.wb-board){border-top-width:1px!important;border-top-color:var(--wb-line)!important;box-shadow:0 1px 2px rgba(150,95,10,.1)!important}
 html[data-theme=honey]:not(#hh):not(#hh2) #workspace-main :is(button.primary,.up-next-focus,.primary-add):not(:where(.game-screen *)){box-shadow:inset 0 1px 0 rgba(255,255,255,.5)!important}
 .hh-cell small{font-size:.7rem}
+
+/* Planner: today is a honey cell, the view switch is amber, events carry a honeyed edge */
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week-grid-head button.is-today strong{background:var(--hh-amber)!important;color:#3a2504!important;border-radius:0!important;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);min-width:2.3em!important;height:2em!important;font-family:var(--hh-sans)!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week-grid-head button.is-today small{color:color-mix(in srgb,var(--wb-accent) 70%,var(--wb-ink))!important;font-family:var(--hh-sans)!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week-grid-day.is-today{background:color-mix(in srgb,#f0a315 10%,transparent)!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .calendar-views{border-radius:8px!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .calendar-views button{border-radius:6px!important;font-family:var(--hh-sans)!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .calendar-views button[aria-pressed=true]{background:var(--hh-amber)!important;color:#3a2504!important;box-shadow:inset 0 -2px 0 rgba(120,70,0,.35)!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week-item{border-radius:4px!important;border-left:0!important;box-shadow:inset 3px 0 0 var(--item-color),inset 0 -1.5px 0 color-mix(in srgb,#f0a315 45%,transparent)!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .month-grid .month-cell.is-today{box-shadow:inset 0 0 0 2px #e9a11c!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .month-grid .month-cell.is-today .month-day-num{background:var(--hh-amber)!important;color:#3a2504!important;border-radius:0!important;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)}
+
+/* The phone day strip marks today the same way as the week */
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today b{display:inline-grid!important;place-items:center!important;min-width:1.9em!important;height:1.9em!important;background:var(--hh-amber)!important;color:#3a2504!important;border-radius:0!important;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);min-width:2.3em!important;height:2em!important;font-family:var(--hh-sans)!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today{color:var(--wb-ink)!important}
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .mobile-nav.is-tabbar button.active[data-tab]>span{width:34px!important;height:38px!important}
