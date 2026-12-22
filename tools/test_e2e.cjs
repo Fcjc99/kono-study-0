@@ -422,6 +422,24 @@ test('launch check: in every plan, finishing a task, reopening it and finishing 
  }
 })
 
+test('Sakura theme: today\u2019s homework hangs from a blossom branch, done work gets a red seal, the icons turn to brush strokes, and switching back restores the usual Today',async({page})=>{
+ await createPlan(page)
+ const pick=async theme=>{await go(page,'Settings');await settingsTab(page,'Look & feel');await page.locator('.wb-themes button.theme-'+theme).click();await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)}
+ await pick('sakura')
+ await go(page,'Today')
+ const hero=page.locator('.sk-hero')
+ await hero.waitFor()
+ // The demo's homework is due today: it hangs as a tag, and the date is written beside the branch.
+ await hero.getByRole('list',{name:'Due today'}).getByText('Try completing an assignment').waitFor()
+ assert.ok(await page.locator('svg.kicon.is-brush').count()>0,'the brush icons replace the usual set')
+ // Done: the tag gets its seal.
+ await page.getByRole('region',{name:'Up next'}).getByRole('button',{name:/Done/}).first().click()
+ await hero.locator('li.is-done .sk-seal').waitFor()
+ await pick('coral')
+ await go(page,'Today')
+ await page.locator('.today-hero:not(.sk-hero)').waitFor()
+ assert.equal(await page.locator('.sk-hero, svg.kicon.is-brush').count(),0,'back to the usual Today and icons')
+})
 test('accessibility: the main pages pass an axe scan (WCAG 2.1 AA: contrast, labels, roles) in light and dark mode',async({context,page})=>{
  const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
  const cloud=fakeCloud()
