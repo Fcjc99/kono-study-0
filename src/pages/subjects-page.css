@@ -11,7 +11,7 @@
 .class-card span{margin-top:auto;padding-top:14px;font-size:.78rem;font-weight:800}
 .workbench .class-cards .class-card.active:not(#x){outline:3px solid color-mix(in srgb,var(--subject,#7a6672) 55%,transparent)!important;outline-offset:3px!important}
 .workbench .class-cards .class-card.is-loose:not(#x){background:var(--wb-surface)!important;color:var(--wb-ink)!important;border:1px solid var(--wb-line)!important;box-shadow:none!important}
-.workbench .class-cards .class-card.is-add:not(#x){place-items:center!important;align-content:center!important;background:transparent!important;color:var(--wb-accent)!important;border:2px dashed var(--wb-line)!important;box-shadow:none!important;font-weight:800!important;text-align:center!important}
+.workbench .class-cards .class-card.is-add:not(#x){place-items:center!important;align-content:center!important;background:transparent!important;color:color-mix(in srgb,var(--wb-accent) 45%,var(--wb-ink))!important;border:2px dashed var(--wb-line)!important;box-shadow:none!important;font-weight:800!important;text-align:center!important}
 .class-rows{list-style:none;margin:6px 0 10px;padding:0}
 .class-rows li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--wb-line)}
 .class-rows li:first-child{border-top:0}
