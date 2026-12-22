@@ -1,3 +1,4 @@
+import Coin from './Coin'
 import type {HeroProps} from './heroTypes'
 
 /** Stone Garden's Today hero: one quiet path of stepping stones from now to evening, in time order (the stone
@@ -19,7 +20,7 @@ export default function StoneHero({today,tags,hello,line,pose,onKono,coins,coinL
   <div className="sg-foot">
    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={pose} alt="" width={40} height={40}/></button>
    <p><b>{hello}.</b> {line}</p>
-   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button>
+   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><Coin/> {Math.max(0,coins).toLocaleString()}</button>
    <span className="sg-seal" aria-hidden="true"/>
   </div>
  </section>

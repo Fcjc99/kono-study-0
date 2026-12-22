@@ -1,3 +1,4 @@
+import Coin from './Coin'
 import type {HeroProps} from './heroTypes'
 
 /** Ocean Tide's Today hero: a dive from the morning surface to the evening deep. A gauge runs down the side;
@@ -23,7 +24,7 @@ export default function OceanHero({today,tags,hello,line,pose,onKono,coins,coinL
   <div className="ot-floor">
    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={pose} alt="" width={44} height={44}/></button>
    <p><b>{hello}.</b> {line}</p>
-   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button>
+   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><Coin/> {Math.max(0,coins).toLocaleString()}</button>
   </div>
  </section>
 }

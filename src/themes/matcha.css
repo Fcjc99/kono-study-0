@@ -68,3 +68,7 @@ html[data-theme=mint]:not(#mc) .week-ahead-days .wa-day{opacity:1}
 
 /* The page title in the theme's own voice (the base title style is very specific) */
 html[data-theme=mint]:not(#a):not(#b):not(#c):not(#d) #workspace-main .wb-header h1{font-family:var(--mc-hand)!important;font-weight:700!important}
+
+/* Restraint: the stitched edge is the order ticket's alone (Up next); other cards are plain cream */
+html[data-theme=mint]:not(#mc):not(#mc2) .workbench :is(.wb-panel,.today-then):not(.wb-board):not(.mc-hero)::after{display:none}
+html[data-theme=mint]:not(#mc):not(#mc2) .workbench :is(.wb-panel,.card,.today-then,.settings-me,.class-card):not(.wb-board){box-shadow:0 1px 2px rgba(70,60,30,.1)!important}

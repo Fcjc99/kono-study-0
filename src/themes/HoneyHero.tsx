@@ -1,3 +1,4 @@
+import Coin from './Coin'
 import type {HeroProps} from './heroTypes'
 
 /** Where the cells sit around the centre (the date), in a 300 × 300 comb; up to six of today's things. */
@@ -23,7 +24,7 @@ export default function HoneyHero({today,tags,hello,line,pose,onKono,coins,coinL
   <div className="hh-foot">
    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={pose} alt="" width={44} height={44}/></button>
    <p><b>{hello}.</b> {line}</p>
-   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button>
+   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><Coin/> {Math.max(0,coins).toLocaleString()}</button>
   </div>
  </section>
 }

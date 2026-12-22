@@ -78,3 +78,8 @@ html[data-motion=reduced] .skin-ambient.is-ocean{display:none}
 
 /* The page title in the theme's own voice (the base title style is very specific) */
 html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) #workspace-main .wb-header h1{font-family:var(--ot-sans)!important;font-weight:900!important}
+
+/* Restraint: only the dive is glass; other cards are plain sea-foam paper, buttons without a drop */
+html[data-theme=ocean]:not(#ot):not(#ot2) .workbench :is(.wb-panel,.card,.today-then,.settings-me,.class-card):not(.wb-board){background:var(--wb-surface)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 1px 2px rgba(6,69,94,.08)!important;border-color:var(--wb-line)!important}
+html[data-theme=ocean]:not(#ot):not(#ot2) #workspace-main :is(button.primary,.up-next-focus,.primary-add):not(:where(.game-screen *)){box-shadow:inset 0 1px 0 rgba(255,255,255,.3)!important}
+.ot-dives small{font-size:.75rem}.ot-mark{font-size:.72rem}

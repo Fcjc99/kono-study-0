@@ -1,3 +1,4 @@
+import Coin from '../themes/Coin'
 import Icon from './Icon'
 
 import type {HeroProps} from '../themes/heroTypes'
@@ -39,7 +40,7 @@ export default function SakuraHero({today,tags,hello,line,pose,onKono,coins,coin
    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={pose} alt="" width={48} height={48}/></button>
    <p><b>{hello}.</b> {line}</p>
    {progress&&progress.due>0&&<span className="sk-count" role="img" aria-label={progress.done+' of '+progress.due+' due today done'}>{progress.done}<small>/{progress.due}</small></span>}
-   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button>
+   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><Coin/> {Math.max(0,coins).toLocaleString()}</button>
   </div>
  </section>
 }

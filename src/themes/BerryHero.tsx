@@ -1,3 +1,4 @@
+import Coin from './Coin'
 import type {HeroProps} from './heroTypes'
 
 /** Berry Pop's Today hero: a riso-printed zine page. A huge TODAY in two inks (slightly off register), the date
@@ -21,7 +22,7 @@ export default function BerryHero({today,tags,hello,line,pose,onKono,coins,coinL
   <div className="bp-foot">
    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={pose} alt="" width={44} height={44}/></button>
    <p><b>{hello}!</b> {line}</p>
-   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button>
+   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><Coin/> {Math.max(0,coins).toLocaleString()}</button>
   </div>
  </section>
 }

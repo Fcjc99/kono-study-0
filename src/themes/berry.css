@@ -72,3 +72,10 @@ html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) #workspace-main .wb-head
 /* The coloured stickers keep dark ink in dark mode too */
 html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .bp-hero .bp-stickers :is(.bp-s1,.bp-s2) :is(b,small){color:#1e0d18!important}
 html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d):not(#e) .glass-side .gs-item.is-on,html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d):not(#e) .glass-side .gs-item.is-on *{color:#1e0d18!important}
+
+/* Restraint: the zine page and the main action carry the loud print; other cards keep the outline with a smaller
+   shadow, the page title loses its second ink */
+html[data-theme=floral]:not(#bp):not(#bp2) .workbench :is(.wb-panel,.card,.today-then,.settings-me,.class-card):not(.wb-board){border-width:2px!important;box-shadow:3px 3px 0 var(--bp-ink)!important}
+html[data-theme=floral]:not(#bp) #workspace-main .wb-header h1{text-shadow:none}
+html[data-theme=floral]:not(#bp):not(#bp2) #workspace-main :is(.up-next-done,.up-next-starters button,.up-next-when>summary){box-shadow:none!important;border-width:2px!important}
+.bp-stickers small{font-size:.75rem}

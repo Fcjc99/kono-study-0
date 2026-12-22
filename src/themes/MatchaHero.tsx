@@ -1,3 +1,4 @@
+import Coin from './Coin'
 import type {HeroProps} from './heroTypes'
 
 /** A cup of matcha drawn in chalk, steam rising. */
@@ -26,7 +27,7 @@ export default function MatchaHero({today,tags,hello,line,pose,onKono,coins,coin
   <div className="mc-shelf">
    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={pose} alt="" width={44} height={44}/></button>
    <p><b>{hello}.</b> {line}</p>
-   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button>
+   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><Coin/> {Math.max(0,coins).toLocaleString()}</button>
   </div>
  </section>
 }

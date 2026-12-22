@@ -1,3 +1,4 @@
+import Coin from './Coin'
 import type {HeroProps} from './heroTypes'
 
 /** Star points for a four-point star of radius r, centred on 0,0. */
@@ -13,6 +14,7 @@ function Moon({lit}:{lit:number}){
   <circle cx={27} cy={27} r={26} fill="var(--sn-moon,#f3dc9a)" opacity={.14}/>
   <circle cx={27} cy={27} r={20} fill="url(#sn-moonlight)"/>
   <g clipPath="url(#sn-moonclip)"><circle cx={27+42*lit} cy={27} r={21} fill="var(--sn-shade,rgba(20,24,60,.8))"/></g>
+  <circle cx={27} cy={27} r={20} fill="none" stroke="var(--sn-moon,#f3dc9a)" strokeWidth={1.2} opacity={.8}/>
  </svg>
 }
 
@@ -49,7 +51,7 @@ export default function StarryHero({today,tags,hello,line,pose,onKono,coins,coin
   <div className="sn-foot">
    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={pose} alt="" width={44} height={44}/></button>
    <p><b>{hello}.</b> {line}</p>
-   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button>
+   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><Coin/> {Math.max(0,coins).toLocaleString()}</button>
   </div>
  </section>
 }

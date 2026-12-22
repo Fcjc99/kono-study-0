@@ -78,3 +78,8 @@ html[data-motion=reduced] .skin-ambient.is-honey{display:none}
 
 /* The page title in the theme's own voice (the base title style is very specific) */
 html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) #workspace-main .wb-header h1{font-family:var(--hh-sans)!important;font-weight:800!important}
+
+/* Restraint: the amber lip belongs to Up next alone; buttons sit flat */
+html[data-theme=honey]:not(#hh):not(#hh2) .workbench :is(.wb-panel,.card,.today-then,.settings-me,.class-card):not(.wb-board){border-top-width:1px!important;border-top-color:var(--wb-line)!important;box-shadow:0 1px 2px rgba(150,95,10,.1)!important}
+html[data-theme=honey]:not(#hh):not(#hh2) #workspace-main :is(button.primary,.up-next-focus,.primary-add):not(:where(.game-screen *)){box-shadow:inset 0 1px 0 rgba(255,255,255,.5)!important}
+.hh-cell small{font-size:.7rem}
