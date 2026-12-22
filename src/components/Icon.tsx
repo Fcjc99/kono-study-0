@@ -56,6 +56,6 @@ export default function Icon({name,size=24,className}:{name:string;size?:number;
  // A theme with its own icon set (Sakura's brush icons) draws its version where it has one.
  const set=useContext(IconSetContext)
  const own=set==='base'?undefined:iconSets[set]?.[name]
- if(own)return <svg className={'kicon is-brush'+(className?' '+className:'')} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{own}</svg>
+ if(own)return <svg className={'kicon is-brush is-'+set+(className?' '+className:'')} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{own}</svg>
  return <svg className={'kicon'+(className?' '+className:'')} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{P[name]??P.info}</svg>
 }

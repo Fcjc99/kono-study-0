@@ -1,6 +1,7 @@
+import Coin from '../themes/Coin'
 import Icon from './Icon'
 
-export type HangTag={id:string;title:string;time?:string;done:boolean}
+import type {HeroProps} from '../themes/heroTypes'
 
 const blossom=(x:number,y:number,s=1)=><g key={x+'-'+y} transform={`translate(${x} ${y}) scale(${s})`}>
  <g fill="url(#sk-petal)">{[0,72,144,216,288].map(a=><path key={a} d="M0-1.6c-4.4-5.4-5.4-10.2-1.7-13.4l1.7 2.6 1.7-2.6c3.7 3.2 2.7 8-1.7 13.4z" transform={`rotate(${a})`}/>)}</g>
@@ -21,10 +22,7 @@ export function SakuraBranch({className='sk-branch'}:{className?:string}){
 /** The Today hero in the Sakura theme: a blossoming branch with today's things hanging from it as paper tags
  * (done ones stamped with a red seal), the date written down the side, and KONO's line and coins underneath.
  * Same parts as the usual hero (KONO's face opens the island, the coins open KONO Town). */
-export default function SakuraHero({today,tags,hello,line,pose,onKono,coins,coinLabel,onTown,progress}:{
- today:string;tags:HangTag[];hello:string;line:string;pose:string;onKono:()=>void;coins:number;coinLabel:string;onTown:()=>void
- progress?:{due:number;done:number}
-}){
+export default function SakuraHero({today,tags,hello,line,pose,onKono,coins,coinLabel,onTown,progress}:HeroProps){
  const d=new Date(today+'T12:00:00')
  const shown=tags.slice(0,4)
  return <section className="today-kono today-hero sk-hero" aria-label="KONO">
@@ -42,7 +40,7 @@ export default function SakuraHero({today,tags,hello,line,pose,onKono,coins,coin
    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={pose} alt="" width={48} height={48}/></button>
    <p><b>{hello}.</b> {line}</p>
    {progress&&progress.due>0&&<span className="sk-count" role="img" aria-label={progress.done+' of '+progress.due+' due today done'}>{progress.done}<small>/{progress.due}</small></span>}
-   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button>
+   <button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><Coin/> {Math.max(0,coins).toLocaleString()}</button>
   </div>
  </section>
 }

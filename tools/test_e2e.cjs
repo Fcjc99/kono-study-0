@@ -247,7 +247,7 @@ test('every Settings tab opens, and a theme choice survives a reload',async({pag
   assert.equal(await page.locator('.lazy-panel-error').count(),0,`a panel on ${tab} failed to load`)
  }
  await settingsTab(page,'Look & feel')
- await page.getByRole('button',{name:/^Lavender/}).first().click()
+ await page.getByRole('button',{name:/^Starry Night/}).first().click()
  const experience=()=>page.evaluate(()=>document.documentElement.dataset.theme)
  const chosen=await experience()
  assert.equal(chosen,'lavender')
@@ -439,6 +439,27 @@ test('Sakura theme: today\u2019s homework hangs from a blossom branch, done work
  await go(page,'Today')
  await page.locator('.today-hero:not(.sk-hero)').waitFor()
  assert.equal(await page.locator('.sk-hero, svg.kicon.is-brush').count(),0,'back to the usual Today and icons')
+})
+test('Every theme with a world of its own: each palette builds Today its own way (its hero shows today\u2019s homework), swaps in its own icons, and passes an axe scan in light and dark',async({page})=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ await createPlan(page)
+ const skins={sakura:['sk-hero','sakura'],lavender:['sn-hero','starry'],mint:['mc-hero','matcha'],honey:['hh-hero','honey'],zen:['sg-hero','stone'],floral:['bp-hero','berry'],ocean:['ot-hero','ocean']}
+ for(const [palette,[hero,set]] of Object.entries(skins)){
+  await go(page,'Settings');await settingsTab(page,'Look & feel');await page.locator('.wb-themes button.theme-'+palette).click()
+  await page.waitForFunction(t=>document.documentElement.dataset.theme===t,palette)
+  await go(page,'Today')
+  const h=page.locator('.'+hero)
+  await h.getByRole('list',{name:'Due today'}).getByText('Try completing an assignment').waitFor()
+  await page.locator('svg.kicon.is-'+set).first().waitFor()
+  for(const scheme of ['light','dark']){
+   await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(500)
+   await page.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming?.().iterations!==Infinity).map(a=>a.finished.catch(()=>undefined))),new Promise(r=>setTimeout(r,3000))]))
+   await page.addScriptTag({content:axeSrc})
+   const found=await page.evaluate(async()=>(await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' \u00d7'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'').slice(0,90)).join(' | ')))
+   assert.deepEqual(found,[],palette+' '+scheme+' Today')
+  }
+  await page.emulateMedia({colorScheme:'light'})
+ }
 })
 test('accessibility: the main pages pass an axe scan (WCAG 2.1 AA: contrast, labels, roles) in light and dark mode',async({context,page})=>{
  const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')

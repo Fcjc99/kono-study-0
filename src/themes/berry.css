@@ -1,0 +1,81 @@
+/* Berry Pop (the Floral palette): a riso-printed sticker zine, loaded only once it's chosen. Pink polka dots by
+   day, inky violet at night; Rubik, heavy; thick ink outlines and hard offset shadows on every card and button;
+   hot pink for the main action. Today's hero is the zine page (themes/BerryHero); the icons are stickers
+   (themes/iconsBerry). Nothing drifts: the loudness is in the print. */
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap');
+
+html[data-theme=floral]:not(#bp){--wb-bg:#ffe6f0;--wb-surface:#fffdfd;--wb-ink:#1e0d18;--wb-muted:#5a3a4e;--wb-line:#1e0d18;--wb-accent:#d0175f;--wb-accent-ink:#fff;--wb-nav:#1e0d18;--bp-ink:#1e0d18;--bp-pink:#ff3d8b;--bp-violet:#7b2cbf;--bp-yellow:#ffd23f;--bp-mint:#3ddc97;--bp-sky:#7bd3ff;--bp-dot:#ffc4dc;--bp-sans:'Rubik','DM Sans',system-ui,sans-serif;--font-ui:var(--bp-sans);--font-display:var(--bp-sans)}
+html[data-theme=floral][data-dark]:not(#bp){--wb-bg:#14081a;--wb-surface:#24122f;--wb-ink:#fff0f7;--wb-muted:#dcbcd1;--wb-line:#fff0f7;--wb-accent:#d0175f;--wb-accent-ink:#fff;--bp-ink:#fff0f7;--bp-dot:#2b143a}
+
+/* Polka dots, ink and type */
+html[data-theme=floral]:not(#bp) body,html[data-theme=floral]:not(#bp) .workbench{font-family:var(--bp-sans);background:radial-gradient(circle at 25% 25%,var(--bp-dot) 0 2.2px,transparent 2.6px) 0 0/16px 16px,radial-gradient(circle at 75% 75%,var(--bp-dot) 0 2.2px,transparent 2.6px) 0 0/16px 16px,var(--wb-bg)!important}
+html[data-theme=floral]:not(#bp) :is(h1,h2,h3){font-family:var(--bp-sans)!important;font-weight:900!important;letter-spacing:-.02em}
+html[data-theme=floral]:not(#bp) #workspace-main .wb-header h1{text-shadow:3px 2px 0 var(--bp-pink)}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) #workspace-main#workspace-main .wb-header .page-title-icon{background:var(--bp-yellow)!important;color:#1e0d18!important;border:2.5px solid var(--bp-ink)!important;box-shadow:3px 3px 0 var(--bp-ink)!important;border-radius:12px!important}
+html[data-theme=floral]:not(#bp):not(#bp2) #workspace-main .wb-header{background:transparent!important;border:0!important;box-shadow:none!important}
+
+/* Every card is a sticker: ink outline, hard shadow */
+html[data-theme=floral]:not(#bp):not(#bp2) .workbench :is(.wb-panel,.card,.up-next,.today-then,.settings-me,.class-card):not(.wb-board){border-radius:16px!important;background:var(--wb-surface)!important;background-image:none!important;border:2.5px solid var(--bp-ink)!important;box-shadow:5px 5px 0 var(--bp-ink)!important}
+html[data-theme=floral]:not(#bp):not(#bp2) #workspace-main :is(button.primary,.up-next-focus,.primary-add):not(:where(.game-screen *)){background:var(--wb-accent)!important;background-image:none!important;color:#fff!important;border:2.5px solid var(--bp-ink)!important;border-radius:99px!important;box-shadow:3px 3px 0 var(--bp-ink)!important;font-family:var(--bp-sans)!important;font-weight:900!important}
+html[data-theme=floral]:not(#bp):not(#bp2) #workspace-main :is(.up-next-done,.up-next-starters button,.up-next-when>summary){border-radius:99px!important;background:var(--wb-surface)!important;border:2.5px solid var(--bp-ink)!important;box-shadow:3px 3px 0 var(--bp-ink)!important;color:var(--wb-ink)!important;font-weight:700!important}
+html[data-theme=floral]:not(#a):not(#b):not(#c) .workbench .up-next .up-next-tag{background:var(--bp-yellow)!important;color:#1e0d18!important;border:2px solid var(--bp-ink)!important;border-radius:99px!important;padding:2px 10px!important}
+html[data-theme=floral]:not(#a):not(#b):not(#c) .workbench .up-next .up-next-tag *{background:none!important;color:#1e0d18!important}
+
+/* Today: the zine page */
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .today-hero.bp-hero{display:block!important;padding:16px 16px 14px!important;border-radius:18px!important;border:2.5px solid var(--bp-ink)!important;background:var(--wb-surface)!important;background-image:none!important;color:var(--wb-ink)!important;box-shadow:6px 6px 0 var(--bp-ink)!important;overflow:visible}
+.bp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .bp-hero .bp-big{margin:0!important;font:900 4.6rem/.8 var(--bp-sans)!important;letter-spacing:-.06em!important}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .bp-hero .bp-big{color:var(--bp-pink)!important;text-shadow:4px 3px 0 var(--bp-violet)!important}
+.bp-date{margin:6px 0 0;display:grid;justify-items:end;gap:8px}
+.bp-date span{padding:5px 12px;border-radius:99px;background:var(--bp-yellow);border:2.5px solid var(--bp-ink);box-shadow:3px 3px 0 var(--bp-ink);font:900 .9rem var(--bp-sans);transform:rotate(4deg)}
+.bp-date b{padding:3px 10px;border-radius:99px;background:var(--bp-mint);border:2px solid var(--bp-ink);font:700 .78rem var(--bp-sans);transform:rotate(-3deg)}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .bp-hero :is(.bp-date span,.bp-date b,.bp-s1 *,.bp-s2 *,.bp-star){color:#1e0d18!important}
+.bp-stickers{list-style:none;margin:14px 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:16px 12px;align-items:flex-start}
+.bp-stickers li{position:relative;padding:10px 13px;border-radius:14px;border:2.5px solid var(--bp-ink);box-shadow:4px 4px 0 var(--bp-ink);background:var(--wb-surface);max-width:100%}
+.bp-stickers small{display:block;font:700 .72rem var(--bp-sans)}
+.bp-stickers b{display:block;font:900 .98rem/1.15 var(--bp-sans);overflow-wrap:anywhere}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .bp-hero .bp-stickers :is(b,small){color:var(--wb-ink)!important}
+.bp-s0{flex:1 1 100%;transform:rotate(-1.5deg)}
+.bp-s0 b{font-size:1.15rem!important}
+.bp-s1{background:var(--bp-yellow)!important;transform:rotate(2.5deg)}
+.bp-s2{background:var(--bp-mint)!important;transform:rotate(-3deg)}
+.bp-s3{transform:rotate(1.5deg)}
+.bp-stickers li.is-done{opacity:.8}
+.bp-stickers li.is-done b{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:var(--bp-pink)}
+.bp-tape{position:absolute;top:-10px;left:42%;width:54px;height:16px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.12);transform:rotate(-7deg)}
+.bp-star{position:absolute;right:-12px;top:-12px;padding:3px 8px;border-radius:99px;background:var(--bp-yellow);border:2px solid var(--bp-ink);font:900 .7rem var(--bp-sans);transform:rotate(12deg)}
+.bp-foot{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;border:2.5px solid var(--bp-ink);background:color-mix(in srgb,var(--bp-pink) 14%,var(--wb-surface))}
+.bp-foot p{flex:1;margin:0;font:500 .9rem/1.4 var(--bp-sans)}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .bp-hero .bp-foot :is(p,b){color:var(--wb-ink)!important}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .bp-hero .today-kono-face{width:44px!important;height:44px!important;padding:2px!important;background:var(--bp-yellow)!important;border:2.5px solid var(--bp-ink)!important;box-shadow:2px 2px 0 var(--bp-ink)!important;border-radius:50%!important}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .bp-hero .today-coins{background:var(--wb-surface)!important;color:var(--wb-ink)!important;border:2px solid var(--bp-ink)!important;box-shadow:2px 2px 0 var(--bp-ink)!important}
+
+/* Tabs as stickers */
+@media(max-width:900px){
+ html[data-theme=floral]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar{background:var(--wb-surface)!important;border:2.5px solid var(--bp-ink)!important;box-shadow:5px 5px 0 var(--bp-ink)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ html[data-theme=floral]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar button.active[data-tab]>span{background:var(--bp-yellow)!important;border:2px solid var(--bp-ink)!important;box-shadow:2px 2px 0 var(--bp-ink)!important;border-radius:12px!important}
+ html[data-theme=floral]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar .mobile-nav-add>span{background:var(--wb-accent)!important;color:#fff!important;border:2.5px solid var(--bp-ink)!important;box-shadow:3px 3px 0 var(--bp-ink)!important;transform:rotate(-8deg)}
+ html[data-theme=floral]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar .nav-indicator{display:none!important}
+}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) button:not(.mobile-nav-add){color:var(--wb-ink)!important}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) .kicon{color:inherit!important;filter:none!important}
+html[data-theme=floral]:not(#bp) .glass-side .gs-panel{background:var(--wb-surface);-webkit-backdrop-filter:none;backdrop-filter:none;border:2.5px solid var(--bp-ink);box-shadow:5px 5px 0 var(--bp-ink)}
+html[data-theme=floral]:not(#bp) .glass-side::before{display:none}
+html[data-theme=floral]:not(#bp) .glass-side .gs-item.is-on{background:var(--bp-yellow);border:2px solid var(--bp-ink);box-shadow:2px 2px 0 var(--bp-ink);color:#1e0d18}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .glass-side .gs-item.is-on{color:#1e0d18!important}
+html[data-theme=floral]:not(#bp) .glass-side .gs-logo{background:var(--bp-pink);border:2.5px solid var(--bp-ink);box-shadow:2px 2px 0 var(--bp-ink)}
+html[data-theme=floral]:not(#bp) .week-ahead-days .wa-day{opacity:1}
+
+/* The page title in the theme's own voice (the base title style is very specific) */
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) #workspace-main .wb-header h1{font-family:var(--bp-sans)!important;font-weight:900!important}
+
+/* The coloured stickers keep dark ink in dark mode too */
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .bp-hero .bp-stickers :is(.bp-s1,.bp-s2) :is(b,small){color:#1e0d18!important}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d):not(#e) .glass-side .gs-item.is-on,html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d):not(#e) .glass-side .gs-item.is-on *{color:#1e0d18!important}
+
+/* Restraint: the zine page and the main action carry the loud print; other cards keep the outline with a smaller
+   shadow, the page title loses its second ink */
+html[data-theme=floral]:not(#bp):not(#bp2) .workbench :is(.wb-panel,.card,.today-then,.settings-me,.class-card):not(.wb-board){border-width:2px!important;box-shadow:3px 3px 0 var(--bp-ink)!important}
+html[data-theme=floral]:not(#bp) #workspace-main .wb-header h1{text-shadow:none}
+html[data-theme=floral]:not(#bp):not(#bp2) #workspace-main :is(.up-next-done,.up-next-starters button,.up-next-when>summary){box-shadow:none!important;border-width:2px!important}
+.bp-stickers small{font-size:.75rem}

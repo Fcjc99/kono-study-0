@@ -99,3 +99,10 @@ html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) .workbench .sk-hero :is(
 html[data-theme=sakura]:not(#sk) .week-ahead-days>li:not(:first-child) .wa-day{opacity:1;color:var(--wb-muted)}
 html[data-theme=sakura]:not(#sk) .week-ahead-days>li:first-child .wa-day{opacity:1}
 html[data-theme=sakura]:not(#a):not(#b):not(#c) .workbench .up-next .up-next-tag *{color:var(--wb-muted)!important;background:none!important}
+
+/* The page title in the theme's own voice (the base title style is very specific) */
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) #workspace-main .wb-header h1{font-family:var(--sk-mincho)!important;font-weight:800!important}
+
+/* Labels at a readable size */
+.sk-tags small{font-size:12px}
+html[data-theme=sakura]:not(#sk):not(#sk2) .workbench :is(.wb-panel,.card,.today-then,.settings-me,.class-card):not(.wb-board){box-shadow:0 1px 2px rgba(90,30,50,.08)!important}
