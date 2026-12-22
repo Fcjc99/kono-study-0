@@ -197,7 +197,7 @@ function KidAppearanceEditor({kid,patch,tabbed,others=[]}:{kid:Kid;patch:(key:Co
 }
 export function Appearance({settings,setting}:{settings:SettingsData;setting:<K extends keyof SettingsData>(key:K,value:SettingsData[K])=>Promise<boolean>}){
  const activePalette=cozyPalette(settings.theme)
- const paletteLabel=(theme:string)=>({coral:'Coral · Colorful',sakura:'Sakura · Colorful',lavender:'Lavender Dream',mint:'Mint Study',honey:'Honey Desk',zen:'Zen Garden · Minimal',floral:'Floral Chic',ocean:'Ocean Breeze · Beachy',professional:'Professional · Muted'}[theme]??theme[0].toUpperCase()+theme.slice(1))
+ const paletteLabel=(theme:string)=>({coral:'Coral · Classic KONO',sakura:'Sakura · Blossom branch',lavender:'Starry Night · Constellations',mint:'Matcha Café · Chalkboard menu',honey:'Honey Hive · Honeycomb',zen:'Stone Garden · Stepping stones',floral:'Berry Pop · Sticker zine',ocean:'Ocean Tide · Depth gauge',professional:'Professional · Muted'}[theme]??theme[0].toUpperCase()+theme.slice(1))
  const swatch=(t:string)=>{const [name,note]=paletteLabel(t).split(' · ');return <button className={'theme-'+t} key={t} aria-pressed={activePalette===t} onClick={()=>void setting('theme',t)}><span/><strong>{name}</strong>{note&&<small>{note}</small>}</button>}
  return <section className="wb-panel"><h2>Color palette</h2><div className="wb-themes">{cozyPalettes.map(swatch)}</div>
   <h3>Dark mode</h3><div className="dark-mode-choice" role="group" aria-label="Dark mode">{([['light','☀️ Light'],['phone','📱 Match my phone'],['dark','🌙 Dark']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={(settings.darkMode??'phone')===id} onClick={()=>void setting('darkMode',id)}>{label}</button>)}</div>

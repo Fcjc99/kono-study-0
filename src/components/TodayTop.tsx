@@ -5,10 +5,20 @@ import {taskMinutes,type FreeWindow} from '../store/upNext'
 import {classTime} from '../store/classSchedule'
 import './today.css'
 import Icon from './Icon'
-import type {HangTag} from './SakuraHero'
+import type {ComponentType} from 'react'
+import type {HangTag,HeroProps} from '../themes/heroTypes'
+import type {Skin} from '../themes/skins'
 import {lazyPanel} from '../lazyPanel'
-/** Sakura's hero loads only when the Sakura theme is on (nothing shows while it loads, a moment at most). */
-const SakuraHero=lazyPanel(()=>import('./SakuraHero'),null)
+/** Each theme's own Today hero, loaded only when that theme is on (nothing shows while it loads, a moment at most). */
+const HEROES:Record<Skin,ComponentType<HeroProps>>={
+ sakura:lazyPanel(()=>import('./SakuraHero'),null),
+ starry:lazyPanel(()=>import('../themes/StarryHero'),null),
+ matcha:lazyPanel(()=>import('../themes/MatchaHero'),null),
+ honey:lazyPanel(()=>import('../themes/HoneyHero'),null),
+ stone:lazyPanel(()=>import('../themes/StoneHero'),null),
+ berry:lazyPanel(()=>import('../themes/BerryHero'),null),
+ ocean:lazyPanel(()=>import('../themes/OceanHero'),null),
+}
 
 const niceDate=(date:string)=>new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})
 const dueLabel=(due:string,today:string)=>due===today?'due today':due===addDays(today,1)?'due tomorrow':'due '+niceDate(due)
@@ -26,7 +36,7 @@ function startTimes(hour:number):[string,string][]{
 }
 export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,review=null,subjectName,today,onFocus,onStudy,onDone,onPlan,onSteps,day,skin,tags=[]}:{
  /** A theme that builds the hero its own way (Sakura: a branch with today's things hanging as tags). */
- skin?:'sakura';tags?:HangTag[]
+ skin?:Skin;tags?:HangTag[]
  /** Today at a glance, for the hero: what's due today and how much of it is done, and the next test. */
  day?:{due:number;done:number;test:{title:string;days:number}|null}
  name:string;hour:number;mood:KonoMood;lateCount:number;coins:number;coinLabel:string;showKono:boolean;onKono:()=>void;onTown:()=>void
@@ -48,9 +58,10 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
  const hello=hour<5?'Hi':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'
  const line=lateCount?(lateCount===1?'One thing in the catch-up pile. Whenever you’re ready.':lateCount+' things in the catch-up pile. One at a time, KONO’s with you.'):mood.line
  const t=next?.task,e=next?.exam
+ const Hero=skin?HEROES[skin]:undefined
  return <div className="today-top">
-  {showKono&&skin==='sakura'&&<SakuraHero today={today} tags={tags} hello={hello+(name?', '+name:'')} line={line} pose={mood.pose} onKono={onKono} coins={coins} coinLabel={coinLabel} onTown={onTown} progress={day}/>}
-  {showKono&&skin!=='sakura'&&<section className="today-kono today-hero" aria-label="KONO">
+  {showKono&&Hero&&<Hero today={today} tags={tags} hello={hello+(name?', '+name:'')} line={line} pose={mood.pose} onKono={onKono} coins={coins} coinLabel={coinLabel} onTown={onTown} progress={day}/>}
+  {showKono&&!Hero&&<section className="today-kono today-hero" aria-label="KONO">
    {/* The day itself, big; then KONO and how it's going; then the day in a few numbers. */}
    <div className="today-hero-head">
     <p className="today-hero-date"><small>{new Date(today+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}</small><strong>{new Date(today+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'})}</strong></p>

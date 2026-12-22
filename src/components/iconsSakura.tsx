@@ -22,3 +22,4 @@ export const SAKURA_ICONS:Record<string,ReactNode>={
  clock:<><circle cx={16} cy={16} r={11}/><path d="M16 9v7l4.5 3"/></>,
  sets:<><path d="M7 26q4-6 9-6t9-6"/><circle cx={7} cy={26} r={1.6} fill="currentColor" stroke="none"/><circle cx={16} cy={20} r={1.6} fill="currentColor" stroke="none"/><circle cx={25} cy={14} r={1.6} fill="currentColor" stroke="none"/></>,
 }
+export default SAKURA_ICONS
