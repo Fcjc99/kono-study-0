@@ -3,7 +3,7 @@ import type {ReactNode} from 'react'
 /** The Sakura theme's icons: one fine brush line each on a 32px grid, a few with a small red seal dot. They stand
  * in for components/Icon's drawn set while Sakura is the palette; any name missing here keeps the usual icon. */
 const seal=(x:number,y:number)=><circle cx={x} cy={y} r={2.2} fill="var(--sk-beni,#c3313f)" stroke="none"/>
-export const SAKURA_ICONS:Record<string,ReactNode>={
+const SAKURA_ICONS:Record<string,ReactNode>={
  today:<><path d="M16 9.5a6.5 6.5 0 1 1-6.2 4.6"/><path d="M16 3v2.6M16 26.4V29M3 16h2.6M26.4 16H29M6.8 6.8l1.8 1.8M23.4 23.4l1.8 1.8M6.8 25.2l1.8-1.8M23.4 8.6l1.8-1.8"/>{seal(16,16)}</>,
  planner:<><path d="M8 4.5v23M24 4.5v23M6 4.5h20M6 27.5h20"/><path d="M12 10h8M12 15h8M12 20h5"/></>,
  add:<path d="M16 7q.3 9 0 18M7 16q9-.3 18 0"/>,

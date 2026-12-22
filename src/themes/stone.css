@@ -1,1 +1,70 @@
-/* placeholder */
+/* Stone Garden (the Zen palette): a temple garden, loaded only once it's chosen. Rice paper and raked sand by
+   day, charcoal at night; Shippori Mincho for the voice; sharp corners, hairlines, no shadows; solid ink for the
+   main action and one small vermilion seal. Today's hero is a path of stepping stones (themes/StoneHero); the
+   icons are single brush strokes (themes/iconsStone). Nothing moves. */
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;800&display=swap');
+
+html[data-theme=zen]:not(#sg){--wb-bg:#eeebe3;--wb-surface:#f8f6f0;--wb-ink:#1e1d1a;--wb-muted:#57554e;--wb-line:#d3cec1;--wb-accent:#3c4734;--wb-accent-ink:#f3f1e9;--wb-nav:#1e1d1a;--sg-stone1:#a7a498;--sg-stone2:#5e5c55;--sg-seal:#b83a2b;--sg-serif:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',Georgia,serif;--font-display:var(--sg-serif)}
+html[data-theme=zen][data-dark]:not(#sg){--wb-bg:#111110;--wb-surface:#1a1a18;--wb-ink:#ebe9e2;--wb-muted:#b4b1a7;--wb-line:#363531;--wb-accent:#3c4734;--wb-accent-ink:#f3f1e9;--sg-stone1:#6a6860;--sg-stone2:#2e2d29;--sg-seal:#c4473a}
+
+/* Rice paper and raked sand */
+html[data-theme=zen]:not(#sg) body,html[data-theme=zen]:not(#sg) .workbench{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='22'%3E%3Cpath d='M0 11q27.5-7 55 0t55 0 55 0 55 0' fill='none' stroke='%23b8b2a3' stroke-opacity='.35' stroke-width='1'/%3E%3C/svg%3E"),var(--wb-bg)!important}
+html[data-theme=zen][data-dark]:not(#sg) body,html[data-theme=zen][data-dark]:not(#sg) .workbench{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='22'%3E%3Cpath d='M0 11q27.5-7 55 0t55 0 55 0 55 0' fill='none' stroke='%23302f2b' stroke-width='1'/%3E%3C/svg%3E"),var(--wb-bg)!important}
+html[data-theme=zen]:not(#sg) :is(h1,h2,h3){font-family:var(--sg-serif)!important;font-weight:600!important;letter-spacing:.02em}
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) #workspace-main#workspace-main .wb-header .page-title-icon{background:none!important;box-shadow:none!important;color:var(--wb-ink)!important}
+html[data-theme=zen]:not(#sg):not(#sg2) #workspace-main .wb-header{background:transparent!important;border:0!important;border-bottom:1px solid var(--wb-line)!important;border-radius:0!important;box-shadow:none!important}
+
+/* Sharp, flat, hairline */
+html[data-theme=zen]:not(#sg):not(#sg2) .workbench :is(.wb-panel,.card,.up-next,.today-then,.settings-me,.class-card):not(.wb-board){border-radius:3px!important;background:var(--wb-surface)!important;background-image:none!important;border:1px solid var(--wb-line)!important;box-shadow:none!important}
+html[data-theme=zen]:not(#sg):not(#sg2) #workspace-main :is(button.primary,.up-next-focus,.primary-add):not(:where(.game-screen *)){background:var(--wb-ink)!important;background-image:none!important;color:var(--wb-bg)!important;border:0!important;border-radius:2px!important;box-shadow:none!important;letter-spacing:.04em}
+html[data-theme=zen]:not(#sg):not(#sg2) #workspace-main :is(.up-next-done,.up-next-starters button,.up-next-when>summary){border-radius:2px!important;background:transparent!important;box-shadow:none!important;border:1px solid var(--wb-ink)!important;color:var(--wb-ink)!important}
+html[data-theme=zen]:not(#sg):not(#sg2) .workbench :is(.chip,.pill,[class*=badge],.up-next-tag){border-radius:2px!important}
+html[data-theme=zen]:not(#a):not(#b):not(#c) .workbench .up-next .up-next-tag,html[data-theme=zen]:not(#a):not(#b):not(#c) .workbench .up-next .up-next-tag *{background:none!important;color:var(--wb-muted)!important;padding:0!important;letter-spacing:.06em}
+
+/* Today: the path */
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) .workbench .today-hero.sg-hero{display:block!important;padding:20px 22px 16px!important;border-radius:3px!important;border:1px solid var(--wb-line)!important;background:var(--wb-surface)!important;background-image:none!important;color:var(--wb-ink)!important;box-shadow:none!important}
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) .workbench .sg-hero :is(p,b,strong,text){color:var(--wb-ink)!important;fill:var(--wb-ink);text-shadow:none!important}
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) .workbench .sg-hero small{color:var(--wb-muted)!important}
+.sg-head{display:flex;justify-content:space-between;align-items:flex-start}
+.sg-date{margin:0;display:grid}
+.sg-date small{font-size:.78rem;letter-spacing:.06em}
+.sg-date strong{font:600 2rem/1.1 var(--sg-serif);letter-spacing:.02em}
+.sg-enso{width:64px;height:64px;color:var(--wb-ink);opacity:.88}
+.sg-enso text{font:600 13px var(--sg-serif);fill:var(--wb-ink)}
+.sg-path{list-style:none;margin:16px 0 0;padding:0}
+.sg-path li{position:relative;display:flex;gap:14px;align-items:flex-start;padding:0 0 18px}
+.sg-path li::before{content:"";position:absolute;left:21px;top:34px;bottom:2px;border-left:1px dashed var(--wb-line)}
+.sg-path li:last-child::before{display:none}
+.sg-stone{flex:none;width:44px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--sg-stone1),var(--sg-stone2) 75%)}
+.sg-path li.is-now .sg-stone{box-shadow:0 0 0 3px var(--wb-surface),0 0 0 4px var(--wb-ink)}
+.sg-path li.is-done{opacity:.5}
+.sg-path li.is-done b{text-decoration:line-through}
+.sg-path b{display:block;font:600 1rem/1.3 var(--sg-serif)}
+.sg-path small{font-size:.78rem}
+.sg-foot{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--wb-line)}
+.sg-foot p{flex:1;margin:0;font-size:.9rem;line-height:1.45}
+.sg-seal{flex:none;width:14px;height:14px;border-radius:2px;background:var(--sg-seal)}
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) .workbench .sg-hero .today-kono-face{width:40px!important;height:40px!important;padding:2px!important;background:transparent!important;box-shadow:inset 0 0 0 1px var(--wb-line)!important;border-radius:50%!important}
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) .workbench .sg-hero .today-coins{background:transparent!important;color:var(--wb-ink)!important;box-shadow:inset 0 0 0 1px var(--wb-line)!important;border-radius:2px!important}
+
+/* Tabs as quiet text: the current one gets a vermilion dot */
+@media(max-width:900px){
+ html[data-theme=zen]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar{left:0!important;right:0!important;bottom:0!important;border-radius:0!important;border:0!important;border-top:1px solid var(--wb-line)!important;background:color-mix(in srgb,var(--wb-bg) 96%,transparent)!important;box-shadow:none!important;padding-bottom:calc(6px + env(safe-area-inset-bottom))!important}
+ html[data-theme=zen]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar button.active[data-tab]>span{background:none!important;position:relative}
+ html[data-theme=zen]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar button.active[data-tab] small::after{content:"";display:block;width:4px;height:4px;margin:3px auto 0;border-radius:50%;background:var(--sg-seal)}
+ html[data-theme=zen]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar .mobile-nav-add>span{background:var(--wb-ink)!important;color:var(--wb-bg)!important;border-radius:2px!important;box-shadow:none!important;border:0!important}
+ html[data-theme=zen]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar .nav-indicator{display:none!important}
+}
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) button:not(.mobile-nav-add){color:var(--wb-muted)!important}
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) button:is(.active,.is-on){color:var(--wb-ink)!important}
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) .kicon{color:inherit!important;filter:none!important}
+html[data-theme=zen]:not(#sg) .glass-side .gs-panel{background:var(--wb-surface);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:3px;border-color:var(--wb-line);box-shadow:none}
+html[data-theme=zen]:not(#sg) .glass-side::before{display:none}
+html[data-theme=zen]:not(#sg) .glass-side .gs-item{border-radius:2px}
+html[data-theme=zen]:not(#sg) .glass-side .gs-item.is-on{background:transparent;border-color:transparent;box-shadow:inset 2px 0 0 var(--sg-seal)}
+html[data-theme=zen]:not(#sg) .glass-side .gs-logo{border-radius:2px;background:var(--wb-ink);box-shadow:none}
+html[data-theme=zen]:not(#sg) .glass-side .gs-brand b{font-family:var(--sg-serif)}
+html[data-theme=zen]:not(#sg) .week-ahead-days .wa-day{opacity:1}
+
+/* The page title in the theme's own voice (the base title style is very specific) */
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) #workspace-main .wb-header h1{font-family:var(--sg-serif)!important;font-weight:600!important}

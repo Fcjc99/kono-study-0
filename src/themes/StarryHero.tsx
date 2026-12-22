@@ -2,8 +2,9 @@ import type {HeroProps} from './heroTypes'
 
 /** Star points for a four-point star of radius r, centred on 0,0. */
 const star=(r:number)=>`M0 ${-r}L${r*.24} ${-r*.24} ${r} 0 ${r*.24} ${r*.24} 0 ${r} ${-r*.24} ${r*.24} ${-r} 0 ${-r*.24} ${-r*.24}Z`
-/** Where the day's stars sit, in a 300 × 200 sky, in time order (the labels follow in %). */
-const SPOTS:[number,number][]=[[48,58],[128,108],[214,70],[252,150]]
+/** Where the day's stars sit, in a 300 × 260 sky, zig-zagging down in time order; each label sits on the open
+ * side of its star (right of the left-hand stars, left of the right-hand ones). */
+const SPOTS:[number,number][]=[[54,30],[226,98],[74,166],[238,232]]
 
 /** The moon of the day: its lit share follows how much of today's homework is done. */
 function Moon({lit}:{lit:number}){
@@ -30,9 +31,9 @@ export default function StarryHero({today,tags,hello,line,pose,onKono,coins,coin
    <p className="sn-phase"><Moon lit={lit}/>{progress&&progress.due>0?<span>{progress.done} of {progress.due} done</span>:<span>A clear sky</span>}</p>
   </div>
   <div className="sn-sky">
-   <svg className="sn-chart" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+   <svg className="sn-chart" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true">
     <defs><radialGradient id="sn-halo"><stop offset="0" stopColor="var(--sn-glow,#c3cbff)" stopOpacity=".75"/><stop offset="1" stopColor="var(--sn-glow,#c3cbff)" stopOpacity="0"/></radialGradient></defs>
-    <g className="sn-dust">{[[20,22],[96,16],[170,30],[280,26],[70,170],[190,186],[292,96],[150,150],[24,128],[230,118]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%3?.9:1.4}/>)}</g>
+    <g className="sn-dust">{[[20,22],[120,16],[170,40],[280,26],[30,230],[150,250],[292,140],[150,130],[24,110],[200,180]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%3?.9:1.4}/>)}</g>
     {sky.length>1&&<path className="sn-line" d={'M'+SPOTS.slice(0,sky.length).map(p=>p.join(' ')).join(' L')}/>}
     {sky.map((t,i)=>{const [x,y]=SPOTS[i];return <g key={t.id} transform={`translate(${x} ${y})`} className={t.done?'is-done':i===next?'is-next':'is-later'}>
      {i===next&&<circle r={30} fill="url(#sn-halo)"/>}
@@ -40,7 +41,7 @@ export default function StarryHero({today,tags,hello,line,pose,onKono,coins,coin
     </g>})}
    </svg>
    <ul className="sn-labels" aria-label="Due today">
-    {sky.length?sky.map((t,i)=>{const [x,y]=SPOTS[i];return <li key={t.id} className={t.done?'is-done':i===next?'is-next':undefined} style={{left:(x/300*100)+'%',top:(y/200*100)+'%'}}>
+    {sky.length?sky.map((t,i)=>{const [x,y]=SPOTS[i];return <li key={t.id} className={(t.done?'is-done':i===next?'is-next':'')+(i%2?' is-left':'')} style={i%2?{right:(100-x/300*100)+'%',top:(y/260*100)+'%'}:{left:(x/300*100)+'%',top:(y/260*100)+'%'}}>
      <small>{t.done?'Done':i===next?'Up next':t.time||'Today'}</small><b>{t.title||'Untitled'}</b>
     </li>}):<li className="is-empty" style={{left:'40%',top:'40%'}}><small>Today</small><b>Nothing due</b></li>}
    </ul>

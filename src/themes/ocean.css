@@ -1,1 +1,80 @@
-/* placeholder */
+/* Ocean Tide (the Ocean palette): under the surface, loaded only once it's chosen. Sea foam by day, the deep
+   at night; Nunito, heavy and round; frosted sea-glass cards; deep teal for the main action, sunny yellow for
+   "now"; porthole tabs. Today's hero is a depth gauge (themes/OceanHero); the icons carry a small wave
+   (themes/iconsOcean); a few bubbles rise (still under reduced motion). */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
+
+html[data-theme=ocean]:not(#ot){--wb-bg:#dff0f4;--wb-surface:#f6fbfc;--wb-ink:#0e2934;--wb-muted:#3e5f6b;--wb-line:rgba(11,107,132,.18);--wb-accent:#0a6a82;--wb-accent-ink:#fff;--wb-nav:#0e2934;--ot-glass:rgba(255,255,255,.66);--ot-edge:rgba(255,255,255,.85);--ot-sea:linear-gradient(180deg,#f4fbfd 0%,#cdebf2 30%,#8fcfe0 75%,#5fb6cf 100%);--ot-deep:linear-gradient(180deg,#5fc6d9,#0b7a95 60%,#06455e);--ot-sun:#ffd76a;--ot-sans:'Nunito','DM Sans',system-ui,sans-serif;--font-ui:var(--ot-sans);--font-display:var(--ot-sans)}
+html[data-theme=ocean][data-dark]:not(#ot){--wb-bg:#05111a;--wb-surface:#0f2230;--wb-ink:#e3f4f9;--wb-muted:#a9c8d3;--wb-line:rgba(120,200,230,.16);--wb-accent:#0a6a82;--wb-accent-ink:#fff;--ot-glass:rgba(16,40,56,.66);--ot-edge:rgba(140,220,240,.22);--ot-sea:linear-gradient(180deg,#0b2a3a 0%,#072030 40%,#04131d 100%);--ot-deep:linear-gradient(180deg,#0d5068,#062c3c 70%,#031a25)}
+
+/* The sea behind everything */
+html[data-theme=ocean]:not(#ot) body,html[data-theme=ocean]:not(#ot) .workbench{font-family:var(--ot-sans);background:var(--ot-sea) fixed,var(--wb-bg)!important}
+html[data-theme=ocean]:not(#ot) :is(h1,h2,h3){font-family:var(--ot-sans)!important;font-weight:900!important;letter-spacing:-.02em}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) #workspace-main#workspace-main .wb-header .page-title-icon{background:var(--ot-glass)!important;box-shadow:inset 0 0 0 2px var(--ot-edge),0 6px 14px -8px rgba(6,69,94,.6)!important;color:var(--wb-accent)!important;border-radius:50%!important}
+html[data-theme=ocean][data-dark]:not(#a):not(#b):not(#c):not(#d) #workspace-main#workspace-main .wb-header .page-title-icon{color:#8be2f3!important}
+html[data-theme=ocean]:not(#ot):not(#ot2) #workspace-main .wb-header{background:transparent!important;border:0!important;box-shadow:none!important}
+
+/* Sea-glass cards */
+html[data-theme=ocean]:not(#ot):not(#ot2) .workbench :is(.wb-panel,.card,.up-next,.today-then,.settings-me,.class-card):not(.wb-board){border-radius:24px!important;background:var(--ot-glass)!important;background-image:none!important;border:1px solid var(--ot-edge)!important;box-shadow:0 14px 30px -20px rgba(6,69,94,.6)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+html[data-theme=ocean]:not(#ot):not(#ot2) #workspace-main :is(button.primary,.up-next-focus,.primary-add):not(:where(.game-screen *)){background:linear-gradient(180deg,#1a8aa6,#0a6a82)!important;color:#fff!important;border:0!important;border-radius:99px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 16px -8px rgba(6,69,94,.7)!important;font-weight:800!important}
+html[data-theme=ocean]:not(#ot):not(#ot2) #workspace-main :is(.up-next-done,.up-next-starters button,.up-next-when>summary){border-radius:99px!important;background:var(--ot-glass)!important;box-shadow:inset 0 0 0 1px var(--ot-edge)!important;border:0!important;color:var(--wb-ink)!important}
+html[data-theme=ocean]:not(#a):not(#b):not(#c) .workbench .up-next .up-next-tag,html[data-theme=ocean]:not(#a):not(#b):not(#c) .workbench .up-next .up-next-tag *{background:none!important;color:var(--wb-muted)!important;padding:0!important}
+
+/* Today: the dive */
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .workbench .today-hero.ot-hero{display:block!important;padding:0!important;border-radius:26px!important;border:1px solid var(--ot-edge)!important;background:var(--ot-deep)!important;color:#fff!important;box-shadow:0 18px 34px -20px rgba(6,69,94,.75)!important;overflow:hidden}
+.ot-surface{position:relative;padding:16px 18px 18px;background:linear-gradient(180deg,rgba(255,255,255,.35),transparent)}
+.ot-date{margin:0;display:grid}
+.ot-date strong{font:900 1.6rem/1.05 var(--ot-sans)}
+.ot-date small{font:700 .8rem var(--ot-sans);opacity:.92}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .workbench .ot-hero :is(.ot-date strong,.ot-date small,.ot-floor p,.ot-floor b){color:#fff!important;text-shadow:0 1px 2px rgba(3,30,40,.45)!important}
+.ot-wave{position:absolute;left:0;right:0;bottom:-6px;width:100%;height:20px}
+.ot-deep{position:relative;padding:10px 16px 14px 66px}
+.ot-deep::before{content:"";position:absolute;left:52px;top:8px;bottom:8px;width:2px;background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,.12))}
+.ot-dives{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ot-dives li{position:relative;padding:9px 12px;border-radius:18px;background:rgba(255,255,255,.86);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+html[data-theme=ocean][data-dark] .ot-dives li{background:rgba(16,40,56,.82);box-shadow:inset 0 0 0 1px rgba(140,220,240,.25)}
+.ot-dives li::before{content:"";position:absolute;left:-20px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgba(255,255,255,.4));box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.ot-mark{position:absolute;left:-62px;top:50%;width:36px;transform:translateY(-50%);text-align:right;font:800 .66rem var(--ot-sans)}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .workbench .ot-hero .ot-mark{color:#fff!important;text-shadow:0 1px 2px rgba(3,30,40,.5)!important}
+.ot-dives small{display:block;font:700 .7rem var(--ot-sans)}
+.ot-dives b{display:block;font:800 .95rem/1.2 var(--ot-sans);overflow-wrap:anywhere}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .workbench .ot-hero .ot-dives :is(b,small){color:var(--wb-ink)!important}
+html[data-theme=ocean] .ot-dives li.is-next{background:var(--ot-sun);box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .workbench .ot-hero .ot-dives li.is-next :is(b,small){color:#0e2934!important}
+.ot-dives li.is-done{opacity:.6}
+.ot-dives li.is-done b{text-decoration:line-through}
+.ot-fish{position:absolute;right:14px;bottom:4px;width:50px}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=reduced]) .ot-fish{animation:ot-swim 7s ease-in-out infinite}}
+@keyframes ot-swim{50%{transform:translate(-14px,-4px)}}
+.ot-floor{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(180deg,transparent,rgba(3,26,37,.4))}
+.ot-floor p{flex:1;margin:0;font:700 .88rem/1.4 var(--ot-sans)}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .workbench .ot-hero .today-kono-face{width:44px!important;height:44px!important;padding:2px!important;background:rgba(255,255,255,.88)!important;box-shadow:inset 0 0 0 2px #fff!important;border-radius:50%!important}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .workbench .ot-hero .today-coins{background:rgba(255,255,255,.9)!important;color:#0e2934!important}
+
+/* Porthole tabs */
+@media(max-width:900px){
+ html[data-theme=ocean]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar{background:var(--ot-glass)!important;border:1px solid var(--ot-edge)!important}
+ html[data-theme=ocean]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar button.active[data-tab]>span{background:var(--wb-accent)!important;color:#fff!important;border-radius:50%!important;width:38px!important;height:38px!important;box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)!important}
+ html[data-theme=ocean]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar .mobile-nav-add>span{background:var(--ot-sun)!important;color:#0e2934!important;box-shadow:inset 0 0 0 3px rgba(255,255,255,.65),0 8px 16px -8px rgba(6,69,94,.6)!important;border:0!important}
+ html[data-theme=ocean]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar .nav-indicator{display:none!important}
+}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) button:not(.mobile-nav-add){color:var(--wb-muted)!important}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) button:is(.active,.is-on){color:var(--wb-ink)!important}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .mobile-nav button.active[data-tab]>span{color:#fff!important}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) .kicon{color:inherit!important;filter:none!important}
+html[data-theme=ocean]:not(#ot) .glass-side .gs-item.is-on{background:var(--ot-glass);box-shadow:inset 0 0 0 1px var(--ot-edge)}
+html[data-theme=ocean]:not(#ot) .glass-side .gs-logo{background:linear-gradient(180deg,#5fc6d9,#0a6a82)}
+html[data-theme=ocean]:not(#ot) .week-ahead-days .wa-day{opacity:1}
+
+/* Rising bubbles */
+.skin-ambient.is-ocean{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.skin-ambient.is-ocean i{position:absolute;bottom:-20px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,255,255,.15));box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.skin-ambient.is-ocean i:nth-child(1){left:8%}.skin-ambient.is-ocean i:nth-child(2){left:27%;width:6px;height:6px}.skin-ambient.is-ocean i:nth-child(3){left:46%}
+.skin-ambient.is-ocean i:nth-child(4){left:63%;width:14px;height:14px}.skin-ambient.is-ocean i:nth-child(5){left:80%;width:7px;height:7px}.skin-ambient.is-ocean i:nth-child(6){left:93%}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=reduced]) .skin-ambient.is-ocean i{animation:ot-rise 16s linear infinite}html:not([data-motion=reduced]) .skin-ambient.is-ocean i:nth-child(2n){animation-duration:21s;animation-delay:-8s}html:not([data-motion=reduced]) .skin-ambient.is-ocean i:nth-child(3n){animation-delay:-13s}}
+@media(prefers-reduced-motion:reduce){.skin-ambient.is-ocean{display:none}}
+html[data-motion=reduced] .skin-ambient.is-ocean{display:none}
+@keyframes ot-rise{to{transform:translate(12px,-110vh)}}
+
+/* The page title in the theme's own voice (the base title style is very specific) */
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) #workspace-main .wb-header h1{font-family:var(--ot-sans)!important;font-weight:900!important}
