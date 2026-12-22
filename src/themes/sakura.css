@@ -1,0 +1,101 @@
+/* Sakura: KONO's spring theme, built its own way (loaded only once Sakura is chosen in Look & feel; everything
+   here is scoped to html[data-theme=sakura]). Washi paper and sumi ink, Shippori Mincho for the voice and Zen
+   Maru Gothic for the interface, red only for seals (the next step, today, done), a blossoming branch on Today
+   with the day's things hanging from it, brush icons (components/iconsSakura), and a few falling petals.
+   :not(#sk) lifts these over the base styles, which carry ID boosters of their own. */
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap');
+
+html[data-theme=sakura]:not(#sk){--wb-bg:#fbf6f1;--wb-surface:#fffaf6;--wb-ink:#2b2226;--wb-muted:#6a5760;--wb-line:#ead9d3;--wb-accent:#c3313f;--wb-accent-ink:#fff3ef;--wb-nav:#2b2226;--sk-pink:#ee9db6;--sk-blush:#f8dfe6;--sk-beni:#c3313f;--sk-beni-ink:#fff3ef;--sk-branch:#5a3a33;--sk-gold:#c9a463;--sk-tag:#fffaf4;--sk-tag2:#fbe3ea;--sk-tag3:#f3ede1;--sk-paper2:#f6ede6;--sk-mincho:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif;--sk-gothic:'Zen Maru Gothic','DM Sans',system-ui,sans-serif;--font-ui:var(--sk-gothic);--font-display:var(--sk-mincho)}
+html[data-theme=sakura][data-dark]:not(#sk){--wb-bg:#16111a;--wb-surface:#1f1823;--wb-ink:#f5e9ee;--wb-muted:#d2c0ca;--wb-line:#382b39;--wb-accent:#c3313f;--wb-accent-ink:#fff3ef;--sk-pink:#e48aa7;--sk-blush:#3a2533;--sk-beni:#c3313f;--sk-beni-ink:#fff1ee;--sk-branch:#2c1c21;--sk-tag:#2a2029;--sk-tag2:#3a2232;--sk-tag3:#2d2822;--sk-paper2:#1e1722}
+
+/* Paper and ink */
+html[data-theme=sakura]:not(#sk) body,html[data-theme=sakura]:not(#sk) .workbench{font-family:var(--sk-gothic);background:radial-gradient(70% 30% at 100% 0%,color-mix(in srgb,var(--sk-pink) 14%,transparent),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%23c9a7ad' stroke-width='.6' opacity='.35'%3E%3Cpath d='M5 20q30 6 60-2t80 4'/%3E%3Cpath d='M0 66q40-8 80 2t80-4'/%3E%3Cpath d='M10 110q30 5 70-3'/%3E%3Cpath d='M60 140q30-6 90 2'/%3E%3Cpath d='M120 30q-10 30 6 50'/%3E%3C/g%3E%3C/svg%3E"),var(--wb-bg)!important}
+html[data-theme=sakura]:not(#sk) :is(h1,h2,h3,.wb-header h1,.up-next h3){font-family:var(--sk-mincho)!important;letter-spacing:.01em}
+html[data-theme=sakura]:not(#sk) #workspace-main .wb-header h1{font-weight:800!important}
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) #workspace-main#workspace-main .wb-header .page-title-icon{background:none!important;box-shadow:none!important;color:var(--wb-ink)!important;width:40px!important;height:40px!important}
+html[data-theme=sakura]:not(#sk):not(#sk2) #workspace-main .wb-header{background:transparent!important;border:0!important;box-shadow:none!important;border-bottom:1px solid var(--wb-line)!important;border-radius:0!important}
+
+/* Cards are paper: square-ish corners, a hairline, a soft drop */
+html[data-theme=sakura]:not(#sk):not(#sk2) .workbench :is(.wb-panel,.card,.up-next,.today-then,.settings-me,.class-card):not(.wb-board){border-radius:6px!important;background:var(--wb-surface)!important;background-image:none!important;border:1px solid var(--wb-line)!important;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 10px 20px -16px rgba(90,30,50,.45)!important}
+
+/* Buttons: the primary action is a red seal; the rest are ink outlines */
+html[data-theme=sakura]:not(#sk):not(#sk2) #workspace-main :is(button.primary,.up-next-focus,.primary-add):not(:where(.game-screen *)){background:var(--sk-beni)!important;background-image:none!important;color:var(--sk-beni-ink)!important;border:0!important;border-radius:4px!important;box-shadow:inset 0 0 0 1.5px var(--sk-beni-ink),inset 0 0 0 2.5px var(--sk-beni)!important;font-family:var(--sk-gothic)!important}
+html[data-theme=sakura]:not(#sk):not(#sk2) #workspace-main :is(.up-next-done,.up-next-starters button,.up-next-when>summary){border-radius:4px!important;background:transparent!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wb-ink) 55%,transparent)!important;border:0!important;color:var(--wb-ink)!important}
+
+/* Today: the branch and its hanging tags */
+.sk-hero{position:relative;padding:0 0 14px!important;overflow:hidden}
+.sk-branch{display:block;width:100%;height:64px;margin-bottom:-6px}
+.sk-hero-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:0 14px}
+.sk-tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px 10px;align-items:flex-start}
+.sk-tags li{position:relative;flex:1 1 120px;max-width:190px;margin-top:var(--drop,14px);padding:16px 12px 12px;background:var(--sk-tag);border-radius:3px;transform:rotate(var(--tilt,0deg));transform-origin:50% -30px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 12px 20px -14px rgba(90,30,50,.55),0 2px 4px -2px rgba(90,30,50,.2)}
+.sk-tags li:nth-child(2){background:var(--sk-tag2)}
+.sk-tags li:nth-child(3){background:var(--sk-tag3)}
+.sk-tags li::before{content:"";position:absolute;bottom:100%;left:50%;width:1px;height:calc(var(--drop,14px) + 14px);background:var(--wb-muted);opacity:.6}
+.sk-tags li::after{content:"";position:absolute;top:6px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--wb-bg);box-shadow:inset 0 0 0 1px var(--wb-line)}
+.sk-tags small{display:block;font:700 11px var(--sk-gothic);color:var(--wb-muted);letter-spacing:.04em}
+.sk-tags b{display:block;margin-top:3px;font:700 15px/1.25 var(--sk-mincho);color:var(--wb-ink);overflow-wrap:anywhere}
+.sk-tags li.is-done{opacity:.72}
+.sk-tags li.is-done b{text-decoration:line-through;text-decoration-color:var(--sk-beni)}
+.sk-seal{position:absolute;right:-8px;bottom:-8px;width:28px;height:28px;border-radius:4px;display:grid;place-items:center;background:var(--sk-beni);color:var(--sk-beni-ink);box-shadow:inset 0 0 0 2px var(--sk-beni-ink),inset 0 0 0 3px var(--sk-beni);transform:rotate(-6deg)}
+.sk-date{margin:4px 0 0;display:flex;gap:8px;align-items:flex-start;padding-left:10px;border-left:1px solid var(--sk-gold)}
+.sk-date strong{font:800 40px/.9 var(--sk-mincho);color:var(--wb-ink)}
+.sk-date small{writing-mode:vertical-rl;font:700 12px var(--sk-gothic);letter-spacing:.22em;color:var(--wb-muted)}
+.sk-hero-kono{display:flex;align-items:center;gap:10px;margin:16px 14px 0;padding-top:12px;border-top:1px dashed var(--wb-line)}
+.sk-hero-kono p{flex:1;margin:0;font:500 14px/1.45 var(--sk-gothic);color:var(--wb-ink)}
+.sk-hero-kono .today-kono-face{flex:none;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--sk-blush);display:grid;place-items:center;overflow:hidden}
+.sk-hero-kono .today-kono-face img{width:44px;height:44px}
+.sk-count{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:4px;background:var(--sk-beni);color:var(--sk-beni-ink);font:800 17px var(--sk-mincho);box-shadow:inset 0 0 0 2px var(--sk-beni-ink),inset 0 0 0 3px var(--sk-beni);transform:rotate(-4deg)}
+.sk-count small{font-size:11px}
+html[data-theme=sakura]:not(#sk) .sk-hero-kono .today-coins{flex:none;min-height:36px;padding:0 10px;border-radius:99px;border:0;background:var(--sk-paper2);color:var(--wb-ink);font:700 13px var(--sk-gothic)}
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) .workbench .today-hero.sk-hero{display:block!important;padding:0 0 14px!important;border-radius:6px!important;border:1px solid var(--wb-line)!important;background:var(--wb-surface)!important;background-image:none!important;color:var(--wb-ink)!important;box-shadow:0 10px 20px -16px rgba(90,30,50,.45)!important}
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) .workbench .sk-hero .today-kono-face{width:48px!important;height:48px!important;padding:2px!important;background:var(--sk-blush)!important;box-shadow:none!important}
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) .workbench .sk-hero .today-coins{background:var(--sk-paper2)!important;color:var(--wb-ink)!important}
+
+/* Up next: the big tag, with a punched hole and a short string */
+html[data-theme=sakura]:not(#sk):not(#sk2) .workbench .up-next{position:relative;transform:rotate(-.6deg);background:var(--sk-tag)!important;padding-top:26px!important}
+html[data-theme=sakura]:not(#sk):not(#sk2) .workbench .up-next::after{content:"";position:absolute;top:9px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--wb-bg);box-shadow:inset 0 0 0 1px var(--wb-line)}
+html[data-theme=sakura]:not(#sk) .workbench .up-next .up-next-tag{background:none!important;color:var(--wb-muted)!important;padding:0!important;font:700 12px var(--sk-gothic)!important;letter-spacing:.04em}
+
+/* The tab bar: a washi strip; the current tab gets a red seal dot, Add is a paper circle with a red stroke */
+@media(max-width:900px){
+ html[data-theme=sakura]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar{left:0!important;right:0!important;bottom:0!important;border-radius:0!important;border:0!important;border-top:1px solid var(--wb-line)!important;background:color-mix(in srgb,var(--wb-bg) 92%,transparent)!important;box-shadow:none!important;padding-bottom:calc(6px + env(safe-area-inset-bottom))!important}
+ html[data-theme=sakura]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar button.active[data-tab]>span{background:none!important;position:relative}
+ html[data-theme=sakura]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar button.active[data-tab]>span::after{content:"";position:absolute;top:-6px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--sk-beni)}
+ html[data-theme=sakura]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar button.active[data-tab]{color:var(--wb-ink)!important}
+ html[data-theme=sakura]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar .mobile-nav-add>span{background:var(--wb-surface)!important;color:var(--sk-beni)!important;box-shadow:0 0 0 1px var(--wb-line),0 10px 18px -10px rgba(120,40,60,.5)!important;border:0!important}
+ html[data-theme=sakura]:not(#a):not(#b):not(#c) .mobile-nav.is-tabbar .nav-indicator{display:none!important}
+}
+/* The desktop glass sidebar becomes a sheet of washi */
+html[data-theme=sakura]:not(#sk) .glass-side .gs-panel{background:color-mix(in srgb,var(--wb-surface) 86%,transparent);border-radius:8px;border-color:var(--wb-line)}
+html[data-theme=sakura]:not(#sk) .glass-side::before{opacity:.35}
+html[data-theme=sakura]:not(#sk) .glass-side .gs-item.is-on{border-radius:4px;background:var(--sk-blush);border-color:transparent;box-shadow:none}
+html[data-theme=sakura]:not(#sk) .glass-side .gs-item.is-on .kicon{color:var(--sk-beni)}
+html[data-theme=sakura]:not(#sk) .glass-side .gs-logo{border-radius:4px;background:var(--sk-beni);box-shadow:inset 0 0 0 2px var(--sk-beni-ink),inset 0 0 0 3px var(--sk-beni)}
+html[data-theme=sakura]:not(#sk) .glass-side .gs-brand b{font-family:var(--sk-mincho)}
+
+/* A few falling petals: the one moving thing; still under reduced motion */
+.sk-petals{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.sk-petals i{position:absolute;top:-24px;width:10px;height:12px;border-radius:60% 60% 60% 0;background:var(--sk-pink);opacity:.75}
+.sk-petals i:nth-child(1){left:12%;--x:-60px;--d:13s;--dl:-2s}
+.sk-petals i:nth-child(2){left:38%;--x:-90px;--d:17s;--dl:-9s}
+.sk-petals i:nth-child(3){left:66%;--x:-50px;--d:15s;--dl:-5s}
+.sk-petals i:nth-child(4){left:88%;--x:-80px;--d:19s;--dl:-13s}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=reduced]) .sk-petals i{animation:sk-fall var(--d) linear infinite;animation-delay:var(--dl)}}
+@keyframes sk-fall{to{transform:translate(var(--x),110vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.sk-petals{display:none}}
+html[data-motion=reduced] .sk-petals{display:none}
+
+/* Ink icons on the bars: no page colours, the current tab in ink, the rest muted */
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) button:not(.mobile-nav-add){color:var(--wb-muted)!important}
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) button:is(.active,.is-on){color:var(--wb-ink)!important}
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) :is(.mobile-nav,.glass-side) .kicon{color:inherit!important;filter:none!important}
+/* The usual hero writes white on colour; on washi everything inside is ink */
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) .workbench .sk-hero :is(p,b,strong){color:var(--wb-ink)!important;text-shadow:none!important}
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) .workbench .sk-hero :is(small,.sk-tags small){color:var(--wb-muted)!important}
+html[data-theme=sakura]:not(#a):not(#b):not(#c):not(#d) .workbench .sk-hero :is(.sk-count,.sk-count small,.sk-seal){color:var(--sk-beni-ink)!important}
+.sk-hero-body{margin-top:10px}
+.sk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Week ahead (weekly reset): day names at full strength on washi */
+html[data-theme=sakura]:not(#sk) .week-ahead-days>li:not(:first-child) .wa-day{opacity:1;color:var(--wb-muted)}
+html[data-theme=sakura]:not(#sk) .week-ahead-days>li:first-child .wa-day{opacity:1}
+html[data-theme=sakura]:not(#a):not(#b):not(#c) .workbench .up-next .up-next-tag *{color:var(--wb-muted)!important;background:none!important}
