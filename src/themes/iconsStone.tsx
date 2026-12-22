@@ -19,5 +19,12 @@ const ICONS:Record<string,ReactNode>={
  kquiz:<path d="M12 11a4.5 4.5 0 1 1 6 4.2c-1.2.5-2 1.4-2 2.8M16 23v.1" strokeWidth={2.6}/>,
  clock:<path d="M27 16A11 11 0 1 1 16 5M16 10v6l4 3" strokeWidth={2.2}/>,
  sets:<path d="M6 25q8-2 10-9t10-9" strokeWidth={2.4}/>,
+ palette:<><path d="M16 5.5c-6 0-10.5 4.4-10.5 10 0 5.7 4.3 10 9.3 10 2.4 0 2.4-2.5 1.4-3.6-1-1.2 0-3 1.8-3H22c3 0 5-2 5-5C27 9 22 5.5 16 5.5z" strokeWidth={2.2}/><circle cx={11.5} cy={13.5} r={1.8} fill="currentColor" stroke="none"/></>,
+ sound:<path d="M6 13v6h4l6 5V8l-6 5zM21 12q3 4 0 8M24.5 9q5 7 0 14" strokeWidth={2.2}/>,
+ bell:<><path d="M10 21v-6a6 6 0 0 1 12 0v6H10zM16 5v4" strokeWidth={2.2}/><circle cx={16} cy={25} r={1.8} fill="currentColor" stroke="none"/></>,
+ school:<path d="M5 11q11-4 22 0M9 11v16M23 11v16M7 16h18" strokeWidth={2.4}/>,
+ transfer:<path d="M6 11h19l-4-4M26 21H7l4 4" strokeWidth={2.2}/>,
+ user:<><circle cx={16} cy={11} r={4.5} fill="currentColor" stroke="none"/><path d="M6 26q10-10 20 0" strokeWidth={2.4}/></>,
+ info:<><path d="M24.5 9.6A10 10 0 1 0 26 17" strokeWidth={2.4}/><path d="M16 14v8" strokeWidth={2.6}/><circle cx={16} cy={10} r={1.6} fill="currentColor" stroke="none"/></>,
 }
 export default ICONS

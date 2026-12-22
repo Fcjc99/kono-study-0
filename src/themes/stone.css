@@ -85,3 +85,6 @@ html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) .workbench .week-grid .week
 /* The phone day strip marks today the same way as the week */
 html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today b{display:inline-grid!important;place-items:center!important;min-width:1.9em!important;height:1.9em!important;background:transparent!important;color:var(--wb-ink)!important;border:2px solid var(--wb-ink)!important;border-right-color:transparent!important;border-radius:50%!important;font-family:var(--sg-serif)!important;font-weight:600!important}
 html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today{color:var(--wb-ink)!important}
+
+/* Settings rows wear the theme's own icon tile instead of the rainbow app tiles */
+html[data-theme=zen]:not(#a):not(#b):not(#c):not(#d) .workbench .settings-rows button[aria-label] .settings-row-icon{background:transparent!important;color:var(--wb-ink)!important;box-shadow:none!important}

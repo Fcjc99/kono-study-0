@@ -24,5 +24,12 @@ const ICONS:Record<string,ReactNode>={
  kquiz:sticker(<path d="M3 6h24v15H15l-6 6v-6H3z"/>,'#ff3d8b',<path d="M12.5 11a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5M15 17.5v.1" stroke="#fff" strokeWidth={2.4} fill="none"/>),
  clock:sticker(<circle cx={15} cy={15} r={11}/>,'#fff',<path d="M15 9v6l4 3" stroke={ink} strokeWidth={2.4} fill="none"/>),
  sets:<><rect x={4} y={18} width={9} height={9} rx={2} fill="#ff3d8b" stroke={ink} strokeWidth={2}/><rect x={11} y={11} width={9} height={9} rx={2} fill="#ffd23f" stroke={ink} strokeWidth={2}/><rect x={18} y={4} width={9} height={9} rx={2} fill="#3ddc97" stroke={ink} strokeWidth={2}/></>,
+ palette:sticker(<path d="M15 4C9 4 4 8.5 4 14s4.3 10 9.3 10c2 0 2.3-1.5 1.5-2.9-.8-1.4.2-2.9 2-2.9H21c3 0 5-2 5-5C26 8 21 4 15 4z"/>,'#ffd23f',<><circle cx={10} cy={12} r={2} fill="#ff3d8b" stroke="none"/><circle cx={15.5} cy={9} r={2} fill="#7bd3ff" stroke="none"/><circle cx={20.5} cy={12.5} r={2} fill="#3ddc97" stroke="none"/></>),
+ sound:sticker(<path d="M4 11h5l7-6v20l-7-6H4z"/>,'#7bd3ff',<path d="M20 10q3 5 0 10M24 7q5 8 0 16" stroke={ink} strokeWidth={2.4} fill="none"/>),
+ bell:sticker(<path d="M8 21v-7a7 7 0 0 1 14 0v7l2 2H6z"/>,'#ffd23f',<circle cx={15} cy={26.5} r={2.2} fill={ink} stroke="none"/>),
+ school:sticker(<path d="M3 11l12-6 12 6-12 6z"/>,'#ff3d8b',<path d="M8 14v6q7 4 14 0v-6" stroke={ink} strokeWidth={2.2} fill="none"/>),
+ transfer:sticker(<rect x={4} y={6} width={22} height={18} rx={5}/>,'#3ddc97',<path d="M9 12h11l-3-3M21 18H10l3 3" stroke={ink} strokeWidth={2.4} fill="none"/>),
+ user:sticker(<><circle cx={15} cy={10} r={5}/><path d="M5 26q10-12 20 0z"/></>,'#ff3d8b'),
+ info:sticker(<circle cx={15} cy={15} r={11}/>,'#7bd3ff',<><path d="M15 14v7" stroke={ink} strokeWidth={2.6}/><circle cx={15} cy={9.5} r={1.8} fill={ink} stroke="none"/></>),
 }
 export default ICONS

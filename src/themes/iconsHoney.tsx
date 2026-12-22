@@ -20,5 +20,12 @@ const ICONS:Record<string,ReactNode>={
  kquiz:<><path d={hex(16,15,11)}/><path d="M13.5 12.5a2.5 2.5 0 1 1 3.3 2.4c-.7.3-.8.7-.8 1.4M16 19.5v.1"/></>,
  clock:<><path d={hex(16,16,12)}/><path d="M16 9.5V16l4.5 3"/></>,
  sets:<><path d={hex(8,22,3.5)}/><path d={hex(16,16,3.5)}/><path d={hex(24,10,3.5)} fill="currentColor"/></>,
+ palette:<><path d={hex(16,16,12)}/><path d={hex(11.5,13.5,2.6)} fill="currentColor"/><path d={hex(20.5,13.5,2.6)}/><path d={hex(16,21,2.6)} fill="currentColor" fillOpacity={.4}/></>,
+ sound:<><path d="M5 13h5l6-5v16l-6-5H5z"/><path d={hex(24,16,4)}/></>,
+ bell:<><path d="M10 22v-7a6 6 0 0 1 12 0v7M7 22h18M16 5v4"/><path d={hex(16,26,2.2)} fill="currentColor"/></>,
+ school:<><path d={hex(16,12,8)}/><path d="M16 12V8.5M16 12l2.8 1.8M8 27h16M11 20v7M21 20v7"/></>,
+ transfer:<><path d={hex(9,16,5.5)}/><path d={hex(23,16,5.5)} fill="currentColor" fillOpacity={.25}/><path d="M13 12.5h6l-1.8-1.8M19 19.5h-6l1.8 1.8"/></>,
+ user:<><path d={hex(16,11,5.5)}/><path d="M6 27l4-6h12l4 6z"/></>,
+ info:<><path d={hex(16,16,12)}/><path d="M16 14v8"/><path d={hex(16,9.8,1.6)} fill="currentColor"/></>,
 }
 export default ICONS

@@ -107,3 +107,6 @@ html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .month-grid
 /* The phone day strip marks today the same way as the week */
 html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today b{display:inline-grid!important;place-items:center!important;min-width:1.9em!important;height:1.9em!important;border-radius:50%!important;background:radial-gradient(circle at 35% 30%,#8f9bff,#4a56d4 70%)!important;color:#fff!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--sn-glow) 28%,transparent),0 0 14px -2px var(--sn-glow)!important}
 html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today{color:var(--wb-ink)!important}
+
+/* Settings rows wear the theme's own icon tile instead of the rainbow app tiles */
+html[data-theme=lavender]:not(#a):not(#b):not(#c):not(#d) .workbench .settings-rows button[aria-label] .settings-row-icon{background:var(--sn-glass)!important;color:var(--wb-ink)!important;box-shadow:inset 0 0 0 1px var(--sn-edge),0 0 12px -4px var(--sn-glow)!important;border-radius:50%!important}

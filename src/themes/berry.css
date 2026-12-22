@@ -94,3 +94,6 @@ html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .month-grid .
 /* The phone day strip marks today the same way as the week */
 html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today b{display:inline-grid!important;place-items:center!important;min-width:1.9em!important;height:1.9em!important;background:var(--bp-yellow)!important;color:#1e0d18!important;border:2px solid #1e0d18!important;border-radius:8px!important;box-shadow:2px 2px 0 #1e0d18!important;transform:rotate(-6deg);font-family:var(--bp-sans)!important;font-weight:900!important}
 html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today{color:var(--wb-ink)!important}
+
+/* Settings rows wear the theme's own icon tile instead of the rainbow app tiles */
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .settings-rows button[aria-label] .settings-row-icon{background:transparent!important;box-shadow:none!important}

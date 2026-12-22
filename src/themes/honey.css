@@ -99,3 +99,6 @@ html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .month-grid .m
 html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today b{display:inline-grid!important;place-items:center!important;min-width:1.9em!important;height:1.9em!important;background:var(--hh-amber)!important;color:#3a2504!important;border-radius:0!important;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);min-width:2.3em!important;height:2em!important;font-family:var(--hh-sans)!important}
 html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .planner-strip .planner-strip-day.is-today{color:var(--wb-ink)!important}
 html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .mobile-nav.is-tabbar button.active[data-tab]>span{width:34px!important;height:38px!important}
+
+/* Settings rows wear the theme's own icon tile instead of the rainbow app tiles */
+html[data-theme=honey]:not(#a):not(#b):not(#c):not(#d) .workbench .settings-rows button[aria-label] .settings-row-icon{background:var(--hh-amber)!important;color:#3a2504!important;box-shadow:none!important;border-radius:0!important;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);width:34px!important;height:38px!important}

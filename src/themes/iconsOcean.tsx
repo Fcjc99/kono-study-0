@@ -20,5 +20,12 @@ const ICONS:Record<string,ReactNode>={
  kquiz:<><path d="M5 8a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H15l-6 5v-5H8a3 3 0 0 1-3-3z"/><path d="M13.5 11a2.5 2.5 0 1 1 3.3 2.4c-.7.3-.8.7-.8 1.4M16 17.5v.1"/></>,
  clock:<><circle cx={16} cy={16} r={11.5}/><path d="M16 9v7l4.5 3"/></>,
  sets:<><circle cx={8} cy={23} r={3}/><circle cx={16} cy={16} r={3.5}/><circle cx={24} cy={9} r={4}/></>,
+ palette:<><path d="M16 6c-6 0-10.5 4.4-10.5 9.6S9.8 25 14.6 25c1.9 0 2.2-1.5 1.4-2.8-.8-1.4.2-2.8 2-2.8h3.7c3 0 4.8-1.9 4.8-4.7C26.5 9.6 22 6 16 6z"/><circle cx={11} cy={13.5} r={1.5} fill="currentColor" stroke="none"/><circle cx={16.5} cy={10.5} r={1.5} fill="currentColor" stroke="none"/><circle cx={21.5} cy={14} r={1.5} fill="currentColor" stroke="none"/></>,
+ sound:<><path d="M5 11h4l6-5v14l-6-5H5z"/><path d="M19.5 9q2.5 3 0 6M23 7q4.5 5 0 10"/><path d={wave}/></>,
+ bell:<><path d="M10 19v-6a6 6 0 0 1 12 0v6M7 19h18M16 4v3"/><path d={wave}/></>,
+ school:<><path d="M13 21l1.2-11h3.6L19 21zM12 10h8M16 5v5M6 8l4 1.5M26 8l-4 1.5"/><path d={wave}/></>,
+ transfer:<><path d="M6 9h17l-3.5-3.5M26 17H9l3.5 3.5"/><path d={wave}/></>,
+ user:<><circle cx={16} cy={9.5} r={4.5}/><path d="M7 21q9-9 18 0"/><path d={wave}/></>,
+ info:<><circle cx={16} cy={16} r={11.5}/><path d="M16 14.5v7.5"/><circle cx={16} cy={10.3} r={1.5} fill="currentColor" stroke="none"/></>,
 }
 export default ICONS
