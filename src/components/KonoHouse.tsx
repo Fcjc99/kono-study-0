@@ -130,7 +130,8 @@ export default function KonoHouse({close,visit,room='classic',rooms=[],onRoom,en
     </div>}
    </section>}
    {visit?null:<>
-   {!house.length&&!arranging&&<p className="house-empty">KONO’s house is empty! {storage.length?'Tap Arrange to put your furniture in.':'Get furniture in KONO Town’s furniture shop (the rug is free).'}</p>}
+   {/* An empty house: one clear next step (the free rug, or Arrange when there's furniture waiting). */}
+   {!house.length&&!arranging&&<div className="house-empty"><span aria-hidden="true">🛋️</span><p><strong>KONO’s house is empty.</strong> {storage.length?'Your furniture is waiting: tap Arrange to put it in the room.':'The furniture shop in KONO Town has a free rug to start.'}</p>{!storage.length&&<button type="button" className="primary" onClick={onShop}>Get the free rug</button>}</div>}
    {rooms.length>1&&onRoom&&<label className="house-home-pick">Walls & floor<select value={room} onChange={e=>onRoom(e.target.value)}>{ROOM_STYLES.filter(r=>rooms.includes(r.id)).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
    {homes.length>1&&onHome&&<label className="house-home-pick">KONO lives in<select value={home??homes[0].id} onChange={e=>onHome(e.target.value)}>{homes.map(h=><option key={h.id} value={h.id}>{h.label}{homes.filter(x=>x.label===h.label).length>1?' '+(homes.filter(x=>x.label===h.label).indexOf(h)+1):''}</option>)}</select></label>}
    {!homes.length&&<p className="house-hint">Put a house on the island (Decorate › Homes), then tap it: KONO walks over and goes in.</p>}

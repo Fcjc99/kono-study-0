@@ -8,7 +8,7 @@
 #workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d){
  --kt-ink:var(--wb-ink,#352d31);--kt-muted:var(--wb-muted,#665b60);--kt-line:var(--wb-line,#dfcfd0);--kt-surface:var(--wb-surface,#fffdf9);--kt-accent:var(--wb-accent,#a74358);
  --kt-soft:color-mix(in srgb,var(--kt-accent) 8%,var(--kt-surface));
- display:grid!important;gap:10px!important;padding:12px 16px 14px!important;margin:0!important;
+ display:grid!important;gap:10px!important;padding:12px 16px 12px!important;margin:0!important;
  background:var(--kt-surface)!important;color:var(--kt-ink)!important;border:0!important;box-shadow:none!important;border-radius:0 0 22px 22px!important;text-align:left
 }
 #workspace-main .kono-today:not(#a):not(#b):not(#c):not(#d) button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -26,8 +26,10 @@
 /* Controls: mood + one main action, then four equal small actions. */
 #workspace-main .kono-today .kt-controls:not(#a):not(#b):not(#c):not(#d){display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
 #workspace-main .kono-today .kt-main:not(#a):not(#b):not(#c):not(#d){display:flex!important;gap:8px;flex:1 1 300px;min-width:0;margin:0!important;padding:0!important;background:none!important;border:0!important}
-#workspace-main .kono-today .kt-main>.kono-care-mood:not(#a):not(#b):not(#c):not(#d){--m:#7fae5a;flex:0 0 auto;display:inline-flex!important;align-items:center;gap:6px;min-height:44px;height:auto;padding:0 14px!important;margin:0!important;border-radius:14px!important;
- background:color-mix(in srgb,var(--m) 12%,var(--kt-surface))!important;color:var(--kt-ink)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--m) 26%,transparent)!important;font-weight:700!important;font-size:.88rem!important;white-space:nowrap;grid-column:auto!important}
+#workspace-main .kono-today .kt-main>.kono-care-mood:not(#a):not(#b):not(#c):not(#d){--m:#7fae5a;flex:0 0 auto;display:inline-flex!important;align-items:center;gap:6px;min-height:44px;height:auto;padding:0 4px 0 2px!important;margin:0!important;border-radius:0!important;
+ background:none!important;color:var(--kt-ink)!important;box-shadow:none!important;font-weight:700!important;font-size:.88rem!important;white-space:nowrap;grid-column:auto!important}
+/* The mood reads as the label for the action beside it, with a small colored dot, not as a second button. */
+#workspace-main .kono-today .kt-main>.kono-care-mood>span[aria-hidden]:first-child{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--m) 16%,var(--kt-surface));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--m) 45%,transparent);font-size:.9rem}
 #workspace-main .kono-today .kono-care-mood.is-snack:not(#a):not(#b):not(#c):not(#d){--m:#e08a3a}
 #workspace-main .kono-today .kono-care-mood.is-cuddle:not(#a):not(#b):not(#c):not(#d){--m:#d0507f}
 #workspace-main .kono-today .kono-care-mood:is(.is-sleepy,.is-sleeping):not(#a):not(#b):not(#c):not(#d){--m:#5a7fd0}
@@ -38,6 +40,8 @@
 #workspace-main .kono-today .kt-main>button:hover{filter:brightness(1.06)}
 #workspace-main .kono-today .kt-main>button:active{transform:scale(.97)}
 #workspace-main .kono-today .kt-main>button small{font-weight:600;opacity:1;color:inherit}
+#workspace-main .kono-today .kt-main>button .kono-feed-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;margin-left:2px;background:color-mix(in srgb,#fff 24%,transparent);font-weight:800;font-size:.78rem;font-variant-numeric:tabular-nums}
+#workspace-main .kono-today .sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 #workspace-main .kono-today .kt-tools:not(#a):not(#b):not(#c):not(#d){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 320px;margin:0!important;padding:0!important}
 #workspace-main .kono-today .kt-tools>button:not(#a):not(#b):not(#c):not(#d){min-height:44px!important;height:auto!important;width:auto!important;min-width:0!important;padding:0 8px!important;margin:0!important;border-radius:14px!important;
  border:1px solid var(--kt-line)!important;background:var(--kt-surface)!important;color:var(--kt-ink)!important;font-weight:650!important;font-size:.86rem!important;display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;
@@ -120,3 +124,101 @@
 #workspace-main .kono-today .kt-notes>div.kono-goal .kono-goal-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#e0a92a,#f2c94c)}
 #workspace-main .kono-today .kt-notes>div.kono-goal small{font-variant-numeric:tabular-nums;color:var(--kt-muted);font-weight:700}
 #workspace-main .kono-today .kt-notes>div.kono-goal.is-ready:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#e0a92a 16%,var(--kt-surface))!important;border-color:transparent!important}
+
+/* KONO Town, KONO's corner and KONO's house: one clean window header (the half-applied plank bar left a
+ * shadowed title over a heavy rule). A plain title, a thin line, and the warm frame stays. */
+:root .wb-dialog:not(.is-full):has(:is(.town-tabs,.kono-corner,.kono-house))>header:not(#a):not(#b):not(#c){background:none!important;border-bottom:1px solid var(--wb-line,#e5ddd2)!important;box-shadow:none!important;color:var(--wb-ink,#352d31)!important;margin:-16px -16px 14px!important;padding:16px 18px 12px!important}
+:root .wb-dialog:not(.is-full):has(:is(.town-tabs,.kono-corner,.kono-house))>header h2:not(#a):not(#b):not(#c){color:var(--wb-ink,#352d31)!important;text-shadow:none!important;font-size:1.2rem!important;letter-spacing:0!important}
+:root:not([data-dark]) .wb-dialog:not(.is-full):has(:is(.town-tabs,.kono-corner,.kono-house)):not(#a):not(#b){border:3px solid color-mix(in srgb,#9c6a48 55%,var(--wb-line,#e5ddd2))!important;box-shadow:0 18px 50px rgb(50 25 15/.3)!important;background:var(--wb-surface,#fffdf9)!important}
+
+/* ── Graphics overhaul ─────────────────────────────────────────────────────────────────────────────
+ * The island is the hero: a soft rounded window (no heavy wood frame) with a glow that follows the time of
+ * day, and its Decorate / Arcade buttons float on the island as frosted glass. KONO today takes the same
+ * time of day as a gentle tint. Phases: morning, afternoon, evening, night (data-phase). */
+#workspace-main .wb-island:not(.is-expanded){--glow:#ffd9a8;position:relative}
+#workspace-main .wb-island[data-phase=afternoon]{--glow:#a8d8ff}
+#workspace-main .wb-island[data-phase=evening]{--glow:#ffb87a}
+#workspace-main .wb-island[data-phase=night]{--glow:#7d8cff}
+#workspace-main .wb-island:not(.is-expanded) .sanctuary-card:not(#a):not(#b):not(#c){border:0!important;border-radius:22px 22px 0 0!important;box-shadow:none!important;overflow:hidden}
+#workspace-main .wb-island:not(.is-expanded) .wb-sanctuary-stage:not(#a):not(#b){border-radius:22px 22px 0 0;overflow:hidden;box-shadow:inset 0 0 0 1px rgb(255 255 255/.5)}
+#workspace-main .sanctuary-stage:has(>.wb-island:not(.is-expanded)):not(#a):not(#b){border-radius:24px!important;box-shadow:0 24px 60px -30px color-mix(in srgb,var(--glow,#ffd9a8) 90%,#000 10%),0 2px 0 rgb(255 255 255/.6) inset!important;background:var(--wb-surface,#fff)!important;overflow:visible}
+#workspace-main .sanctuary-stage:has(>.wb-island[data-phase=afternoon]){--glow:#a8d8ff}
+#workspace-main .sanctuary-stage:has(>.wb-island[data-phase=evening]){--glow:#ffb87a}
+#workspace-main .sanctuary-stage:has(>.wb-island[data-phase=night]){--glow:#7d8cff}
+#workspace-main .sanctuary-stage:has(>.wb-island[data-phase=morning]){--glow:#ffd9a8}
+/* The toolbar floats on the island as glass chips (and lets taps through everywhere else). */
+#workspace-main .wb-island:not(.is-expanded) .wb-scene-toolbar:not(#a):not(#b):not(#c):not(#d){position:absolute!important;top:12px;left:12px;right:12px;z-index:6;padding:0!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;pointer-events:none}
+#workspace-main .wb-island:not(.is-expanded) .wb-scene-toolbar>*{pointer-events:auto}
+#workspace-main .wb-island:not(.is-expanded) .island-mode-tabs>button:not(#a):not(#b):not(#c):not(#d){background:rgb(255 255 255/.78)!important;-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);border:1px solid rgb(255 255 255/.85)!important;color:#3a2a30!important;box-shadow:0 6px 18px -8px rgb(30 20 40/.45)!important}
+#workspace-main .wb-island:not(.is-expanded) .island-mode-tabs>button[aria-pressed=true]:not(#a):not(#b):not(#c):not(#d){background:var(--wb-accent)!important;color:var(--wb-accent-ink,#fff)!important;border-color:transparent!important}
+#workspace-main .wb-island:not(.is-expanded) .island-mode-tabs>button:hover:not(#a){background:rgb(255 255 255/.95)!important}
+@media (max-width:560px){#workspace-main .wb-island:not(.is-expanded) .wb-scene-toolbar:not(#a):not(#b):not(#c):not(#d){top:8px;left:8px;right:8px}}
+
+/* KONO today wears the time of day: a soft wash at the top of the card, and the bubble picks it up. */
+#workspace-main .kono-today[data-phase]:not(#a):not(#b):not(#c):not(#d){--phase:#ffe3c2;background:linear-gradient(180deg,color-mix(in srgb,var(--phase) 32%,var(--kt-surface)) 0,var(--kt-surface) 120px)!important}
+#workspace-main .kono-today[data-phase=afternoon]:not(#a):not(#b):not(#c):not(#d){--phase:#cfe8ff}
+#workspace-main .kono-today[data-phase=evening]:not(#a):not(#b):not(#c):not(#d){--phase:#ffd1a3}
+#workspace-main .kono-today[data-phase=night]:not(#a):not(#b):not(#c):not(#d){--phase:#c9cdff}
+:root[data-dark=true] #workspace-main .kono-today[data-phase]:not(#a):not(#b):not(#c):not(#d){background:linear-gradient(180deg,color-mix(in srgb,var(--phase) 10%,var(--kt-surface)) 0,var(--kt-surface) 120px)!important}
+
+/* KONO's day: one tappable strip with the six things to do together. */
+#workspace-main .kono-today .kt-day:not(#a):not(#b):not(#c):not(#d){display:flex!important;align-items:center;gap:10px;width:100%;min-height:44px;margin:0!important;padding:6px 12px!important;border-radius:14px!important;border:1px solid var(--kt-line)!important;
+ background:var(--kt-surface)!important;color:var(--kt-ink)!important;box-shadow:none!important;text-align:left;font-size:.88rem!important;font-weight:600!important}
+#workspace-main .kono-today .kt-day:hover:not(#a){background:var(--kt-soft)!important}
+#workspace-main .kono-today .kt-day-label{white-space:nowrap;font-variant-numeric:tabular-nums}
+#workspace-main .kono-today .kt-day-label b{font-weight:800;margin-right:4px}
+#workspace-main .kono-today .kt-day-steps{display:flex;gap:4px;flex:1;justify-content:flex-start;min-width:0}
+#workspace-main .kono-today .kt-day-steps>i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.95rem;background:color-mix(in srgb,var(--kt-ink) 5%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--kt-ink) 14%,transparent);filter:saturate(.55);opacity:.8;transition:transform .2s ease}
+#workspace-main .kono-today .kt-day-steps>i.is-done{filter:none;opacity:1;background:color-mix(in srgb,#5aa86b 20%,var(--kt-surface));box-shadow:inset 0 0 0 1.5px #5aa86b}
+#workspace-main .kono-today .kt-day-go{font-weight:800;color:var(--kt-accent);white-space:nowrap}
+#workspace-main .kono-today .kt-day.is-all:not(#a):not(#b):not(#c):not(#d){background:color-mix(in srgb,#e0a92a 14%,var(--kt-surface))!important;border-color:transparent!important}
+@media (max-width:560px){#workspace-main .kono-today .kt-day-steps>i{width:24px;height:24px;font-size:.82rem}#workspace-main .kono-today .kt-day-steps{gap:3px}}
+
+/* The snack in flight (delight › flyTo). */
+.delight-particle.is-fly{font-size:30px;filter:drop-shadow(0 4px 6px rgb(40 20 30/.3))}
+#workspace-main .sanctuary-stage:has(>.wb-island:not(.is-expanded)):not(#a):not(#b):not(#c){max-width:880px;width:100%}
+/* KONO's day and the wish on one row (wide screens); the wish wraps under on a phone. */
+#workspace-main .kono-today .kt-dayrow:not(#a){display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+#workspace-main .kono-today .kt-dayrow>.kt-day:not(#a):not(#b):not(#c):not(#d){flex:0 1 auto;width:auto}
+#workspace-main .kono-today .kt-dayrow>.kono-wish:not(#a):not(#b){flex:1 1 220px;display:flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:14px;background:var(--kt-soft);font-size:.88rem;font-weight:600;line-height:1.3}
+#workspace-main .kono-today .kt-dayrow>.kono-wish.is-granted:not(#a):not(#b){background:color-mix(in srgb,#d4a417 14%,var(--kt-surface))}
+@media (max-width:560px){#workspace-main .kono-today .kt-dayrow>.kt-day:not(#a):not(#b):not(#c):not(#d){flex-basis:100%}}
+/* Arcade-style pop numbers and the grown-up banner (delight.ts › popNumber, levelUp). */
+.delight-particle.is-pop{font:900 24px/1 "Arial Rounded MT Bold","Nunito",system-ui,sans-serif;color:#ffd84a;-webkit-text-stroke:5px #4a2618;paint-order:stroke fill;letter-spacing:.01em;white-space:nowrap}
+.delight-particle.is-pop.is-pink{color:#ff8fbd}
+.delight-particle.is-levelup{font:900 clamp(30px,7vw,52px)/1 "Arial Rounded MT Bold","Nunito",system-ui,sans-serif;color:#ffe066;-webkit-text-stroke:7px #5a2e0c;paint-order:stroke fill;white-space:nowrap;text-shadow:0 6px 0 #5a2e0c,0 12px 24px rgb(90 46 12/.45);letter-spacing:.02em;transform:translate(-50%,-50%)}
+.delight-particle.is-beam{width:min(260px,60vw);height:200vh;background:linear-gradient(90deg,transparent,rgb(255 236 150/.55) 30%,rgb(255 250 220/.85) 50%,rgb(255 236 150/.55) 70%,transparent);filter:blur(6px);z-index:2147482999;mix-blend-mode:screen}
+/* KONO's status bar over the bottom of the island, like the HUD of a side-scrolling MMO: a level badge, its
+ * name, HP (full) and MP (happy) bars, and an EXP bar with the exact count and percent. */
+#workspace-main .wb-island{position:relative}
+#workspace-main .wb-island .maple-hud{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 12px 8px;border-radius:12px;
+ background:linear-gradient(180deg,rgb(52 46 74/.82),rgb(26 22 40/.86));box-shadow:inset 0 1px 0 rgb(255 255 255/.18),0 6px 16px -8px rgb(0 0 0/.5);color:#fff;font:700 12px/1.1 system-ui,sans-serif;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#workspace-main .wb-island .mh-lv{display:inline-flex;align-items:baseline;gap:1px;padding:3px 8px;border-radius:7px;background:linear-gradient(180deg,#ffd76a,#f0a92a);color:#4a2a08;font:900 15px/1 "Arial Rounded MT Bold",system-ui,sans-serif;box-shadow:inset 0 -2px 0 rgb(0 0 0/.18),inset 0 1px 0 rgb(255 255 255/.6)}
+#workspace-main .wb-island .mh-lv small{font-size:10px;margin-right:1px}
+#workspace-main .wb-island .mh-name{display:inline-flex;align-items:baseline;gap:6px;font-weight:900;font-size:13px;letter-spacing:.02em;text-shadow:0 1px 0 rgb(0 0 0/.5)}
+#workspace-main .wb-island .mh-name small{font-weight:700;font-size:11px;color:#d8d0ff}
+#workspace-main .wb-island .mh-bar{flex:1 1 120px;display:flex;align-items:center;gap:5px;min-width:0}
+#workspace-main .wb-island .mh-bar>b{font:900 11px/1 system-ui,sans-serif;letter-spacing:.02em;color:#ffe27a;text-shadow:0 1px 0 rgb(0 0 0/.6)}
+#workspace-main .wb-island .mh-bar.is-hp>b{color:#ff9b9b}
+#workspace-main .wb-island .mh-bar.is-mp>b{color:#9cc8ff}
+#workspace-main .wb-island .mh-track{position:relative;flex:1;height:14px;border-radius:4px;background:rgb(0 0 0/.55);box-shadow:inset 0 0 0 1px rgb(255 255 255/.22);overflow:hidden}
+#workspace-main .wb-island .mh-track>i{position:absolute;inset:0 auto 0 0;border-radius:3px;transition:width .5s cubic-bezier(.3,.8,.3,1);box-shadow:inset 0 1px 0 rgb(255 255 255/.45)}
+#workspace-main .wb-island .mh-bar.is-hp i{background:linear-gradient(180deg,#ff8a7a,#e8323c 55%,#b81c2a)}
+#workspace-main .wb-island .mh-bar.is-mp i{background:linear-gradient(180deg,#86c8ff,#2f7fe0 55%,#1c56b0)}
+#workspace-main .wb-island .mh-bar.is-exp{flex-basis:100%}
+#workspace-main .wb-island .mh-bar.is-exp .mh-track{height:11px}
+#workspace-main .wb-island .mh-bar.is-exp i{background:linear-gradient(180deg,#fff59a,#e8d23a 55%,#b9a21a)}
+#workspace-main .wb-island .mh-track>em{position:relative;display:block;text-align:center;font:800 10px/14px system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 1px #000,0 0 2px #000}
+#workspace-main .wb-island .mh-bar.is-exp em{line-height:11px;font-size:9.5px}
+@media (max-width:560px){
+ #workspace-main .wb-island .maple-hud{left:6px;right:6px;bottom:6px;padding:5px 8px 9px;gap:6px;flex-wrap:nowrap;font-size:11px}
+ #workspace-main .wb-island .mh-name{display:none}
+ #workspace-main .wb-island .mh-lv{font-size:13px;padding:2px 6px}
+ #workspace-main .wb-island .mh-bar{flex:1 1 0}
+ #workspace-main .wb-island .mh-track{height:12px}
+ #workspace-main .wb-island .mh-track>em{line-height:12px;font-size:9px}
+ /* EXP becomes a thin line along the bottom edge of the bar. */
+ #workspace-main .wb-island .mh-bar.is-exp{position:absolute;left:8px;right:8px;bottom:3px;gap:0}
+ #workspace-main .wb-island .mh-bar.is-exp>b,#workspace-main .wb-island .mh-bar.is-exp em{display:none}
+ #workspace-main .wb-island .mh-bar.is-exp .mh-track{height:3px;box-shadow:none}
+}

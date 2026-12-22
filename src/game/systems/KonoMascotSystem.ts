@@ -9,7 +9,10 @@ import type { MascotObstacle } from '../data/buildAssets'
 import { OUTFIT_FITS, POSE_HEADS, outfitBox, outfitSrcFor } from '../data/konoOutfits'
 
 const SOURCE_HEIGHT = 1_086
-const MASCOT_HEIGHT_RATIO = 0.064
+// About a third bigger than it was (0.064), so KONO reads as a character on the island, not a dot.
+const MASCOT_HEIGHT_RATIO = 0.085
+/** The snack drops' font size; they're scaled to KONO's size on the island. */
+const DROP_FONT = 48
 const ASSET_ROOT = '/garden/kono'
 const outfitKey = (outfit: string, pose: string) => 'kono-outfit-' + outfit + (pose ? '-' + pose : '')
 
@@ -189,6 +192,10 @@ export class KonoMascotSystem {
   // What KONO would like (a snack, a pat), in a thought bubble over its head; and quick taps for tickles.
   private needBubble: Phaser.GameObjects.Container | null = null
   private needIcon = ''
+  /** KONO's name tag under its feet and its speech balloon, the way characters are labeled in a side-scrolling MMO. */
+  private nameTag: Phaser.GameObjects.Container | null = null
+  private balloon: Phaser.GameObjects.Container | null = null
+  private balloonUntil = 0
   private taps: number[] = []
   private tickleTween: Phaser.Tweens.Tween | null = null
   // How KONO is doing (the KONO bar's meters), so it acts on it now and then: naps when tired, wonders
@@ -237,7 +244,7 @@ export class KonoMascotSystem {
       this.beginReaction(Math.random() < 0.35 ? 'kono-excited' : 'kono-happy', this.scene.time.now + 1_250)
       const now = this.scene.time.now
       this.taps = [...this.taps.filter(t => now - t < 1_500), now]
-      if (this.taps.length >= 3) { this.taps = []; this.tickle() } else this.floatUp(this.phase === 'night' ? '💤' : '💗')
+      if (this.taps.length >= 3) { this.taps = []; this.tickle(); this.popText('TICKLE!', '#ffd84a') } else { this.floatUp(this.phase === 'night' ? '💤' : '💗'); if (this.phase !== 'night') this.popText('+♥', '#ff8fbd') }
       // A pat counts toward KONO's "happy" meter (store/konoCare), outside the scene. The wall-clock time
       // lets three quick taps count as a tickle there too.
       this.scene.game.events.emit?.(SANCTUARY_EVENTS.petted, Date.now())
@@ -254,6 +261,8 @@ export class KonoMascotSystem {
     this.scene.game.events.on(SANCTUARY_EVENTS.leaveHome, this.leaveHome, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.need, this.setNeed, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.feed, this.feed, this)
+    this.scene.game.events.on(SANCTUARY_EVENTS.drops, this.setDrops, this)
+    this.scene.game.events.on(SANCTUARY_EVENTS.say, this.say, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.goSee, this.goSee, this)
     // A tap on open ground (not KONO, a landmark or a drag): KONO comes over to see.
     this.scene.input?.on?.('pointerup', this.onGroundTap, this)
@@ -264,6 +273,8 @@ export class KonoMascotSystem {
     this.setPaint((this.scene.registry?.get('sanctuaryPaint') as string | null | undefined) ?? null)
     this.setPetpet((this.scene.registry?.get('sanctuaryPetpet') as string | null | undefined) ?? null)
     this.setNeed((this.scene.registry?.get('sanctuaryNeed') as string | null | undefined) ?? null)
+    this.setDrops((this.scene.registry?.get('sanctuaryDrops') as string[] | null | undefined) ?? [])
+    this.makeNameTag()
     if (phase === 'night') this.enterNightSleep()
     else this.pickWanderTarget(this.scene.time.now + 1_200)
     this.applyLighting()
@@ -506,6 +517,12 @@ export class KonoMascotSystem {
     this.scene.game.events.off(SANCTUARY_EVENTS.leaveHome, this.leaveHome, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.need, this.setNeed, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.feed, this.feed, this)
+    this.scene.game.events.off(SANCTUARY_EVENTS.drops, this.setDrops, this)
+    this.scene.game.events.off(SANCTUARY_EVENTS.say, this.say, this)
+    this.nameTag?.destroy()
+    this.balloon?.destroy()
+    this.drops.forEach(d => { d.item.destroy(); d.glint.destroy() })
+    this.drops = []
     this.scene.game.events.off(SANCTUARY_EVENTS.goSee, this.goSee, this)
     this.scene.input?.off?.('pointerup', this.onGroundTap, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.mood, this.setMood, this)
@@ -778,6 +795,137 @@ export class KonoMascotSystem {
   }
 
   /** Where KONO's head is, for the bubble, hearts and snacks. */
+  private wasInAir = false
+  private squashUntil = 0
+
+  /** A big, bouncy word or number over KONO's head (+♥, YUM!): chunky letters with a dark outline that pop
+   * in, overshoot a little, then drift up and fade, like the numbers in an arcade game. */
+  popText(text: string, color = '#ffd84a'): void {
+    if (!this.sprite || this.inside) return
+    const head = this.headPoint(), size = Math.max(15, this.sprite.displayHeight * 0.4)
+    const label = this.scene.add.text(head.x + Phaser.Math.Between(-4, 4), head.y - size * 0.4, text, {
+      fontSize: Math.round(size) + 'px', fontFamily: '"Arial Rounded MT Bold", "Nunito", system-ui, sans-serif', fontStyle: '900',
+      color, stroke: '#4a2618', strokeThickness: Math.max(3, Math.round(size * 0.24)), padding: { x: 4, y: 4 },
+    }).setOrigin(0.5).setDepth(this.sprite.depth + 0.08)
+    if (this.reducedMotion) {
+      this.scene.time.delayedCall(900, () => label.destroy())
+      return
+    }
+    label.setScale(0.3)
+    this.scene.tweens.add({ targets: label, scale: 1.25, duration: 130, ease: 'Back.Out', onComplete: () => {
+      this.scene.tweens.add({ targets: label, scale: 1, duration: 90, ease: 'Sine.Out' })
+      this.scene.tweens.add({ targets: label, y: label.y - size * 1.5, alpha: 0, duration: 850, delay: 380, ease: 'Sine.In', onComplete: () => label.destroy() })
+    } })
+    this.scene.time?.delayedCall?.(1_600, () => { if (label.active) label.destroy() })
+  }
+
+  /** Snacks you've earned, dropped on the island near KONO: each falls in, bounces, then waits with a little
+   * glint until it's tapped (or fed from the KONO bar), when KONO gobbles it up. Set from Workspace. */
+  // Each drop's motion is kept in "snack sizes" (dy, sx, sy, g) so it stays right as the island resizes.
+  private drops: { icon: string; at: { x: number; y: number }; item: Phaser.GameObjects.Text; glint: Phaser.GameObjects.Text; dy: number; sx: number; sy: number; g: number }[] = []
+  setDrops(icons: string[] | null): void {
+    const want = (icons ?? []).slice(0, 3)
+    // Eaten ones leave from the front of the line: they hop toward KONO and vanish.
+    while (this.drops.length > want.length) {
+      const gone = this.drops.shift()
+      if (!gone) break
+      gone.glint.destroy()
+      this.scene.tweens.killTweensOf(gone)
+      this.scene.tweens.killTweensOf(gone.item)
+      if (this.reducedMotion || !this.sprite) { gone.item.destroy(); continue }
+      const head = this.headPoint()
+      this.scene.tweens.add({ targets: gone.item, x: head.x, y: head.y + this.sprite.displayHeight * 0.4, scale: 0.2, alpha: 0, duration: 380, ease: 'Quad.In', onComplete: () => gone.item.destroy() })
+    }
+    this.drops.forEach((d, i) => { const icon = want[i]; if (icon && d.icon !== icon) { d.icon = icon; d.item.setText(icon) } })
+    while (this.drops.length < want.length) this.addDrop(want[this.drops.length] ?? '🍙')
+  }
+
+  private addDrop(icon: string): void {
+    if (!this.sprite) return
+    let at = { x: this.position.x, y: this.position.y + 0.06 }
+    for (let i = 0; i < 30; i++) {
+      const p = { x: this.position.x + Phaser.Math.FloatBetween(-0.16, 0.16), y: this.position.y + Phaser.Math.FloatBetween(0.02, 0.11) }
+      if (this.isWalkablePoint(p) && Math.hypot(p.x - this.position.x, p.y - this.position.y) > 0.06 && this.drops.every(d => Math.hypot(d.at.x - p.x, d.at.y - p.y) > 0.05)) { at = p; break }
+    }
+    const item = this.emoji(icon, DROP_FONT).setDepth(RenderLayers.critters + 0.25 + at.y * 0.12)
+    const glint = this.emoji('✦', DROP_FONT * 0.45).setDepth(item.depth + 0.01).setAlpha(0)
+    item.setInteractive({ useHandCursor: true })
+    item.on('pointerdown', () => this.scene.game.events.emit(SANCTUARY_EVENTS.dropTap))
+    const drop = { icon, at, item, glint, dy: this.reducedMotion ? 0 : -5, sx: 1, sy: 1, g: 0.4 }
+    this.drops.push(drop)
+    this.placeDrops()
+    if (this.reducedMotion) return
+    const delay = (this.drops.length - 1) * 160
+    item.setAngle(-25)
+    this.scene.tweens.add({ targets: item, angle: 0, duration: 760, delay })
+    this.scene.tweens.add({ targets: drop, dy: 0, duration: 760, delay, ease: 'Bounce.Out', onComplete: () => {
+      this.scene.tweens.add({ targets: drop, sy: { from: 0.78, to: 1 }, sx: { from: 1.18, to: 1 }, duration: 180, ease: 'Sine.Out' })
+      this.scene.tweens.add({ targets: drop, dy: -0.14, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 300 })
+      this.scene.tweens.add({ targets: glint, alpha: { from: 0, to: 1 }, angle: 90, duration: 520, yoyo: true, repeat: -1, repeatDelay: 1_300, ease: 'Sine.InOut' })
+      this.scene.tweens.add({ targets: drop, g: 1.1, duration: 520, yoyo: true, repeat: -1, repeatDelay: 1_300, ease: 'Sine.InOut' })
+    } })
+  }
+
+  private placeDrops(): void {
+    if (!this.bounds.width || !this.sprite) return
+    const size = Math.max(18, this.sprite.displayHeight * 0.5), k = size / DROP_FONT
+    for (const d of this.drops) {
+      const x = this.bounds.left + this.bounds.width * d.at.x, y = this.bounds.top + this.bounds.height * d.at.y
+      d.item.setPosition(Math.round(x), Math.round(y + d.dy * size)).setScale(k * d.sx, k * d.sy)
+      d.glint.setPosition(Math.round(x + size * 0.38), Math.round(y + d.dy * size - size * 0.38)).setScale(k * d.g)
+      d.item.setVisible(!this.inside && this.phase !== 'night'); d.glint.setVisible(d.item.visible)
+    }
+  }
+
+  /** A speech balloon over KONO's head with what it just said: a white rounded box with a dark outline and a
+   * little tail, like a chat balloon in an online game. It stays a few seconds, then fades. */
+  say(payload: { text: string } | null): void {
+    this.balloon?.destroy()
+    this.balloon = null
+    const raw = (payload?.text ?? '').trim()
+    if (!raw || !this.sprite) return
+    const text = raw.length > 90 ? raw.slice(0, 88).trimEnd() + '…' : raw
+    const label = this.scene.add.text(0, 0, text, { fontSize: '13px', fontFamily: 'system-ui, sans-serif', fontStyle: '600', color: '#2a2233', align: 'center', wordWrap: { width: 196, useAdvancedWrap: true }, lineSpacing: 2, padding: { x: 1, y: 1 } }).setOrigin(0.5, 1)
+    const w = Math.max(48, label.width + 18), h = label.height + 12
+    const box = this.scene.add.graphics()
+    box.fillStyle(0xffffff, 0.97).lineStyle(1.6, 0x3b3046, 0.85)
+    box.fillRoundedRect(-w / 2, -h, w, h, 9).strokeRoundedRect(-w / 2, -h, w, h, 9)
+    box.fillTriangle(-6, -1, 6, -1, 0, 8).lineBetween(-6, 0, 0, 8).lineBetween(6, 0, 0, 8)
+    label.setPosition(0, -6)
+    this.balloon = this.scene.add.container(0, 0, [box, label]).setDepth(RenderLayers.critters + 0.7)
+    this.balloonUntil = this.scene.time.now + Math.min(7_000, 2_600 + text.length * 45)
+    this.needBubble?.setAlpha(0)
+    if (!this.reducedMotion) { this.balloon.setScale(0.6).setAlpha(0); this.scene.tweens.add({ targets: this.balloon, scale: 1, alpha: 1, duration: 160, ease: 'Back.Out' }) }
+    this.placeTalk()
+  }
+
+  private makeNameTag(): void {
+    const add = this.scene.add as Partial<Phaser.GameObjects.GameObjectFactory>
+    if (typeof add.graphics !== 'function' || typeof add.text !== 'function' || typeof add.container !== 'function') return
+    const tagText = this.scene.add.text(0, 0, 'KONO', { fontSize: '12px', fontFamily: 'system-ui, sans-serif', fontStyle: '800', color: '#ffffff', padding: { x: 1, y: 1 } }).setOrigin(0.5)
+    const tagBox = this.scene.add.graphics()
+    const tw = tagText.width + 14, th = 17
+    tagBox.fillStyle(0x1d1a2b, 0.72).fillRoundedRect(-tw / 2, -th / 2, tw, th, 4)
+    this.nameTag = this.scene.add.container(0, 0, [tagBox, tagText])
+  }
+
+  private placeTalk(): void {
+    if (!this.sprite) return
+    const shown = !this.inside
+    if (this.nameTag) this.nameTag.setVisible(shown).setDepth(this.sprite.depth + 0.01).setPosition(Math.round(this.sprite.x), Math.round(this.sprite.y + this.sprite.displayHeight * 0.12 + 10))
+    if (!this.balloon) return
+    if (this.scene.time.now > this.balloonUntil) {
+      const b = this.balloon
+      this.balloon = null
+      if (this.needBubble) this.needBubble.setAlpha(1)
+      if (this.reducedMotion) b.destroy()
+      else this.scene.tweens.add({ targets: b, alpha: 0, y: b.y - 8, duration: 220, onComplete: () => b.destroy() })
+      return
+    }
+    const head = this.headPoint()
+    this.balloon.setVisible(shown).setPosition(Math.round(head.x), Math.round(head.y - 6))
+  }
+
   private headPoint(): { x: number; y: number } {
     if (!this.sprite) return { x: 0, y: 0 }
     return { x: this.sprite.x, y: this.sprite.y - this.sprite.displayHeight * 0.88 }
@@ -823,8 +971,16 @@ export class KonoMascotSystem {
     bubble.fillCircle(-size * 0.35, size * 1.05, 4).strokeCircle(-size * 0.35, size * 1.05, 4)
     bubble.fillCircle(-size * 0.6, size * 1.5, 2.4).strokeCircle(-size * 0.6, size * 1.5, 2.4)
     const glyph = this.emoji(next, size * 0.95).setPosition(0, -size * 0.08)
-    this.needBubble = this.scene.add.container(0, 0, [bubble, glyph]).setDepth(RenderLayers.critters + 0.6)
-    if (!this.reducedMotion) this.scene.tweens.add({ targets: glyph, y: { from: -size * 0.14, to: size * 0.02 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+    // A golden "!" badge on the bubble's corner, so a wish reads at a glance like a quest marker.
+    const mark = this.scene.add.graphics()
+    mark.fillStyle(0xffc93c, 1).lineStyle(2.2, 0x6b3a12, 0.9).fillCircle(size * 0.86, -size * 0.86, size * 0.36).strokeCircle(size * 0.86, -size * 0.86, size * 0.36)
+    const bang = this.scene.add.text(size * 0.86, -size * 0.88, '!', { fontSize: Math.round(size * 0.56) + 'px', fontFamily: 'system-ui, sans-serif', fontStyle: '900', color: '#5a2e0c', padding: { x: 1, y: 1 } }).setOrigin(0.5)
+    const badge = this.scene.add.container(0, 0, [mark, bang])
+    this.needBubble = this.scene.add.container(0, 0, [bubble, glyph, badge]).setDepth(RenderLayers.critters + 0.6)
+    if (!this.reducedMotion) {
+      this.scene.tweens.add({ targets: glyph, y: { from: -size * 0.14, to: size * 0.02 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
+      this.scene.tweens.add({ targets: badge, y: { from: 0, to: -size * 0.22 }, duration: 380, yoyo: true, repeat: -1, repeatDelay: 1_400, ease: 'Quad.Out' })
+    }
     this.placeNeed()
   }
 
@@ -842,6 +998,7 @@ export class KonoMascotSystem {
     if (!this.sprite) return
     const icon = payload?.icon || '🍙'
     this.beginReaction('kono-excited', this.scene.time.now + 2_200)
+    this.popText('YUM!', '#ffd84a')
     const head = this.headPoint(), size = Math.max(24, this.sprite.displayHeight * 0.8)
     const mouthY = head.y + this.sprite.displayHeight * 0.42
     const snack = this.emoji(icon, size).setPosition(head.x, head.y - size * 2.4).setDepth(this.sprite.depth + 0.03)
@@ -1033,7 +1190,18 @@ export class KonoMascotSystem {
     const readableFloor = Math.min(26, this.bounds.height * 0.12)
     const targetHeight = Math.max(readableFloor, this.bounds.height * MASCOT_HEIGHT_RATIO * perspective)
     const scale = targetHeight / Math.max(1, this.sprite.height)
-    this.sprite.setScale(scale)
+    // Squash and stretch, the bounce that makes a little creature feel alive: it breathes while it stands
+    // (slowly when asleep), stretches tall in the air on a hop and squashes flat for a moment as it lands.
+    let sx = 1, sy = 1
+    if (!this.reducedMotion) {
+      const now = this.scene.time.now, air = this.hopY < 0 ? Math.min(1, -this.hopY / Math.max(1, targetHeight * 0.16)) : 0
+      if (air > 0.05) { sy = 1 + air * 0.1; sx = 1 - air * 0.06 }
+      else if (this.wasInAir) this.squashUntil = now + 110
+      if (now < this.squashUntil) { sy = 0.88; sx = 1.08 }
+      else if (air <= 0.05) { const b = Math.sin(now / (this.phase === 'night' ? 1_100 : 430)); sy = 1 + b * 0.022; sx = 1 - b * 0.016 }
+      this.wasInAir = air > 0.05
+    }
+    this.sprite.setScale(scale * sx, scale * sy)
     const shadowScale = targetHeight / (SOURCE_HEIGHT * MASCOT_HEIGHT_RATIO)
     this.shadow.setScale(shadowScale)
   }
@@ -1050,5 +1218,7 @@ export class KonoMascotSystem {
     this.placeOutfit()
     this.placePetpet()
     this.placeNeed()
+    this.placeDrops()
+    this.placeTalk()
   }
 }

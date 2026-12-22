@@ -3473,6 +3473,22 @@ test('KONO’s corner: the snack tray feeds the snack you pick (a new kind goes 
  await notes.uncheck()
  await waitFor(()=>cloud.users.alice.plan.data.settings.konoNotes===false,'the setting never reached the account')
 })
+test('The island’s status bar: KONO’s level, HP (full) and MP (happy) bars and an EXP bar, like a game HUD, and it steps aside while decorating',async({context,page})=>{
+ const cloud=fakeCloud()
+ await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const hud=(await kono(page)).getByRole('group',{name:'KONO’s stats'})
+ await hud.waitFor()
+ assert.match(await hud.locator('.mh-lv').innerText(),/^Lv\.\s?\d+$/)
+ const names=await hud.getByRole('meter').evaluateAll(m=>m.map(x=>x.getAttribute('aria-label')))
+ assert.equal(names.slice(0,2).join(),'Full,Happy');assert.match(names[2],/^Experience to level \d+$/)
+ for(const m of await hud.getByRole('meter').all()){const v=Number(await m.getAttribute('aria-valuenow')),max=Number(await m.getAttribute('aria-valuemax'));assert.ok(v>=0&&v<=max,'a bar stays in range')}
+ assert.match(await hud.locator('.is-exp em').innerText(),/^\d+\/5 \[\d+\.\d\d%\]$/)
+ await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'Decorate'}).click()
+ await hud.waitFor({state:'detached'})
+})
+
 test('Taking care of KONO: finished work earns a snack, Feed KONO feeds it in the card, a pat makes KONO happy, and both reach the account without anything popping up',async({context,page})=>{
  const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
@@ -5436,7 +5452,7 @@ test('Round 52: Paint KONO in the paint shop (it shows in the KONO bar), buy fur
  await town.getByRole('region',{name:'Walls & floors'}).getByRole('button',{name:'Mint cottage is in KONO’s house'}).waitFor()
  await shop.getByRole('button',{name:'🏠 Go to KONO’s house'}).click()
  const house=page.getByRole('dialog',{name:'KONO’s house'})
- await house.getByText('KONO’s house is empty!',{exact:false}).waitFor()
+ await house.getByText('KONO’s house is empty.',{exact:false}).waitFor()
  assert.ok((await house.locator('.house-room').getAttribute('style')).includes('room-mint.webp'),'the house has its new walls and floor')
  await house.getByLabel('Walls & floor').selectOption('classic')
  await waitFor(()=>care().room==='classic','switching back never reached the account')
