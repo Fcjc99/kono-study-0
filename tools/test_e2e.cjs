@@ -3473,6 +3473,42 @@ test('KONO’s corner: the snack tray feeds the snack you pick (a new kind goes 
  await notes.uncheck()
  await waitFor(()=>cloud.users.alice.plan.data.settings.konoNotes===false,'the setting never reached the account')
 })
+test('KONO Trails: Explore on the island opens the side-view world; Clover gives a quest, stars cheer up a grump for EXP, Space jumps (never presses End), a portal leads on, heading home pays coins once, the trail is remembered, and it passes axe',async({context,page})=>{
+ const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId;await signInAs(context,cloud,'alice')
+ const log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ // Starting beside the way back to the meadow (Blossom Woods).
+ await page.evaluate(p=>localStorage.setItem('kono-trails:'+p,JSON.stringify({xp:0,at:'blossom',day:'',done:[]})),pid)
+ const explore=(await kono(page)).getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'Explore'})
+ await explore.click()
+ const world=page.getByRole('dialog',{name:'KONO Trails'}),place=name=>world.locator('.tr-place b').filter({hasText:name}).waitFor()
+ await place('Blossom Woods')
+ await page.keyboard.press('Space');await page.waitForTimeout(600);assert.equal(await world.getByRole('region',{name:'Results'}).count(),0,'Space is a jump, not End')
+ await page.keyboard.down('ArrowLeft');await world.getByRole('button',{name:'Go to Sunny Meadow'}).waitFor();await page.keyboard.up('ArrowLeft')
+ await page.keyboard.press('ArrowUp');await place('Sunny Meadow')
+ await page.keyboard.press('ArrowRight')
+ await world.getByRole('button',{name:'Leave'}).click();await world.waitFor({state:'detached'})
+ // Back again: the meadow was remembered, and KONO starts by the cottage, next to Clover.
+ await explore.click();await place('Sunny Meadow')
+ await page.keyboard.press('ArrowUp')
+ await world.getByRole('status').getByText('Could you cheer up 5 of them with your stars?',{exact:false}).waitFor()
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');await page.addScriptTag({content:axeSrc})
+ assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('.game-screen'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | '))),[])
+ await world.getByRole('button',{name:'I’m on it!'}).click()
+ await world.getByText('Cheer up Smudges 0 / 5').waitFor()
+ // Along the ground, tossing stars, until somebody cheers up.
+ await page.keyboard.down('z');await page.keyboard.down('ArrowRight')
+ await world.getByText(/^Cheer up Smudges [1-5] \/ 5$/).waitFor({timeout:30000})
+ await page.keyboard.up('ArrowRight');await page.keyboard.up('z')
+ const exp=world.getByRole('meter',{name:'Trail experience'});assert.ok(Number(await exp.getAttribute('aria-valuenow'))>=5)
+ await world.getByRole('button',{name:'End'}).click()
+ await world.getByRole('region',{name:'Results'}).getByText(/^\+\d+ coins 🪙$/).waitFor()
+ await waitFor(()=>log().some(e=>e.kind==='coin'&&e.item==='game:trails'),'the coins never reached the account')
+ await world.getByRole('button',{name:'Done'}).click();await world.waitFor({state:'detached'})
+ assert.equal(log().filter(e=>e.item==='game:trails').length,1,'an outing pays once')
+ assert.ok(await page.evaluate(p=>JSON.parse(localStorage.getItem('kono-trails:'+p)).xp,pid)>=5)
+})
+
 test('The island’s status bar: KONO’s level, HP (full) and MP (happy) bars and an EXP bar, like a game HUD, and it steps aside while decorating',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))

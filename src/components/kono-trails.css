@@ -1,0 +1,66 @@
+/* KONO Trails (KonoTrails.tsx): the side-view world, full screen. */
+.game-screen.is-trails{background:#1b1f3d;color:#fff}
+.game-screen.is-trails>.game-stage{display:none}
+.game-screen.is-trails.is-play>header{padding-block:calc(env(safe-area-inset-top) + 6px) 6px}
+.game-screen-body:has(>.trails){padding:0;overflow:hidden;display:flex}
+.game-screen-body:has(>.trails)>.trails{max-width:none;flex:1;display:flex;flex-direction:column;min-height:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+dialog.game-screen.is-trails>header button:not(#a):not(#b){background:rgb(255 255 255/.14)!important;color:#fff!important;border:1px solid rgb(255 255 255/.3)!important;box-shadow:none!important}
+.tr-stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.tr-stage canvas:focus{outline:none}.tr-stage canvas:focus-visible{outline:3px solid #ffe27a;outline-offset:-3px}
+.tr-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.tr-stage p{margin:0}
+.tr-place,.tr-quest{position:absolute;top:10px;padding:7px 12px;border-radius:10px;background:rgb(29 26 43/.74);color:#fff;font:700 13px/1.3 system-ui,sans-serif;display:grid;gap:1px;pointer-events:none}
+.tr-place{left:10px}.tr-quest{right:10px;text-align:right}
+.tr-place b,.tr-quest b{font-weight:900}
+.tr-quest b{color:#ffe27a}
+.tr-place span{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.tr-place img{width:18px;height:18px}
+.tr-hud{position:absolute;left:10px;right:10px;bottom:10px;max-width:760px;margin-inline:auto;display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:linear-gradient(180deg,rgb(52 46 74/.86),rgb(26 22 40/.9));box-shadow:inset 0 1px 0 rgb(255 255 255/.18);color:#fff;pointer-events:none}
+.tr-lv{flex:none;padding:4px 9px;border-radius:7px;background:linear-gradient(180deg,#ffd76a,#f0a92a);color:#4a2a08;font:900 15px/1 "Arial Rounded MT Bold",system-ui,sans-serif}
+.tr-lv small{font-size:10px}
+.tr-bar{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+.tr-bar>b{font:900 11px/1 system-ui,sans-serif;color:#ffe27a}
+.tr-bar.is-hp>b{color:#ffa3a3}
+.tr-bar>span{position:relative;flex:1;height:15px;border-radius:4px;background:rgb(0 0 0/.55);box-shadow:inset 0 0 0 1px rgb(255 255 255/.22);overflow:hidden}
+.tr-bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,#ff8a7a,#e8323c 55%,#b81c2a);transition:width .25s}
+.tr-bar.is-exp i{background:linear-gradient(180deg,#fff59a,#e8d23a 55%,#b9a21a)}
+.tr-bar em{position:relative;display:block;text-align:center;font:800 10.5px/15px system-ui,sans-serif;color:#fff;text-shadow:0 1px 1px #000,0 0 2px #000}
+.tr-stage .tr-hint:not(#a):not(#b),.tr-say button:not(#a):not(#b){min-height:44px;margin:0;border:0!important;border-radius:12px;background:linear-gradient(180deg,#ffe27a,#f6b73c)!important;color:#4a2a08!important;font-weight:850;font-size:.92rem;padding:0 16px;box-shadow:0 3px 0 #a86a14!important}
+.tr-stage .tr-hint:not(#a):not(#b){position:absolute;left:50%;bottom:64px;transform:translateX(-50%);white-space:nowrap}
+.trails kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:5px;background:rgb(255 255 255/.85);color:#2a2233;font:800 12px/1.5 system-ui,sans-serif;text-align:center}
+/* A friend talking: their picture, name and words in one box, like a chat with someone in a game. */
+.tr-say{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);width:min(560px,calc(100% - 20px));display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:#fffdf6;color:#2a2233;box-shadow:0 0 0 2px #4a3a5c,0 10px 26px rgb(10 8 30/.45)}
+.tr-say img{width:60px;height:60px;object-fit:contain;image-rendering:pixelated}
+.tr-say b{font-weight:900;color:#7a3f9a}
+.tr-say p{font-size:.95rem;line-height:1.4;font-weight:600}
+.tr-help{margin:0;padding:7px 12px;text-align:center;color:#d9d5ee;font:600 13px/1.6 system-ui,sans-serif}
+.tr-help kbd{margin-left:8px}.tr-help kbd+kbd{margin-left:2px}
+.tr-pad{display:none}
+.tr-pad .tr-key:not(#a):not(#b){min-height:0;margin:0;padding:0;border:0!important;border-radius:16px;background:rgb(255 255 255/.16)!important;color:#fff!important;font-size:22px;box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.3)!important;touch-action:none;display:grid;place-items:center}
+.tr-pad .tr-key:not(#a):not(#b):active{background:rgb(255 255 255/.38)!important}
+@media(pointer:coarse){
+ .tr-help,.tr-hint kbd{display:none}
+ .tr-pad{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px calc(env(safe-area-inset-bottom) + 14px)}
+ .tr-dirs{display:grid;grid-template:"l u r" 56px "l d r" 56px/60px 60px 60px;gap:6px}
+ .tr-key.is-left{grid-area:l}.tr-key.is-up{grid-area:u}.tr-key.is-down{grid-area:d}.tr-key.is-right{grid-area:r}
+ .tr-acts{display:flex;gap:10px;align-items:end}
+ .tr-acts .tr-key:not(#a):not(#b){width:72px;height:72px;border-radius:50%!important;font-size:30px!important;font-weight:900}
+ .tr-acts .is-jump:not(#a):not(#b){font-size:15px!important;letter-spacing:.04em}
+ .tr-acts .is-star:not(#a):not(#b){background:linear-gradient(180deg,#ffd76a,#e8972a)!important;color:#4a2a08!important}
+ .tr-acts .is-jump:not(#a):not(#b){margin-bottom:26px;background:linear-gradient(180deg,#7cc4ff,#2f7fe0)!important}
+}
+/* A phone on its side: the pad floats over the corners of the world. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ .tr-pad{position:absolute;left:0;right:0;bottom:0;pointer-events:none;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+ .tr-pad .tr-key{pointer-events:auto}
+ .tr-hud{top:8px;bottom:auto;width:46%}
+ .tr-quest{top:8px}.tr-place{top:8px}
+ .tr-say,.tr-stage .tr-hint:not(#a):not(#b){bottom:14px;max-width:calc(100% - 420px)}
+}
+@media(max-width:560px){
+ .tr-hud{left:6px;right:6px;bottom:6px;padding:5px 8px;gap:7px}
+ .tr-lv small{font-size:9px}.tr-lv{padding:4px 7px;font-size:13px}
+ .tr-place,.tr-quest{font-size:12px;padding:6px 10px;max-width:56%}
+ .tr-say{grid-template-columns:auto 1fr;bottom:auto;top:66px}.tr-say button{grid-column:1/-1}
+ .tr-stage .tr-hint:not(#a):not(#b){bottom:auto;top:70px}
+}
