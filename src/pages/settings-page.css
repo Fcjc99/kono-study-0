@@ -31,7 +31,7 @@
 .workbench .settings-rows button:first-child:not(#x){border-top:0!important}
 .settings-rows b{flex:none;font-weight:700}
 .settings-rows small{flex:1;min-width:0;text-align:right;color:var(--wb-muted);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.settings-rows .kicon:last-child{flex:none;color:var(--wb-muted)}
+.settings-rows button>.kicon:last-child{flex:none;color:var(--wb-muted)}
 .settings-row-icon{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--wb-accent) 12%,var(--wb-surface));color:var(--wb-accent)}
 .settings-section-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
 .settings-section-title{margin:0!important}

@@ -100,7 +100,7 @@
 .workbench .today-hero .today-coins:not(#x){min-height:30px!important;padding:0 12px!important;border-radius:99px!important;background:#fff!important;color:#6b4a00!important;border:0!important;font-weight:800}
 .workbench .up-next:not(.is-clear):not(#x){background:var(--wb-surface)!important;color:var(--wb-ink)!important;border:1px solid var(--wb-line)!important;box-shadow:inset 5px 0 0 var(--wb-accent),0 10px 30px -20px rgb(60 30 45/.4)!important}
 .workbench .up-next.is-late:not(#x){box-shadow:inset 5px 0 0 #7d9bd8,0 10px 30px -20px rgb(60 30 45/.4)!important}
-.workbench .up-next:not(.is-clear) .up-next-tag:not(#x){background:color-mix(in srgb,var(--wb-accent) 12%,transparent)!important;color:var(--wb-accent)!important}
+.workbench .up-next:not(.is-clear) .up-next-tag:not(#x){background:color-mix(in srgb,var(--wb-accent) 12%,transparent)!important;color:color-mix(in srgb,var(--wb-accent) 70%,var(--wb-ink))!important}
 .workbench .up-next.is-late .up-next-tag:not(#x){background:#e8eefb!important;color:#2d4a85!important}
 .workbench .up-next:not(.is-clear) .up-next-focus:not(#x){background:var(--wb-accent)!important;color:#fff!important}
 .workbench .up-next:not(.is-clear) .up-next-done:not(#x){background:transparent!important;color:var(--wb-ink)!important;border:1px solid var(--wb-line)!important}

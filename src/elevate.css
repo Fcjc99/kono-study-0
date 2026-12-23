@@ -36,7 +36,7 @@
 .workbench .wb-agenda-day>summary .wb-agenda-day-date:not(#x){font-size:.76rem!important;font-weight:650;color:var(--wb-muted,#7a6670)!important;letter-spacing:0}
 .workbench .wb-agenda-day-meta:not(#x){display:flex!important;align-items:center;gap:6px!important;flex:none!important}
 .workbench .wb-agenda-day-meta>small:not(#x){padding:3px 9px;border-radius:99px;font-size:.74rem!important;font-weight:750;white-space:nowrap}
-.workbench .wb-agenda-day-meta>.wb-agenda-count{background:color-mix(in srgb,var(--wb-accent,#c9545f) 11%,transparent);color:color-mix(in srgb,var(--wb-accent,#c9545f) 75%,var(--wb-ink,#3a2b33))!important}
+.workbench .wb-agenda-day-meta>.wb-agenda-count{background:color-mix(in srgb,var(--wb-accent,#c9545f) 11%,transparent);color:color-mix(in srgb,var(--wb-accent,#c9545f) 60%,var(--wb-ink,#3a2b33))!important}
 .workbench .wb-agenda-day-meta>.wb-agenda-important{background:#fdecc8;color:#8a5a00!important}
 .workbench .wb-agenda-day-meta>.wb-agenda-free{color:var(--wb-muted,#7a6670)!important;opacity:.7;font-weight:600}
 .workbench .wb-agenda-day.is-empty>summary h3:not(#x):not(#y){color:var(--wb-muted,#7a6670)!important;font-weight:700!important}

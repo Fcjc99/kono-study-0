@@ -21,5 +21,12 @@ const SAKURA_ICONS:Record<string,ReactNode>={
  kquiz:<><path d="M6 7h20v14H15l-5 5v-5H6z"/><path d="M14 12.5a2 2 0 1 1 2.6 1.9c-.6.2-.6.6-.6 1.2M16 18.5v.1"/></>,
  clock:<><circle cx={16} cy={16} r={11}/><path d="M16 9v7l4.5 3"/></>,
  sets:<><path d="M7 26q4-6 9-6t9-6"/><circle cx={7} cy={26} r={1.6} fill="currentColor" stroke="none"/><circle cx={16} cy={20} r={1.6} fill="currentColor" stroke="none"/><circle cx={25} cy={14} r={1.6} fill="currentColor" stroke="none"/></>,
+ palette:<><path d="M16 5c-6.5 0-11 4.6-11 10.4 0 5.6 4.3 10.6 9.6 10.6 2 0 2.4-1.6 1.6-3.1-.8-1.5.2-3.1 2-3.1H22c3 0 5-2 5-5C27 9.3 22 5 16 5z"/>{seal(11,13)}<circle cx={17} cy={10.5} r={1.4} fill="currentColor" stroke="none"/><circle cx={22} cy={14} r={1.4} fill="currentColor" stroke="none"/></>,
+ sound:<><path d="M10 15a6 6 0 0 1 12 0H10z"/><path d="M16 4v5M16 15v5"/><path d="M13.5 20h5l-.8 7h-3.4z"/>{seal(16,9)}</>,
+ bell:<><path d="M10 22v-8a6 6 0 0 1 12 0v8M7 22h18M16 4v4"/>{seal(16,26)}</>,
+ school:<path d="M4 8q12-3 24 0M7 13h18M10 8.5V27M22 8.5V27"/>,
+ transfer:<path d="M6 11h18l-4-4M26 21H8l4 4"/>,
+ user:<><circle cx={16} cy={11} r={5}/><path d="M6 27q10-11 20 0"/></>,
+ info:<><circle cx={16} cy={16} r={11}/><path d="M16 14.5v8"/>{seal(16,10)}</>,
 }
 export default SAKURA_ICONS
