@@ -151,7 +151,8 @@ export default class Stage0Scene extends Phaser.Scene {
   }
 
   create(): void {
-    if(this.bootImageKeys.some(key=>!this.textures.exists(key))){this.game.events.emit(SANCTUARY_EVENTS.load,{status:'error',phase:this.paintedPhase,boot:true});return}
+    // A snack picture that didn't load is no reason to lose the island: KONO's snack falls back to its emoji.
+    if(this.bootImageKeys.some(key=>!key.startsWith('snack-')&&!this.textures.exists(key))){this.game.events.emit(SANCTUARY_EVENTS.load,{status:'error',phase:this.paintedPhase,boot:true});return}
     this.readyPhases.add(this.paintedPhase)
     this.readRegistrySettings()
     this.world.setPhase(this.paintedPhase)

@@ -32,24 +32,29 @@ function setup(phase='afternoon') {
 }
 const tests=[]
 function test(name,body){body();tests.push(name)}
-test('Every manual boot requests exactly one phase, 79 textures, existing packaged assets',()=>{
+test('Every manual boot requests exactly one phase, 88 textures (9 are KONO’s snacks), existing packaged assets',()=>{
   for(const phase of ['morning','afternoon','evening','night']){
     const s=setup(phase);s.scene.preload()
     assert.equal(s.scene.paintedPhase,phase)
-    assert.equal(s.requests.length,79)
+    assert.equal(s.requests.length,88)
     for(const req of s.requests){
       assert.equal(fs.existsSync(path.join(ROOT,'dist/client',req.url)),true,req.url)
       const match=req.url.match(/morning|afternoon|evening|night/)
       if(match)assert.equal(match[0],phase,req.url)
     }
-    assert.equal(s.scene.bootImageKeys.length,79)
+    assert.equal(s.scene.bootImageKeys.length,88)
   }
 })
 test('Missing boot image emits error and update safely does nothing',()=>{
-  const s=setup('night');s.scene.preload();s.finish([s.scene.bootImageKeys[0]])
+  const s=setup('night');s.scene.preload();s.finish([s.scene.bootImageKeys.find(k=>!k.startsWith('snack-'))])
   s.scene.create();s.scene.update(0,16)
   assert.equal(s.scene.sceneReady,false)
   assert.deepEqual(s.statuses.at(-1),{status:'error',phase:'night',boot:true})
+})
+test('A missing snack picture never stops the island from opening',()=>{
+  const s=setup('night');s.scene.preload();s.finish(s.scene.bootImageKeys.filter(k=>k.startsWith('snack-')))
+  try{s.scene.create()}catch{/* The mock scene can't build the world; getting past the picture check is the point. */}
+  assert.equal(s.statuses.some(x=>x.status==='error'),false)
 })
 test('A -> B -> A never commits stale B; B pack has only 1 uncached texture',()=>{
   const s=setup();s.boot();s.request('night');s.request('afternoon');s.finish()
