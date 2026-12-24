@@ -3674,7 +3674,7 @@ test('Focus finds: when a focus session runs all the way down, KONO (who read be
  assert.equal(cloud.users.alice.plan.data.konoCare[pid].log.filter(e=>e.kind==='find').length,1,'one find per session')
  await (await kono(page)).getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'Decorate'}).click()
  await page.getByRole('navigation',{name:'Decoration categories'}).getByRole('button',{name:'Finds',exact:true}).click()
- await page.getByText('1 of 12 found.',{exact:false}).waitFor()
+ await page.getByText('1 of 28 found.',{exact:false}).waitFor()
  await page.locator('.build-palette').getByLabel('Fallen star, locked. Found on focus sessions of 45+ minutes.').waitFor()
  assert.equal(await page.locator('.build-palette').getByLabel(/Tiny pumpkin/).count(),0,'the October find only shows in October')
  if(process.env.KONO_SHOTS)await page.locator('.build-palette').screenshot({path:process.env.KONO_SHOTS+'/finds-palette.png'})
