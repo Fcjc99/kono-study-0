@@ -4,8 +4,8 @@ import type {CareEvent} from './konoCare'
  * ever grows, because it's counted from things that are kept for good: everything finished (the
  * Sanctuary's credits), days KONO was cared for (a 'bond' entry with the day's first feeding, pat or
  * tuck-in), wishes granted, finds, and friends' visits. From 2 hearts a pat sends up a little heart,
- * and each heart from 3 on brings a friendship gift for the island. Art is drawn by
- * tools/draw_kono_outfits.py into public/garden/gifts. */
+ * and each heart from 3 on brings a friendship gift for the island. Art is made by
+ * tools/import_fluent_art.py into public/garden/gifts. */
 export type BondLevel={level:number;title:string;points:number;floor:number;next:number|null}
 export type Gift={id:string;name:string;level:number}
 

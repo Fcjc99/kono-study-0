@@ -2,7 +2,7 @@
  * 7 stamps KONO opens a present that can go on the island. Missed days never break it: a stamp is
  * just a day with something done, whenever it comes. Stamps come from the Sanctuary's own record of
  * the days work was finished (sanctuaryProgress.completionDates, kept for good), so nothing new is
- * saved. Art is drawn by tools/draw_kono_outfits.py into public/garden/presents. */
+ * saved. Art is made by tools/import_fluent_art.py into public/garden/presents. */
 export type Present={id:string;name:string}
 export const PRESENTS:Present[]=[
  {id:'kite',name:'Kite'},

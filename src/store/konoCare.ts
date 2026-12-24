@@ -60,6 +60,8 @@ export const SNACKS:Treat[]=[
 /** Fancier snacks for big work: an hour or more, or a project with steps. */
 const FEASTS:Treat[]=[{id:'bento',emoji:'🍱',name:'bento box'},{id:'cake',emoji:'🍰',name:'slice of cake'},{id:'boba',emoji:'🧋',name:'boba tea'}]
 /** Every snack KONO can have, for the snack book in KONO's corner. */
+/** A snack's picture, the same on every device (tools/import_fluent_art.py). */
+export const treatSrc=(emoji:string)=>'/garden/snacks/'+emoji.codePointAt(0)!.toString(16)+'.webp'
 export const ALL_TREATS:Treat[]=[...SNACKS,...FEASTS]
 /** A snack KONO tried for the first time (kept for good, one per kind of snack). */
 export const tasteEventId=(treatId:string)=>'taste-'+treatId

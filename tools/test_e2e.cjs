@@ -3143,7 +3143,7 @@ test('KONO on the island: when it is hungry and there is a snack it says so in a
  await (await off(page)).getByRole('region',{name:'Catch-up pile'}).getByRole('button',{name:'Done: Read chapter 3'}).click();await back(page)
  const full=Number(await (await openCorner(page)).getByRole('meter',{name:'Full'}).getAttribute('aria-valuenow'));await closeCorner(page)
  assert.ok(full<40,'KONO starts out hungry here: '+full)
- const snack=await care.getByRole('button',{name:/^Feed KONO/}).locator('span[aria-hidden]').first().textContent()
+ const snack=await care.getByRole('button',{name:/^Feed KONO/}).locator('span[aria-hidden] img').first().getAttribute('src').then(s=>String.fromCodePoint(parseInt(s.match(/(\w+)\.webp$/)[1],16)))
  await page.locator(`.wb-island[data-kono-need="${snack}"]`).waitFor()
  if(process.env.KONO_SHOTS){await page.waitForTimeout(1500);await (await kono(page)).locator('.sanctuary-viewport').screenshot({path:process.env.KONO_SHOTS+'/kono-need.png'})}
  // (Phaser's tweens run on Date.now, so the clock has to move for the snack to drop.)
@@ -3493,6 +3493,8 @@ test('Friends on the island: two neighbors with a favor each; Mochi’s starts f
  await favor.waitFor({state:'detached'})
  await waitFor(()=>log().some(e=>e.id==='errand-2026-05-05-cat'),'the keepsake never reached the account')
  const kept=log().filter(e=>e.id==='errand-2026-05-05-cat');assert.equal(kept.length,1);assert.equal(kept[0].kind,'find');assert.ok(['yarn','felt-fish'].includes(kept[0].item))
+ const card=page.getByRole('dialog',{name:'Mochi says thank you'});await card.getByText('I came on a fishing boat',{exact:false}).waitFor();await card.getByText('Mochi’s story, part 1 of 5').waitFor();await card.getByRole('img',{name:'Friendship: 1 of 5 hearts'}).waitFor()
+ await card.getByRole('button',{name:'Tell me more next time'}).click();await card.waitFor({state:'detached'})
  await here.getByRole('button',{name:'Mochi the cat',exact:true}).waitFor()
  const parcel=here.getByRole('button',{name:'Open the parcel'})
  if(await parcel.count()){await parcel.click();await waitFor(()=>log().some(e=>e.id==='event-2026-05-05'),'the parcel never opened');await parcel.waitFor({state:'detached'})}
@@ -3532,7 +3534,7 @@ test('Taking care of KONO: finished work earns a snack, Feed KONO feeds it in th
  await today.getByText('1 older assignment in the catch-up pile. KONO can help you pick one.').waitFor()
  // The bar shows one mood in words; the three gauges live in KONO's corner.
  assert.equal(await care.getByRole('meter').count(),0,'no gauges on the bar')
- await care.locator('.kono-care-mood').filter({hasText:/^(🍙 Snack time\?|💛 Up for a cuddle|😪 A bit sleepy|🌟 Cozy|🙂 Content)/}).waitFor()
+ await care.locator('.kono-care-mood').filter({hasText:/^\s*(Snack time\?|Up for a cuddle|A bit sleepy|Cozy|Content)/}).waitFor()
  const value=async name=>{const was=await cornerOf(page).isVisible(),c=await openCorner(page);const v=Number(await c.getByRole('meter',{name}).getAttribute('aria-value'+'now'));if(!was)await closeCorner(page);return v}
  assert.deepEqual(await (await openCorner(page)).getByRole('meter').evaluateAll(m=>m.map(x=>x.getAttribute('aria-label'))),['Full','Rested','Happy']);await closeCorner(page)
  const feed=care.getByRole('button',{name:/^Feed KONO/})

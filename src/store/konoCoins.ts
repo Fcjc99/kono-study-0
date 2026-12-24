@@ -14,7 +14,7 @@ export const COIN_ICON='🪙',COIN_NAME='coins'
 export const coinText=(n:number)=>n.toLocaleString()+' '+(n===1?COIN_NAME.replace(/s$/,''):COIN_NAME)
 /** Coins for each thing finished, each wish granted and each find from a focus session. Study always
  * out-earns the arcade (KONO's promises): one finished assignment is worth more than a day's best round. */
-export const PER_FINISHED=20,PER_WISH=15,PER_FIND=15,PER_FAVOR=5
+export const PER_FINISHED=20,PER_WISH=15,PER_FIND=15
 /** The most one arcade round can win (three coin rounds a day, so at most 30 a day from games). */
 export const ROUND_MAX=10
 
@@ -24,8 +24,8 @@ const hash=(text:string)=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=te
  * coins won, minus things bought. A month folded into a bank entry counts only through it. */
 export function coinBalance(finished:number,log:CareEvent[]):number{
  const banked=new Set(log.filter(e=>e.kind==='bank').map(e=>e.id.slice(5)))
- const wishes=new Set(log.filter(e=>e.kind==='wish').map(e=>e.id)).size,finds=log.filter(e=>e.kind==='find'&&!e.id.startsWith('errand-')).length,favors=log.filter(e=>e.kind==='find'&&e.id.startsWith('errand-')).length
- let coins=Math.max(0,finished)*PER_FINISHED+wishes*PER_WISH+finds*PER_FIND+favors*PER_FAVOR
+ const wishes=new Set(log.filter(e=>e.kind==='wish').map(e=>e.id)).size,finds=log.filter(e=>e.kind==='find'&&!e.id.startsWith('errand-')).length
+ let coins=Math.max(0,finished)*PER_FINISHED+wishes*PER_WISH+finds*PER_FIND
  for(const e of log){
   if(e.kind==='bank')coins+=e.n??0
   else if(foldable(e)&&banked.has(monthOf(e.at)))continue

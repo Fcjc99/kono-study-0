@@ -75,7 +75,7 @@ test('every sticker is a placeable island decoration with its own picture (the S
  for(const s of STICKERS){
   const a=BUILD_ASSET_BY_ID['sticker-'+s.id];assert.ok(a,s.id);assert.equal(a.category,'stickers')
   if(s.season==='halloween'){for(const phase of ['morning','afternoon','evening','night'])assert.match(a.src[phase],new RegExp('^/garden/registered-22\\.8\\.6/halloween/[a-z-]+/'+phase+'\\.webp$'),s.id)}
-  else{assert.equal(a.src,stickerSrc(s.emoji));assert.match(a.src,/^data:image\/svg\+xml,/)}
+  else{assert.equal(a.src,stickerSrc(s.emoji));assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname,'..','public',a.src)),s.id+' has a picture')}
  }
 })
 

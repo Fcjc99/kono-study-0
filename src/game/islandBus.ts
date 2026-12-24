@@ -1,7 +1,7 @@
 /** How the island (the game) and the panel over it (components/IslandFriends) talk about KONO's friends.
  * Each side loads on its own, so the last thing said about friends, a favor and the parcel is kept here for
  * whichever arrives later. */
-export type BusFriend={id:string;name:string;asks:boolean}
+export type BusFriend={id:string;name:string;asks:boolean;chats:string[]}
 export type BusFavor={friend:string;kind:'gather'|'catch'|'seek';thing:string;n:number}
 type Said={
  /** To the island. */

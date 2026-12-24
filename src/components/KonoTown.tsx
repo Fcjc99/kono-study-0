@@ -1,3 +1,4 @@
+import KonoArt from './KonoArt'
 import KonoBooks from './KonoBooks'
 import type {AlbumInput} from '../store/konoAlbum'
 import KonoIcon,{type KonoIconName} from './KonoIcon'
@@ -73,8 +74,8 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
    {item.sale&&<em className="town-sale">Sale!</em>}
    {owned?.(item)??(short>0&&goal
     // Not enough yet: tap to save up for it (or stop saving). Nothing is ever locked away for good.
-    ?<button type="button" className={'town-buy is-short'+(goal.key===item.key?' is-goal':'')} aria-pressed={goal.key===item.key} aria-label={(goal.key===item.key?'Stop saving for ':'Save up for ')+item.name+': '+coinText(item.price)+', '+coinText(short)+' more to go'} onClick={()=>{const on=goal.key===item.key;goal.set(on?null:{key:item.key,name:item.name,price:item.price,emoji:item.emoji});setNote(on?'Not saving for anything right now.':'🎯 Saving up for the '+item.name+'. KONO will tell you when you have enough!')}}><span aria-hidden="true">{COIN_ICON}</span> {item.price}<small className="town-short">{goal.key===item.key?'🎯 saving up':short+' more'}</small></button>
-    :<button type="button" className={'town-buy'+(short>0?' is-short':'')} disabled={short>0} aria-label={'Buy '+item.name+' for '+(item.price?coinText(item.price):'free')+(short>0?' ('+coinText(short)+' more to go)':'')} onClick={e=>{buy(item,e.currentTarget);if(goal?.key===item.key)goal.set(null)}}>{item.price?<><span aria-hidden="true">{COIN_ICON}</span> {item.price}</>:'Free'}{short>0&&<small className="town-short">{short} more</small>}</button>)}
+    ?<button type="button" className={'town-buy is-short'+(goal.key===item.key?' is-goal':'')} aria-pressed={goal.key===item.key} aria-label={(goal.key===item.key?'Stop saving for ':'Save up for ')+item.name+': '+coinText(item.price)+', '+coinText(short)+' more to go'} onClick={()=>{const on=goal.key===item.key;goal.set(on?null:{key:item.key,name:item.name,price:item.price,emoji:item.emoji});setNote(on?'Not saving for anything right now.':'🎯 Saving up for the '+item.name+'. KONO will tell you when you have enough!')}}><span aria-hidden="true"><KonoArt e={COIN_ICON}/></span> {item.price}<small className="town-short">{goal.key===item.key?'🎯 saving up':short+' more'}</small></button>
+    :<button type="button" className={'town-buy'+(short>0?' is-short':'')} disabled={short>0} aria-label={'Buy '+item.name+' for '+(item.price?coinText(item.price):'free')+(short>0?' ('+coinText(short)+' more to go)':'')} onClick={e=>{buy(item,e.currentTarget);if(goal?.key===item.key)goal.set(null)}}>{item.price?<><span aria-hidden="true"><KonoArt e={COIN_ICON}/></span> {item.price}</>:'Free'}{short>0&&<small className="town-short">{short} more</small>}</button>)}
    {item.kind==='furniture'&&!!furniture.owned.get(item.id)&&<small className="town-short">You have {furniture.owned.get(item.id)}</small>}
   </li>})}</ul>:<p className="wb-muted">{empty}</p>}
   {after}
@@ -95,7 +96,7 @@ export default function KonoTown({onBlastCoins,close,sound=true,balance,startTab
    {/* One row: the four places (pill tabs) and your coins. How to earn more is one tap on the coins. */}
    <div className="town-top">
     <nav className="town-tabs" aria-label="KONO Town">{TABS.map(t=><button type="button" key={t.id} aria-current={tab===t.id?'page':undefined} onClick={()=>{setTab(t.id);setNote('')}}><KonoIcon name={t.icon} size={20}/> {t.label}</button>)}</nav>
-    <p className="town-purse" aria-live="polite" title="Finish things, grant KONO’s wishes and play to earn more."><span aria-hidden="true">{COIN_ICON}</span> <strong>{coinText(Math.max(0,balance))}</strong></p>
+    <p className="town-purse" aria-live="polite" title="Finish things, grant KONO’s wishes and play to earn more."><span aria-hidden="true"><KonoArt e={COIN_ICON}/></span> <strong>{coinText(Math.max(0,balance))}</strong></p>
    </div>
    {tab!=='arcade'&&tab!=='books'&&<p className="town-earn"><small>Coins come from finishing things (+{PER_FINISHED} each), focus finds and KONO’s wishes. Games add a little too.</small></p>}
    {note&&<p className="town-note" role="status">{note}</p>}

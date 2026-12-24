@@ -47,5 +47,3 @@ export function keepsakeFor(friend:string,found:Map<string,number>,today:string)
 }
 export const favorEvent=(friend:string,keepsake:Find,today:string,now:Date):CareEvent=>({id:favorEventId(today,friend),kind:'find',at:now.toISOString(),item:keepsake.id})
 export const thanksLine=(f:Friend,k:Find,first:boolean)=>f.name.split(' ')[0]+' says thank you! '+(first?'You got a new keepsake: ':'Another ')+k.name.toLowerCase()+(first?'. It’s in Decorate › Finds.':' for the collection.')
-/** What friends say when there's nothing to ask, or as they wander. */
-export const CHATS=['Lovely day, isn’t it?','Hi hi!','I like it here.','KONO is so fluffy.','La la la…','Did you drink some water?','Nice island!','See you around!','I brought a snack.','You’ve got this!']

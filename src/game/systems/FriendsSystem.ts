@@ -1,6 +1,5 @@
 import Phaser from 'phaser'
 import { RenderLayers } from '../engine/RenderLayers'
-import { CHATS } from '../../store/islandFriends'
 import { hear, tell, type BusFavor, type BusFriend } from '../islandBus'
 import type { DayPhase } from '../sanctuary/types'
 
@@ -10,7 +9,7 @@ import type { DayPhase } from '../sanctuary/types'
  * on some days. With reduced motion friends stay put and nothing drifts. At night everyone has gone home. */
 type Point = { x: number; y: number }
 type Pal = {
-  id: string; name: string; asks: boolean; at: Point; path: Point[]; node: number; rest: number; right: boolean; hidden: boolean
+  id: string; name: string; asks: boolean; chats: string[]; at: Point; path: Point[]; node: number; rest: number; right: boolean; hidden: boolean
   image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; tag: Phaser.GameObjects.Container; mark: Phaser.GameObjects.Container
 }
 type Thing = { at: Point; seed: number; born: number; drift: boolean; image: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Ellipse }
@@ -23,7 +22,7 @@ const SPOTS: readonly Point[] = [
 const LINKS: readonly (readonly number[])[] = [[1, 10], [0, 2, 9], [1, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6], [9], [8, 1, 10], [0, 9]]
 const SIZE = 0.06
 const TINT: Record<DayPhase, number> = { morning: 0xffffff, afternoon: 0xffffff, evening: 0xf0d8c8, night: 0x9aa4cc }
-const THING_ART: Record<string, string> = { butterfly: '/garden/critters/butterfly-01.png' }
+const THING_ART: Record<string, string> = { butterfly: '/garden/strip/butterfly.webp' }
 const FONT = 'system-ui, sans-serif'
 
 export class FriendsSystem {
@@ -45,8 +44,8 @@ export class FriendsSystem {
   private helping: { thing: Thing | null; by: number } | null = null
   private stops: (() => void)[] = []
   private wanted: BusFriend[] = []
-  /** What a friend hides behind: a bush, or a heap of snow in winter. */
-  private cover: Phaser.GameObjects.Graphics | null = null
+  /** What a friend hides behind: a clump of flowers, or a little fir in winter. */
+  private cover: Phaser.GameObjects.Image | null = null
   private snowy = false
 
   constructor(scene: Phaser.Scene, kono: { at: () => Point; open: (p: Point) => boolean; send: (p: Point) => void }) {
@@ -61,26 +60,13 @@ export class FriendsSystem {
     this.phase = phase
     this.still = reducedMotion
     this.nextChat = this.scene.time.now + 9_000
-    this.cover = this.drawCover()
+    this.load('hideout', this.snowy ? '/garden/registered-22.8.6/christmas/tree-outdoor/afternoon.webp' : '/garden/strip/flower-grass.webp', () => { if (this.stops.length && !this.cover) { this.cover = this.scene.add.image(0, 0, 'hideout').setOrigin(0.5, 0.94).setVisible(false); this.layout() } })
     this.stops = [
       hear('friends', list => this.setFriends(list)), hear('favor', f => this.setFavor(f)), hear('parcel', on => this.setParcel(on)),
       hear('away', on => { this.away = on; this.layout() }),
       hear('say', s => { const pal = this.pals.find(p => p.id === s.friend); if (pal) this.talk(pal, s.text) }),
       hear('help', () => this.help()),
     ]
-  }
-
-  /** Drawn about 40 wide, standing on (0, 0). */
-  private drawCover(): Phaser.GameObjects.Graphics {
-    const g = this.scene.add.graphics().setVisible(false), [edge, body, light, bit] = this.snowy ? [0x8fa6cc, 0xe6eefb, 0xffffff, 0xffffff] : [0x2f6b3a, 0x5fae55, 0x8fd070, 0xffb3cf]
-    const lumps = [[-14, -7, 9], [0, -11, 12], [14, -7, 9], [-7, -4, 8], [8, -4, 8]] as const
-    g.fillStyle(0x1c2a18, 0.2).fillEllipse(0, 1, 52, 10)
-    g.fillStyle(edge, 1); for (const [x, y, r] of lumps) g.fillCircle(x, y, r + 1.8)
-    g.fillRect(-20, -4, 40, 6)
-    g.fillStyle(body, 1); for (const [x, y, r] of lumps) g.fillCircle(x, y, r)
-    g.fillStyle(light, 1); for (const [x, y, r] of lumps.slice(0, 3)) g.fillCircle(x - 2, y - 3, r * 0.5)
-    g.fillStyle(bit, 1); for (const [x, y] of [[-12, -4], [4, -7], [13, -5]]) g.fillCircle(x, y, 1.8)
-    return g
   }
 
   private get home(): boolean { return this.away || this.phase === 'night' }
@@ -207,17 +193,18 @@ export class FriendsSystem {
   private setParcel(on: boolean): void {
     if (!on) { this.parcel?.destroy(); this.parcel = null; return }
     if (this.parcel) return
-    const g = this.scene.add.graphics()
-    g.fillStyle(0x1c2a18, 0.22).fillEllipse(0, 1, 34, 9)
-    g.fillStyle(0xd9a066, 1).fillRoundedRect(-14, -22, 28, 22, 3).fillStyle(0xc08850, 1).fillRect(-14, -5, 28, 5)
-    g.fillStyle(0xe8586e, 1).fillRect(-3, -22, 6, 22).fillRect(-14, -15, 28, 5)
-    g.lineStyle(2, 0x7a4a26, 1).strokeRoundedRect(-14, -22, 28, 22, 3)
-    g.fillStyle(0xe8586e, 1).fillEllipse(-6, -25, 11, 8).fillEllipse(6, -25, 11, 8).fillStyle(0xf7a1ae, 1).fillCircle(0, -24, 3)
-    this.parcel = this.scene.add.container(0, 0, [g]).setSize(56, 56)
-    this.parcel.setInteractive({ hitArea: new Phaser.Geom.Rectangle(-6, -14, 68, 64), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true })
-    this.parcel.on('pointerdown', () => tell('tapParcel', null))
-    this.layout()
-    if (!this.still) this.scene.tweens.add({ targets: g, y: { from: -90, to: 0 }, duration: 900, ease: 'Bounce.Out' })
+    this.load('parcel', '/garden/strip/parcel.webp', () => {
+      if (this.parcel || !this.stops.length) return
+      const shadow = this.scene.add.ellipse(0, 1, 32, 8, 0x1c2a18, 0.22), box = this.scene.add.image(0, 2, 'parcel').setOrigin(0.5, 1).setDisplaySize(36, 36)
+      this.parcel = this.scene.add.container(0, 0, [shadow, box]).setSize(56, 56)
+      this.parcel.setInteractive({ hitArea: new Phaser.Geom.Rectangle(-6, -14, 68, 64), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true })
+      this.parcel.on('pointerdown', () => tell('tapParcel', null))
+      this.layout()
+      if (this.still) return
+      this.scene.tweens.add({ targets: box, y: { from: -90, to: 2 }, duration: 900, ease: 'Bounce.Out' })
+      // A little rattle now and then: something's in there.
+      this.scene.tweens.add({ targets: box, angle: { from: -4, to: 4 }, duration: 90, yoyo: true, repeat: 3, repeatDelay: 0, delay: 2_400, loop: -1, loopDelay: 4_200, onLoop: () => box.setAngle(0), onComplete: () => box.setAngle(0) })
+    })
   }
 
   /* ── Talking ────────────────────────────────────────────────────────────────────────────────────────── */
@@ -252,7 +239,8 @@ export class FriendsSystem {
       if (this.balloon && timeMs > this.balloon.until) this.hush()
       if (!this.balloon && !this.favor && this.pals.length && timeMs > this.nextChat) {
         this.nextChat = timeMs + Phaser.Math.Between(16_000, 30_000)
-        this.talk(Phaser.Utils.Array.GetRandom(this.pals), Phaser.Utils.Array.GetRandom(CHATS))
+        const pal = Phaser.Utils.Array.GetRandom(this.pals)
+        if (pal.chats.length) this.talk(pal, Phaser.Utils.Array.GetRandom(pal.chats))
       }
       // KONO picks up what it walks over; when it was asked to help, the one it set off for too.
       const me = this.konoAt()
@@ -269,11 +257,13 @@ export class FriendsSystem {
 
   private wander(pal: Pal, dt: number): void {
     if (pal.hidden) return
+    const kono = this.konoAt(), crowd = (p: Point) => Math.hypot(p.x - kono.x, (p.y - kono.y) * 0.8) < 0.085
     if (!pal.path.length) {
-      pal.rest -= dt
+      // Standing right where KONO is: time to amble on (names and all would overlap).
+      pal.rest -= crowd(pal.at) && this.balloon?.pal !== pal ? dt * 5 : dt
       if (pal.rest > 0) return
       // On along the path, not onto a friend who's already there.
-      const next = LINKS[pal.node].filter(i => !this.pals.some(p => p !== pal && p.node === i) && this.open(SPOTS[i]))
+      const free = LINKS[pal.node].filter(i => !this.pals.some(p => p !== pal && p.node === i) && this.open(SPOTS[i])), apart = free.filter(i => !crowd(SPOTS[i])), next = apart.length ? apart : free
       pal.rest = Phaser.Math.FloatBetween(2.5, 7)
       if (!next.length) return
       pal.node = Phaser.Utils.Array.GetRandom(next)
@@ -294,8 +284,8 @@ export class FriendsSystem {
       const scale = tall / p.image.height, breathe = this.still || walking ? 0 : Math.sin(now / 520 + x) * 0.02
       p.image.setPosition(Math.round(x), Math.round(y - step * tall * 0.13)).setScale(scale * (1 - breathe * 0.7), scale * (1 + breathe) * (1 + step * 0.05)).setFlipX(p.right).setDepth(depth).setTint(TINT[this.phase]).setVisible(shown)
       // Hiding: ducked down behind the cover, popping up a little now and then for a look.
-      if (p.hidden) p.image.setY(Math.round(y - tall * (this.still || Math.sin(now / 800) > 0.35 ? 0.2 : 0.06)))
-      if (this.favor?.kind === 'seek' && this.favor.friend === p.id) this.cover?.setPosition(x, y + 1).setScale(tall / 34).setDepth(depth + 0.001).setVisible(shown && p.hidden)
+      if (p.hidden) { const peek = this.still || Math.sin(now / 800) > 0.2 ? 1 : 0.35; p.image.setPosition(Math.round(x + tall * (this.snowy ? 0.3 * peek : 0.08)), Math.round(y - tall * (this.snowy ? 0.04 : 0.2 * peek))) }
+      if (this.favor?.kind === 'seek' && this.favor.friend === p.id) this.cover?.setPosition(x, y + 3).setScale(tall * (this.snowy ? 1.75 : 0.85) / this.cover.height).setTint(TINT[this.phase]).setDepth(depth + 0.001).setVisible(shown && p.hidden)
       p.shadow.setPosition(x, y).setSize(tall * 0.72, tall * 0.16).setDepth(depth - 0.13).setVisible(shown && !p.hidden)
       p.tag.setPosition(Math.round(x), Math.round(y + 12 * ui)).setScale(ui).setDepth(depth).setVisible(shown && !p.hidden)
       p.mark.setPosition(Math.round(x), Math.round(y - tall - 13 * ui - (this.still ? 0 : Math.abs(Math.sin(now / 420)) * 5))).setScale(ui).setDepth(depth + 0.02).setVisible(shown && p.asks && !this.favor && this.balloon?.pal !== p)

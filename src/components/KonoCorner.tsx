@@ -1,10 +1,11 @@
+import KonoArt from './KonoArt'
 import {useRef,useState,type DragEvent,type PointerEvent,type ReactNode} from 'react'
 import KonoFace from './KonoFace'
 import KonoSprite from './KonoSprite'
 import Modal from './Modal'
 import {lazyPanel} from '../lazyPanel'
 import './kono-corner.css'
-import type {PantryItem,Treat} from '../store/konoCare'
+import {treatSrc,type PantryItem,type Treat} from '../store/konoCare'
 import {NeedChips,ProfilePanel,StageBadge,TodayPanel,type PetInfo} from './KonoPetPanels'
 
 const BreakGames=lazyPanel(()=>import('./BreakGames'))
@@ -80,7 +81,7 @@ export default function KonoCorner({startTab,close,pose,outfit,costume,line,face
  const messy=pet&&pet.clean<45
  return <Modal title="KONO’s corner" close={close}>
   <div className="kono-corner">
-   {pet&&<div className="pet-tabs" role="tablist" aria-label="KONO’s corner">{([['care','🐾','Care'],['today','☀️','Today'],['profile','💳','KONO']] as const).map(([id,icon,label])=><button type="button" role="tab" key={id} aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}><span aria-hidden="true">{icon}</span>{label}{id==='today'&&pet.daily.all&&!pet.daily.claimed&&<i className="pet-dot" aria-label="(bonus ready)"/>}</button>)}</div>}
+   {pet&&<div className="pet-tabs" role="tablist" aria-label="KONO’s corner">{([['care','🐾','Care'],['today','☀️','Today'],['profile','💳','KONO']] as const).map(([id,icon,label])=><button type="button" role="tab" key={id} aria-selected={tab===id} className={tab===id?'is-on':''} onClick={()=>setTab(id)}><span aria-hidden="true"><KonoArt e={icon}/></span>{label}{id==='today'&&pet.daily.all&&!pet.daily.claimed&&<i className="pet-dot" aria-label="(bonus ready)"/>}</button>)}</div>}
    {pet&&tab==='today'&&<TodayPanel pet={pet}/>}
    {pet&&tab==='profile'&&<ProfilePanel pet={pet}/>}
    {(!pet||tab==='care')&&<>
@@ -89,19 +90,19 @@ export default function KonoCorner({startTab,close,pose,outfit,costume,line,face
     {/* The same line is announced by the KONO bar's live line, so here it's only drawn. */}
     <p className="kono-corner-line" data-line={line} aria-hidden="true"/>
     {pet&&<StageBadge growth={pet.growth}/>}
-    <span className="pet-fx is-love" aria-hidden="true">{hearts.map(h=><i key={h.id} className="pet-heart" style={{left:h.x+'%',top:h.y+'%'}}>💗</i>)}{nom&&<i key={nom.at} className="pet-nom">{nom.emoji}</i>}{nom&&<span key={'c'+nom.at} className="pet-crumbs"><i/><i/><i/><i/></span>}</span>
-    {pet&&<span className="pet-fx" aria-hidden="true">{bubbles.map(b=><i key={b.id} className="pet-bubble" style={{left:b.x+'%',top:b.y+'%'}}/>)}{ball>0&&<i key={ball} className="pet-ball">⚽</i>}{suds>=100&&<i className="pet-sparkle">✨</i>}</span>}
+    <span className="pet-fx is-love" aria-hidden="true">{hearts.map(h=><i key={h.id} className="pet-heart" style={{left:h.x+'%',top:h.y+'%'}}><KonoArt e="💗"/></i>)}{nom&&<i key={nom.at} className="pet-nom"><KonoArt e={nom.emoji}/></i>}{nom&&<span key={'c'+nom.at} className="pet-crumbs"><i/><i/><i/><i/></span>}</span>
+    {pet&&<span className="pet-fx" aria-hidden="true">{bubbles.map(b=><i key={b.id} className="pet-bubble" style={{left:b.x+'%',top:b.y+'%'}}/>)}{ball>0&&<i key={ball} className="pet-ball"><KonoArt e="⚽"/></i>}{suds>=100&&<i className="pet-sparkle"><KonoArt e="✨"/></i>}</span>}
    </div>
    {pet&&!asleep&&<div className="pet-tools" role="group" aria-label="Care for KONO">
-    <button type="button" aria-pressed={tool==='pet'} onClick={()=>setTool('pet')}><span aria-hidden="true">✋</span> Pet</button>
-    <button type="button" aria-pressed={tool==='bath'} onClick={()=>setTool(t=>t==='bath'?'pet':'bath')}><span aria-hidden="true">🧽</span> {tool==='bath'?'Scrub!':'Bath'}</button>
-    <button type="button" disabled={ball>0} onClick={fetch}><span aria-hidden="true">⚽</span> Fetch</button>
+    <button type="button" aria-pressed={tool==='pet'} onClick={()=>setTool('pet')}><span aria-hidden="true"><KonoArt e="✋"/></span> Pet</button>
+    <button type="button" aria-pressed={tool==='bath'} onClick={()=>setTool(t=>t==='bath'?'pet':'bath')}><span aria-hidden="true"><KonoArt e="🧽"/></span> {tool==='bath'?'Scrub!':'Bath'}</button>
+    <button type="button" disabled={ball>0} onClick={fetch}><span aria-hidden="true"><KonoArt e="⚽"/></span> Fetch</button>
     {tool==='bath'&&<span className="pet-suds" role="meter" aria-label="Bubbles" aria-valuemin={0} aria-valuemax={100} aria-valuenow={suds}><i style={{width:suds+'%'}}/></span>}
    </div>}
    {pet&&<NeedChips needs={pet.needs} onArcade={()=>{close();pet.onArcade()}}/>}
    <div className="kono-corner-meters" role="group" aria-label="KONO’s needs">
     {meters.map(m=><div key={m.key} className={'kono-corner-meter is-'+m.key+(m.low?' is-low':'')+(m.gain?' is-up':'')}>
-     <span className="kono-corner-meter-label"><span aria-hidden="true">{m.icon}</span> {m.label}</span>
+     <span className="kono-corner-meter-label"><span aria-hidden="true"><KonoArt e={m.icon}/></span> {m.label}</span>
      <span className="kono-care-bar" role="meter" aria-label={m.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={m.value}><i style={{width:m.value+'%'}}/></span>
      <span className="kono-corner-meter-value">{m.value}%</span>
      {m.gain&&<b key={m.gain.at} className="kono-care-gain" aria-hidden="true">+{m.gain.n}</b>}
@@ -110,15 +111,15 @@ export default function KonoCorner({startTab,close,pose,outfit,costume,line,face
    {action&&<div className="kono-corner-action">{action}</div>}
    {!asleep&&<section className="kono-snack-tray" aria-label="Snacks">
     <h3>Snacks <small>Tap one, or drag it onto KONO (a finger works too)</small></h3>
-    {kinds.length?<div className="kono-snack-list">{kinds.map(k=><button type="button" key={k.treat.id} className={'kono-snack'+(k.treat.id===favorite.id?' is-favorite':'')} draggable onDragStart={e=>{e.dataTransfer.setData(SNACK_TYPE,k.taskId);e.dataTransfer.effectAllowed='move'}} onClick={e=>{if(e.defaultPrevented)return;feed(k.taskId,k.treat.emoji)}} onPointerDown={e=>snackDown(e,k.taskId,k.treat.emoji)} onPointerMove={snackMove} onPointerUp={snackUp} onPointerCancel={()=>{carryStart.current=null;setCarry(null);setDropping(false)}} aria-label={'Feed KONO a '+k.treat.name+(k.treat.id===favorite.id?' (its favorite this week)':'')+(k.count>1?', '+k.count+' left':'')}><span aria-hidden="true">{k.treat.emoji}</span>{k.count>1&&<small aria-hidden="true">×{k.count}</small>}{k.treat.id===favorite.id&&<i aria-hidden="true">♥</i>}</button>)}</div>
+    {kinds.length?<div className="kono-snack-list">{kinds.map(k=><button type="button" key={k.treat.id} className={'kono-snack'+(k.treat.id===favorite.id?' is-favorite':'')} draggable onDragStart={e=>{e.dataTransfer.setData(SNACK_TYPE,k.taskId);e.dataTransfer.effectAllowed='move'}} onClick={e=>{if(e.defaultPrevented)return;feed(k.taskId,k.treat.emoji)}} onPointerDown={e=>snackDown(e,k.taskId,k.treat.emoji)} onPointerMove={snackMove} onPointerUp={snackUp} onPointerCancel={()=>{carryStart.current=null;setCarry(null);setDropping(false)}} aria-label={'Feed KONO a '+k.treat.name+(k.treat.id===favorite.id?' (its favorite this week)':'')+(k.count>1?', '+k.count+' left':'')}><span aria-hidden="true"><img className="treat-pic" src={treatSrc(k.treat.emoji)} alt={k.treat.emoji}/></span>{k.count>1&&<small aria-hidden="true">×{k.count}</small>}{k.treat.id===favorite.id&&<i aria-hidden="true">♥</i>}</button>)}</div>
      :<p className="kono-snack-empty">No snacks yet. Finish something to earn KONO one.</p>}
-    <p className="kono-snack-book" aria-label={'Snack book: '+tried.size+' of '+allTreats.length+' snacks tried'}>{allTreats.map(t=><span key={t.id} className={tried.has(t.id)?'is-tried':''} title={tried.has(t.id)?t.name+(t.id===favorite.id?' · favorite this week':''):'Not tried yet'}>{tried.has(t.id)?t.emoji:'?'}</span>)}<small>{tried.size}/{allTreats.length} tried · favorite this week: {favorite.emoji}</small></p>
+    <p className="kono-snack-book" aria-label={'Snack book: '+tried.size+' of '+allTreats.length+' snacks tried'}>{allTreats.map(t=><span key={t.id} className={tried.has(t.id)?'is-tried':''} title={tried.has(t.id)?t.name+(t.id===favorite.id?' · favorite this week':''):'Not tried yet'}>{tried.has(t.id)?<KonoArt e={t.emoji}/>:'?'}</span>)}<small>{tried.size}/{allTreats.length} tried · favorite this week: <KonoArt e={favorite.emoji}/></small></p>
    </section>}
-   <div className="kono-corner-play">{playing!==null?<BreakGames startedAt={playing} onClose={()=>setPlaying(null)}/>:<button type="button" className="kono-play" disabled={!canPlay} onClick={play}><span aria-hidden="true">🎮</span> {asleep?'KONO is sleeping':canPlay?'Play with KONO':'Play again at '+new Date(playAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</button>}</div>
-   {carry&&<span className="kono-snack-carry" aria-hidden="true" style={{left:carry.x,top:carry.y}}>{carry.emoji}</span>}
+   <div className="kono-corner-play">{playing!==null?<BreakGames startedAt={playing} onClose={()=>setPlaying(null)}/>:<button type="button" className="kono-play" disabled={!canPlay} onClick={play}><span aria-hidden="true"><KonoArt e="🎮"/></span> {asleep?'KONO is sleeping':canPlay?'Play with KONO':'Play again at '+new Date(playAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</button>}</div>
+   {carry&&<span className="kono-snack-carry" aria-hidden="true" style={{left:carry.x,top:carry.y}}><KonoArt e={carry.emoji}/></span>}
    {extras}
-   <p className="kono-corner-stats"><span title={'The goal is '+rhythm.target+' study days a week. Rest days count too.'}>📅 <strong>{rhythm.thisWeek}/{rhythm.target}</strong> days this week</span><span>🌱 <strong>{rhythm.lifetime}</strong> study day{rhythm.lifetime===1?'':'s'} in all</span><span>✓ {week.total?<><strong>{week.done}/{week.total}</strong> done this week</>:'Nothing due this week'}</span></p>
-   <div className="kono-corner-tiles">{tiles.map(t=><button type="button" key={t.id} className="kono-corner-tile" aria-label={t.ariaLabel} onClick={()=>{close();t.onOpen()}}><span className="kono-corner-tile-icon" aria-hidden="true">{t.icon}</span><strong>{t.label}</strong><small>{t.detail}</small></button>)}</div>
+   <p className="kono-corner-stats"><span title={'The goal is '+rhythm.target+' study days a week. Rest days count too.'}><KonoArt e="📅"/> <strong>{rhythm.thisWeek}/{rhythm.target}</strong> days this week</span><span><KonoArt e="🌱"/> <strong>{rhythm.lifetime}</strong> study day{rhythm.lifetime===1?'':'s'} in all</span><span>✓ {week.total?<><strong>{week.done}/{week.total}</strong> done this week</>:'Nothing due this week'}</span></p>
+   <div className="kono-corner-tiles">{tiles.map(t=><button type="button" key={t.id} className="kono-corner-tile" aria-label={t.ariaLabel} onClick={()=>{close();t.onOpen()}}><span className="kono-corner-tile-icon" aria-hidden="true"><KonoArt e={t.icon}/></span><strong>{t.label}</strong><small>{t.detail}</small></button>)}</div>
    <div className="kono-corner-notes">{notes}</div>
    </>}
   </div>

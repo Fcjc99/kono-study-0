@@ -1,4 +1,4 @@
-import {ALL_TREATS,favoriteSnack} from './konoCare'
+import {ALL_TREATS,favoriteSnack,treatSrc} from './konoCare'
 import {FINDS,findSrc,type Find} from './konoFinds'
 import {OUTFITS,type Outfit,type OutfitId} from './konoWardrobe'
 import {inSeasonWindow} from './seasonWindows'
@@ -14,7 +14,7 @@ const hash=(text:string)=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=te
 export function foodStock(today:string):ShopItem[]{
  const fav=favoriteSnack(today)
  const picks=[...ALL_TREATS].sort((a,b)=>hash(today+'food'+a.id)-hash(today+'food'+b.id)).filter(t=>t.id!==fav.id).slice(0,4)
- return [fav,...picks].map(t=>({key:'food:'+t.id,kind:'food',id:t.id,name:t.name,price:foodPrice(t),emoji:t.emoji}))
+ return [fav,...picks].map(t=>({key:'food:'+t.id,kind:'food',id:t.id,name:t.name,price:foodPrice(t),emoji:t.emoji,img:treatSrc(t.emoji)}))
 }
 export function outfitPrice(o:Outfit):number{
  const raw=o.season?150:o.by==='finished'?60+o.count*12:60+o.count*40

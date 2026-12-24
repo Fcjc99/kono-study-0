@@ -44,10 +44,26 @@ test('keepsakes: two from every friend, a new one first, kept as finds that neve
  assert.equal(new Set(n.FINDS.map(x=>x.id)).size,n.FINDS.length)
  const e=f.favorEvent('cat',f.keepsakeFor('cat',new Map(),'2026-05-04'),'2026-05-04',new Date('2026-05-04T15:00:00'))
  assert.equal(n.foundCounts([e]).get(e.item),1);assert.equal(n.focusSessions([e]),0)
- assert.equal(c.coinBalance(0,[e]),c.PER_FAVOR);assert.equal(c.coinBalance(0,[{...e,id:'x'}]),c.PER_FIND)
+ // A favor is a kindness, not a job: no coins, just the keepsake and the friendship.
+ assert.equal(c.coinBalance(0,[e]),0);assert.equal(c.coinBalance(0,[{...e,id:'x'}]),c.PER_FIND)
  assert.equal(b.bondPoints(0,[e]),1);assert.equal(b.bondPoints(0,[{...e,id:'x'}]),2)
  for(let d=10;d<30;d++)assert.ok(s.treasureStock(new Map(),'2026-05-'+d).every(x=>!n.FINDS.find(y=>y.id===x.id).friend),'never sold')
  for(let r=0;r<1;r+=.01)assert.ok(!n.findFor(60,r,new Map(),'2026-05-04').friend,'never from a focus session')
+})
+test('painted icons: every little picture KONO’s card, corner and shops can show is in the app',()=>{
+ const files=['src/components/KonoCorner.tsx','src/components/KonoPetPanels.tsx','src/components/KonoNotes.tsx','src/Workspace.tsx'],icons=new Set()
+ for(const f of files)for(const m of fs.readFileSync(path.resolve(root,f),'utf8').matchAll(/<KonoArt e="([^"]+)"/g))icons.add(m[1])
+ for(const f of ['src/store/konoPet.ts','src/store/konoCare.ts'])for(const m of fs.readFileSync(path.resolve(root,f),'utf8').matchAll(/icon:'([^']+)'/g))if(m[1]!=='🎣')icons.add(m[1])
+ for(const e of ['👋','💗','✋','🎁','🐾','☀️','💳','🍙','💤','💛','🏅','🎀','🏪','🏠','🧳',load('src/store/konoCoins.ts').COIN_ICON,...load('src/store/konoCare.ts').ALL_TREATS.map(t=>t.emoji)])icons.add(e)
+ assert.ok(icons.size>40)
+ for(const e of icons)assert.ok(fs.existsSync(path.resolve(root,'public/garden/icons/'+e.codePointAt(0).toString(16)+'.webp')),e)
+})
+test('friends’ stories: every friend has a voice and five parts, one part per favor, in order, and it all waits kindly after that',()=>{
+ const v=load('src/store/friendStories.ts'),{FRIENDS}=load('src/store/konoFriends.ts')
+ assert.equal(Object.keys(v.VOICES).sort().join(),FRIENDS.map(f=>f.id).sort().join())
+ for(const f of FRIENDS){const x=v.VOICES[f.id];assert.equal(x.story.length,v.HEARTS);assert.equal(x.chats.length,3);for(const line of x.chats)assert.ok(line.length<=80,line);assert.equal(v.chapter(f.id,1),x.story[0]);assert.equal(v.chapter(f.id,5),x.story[4]);assert.equal(v.chapter(f.id,6),null)}
+ const e=(d,f)=>({id:'errand-2026-05-0'+d+'-'+f,kind:'find',at:'x',item:'yarn'})
+ assert.equal(v.favorsFor([e(1,'cat'),e(2,'cat'),e(2,'cat'),e(2,'duck'),{id:'q',kind:'find',at:'x',item:'yarn'}],'cat'),2)
 })
 test('collection books: the Visitor Book (friends, presents) and the Island Album (everything else), counted from what is kept',()=>{
  const a=load('src/store/konoAlbum.ts')

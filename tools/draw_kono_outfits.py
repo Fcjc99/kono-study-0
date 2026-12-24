@@ -10,7 +10,7 @@ It draws KONO's friends (public/garden/friends), the stamp-card presents (public
 bond hearts' friendship gifts (public/garden/gifts) too.
 
 Run: python3 tools/draw_kono_outfits.py  [--preview out.png] [--finds-preview out.png] [--friends-preview out.png] [--presents-preview out.png] [--gifts-preview out.png]"""
-import json, sys, os
+import re, json, sys, os
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
@@ -328,117 +328,6 @@ def diploma():
 FINDS = {'pebble': pebble, 'acorn': acorn, 'leaf': leaf, 'feather': feather, 'shell': shell, 'clover': clover,
          'pinecone': pinecone, 'seaglass': seaglass, 'mushroom': mushroom, 'crystal': crystal,
          'golden-acorn': golden_acorn, 'star': star, 'pumpkin': pumpkin, 'snowflake': snowflake, 'candy-heart': candy_heart, 'blossom': blossom, 'diploma': diploma}
-
-# --- Keepsakes: a friend's thank-you for a favor on the island (store/islandFriends), in the finds' style.
-def keep(base, light, dark, draw): return icon(draw, {base[:3]: light}, {base[:3]: dark})
-
-def yarn():
-    B, D = rgb(238, 110, 140), rgb(196, 70, 104)
-    def draw(d, im):
-        d.ellipse((2, 2, 15, 15), fill=B)
-        for o in (0, 3, 6): d.arc((1 + o, -3, 12 + o, 17), 20, 95, fill=D)
-        d.arc((3, 5, 17, 19), 190, 280, fill=D); d.line((13, 15, 16, 16), fill=B); d.point((17, 15), fill=B)
-    return keep(B, rgb(255, 164, 184), D, draw)
-def felt_fish():
-    B, D, W = rgb(96, 170, 220), rgb(58, 124, 176), rgb(255, 255, 255)
-    def draw(d, im):
-        d.ellipse((1, 4, 13, 13), fill=B); d.polygon([(11, 8), (17, 3), (17, 14)], fill=B)
-        d.rectangle((4, 7, 5, 8), fill=rgb(40, 28, 30)); d.point((4, 7), fill=W)
-        for x in (8, 10): d.line((x, 6, x, 11), fill=W)
-    return keep(B, rgb(158, 212, 244), D, draw)
-def sailboat():
-    B, W, R = rgb(178, 112, 64), rgb(250, 246, 232), rgb(230, 90, 80)
-    def draw(d, im):
-        d.polygon([(1, 12), (16, 12), (13, 16), (4, 16)], fill=B); d.line((8, 1, 8, 12), fill=rgb(120, 74, 42))
-        d.polygon([(9, 2), (15, 10), (9, 10)], fill=W); d.polygon([(7, 4), (7, 10), (2, 10)], fill=R)
-    return keep(B, rgb(214, 152, 98), rgb(138, 82, 44), draw)
-def rain_boot():
-    B, D = rgb(250, 200, 60), rgb(214, 152, 32)
-    def draw(d, im):
-        d.rectangle((4, 1, 10, 12), fill=B); d.rounded_rectangle((4, 9, 16, 15), radius=3, fill=B)
-        d.rectangle((4, 1, 10, 2), fill=D); d.rectangle((4, 15, 16, 16), fill=rgb(120, 74, 60))
-    return keep(B, rgb(255, 232, 130), D, draw)
-def lily_pad():
-    B, D = rgb(96, 180, 96), rgb(60, 134, 70)
-    def draw(d, im):
-        d.ellipse((1, 6, 16, 16), fill=B); d.polygon([(8, 11), (15, 5), (17, 9)], fill=(0, 0, 0, 0))
-        for x, y in ((3, 9), (6, 14), (11, 14)): d.line((8, 11, x, y), fill=D)
-        d.ellipse((3, 2, 9, 8), fill=rgb(255, 176, 206)); d.ellipse((5, 4, 7, 6), fill=rgb(255, 226, 120))
-    return keep(B, rgb(150, 218, 140), D, draw)
-def leaf_umbrella():
-    B, D = rgb(126, 196, 88), rgb(84, 150, 56)
-    def draw(d, im):
-        d.pieslice((1, 1, 16, 16), 180, 360, fill=B)
-        for x in (5, 12): d.line((8, 2, x, 8), fill=D)
-        d.line((8, 2, 8, 15), fill=rgb(150, 96, 52)); d.line((8, 16, 11, 16), fill=rgb(150, 96, 52)); d.line((11, 14, 11, 16), fill=rgb(150, 96, 52))
-    return keep(B, rgb(176, 226, 130), D, draw)
-def carrot():
-    B, D, G = rgb(246, 142, 56), rgb(206, 100, 28), rgb(96, 176, 80)
-    def draw(d, im):
-        d.polygon([(6, 5), (13, 8), (3, 17), (1, 16)], fill=B); d.ellipse((6, 4, 13, 11), fill=B)
-        for p in ((7, 9, 9, 10), (5, 12, 7, 13)): d.line(p, fill=D)
-        d.line((11, 5, 12, 0), fill=G, width=2); d.line((12, 6, 17, 4), fill=G, width=2); d.line((11, 5, 16, 1), fill=G, width=2)
-    return keep(B, rgb(255, 184, 104), D, draw)
-def watering_can():
-    B, D = rgb(108, 186, 190), rgb(64, 138, 148)
-    def draw(d, im):
-        d.arc((9, 2, 17, 13), 250, 110, fill=D, width=2); d.rounded_rectangle((5, 6, 13, 16), radius=2, fill=B)
-        d.line((5, 12, 1, 6), fill=B, width=2); d.rectangle((0, 4, 2, 6), fill=D); d.rectangle((5, 6, 13, 7), fill=D)
-    return keep(B, rgb(166, 222, 222), D, draw)
-def berries():
-    B, D, G = rgb(206, 60, 96), rgb(150, 34, 70), rgb(96, 170, 80)
-    def draw(d, im):
-        for x, y in ((1, 8), (9, 8), (5, 11)): d.ellipse((x, y, x + 6, y + 6), fill=B); d.point((x + 2, y + 2), fill=rgb(255, 200, 214))
-        d.line((4, 8, 9, 3), fill=G); d.line((12, 8, 9, 3), fill=G); d.ellipse((8, 0, 15, 4), fill=G); d.ellipse((3, 1, 8, 5), fill=G)
-    return keep(B, rgb(240, 110, 140), D, draw)
-def firefly_jar():
-    B, D, Y = rgb(176, 214, 226), rgb(126, 172, 192), rgb(255, 232, 110)
-    def draw(d, im):
-        d.rounded_rectangle((3, 4, 14, 17), radius=3, fill=B); d.rectangle((5, 1, 12, 3), fill=rgb(170, 116, 66))
-        for x, y in ((6, 8), (10, 11), (6, 14)): d.rectangle((x - 1, y, x + 2, y + 1), fill=rgb(255, 248, 190)); d.rectangle((x, y - 1, x + 1, y + 2), fill=Y)
-    return keep(B, rgb(222, 242, 246), D, draw)
-def compass():
-    B, D = rgb(226, 176, 72), rgb(176, 124, 36)
-    def draw(d, im):
-        d.rectangle((7, 0, 10, 2), fill=D); d.ellipse((1, 2, 16, 17), fill=B); d.ellipse((3, 4, 14, 15), fill=rgb(252, 248, 232))
-        d.polygon([(9, 9), (12, 5), (10, 10)], fill=rgb(220, 60, 60)); d.polygon([(8, 9), (5, 13), (9, 11)], fill=rgb(70, 100, 170)); d.point((8, 9), fill=D)
-    return keep(B, rgb(250, 214, 124), D, draw)
-def sandcastle():
-    B, D = rgb(236, 204, 132), rgb(196, 156, 84)
-    def draw(d, im):
-        d.rectangle((2, 9, 15, 16), fill=B)
-        for x in (1, 7, 13): d.rectangle((x, 6, x + 3, 12), fill=B); d.point((x + 1, 5), fill=B); d.point((x + 3, 5), fill=B)
-        d.rectangle((7, 12, 10, 16), fill=D); d.line((8, 1, 8, 5), fill=rgb(120, 74, 42)); d.polygon([(9, 1), (13, 2), (9, 4)], fill=rgb(230, 80, 90))
-    return keep(B, rgb(252, 230, 172), D, draw)
-def scarf():
-    B, D = rgb(218, 70, 70), rgb(164, 40, 48)
-    def draw(d, im):
-        d.rounded_rectangle((1, 3, 16, 8), radius=2, fill=B); d.rectangle((9, 7, 14, 15), fill=B)
-        for x in (4, 8, 12): d.line((x, 3, x, 8), fill=rgb(255, 226, 200))
-        d.line((9, 12, 14, 12), fill=rgb(255, 226, 200))
-        for x in (9, 11, 13): d.point((x, 16), fill=B)
-    return keep(B, rgb(244, 120, 112), D, draw)
-def honey_pot():
-    B, D, H = rgb(198, 134, 80), rgb(150, 92, 50), rgb(255, 196, 58)
-    def draw(d, im):
-        d.ellipse((1, 5, 16, 17), fill=B); d.rounded_rectangle((3, 2, 14, 6), radius=2, fill=H)
-        d.rectangle((4, 5, 6, 10), fill=H); d.rectangle((9, 5, 10, 8), fill=H); d.rectangle((12, 5, 13, 11), fill=H)
-    return keep(B, rgb(228, 172, 116), D, draw)
-def little_book():
-    B, D = rgb(104, 104, 190), rgb(70, 66, 144)
-    def draw(d, im):
-        d.rounded_rectangle((2, 1, 15, 16), radius=1, fill=B); d.rectangle((4, 14, 15, 15), fill=rgb(250, 244, 226)); d.rectangle((2, 1, 4, 16), fill=D)
-        d.rectangle((8, 5, 11, 10), fill=rgb(255, 214, 90)); d.rectangle((7, 6, 12, 9), fill=rgb(255, 214, 90)); d.rectangle((12, 0, 13, 6), fill=rgb(226, 80, 96))
-    return keep(B, rgb(152, 150, 226), D, draw)
-def moon_charm():
-    B, D = rgb(250, 222, 122), rgb(214, 172, 66)
-    def draw(d, im):
-        d.ellipse((1, 3, 15, 17), fill=B); d.ellipse((6, 1, 18, 13), fill=(0, 0, 0, 0)); d.rectangle((13, 3, 14, 6), fill=rgb(255, 255, 230)); d.rectangle((12, 4, 15, 5), fill=rgb(255, 255, 230))
-    return keep(B, rgb(255, 242, 180), D, draw)
-
-FINDS.update({'yarn': yarn, 'felt-fish': felt_fish, 'sailboat': sailboat, 'rain-boot': rain_boot, 'lily-pad': lily_pad, 'leaf-umbrella': leaf_umbrella,
-              'carrot': carrot, 'watering-can': watering_can, 'berries': berries, 'firefly-jar': firefly_jar, 'compass': compass, 'sandcastle': sandcastle,
-              'scarf': scarf, 'honey-pot': honey_pot, 'little-book': little_book, 'moon-charm': moon_charm})
 
 # --- KONO's friends (island visitors after a good week): 30x26-cell animals, same outline and shading.
 FRIEND_DIR = os.path.join(ROOT, 'public/garden/friends')
@@ -884,10 +773,9 @@ def main():
     manifest = json.load(open(os.path.join(KONO, 'manifest.json')))
     heads = {name: head_of(os.path.join(KONO, meta['file'])) for name, meta in manifest.items() if name != 'shadow'}
     fits = {}
-    for oid, fn in OUTFITS.items():
-        img, fit = fn()
-        img.save(os.path.join(OUT_DIR, oid + '.webp'), lossless=True)
-        fits[oid] = {**{k: v for k, v in fit.items() if k != 'width'}, 'px': [img.width, img.height]}
+    # The hats come from tools/import_fluent_art.py now: keep how they fit (this tool still makes the costumes).
+    for oid, w, h, sink, nudge in re.findall(r"^  (\w+): \{px: \[(\d+), (\d+)\], sink: ([\d.]+), nudge: ([\d.]+)\}", open(os.path.join(ROOT, 'src/game/data/konoOutfits.ts')).read(), re.M):
+        fits[oid] = {'sink': float(sink), 'nudge': float(nudge), 'px': [int(w), int(h)]}
     for cid, fn in POSE_COSTUMES.items():
         os.makedirs(os.path.join(OUT_DIR, cid), exist_ok=True)
         for name, meta in manifest.items():
@@ -897,14 +785,7 @@ def main():
             costume.save(os.path.join(OUT_DIR, cid, name + '.webp'), lossless=True)
         fits[cid] = {'full': True, 'sink': 0, 'px': [0, 0], 'skip': ['pond']}
     write_ts(heads, fits)
-    os.makedirs(FIND_DIR, exist_ok=True)
-    for fid, fn in FINDS.items(): fn().save(os.path.join(FIND_DIR, fid + '.webp'), lossless=True)
-    os.makedirs(FRIEND_DIR, exist_ok=True)
-    for fid, fn in FRIENDS.items(): fn().save(os.path.join(FRIEND_DIR, fid + '.webp'), lossless=True)
-    os.makedirs(PRESENT_DIR, exist_ok=True)
-    for pid, fn in PRESENTS.items(): fn().save(os.path.join(PRESENT_DIR, pid + '.webp'), lossless=True)
-    os.makedirs(GIFT_DIR, exist_ok=True)
-    for gid, fn in GIFTS.items(): fn().save(os.path.join(GIFT_DIR, gid + '.webp'), lossless=True)
+    # The finds, friends, presents and gifts drawn here were replaced: tools/import_fluent_art.py makes them now.
     # The build only ships files listed in tools/public-allowlist.json: keep the outfit art listed.
     allow_path = os.path.join(ROOT, 'tools/public-allowlist.json')
     allow = [p for p in json.load(open(allow_path)) if not p.startswith(('/garden/kono/outfits/', '/garden/finds/', '/garden/friends/', '/garden/presents/', '/garden/gifts/'))]

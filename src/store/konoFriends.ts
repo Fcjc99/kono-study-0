@@ -5,8 +5,8 @@ import {addDays} from './studyScheduler'
  * day, and once met it can go on the island like a sticker. A good week is 3 or more things finished
  * in the 7 days before today with at most one of them late; a great week (6 or more, none late) can
  * also bring the shy ones, the fox and the owl. New friends come before ones you've met. Each visit
- * is saved once a day with a fixed ID ('visit-<day>'), so two devices agree on who came. Art is drawn
- * by tools/draw_kono_outfits.py into public/garden/friends. */
+ * is saved once a day with a fixed ID ('visit-<day>'), so two devices agree on who came. Art is made
+ * by tools/import_fluent_art.py into public/garden/friends. */
 export type FriendTier='good'|'great'
 export type Friend={id:string;name:string;emoji:string;tier:FriendTier}
 export const FRIENDS:Friend[]=[

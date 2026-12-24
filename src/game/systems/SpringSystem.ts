@@ -10,25 +10,6 @@ import type { DayPhase } from '../sanctuary/types'
 type Look = 'spring' | 'semester'
 const PETAL_TINTS = [0xff92bc, 0xffb4d0, 0xfff0f6]
 const CONFETTI_TINTS = [0xf05a64, 0xffd250, 0x64aaf0, 0x78d278, 0xe68ce6]
-const BUTTERFLY_PIXELS = [
-  ['y..y', 'yyyy', '.oo.', 'yyyy', 'y..y'],
-  ['.yy.', '.yy.', '.oo.', '.yy.', '.yy.'],
-]
-const CAP_PIXELS = ['...k...', '.kkkkk.', 'kkkkkkk', '.kkkkk.', '..kkky.', '..kkk.y']
-
-function pixelTexture(scene: Phaser.Scene, key: string, rows: string[], colors: Record<string, string>, unit: number): void {
-  if (scene.textures.exists(key)) return
-  const texture = scene.textures.createCanvas(key, Math.max(...rows.map(r => r.length)) * unit, rows.length * unit)
-  if (!texture) return
-  const ctx = texture.context
-  rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    const color = colors[ch]
-    if (!color) return
-    ctx.fillStyle = color
-    ctx.fillRect(x * unit, y * unit, unit, unit)
-  }))
-  texture.refresh()
-}
 
 function blobTexture(scene: Phaser.Scene, key: string, w: number, h: number): void {
   if (scene.textures.exists(key)) return
@@ -58,8 +39,11 @@ export class SpringSystem {
     this.reducedMotion = reducedMotion
     blobTexture(this.scene, 'spring-petal', 10, 6)
     blobTexture(this.scene, 'spring-confetti', 4, 6)
-    BUTTERFLY_PIXELS.forEach((rows, i) => pixelTexture(this.scene, 'spring-butterfly-' + i, rows, { y: '#ffd36e', o: '#5a4632' }, 3))
-    pixelTexture(this.scene, 'spring-cap', CAP_PIXELS, { k: '#2a2a3a', y: '#ffd250' }, 3)
+    const picture = look === 'spring' ? 'butterfly' : 'cap'
+    if (!this.scene.textures.exists('spring-' + picture)) {
+      this.scene.load.image('spring-' + picture, '/garden/strip/' + picture + '.webp')
+      this.scene.load.start()
+    }
     if (look === 'spring') {
       this.timers.push(this.scene.time.addEvent({ delay: 550, loop: true, callback: () => this.spawnPetal() }))
       this.timers.push(this.scene.time.addEvent({ delay: 7000, loop: true, callback: () => this.spawnButterfly() }))
@@ -108,20 +92,20 @@ export class SpringSystem {
   }
 
   private spawnButterfly(): void {
-    if (!this.ready(32) || this.phase === 'night' || this.phase === 'evening') return
+    if (!this.scene.textures.exists('spring-butterfly') || !this.ready(32) || this.phase === 'night' || this.phase === 'evening') return
     const fromLeft = Math.random() < 0.5
     const y0 = this.bounds.y + this.bounds.height * Phaser.Math.FloatBetween(0.35, 0.65)
     const x0 = fromLeft ? this.bounds.x + this.bounds.width * 0.15 : this.bounds.right - this.bounds.width * 0.15
     const x1 = fromLeft ? this.bounds.right - this.bounds.width * 0.15 : this.bounds.x + this.bounds.width * 0.15
-    const fly = this.track(this.scene.add.image(x0, y0, 'spring-butterfly-0').setDepth(RenderLayers.critters + 0.4).setScale(this.scale()).setAlpha(0))
-    let frame = 0
-    const flap = this.scene.time.addEvent({ delay: 160, loop: true, callback: () => { frame = 1 - frame; if (fly.active) fly.setTexture('spring-butterfly-' + frame) } })
+    const size = this.scale() * 0.5
+    const fly = this.track(this.scene.add.image(x0, y0, 'spring-butterfly').setDepth(RenderLayers.critters + 0.4).setScale(size).setAlpha(0))
+    const flap = this.scene.tweens.add({ targets: fly, scaleX: size * 0.35, duration: 150, yoyo: true, repeat: -1, ease: 'Sine.InOut' })
     const duration = Phaser.Math.Between(9000, 13000), wobble = this.bounds.height * 0.03
     this.scene.tweens.add({ targets: fly, alpha: { from: 0, to: 1 }, duration: 600 })
     this.scene.tweens.addCounter({
       from: 0, to: 1, duration,
       onUpdate: t => { const p = t.getValue() ?? 0; if (fly.active) fly.setPosition(x0 + (x1 - x0) * p, y0 + Math.sin(p * Math.PI * 5) * wobble) },
-      onComplete: () => this.scene.tweens.add({ targets: fly, alpha: 0, duration: 500, onComplete: () => { flap.remove(); fly.destroy() } }),
+      onComplete: () => this.scene.tweens.add({ targets: fly, alpha: 0, duration: 500, onComplete: () => { flap.stop(); fly.destroy() } }),
     })
   }
 
@@ -140,10 +124,10 @@ export class SpringSystem {
   }
 
   private tossCap(): void {
-    if (!this.ready(40) || this.phase === 'night') return
+    if (!this.scene.textures.exists('spring-cap') || !this.ready(40) || this.phase === 'night') return
     const x0 = this.bounds.x + this.bounds.width * Phaser.Math.FloatBetween(0.35, 0.65)
     const y0 = this.bounds.y + this.bounds.height * 0.5
-    const cap = this.track(this.scene.add.image(x0, y0, 'spring-cap').setDepth(RenderLayers.ambientFront + 0.3).setScale(this.scale()))
+    const cap = this.track(this.scene.add.image(x0, y0, 'spring-cap').setDepth(RenderLayers.ambientFront + 0.3).setScale(this.scale() * 0.6))
     const peak = this.bounds.height * 0.2
     this.scene.tweens.add({ targets: cap, y: y0 - peak, angle: 360, duration: 900, ease: 'Quad.Out', yoyo: true, hold: 120,
       onComplete: () => this.scene.tweens.add({ targets: cap, alpha: 0, duration: 400, onComplete: () => cap.destroy() }) })

@@ -5,7 +5,7 @@ import {inSeasonWindow,SEASON_IDS,SEASON_WINDOWS,type SeasonId} from './seasonWi
 /** KONO's wardrobe (Decorate › Wardrobe) and daily wish. Outfits are earned two ways: finishing
  * assignments (the island's lifetime count, so it never goes down) and granting KONO's daily wishes.
  * KONO wears one outfit at a time, on the island and in the KONO today card; the art and how it sits
- * on every pose come from tools/draw_kono_outfits.py. */
+ * on every pose come from tools/import_fluent_art.py. */
 export type OutfitId='beanie'|'bow'|'sunhat'|'chef'|'flowers'|'gradcap'|'wizard'|'crown'|'witch'|'ghost'|'frankenstein'|'earmuffs'|'heartband'|'bunnyears'|'partyhat'
 /** How an outfit is earned: assignments finished or wishes granted, ever, or (seasonal outfits: the
  * Halloween costumes, winter earmuffs, the Valentine's heart headband, spring bunny ears, the end of

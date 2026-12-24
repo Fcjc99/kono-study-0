@@ -3,8 +3,8 @@ import {inSeasonWindow,SEASON_WINDOWS,type SeasonId} from './seasonWindows'
 
 /** KONO's finds (Decorate › Finds): while a focus session runs KONO reads beside you, and when the timer
  * runs out KONO shares something it found. Longer sessions find rarer things; each find can then go on
- * the island like a sticker. Saved as a 'find' entry in the care log (kept for good). Art is drawn by
- * tools/draw_kono_outfits.py into public/garden/finds. */
+ * the island like a sticker. Saved as a 'find' entry in the care log (kept for good). Art is made by
+ * tools/import_fluent_art.py into public/garden/finds. */
 /** Seasonal finds turn up only in their season (store/seasonWindows). */
 export type FindTier='common'|'uncommon'|'rare'|'seasonal'|'friend'
 /** Keepsakes (tier 'friend') are a friend's thank-you for a favor on the island (store/islandFriends). */
@@ -28,7 +28,7 @@ export const FINDS:Find[]=[
  {id:'candy-heart',name:'Candy heart',tier:'seasonal',season:'valentine'},
  {id:'blossom',name:'Cherry blossom',tier:'seasonal',season:'spring'},
  {id:'diploma',name:'Tiny diploma',tier:'seasonal',season:'semester'},
- ...'yarn:Ball of yarn:cat;felt-fish:Felt fish:cat;sailboat:Toy sailboat:duck;rain-boot:Rain boot:duck;lily-pad:Lily pad:frog;leaf-umbrella:Leaf umbrella:frog;carrot:Crunchy carrot:bunny;watering-can:Watering can:bunny;berries:Wild berries:hedgehog;firefly-jar:Jar of fireflies:hedgehog;compass:Old compass:turtle;sandcastle:Tiny sandcastle:turtle;scarf:Cozy scarf:fox;honey-pot:Honey pot:fox;little-book:Little book:owl;moon-charm:Moon charm:owl'.split(';').map((k):Find=>{const [id,name,friend]=k.split(':');return {id,name,tier:'friend',friend}}),
+ ...'yarn:Ball of yarn:cat;felt-fish:Felt fish:cat;sailboat:Toy sailboat:duck;boot:Lucky boot:duck;lotus:Pond lotus:frog;umbrella:Rainy-day umbrella:frog;carrot:Prize carrot:bunny;potted-plant:Little seedling:bunny;berries:Wild blueberries:hedgehog;firefly-jar:Jar of fireflies:hedgehog;compass:Old compass:turtle;castle:Tiny castle:turtle;scarf:Cozy scarf:fox;honey-pot:Honey pot:fox;little-book:Little book:owl;moon-charm:Moon charm:owl'.split(';').map((k):Find=>{const [id,name,friend]=k.split(':');return {id,name,tier:'friend',friend}}),
 ]
 export const findSrc=(id:string)=>'/garden/finds/'+id+'.webp'
 /** Sessions shorter than this don't bring a find (so tapping start and stop doesn't count). */

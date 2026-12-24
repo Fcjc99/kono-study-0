@@ -13,6 +13,9 @@ const SOURCE_HEIGHT = 1_086
 const MASCOT_HEIGHT_RATIO = 0.085
 /** The snack drops' font size; they're scaled to KONO's size on the island. */
 const DROP_FONT = 48
+/** The snacks with a picture of their own (public/garden/snacks, by code point); anything else is an emoji. */
+const SNACK_ART = ['1f359', '1f353', '1f361', '1f36a', '1f95f', '1f351', '1f371', '1f370', '1f9cb']
+const SNACK_PX = 72
 const ASSET_ROOT = '/garden/kono'
 const outfitKey = (outfit: string, pose: string) => 'kono-outfit-' + outfit + (pose ? '-' + pose : '')
 
@@ -209,6 +212,7 @@ export class KonoMascotSystem {
   }
 
   static preload(scene: Phaser.Scene): void {
+    for (const code of SNACK_ART) scene.load.image('snack-' + code, '/garden/snacks/' + code + '.webp')
     scene.load.image('kono-idle', `${ASSET_ROOT}/idle.webp`)
     scene.load.image('kono-happy', `${ASSET_ROOT}/happy.webp`)
     scene.load.image('kono-excited', `${ASSET_ROOT}/excited.webp`)
@@ -626,7 +630,7 @@ export class KonoMascotSystem {
       // A shake, then a fruit drops from the tree into KONO's arms.
       if (this.sprite && !this.reducedMotion) this.scene.tweens.add({ targets: this.sprite, angle: { from: -6, to: 6 }, duration: 110, yoyo: true, repeat: 3, onComplete: () => this.sprite?.setAngle(0) })
       this.scene.time.delayedCall(650, () => {
-        const fruit = this.emoji('🍑', size).setPosition(head.x + size * 0.4, head.y - size * 3).setDepth((this.sprite?.depth ?? 0) + 0.05)
+        const fruit = this.snack('🍑', size).object.setPosition(head.x + size * 0.4, head.y - size * 3).setDepth((this.sprite?.depth ?? 0) + 0.05)
         this.scene.tweens.add({ targets: fruit, y: head.y + size * 0.4, duration: this.reducedMotion ? 1 : 620, ease: 'Bounce.Out', onComplete: () => this.scene.time.delayedCall(500, () => { fruit.destroy(); this.floatUp('💛') }) })
         this.scene.time?.delayedCall?.(1_800, () => { if (fruit.active) fruit.destroy() })
       })
@@ -827,7 +831,7 @@ export class KonoMascotSystem {
   /** Snacks you've earned, dropped on the island near KONO: each falls in, bounces, then waits with a little
    * glint until it's tapped (or fed from the KONO bar), when KONO gobbles it up. Set from Workspace. */
   // Each drop's motion is kept in "snack sizes" (dy, sx, sy, g) so it stays right as the island resizes.
-  private drops: { icon: string; at: { x: number; y: number }; item: Phaser.GameObjects.Text; glint: Phaser.GameObjects.Text; dy: number; sx: number; sy: number; g: number }[] = []
+  private drops: { icon: string; at: { x: number; y: number }; item: Phaser.GameObjects.Image | Phaser.GameObjects.Text; base: number; glint: Phaser.GameObjects.Text; dy: number; sx: number; sy: number; g: number }[] = []
   setDrops(icons: string[] | null): void {
     const want = (icons ?? []).slice(0, 3)
     // Eaten ones leave from the front of the line: they hop toward KONO and vanish.
@@ -841,7 +845,14 @@ export class KonoMascotSystem {
       const head = this.headPoint()
       this.scene.tweens.add({ targets: gone.item, x: head.x, y: head.y + this.sprite.displayHeight * 0.4, scale: 0.2, alpha: 0, duration: 380, ease: 'Quad.In', onComplete: () => gone.item.destroy() })
     }
-    this.drops.forEach((d, i) => { const icon = want[i]; if (icon && d.icon !== icon) { d.icon = icon; d.item.setText(icon) } })
+    this.drops.forEach((d, i) => {
+      const icon = want[i]
+      if (!icon || d.icon === icon) return
+      d.icon = icon
+      this.scene.tweens.killTweensOf(d.item)
+      d.item.destroy()
+      this.dressDrop(d)
+    })
     while (this.drops.length < want.length) this.addDrop(want[this.drops.length] ?? '🍙')
   }
 
@@ -852,12 +863,10 @@ export class KonoMascotSystem {
       const p = { x: this.position.x + Phaser.Math.FloatBetween(-0.16, 0.16), y: this.position.y + Phaser.Math.FloatBetween(0.02, 0.11) }
       if (this.isWalkablePoint(p) && Math.hypot(p.x - this.position.x, p.y - this.position.y) > 0.06 && this.drops.every(d => Math.hypot(d.at.x - p.x, d.at.y - p.y) > 0.05)) { at = p; break }
     }
-    const item = this.emoji(icon, DROP_FONT).setDepth(RenderLayers.critters + 0.25 + at.y * 0.12)
-    const glint = this.emoji('✦', DROP_FONT * 0.45).setDepth(item.depth + 0.01).setAlpha(0)
-    item.setInteractive({ useHandCursor: true })
-    item.on('pointerdown', () => this.scene.game.events.emit(SANCTUARY_EVENTS.dropTap))
-    const drop = { icon, at, item, glint, dy: this.reducedMotion ? 0 : -5, sx: 1, sy: 1, g: 0.4 }
+    const glint = this.emoji('✦', DROP_FONT * 0.45).setDepth(RenderLayers.critters + 0.26 + at.y * 0.12).setAlpha(0)
+    const drop: (typeof this.drops)[number] = { icon, at, ...this.dropItem(icon, at), glint, dy: this.reducedMotion ? 0 : -5, sx: 1, sy: 1, g: 0.4 }
     this.drops.push(drop)
+    const { item } = drop
     this.placeDrops()
     if (this.reducedMotion) return
     const delay = (this.drops.length - 1) * 160
@@ -871,12 +880,20 @@ export class KonoMascotSystem {
     } })
   }
 
+  private dropItem(icon: string, at: { y: number }): { item: Phaser.GameObjects.Image | Phaser.GameObjects.Text; base: number } {
+    const { object: item, scale: base } = this.snack(icon, DROP_FONT)
+    item.setDepth(RenderLayers.critters + 0.25 + at.y * 0.12).setInteractive({ useHandCursor: true })
+    item.on('pointerdown', () => this.scene.game.events.emit(SANCTUARY_EVENTS.dropTap))
+    return { item, base }
+  }
+  private dressDrop(d: (typeof this.drops)[number]): void { Object.assign(d, this.dropItem(d.icon, d.at)); this.placeDrops() }
+
   private placeDrops(): void {
     if (!this.bounds.width || !this.sprite) return
     const size = Math.max(18, this.sprite.displayHeight * 0.5), k = size / DROP_FONT
     for (const d of this.drops) {
       const x = this.bounds.left + this.bounds.width * d.at.x, y = this.bounds.top + this.bounds.height * d.at.y
-      d.item.setPosition(Math.round(x), Math.round(y + d.dy * size)).setScale(k * d.sx, k * d.sy)
+      d.item.setPosition(Math.round(x), Math.round(y + d.dy * size)).setScale(k * d.base * d.sx, k * d.base * d.sy)
       d.glint.setPosition(Math.round(x + size * 0.38), Math.round(y + d.dy * size - size * 0.38)).setScale(k * d.g)
       d.item.setVisible(!this.inside && this.phase !== 'night'); d.glint.setVisible(d.item.visible)
     }
@@ -939,6 +956,14 @@ export class KonoMascotSystem {
     return { x: this.sprite.x, y: this.sprite.y - this.sprite.displayHeight * 0.88 }
   }
 
+  /** A snack's picture about `size` tall (with the scale that gives), or its emoji if it has none. */
+  private snack(icon: string, size: number): { object: Phaser.GameObjects.Image | Phaser.GameObjects.Text; scale: number } {
+    const key = 'snack-' + icon.codePointAt(0)?.toString(16)
+    if (!this.scene.textures?.exists?.(key)) return { object: this.emoji(icon, size), scale: 1 }
+    const scale = size * 1.2 / SNACK_PX
+    return { object: this.scene.add.image(0, 0, key).setScale(scale), scale }
+  }
+
   private emoji(text: string, size: number): Phaser.GameObjects.Text {
     return this.scene.add.text(0, 0, text, { fontSize: Math.round(size) + 'px', fontFamily: 'system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif', padding: { x: 2, y: 2 } }).setOrigin(0.5)
   }
@@ -978,7 +1003,7 @@ export class KonoMascotSystem {
     bubble.fillRoundedRect(-size * 0.95, -size * 0.95, size * 1.9, size * 1.75, size * 0.8).strokeRoundedRect(-size * 0.95, -size * 0.95, size * 1.9, size * 1.75, size * 0.8)
     bubble.fillCircle(-size * 0.35, size * 1.05, 4).strokeCircle(-size * 0.35, size * 1.05, 4)
     bubble.fillCircle(-size * 0.6, size * 1.5, 2.4).strokeCircle(-size * 0.6, size * 1.5, 2.4)
-    const glyph = this.emoji(next, size * 0.95).setPosition(0, -size * 0.08)
+    const glyph = this.snack(next, size * 0.95).object.setPosition(0, -size * 0.08)
     // A golden "!" badge on the bubble's corner, so a wish reads at a glance like a quest marker.
     const mark = this.scene.add.graphics()
     mark.fillStyle(0xffc93c, 1).lineStyle(2.2, 0x6b3a12, 0.9).fillCircle(size * 0.86, -size * 0.86, size * 0.36).strokeCircle(size * 0.86, -size * 0.86, size * 0.36)
@@ -1009,7 +1034,8 @@ export class KonoMascotSystem {
     this.popText('YUM!', '#ffd84a')
     const head = this.headPoint(), size = Math.max(24, this.sprite.displayHeight * 0.8)
     const mouthY = head.y + this.sprite.displayHeight * 0.42
-    const snack = this.emoji(icon, size).setPosition(head.x, head.y - size * 2.4).setDepth(this.sprite.depth + 0.03)
+    const { object: snack, scale: whole } = this.snack(icon, size)
+    snack.setPosition(head.x, head.y - size * 2.4).setDepth(this.sprite.depth + 0.03)
     if (this.reducedMotion) {
       snack.setPosition(head.x, mouthY)
       this.scene.time.delayedCall(900, () => { snack.destroy(); this.floatUp('💛') })
@@ -1024,7 +1050,7 @@ export class KonoMascotSystem {
         return
       }
       this.crumbs(head.x, mouthY)
-      this.scene.tweens.add({ targets: snack, scale: [0.7, 0.42, 0][n], duration: 150, ease: 'Back.In', onComplete: () => this.scene.time.delayedCall(170, () => bite(n + 1)) })
+      this.scene.tweens.add({ targets: snack, scale: whole * [0.7, 0.42, 0][n], duration: 150, ease: 'Back.In', onComplete: () => this.scene.time.delayedCall(170, () => bite(n + 1)) })
     }
     this.scene.tweens.add({ targets: snack, y: mouthY - size * 0.25, duration: 560, ease: 'Bounce.Out', onComplete: () => this.scene.time.delayedCall(140, () => bite(0)) })
   }

@@ -222,3 +222,9 @@
  #workspace-main .wb-island .mh-bar.is-exp>b,#workspace-main .wb-island .mh-bar.is-exp em{display:none}
  #workspace-main .wb-island .mh-bar.is-exp .mh-track{height:3px;box-shadow:none}
 }
+/* Snacks as pictures (store/konoCare: treatSrc). */
+.treat-pic{width:1.55em;height:1.55em;vertical-align:-.42em;image-rendering:pixelated;pointer-events:none}
+/* A worn hat sits on the 40px face in the middle of the round button. */
+#workspace-main .kono-today .kt-head>.kono-mood-face>img:first-child:has(+.kono-outfit){width:40px;height:40px;object-fit:contain}
+#workspace-main .kono-today .kt-head>.kono-mood-face>.kono-outfit{position:absolute;max-width:none;object-fit:fill;margin:6px;pointer-events:none}
+@media(max-width:560px){#workspace-main .kono-today .kt-head>.kono-mood-face>.kono-outfit{margin:4px}}

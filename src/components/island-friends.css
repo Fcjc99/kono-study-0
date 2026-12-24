@@ -2,6 +2,7 @@
 #workspace-main .wb-island .isl-friends{position:absolute;top:12px;right:12px;z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 #workspace-main .wb-island .isl-friends ul{display:flex;gap:6px;margin:0;padding:0;list-style:none}
 #workspace-main .wb-island .isl-face:not(#a):not(#b):not(#c){position:relative;pointer-events:auto;width:42px!important;height:42px!important;min-height:0!important;min-width:0!important;margin:0!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:rgb(255 255 255/.72)!important;box-shadow:0 3px 10px rgb(30 30 60/.22)!important;display:grid;place-items:center;font-size:21px;cursor:pointer;overflow:visible}
+#workspace-main .wb-island .isl-face.is-parcel img{width:26px;height:26px}
 #workspace-main .wb-island .isl-face img{width:32px;height:28px;object-fit:contain;image-rendering:pixelated}
 #workspace-main .wb-island .isl-face.asks:not(#a):not(#b):not(#c),#workspace-main .wb-island .isl-face.is-on:not(#a):not(#b):not(#c){border-color:#ffc93c!important}
 #workspace-main .wb-island .isl-face i{position:absolute;top:-7px;right:-5px;width:19px;height:19px;border-radius:50%;background:#ffc93c;border:2px solid #6b3a12;color:#4a2606;font:900 12px/15px system-ui,sans-serif;text-align:center}
@@ -25,3 +26,18 @@
  #workspace-main .wb-island .isl-favor .isl-stop:not(#a):not(#b):not(#c){color:#e3dcf5!important}
  #workspace-main .wb-island:has(.isl-friends) .maple-hud{bottom:60px}
 }
+/* A friend's thank-you and the next part of their story. */
+.wb-dialog.isl-thanks{max-width:min(440px,calc(100vw - 24px))}
+.isl-thanks-top{display:flex;align-items:center;gap:16px}
+.isl-thanks-top img{width:108px;height:94px;object-fit:contain;image-rendering:pixelated;flex:none}
+.isl-thanks p{margin:0}
+.isl-thanks .isl-who{line-height:1.4}
+.isl-thanks .isl-who b{display:block;font-size:1.06rem;font-weight:800}
+.isl-thanks .isl-hearts{margin-top:6px;font-size:20px;line-height:1;letter-spacing:3px;color:#e0486f}
+.isl-thanks .isl-hearts span{opacity:.24}
+.isl-thanks blockquote{margin:16px 0;padding:16px 18px;border-radius:16px;background:color-mix(in srgb,var(--wb-accent,#a0456a) 9%,var(--wb-surface,#fff));font-size:1.08rem;line-height:1.6}
+.isl-thanks blockquote footer{margin-top:10px;font-size:.82rem;font-weight:700}
+.isl-keep{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.isl-keep img{width:72px;height:72px;image-rendering:pixelated;flex:none}
+.isl-keep p{display:grid;gap:2px;line-height:1.4}
+.wb-dialog.isl-thanks button.primary:not(#a):not(#b){display:flex!important;align-items:center;justify-content:center;width:100%!important;min-height:48px!important;border-radius:14px!important;text-align:center;font-weight:750!important}

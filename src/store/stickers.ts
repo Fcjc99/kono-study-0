@@ -113,5 +113,5 @@ export function earnedStickers({tasks,exams,studySessions,completionDates,today}
  return earned
 }
 
-/** A round die-cut sticker: the emoji on a white disc with a soft edge, as an image the island can place. */
-export const stickerSrc=(emoji:string)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><circle cx="80" cy="84" r="70" fill="#000" opacity=".16"/><circle cx="80" cy="78" r="70" fill="#fff"/><circle cx="80" cy="78" r="64" fill="#fffaf2" stroke="#f1e4d4" stroke-width="2"/><text x="80" y="80" font-size="82" text-anchor="middle" dominant-baseline="central" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">${emoji}</text></svg>`)
+/** A die-cut sticker's picture (tools/import_fluent_art.py makes one for every sticker's emoji). */
+export const stickerSrc=(emoji:string)=>'/garden/stickers/'+[...emoji].map(c=>c.codePointAt(0)!.toString(16)).join('-')+'.webp'

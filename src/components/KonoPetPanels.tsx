@@ -1,3 +1,4 @@
+import KonoArt from './KonoArt'
 import {useState} from 'react'
 import type {Treat} from '../store/konoCare'
 import {paintPose,type LookId} from '../store/konoLooks'
@@ -23,15 +24,15 @@ const ago=(day:string)=>{const d=Math.round((Date.parse(new Date().toISOString()
 export function StageBadge({growth}:{growth:Growth}){
  const {stage,next,progress}=growth
  return <div className="pet-stage" aria-label={'KONO is a '+stage.name.toLowerCase()+(next?', '+Math.round(progress*100)+'% of the way to '+next.name.toLowerCase():'')}>
-  <span aria-hidden="true">{stage.icon}</span><b>{stage.name}</b>
+  <span aria-hidden="true"><KonoArt e={stage.icon}/></span><b>{stage.name}</b>
   {next&&<span className="pet-stage-bar" aria-hidden="true"><i style={{width:Math.round(progress*100)+'%'}}/></span>}
  </div>
 }
 
 /** What KONO would like right now, as chips under KONO. */
 export function NeedChips({needs,onArcade}:{needs:Need[];onArcade:()=>void}){
- if(!needs.length)return <p className="pet-needs is-content">😊 KONO is happy and has everything it needs.</p>
- return <ul className="pet-needs" aria-label="KONO would like">{needs.map(n=><li key={n.id} className={'is-'+n.id}><span aria-hidden="true">{n.icon}</span><b>{n.label}</b><small>{n.hint}</small>{n.id==='bored'&&<button type="button" className="pet-go" onClick={onArcade}>🎮 Arcade</button>}</li>)}</ul>
+ if(!needs.length)return <p className="pet-needs is-content"><KonoArt e="🙂"/> KONO is happy and has everything it needs.</p>
+ return <ul className="pet-needs" aria-label="KONO would like">{needs.map(n=><li key={n.id} className={'is-'+n.id}><span aria-hidden="true"><KonoArt e={n.icon}/></span><b>{n.label}</b><small>{n.hint}</small>{n.id==='bored'&&<button type="button" className="pet-go" onClick={onArcade}><KonoArt e="🎮"/> Arcade</button>}</li>)}</ul>
 }
 
 
@@ -43,13 +44,13 @@ export function TodayPanel({pet}:{pet:PetInfo}){
  return <div className="pet-today">
   <div className="pet-today-head">
    <div className="pet-ring" style={{'--p':p} as React.CSSProperties} aria-hidden="true"><b>{d.done}</b><small>of {d.items.length}</small></div>
-   <div><b>KONO’s day</b><p>{d.all?(d.claimed?'All done! See you tomorrow.':'All done! Your bonus is ready.'):'Do these together for a bonus of '+DAILY_BONUS+' 🪙.'}</p></div>
+   <div><b>KONO’s day</b><p>{d.all?(d.claimed?'All done! See you tomorrow.':'All done! Your bonus is ready.'):'Do these together for a bonus of '+DAILY_BONUS+' coins.'}</p></div>
   </div>
-  <ul className="pet-daily" aria-label="KONO’s day">{d.items.map(i=><li key={i.id} className={i.done?'is-done':''}><span className="pet-daily-icon" aria-hidden="true">{i.icon}</span><span>{i.label}</span>{i.id==='game'&&!i.done&&<button type="button" className="pet-go" onClick={pet.onArcade}>Play</button>}<span className="pet-daily-tick" aria-label={i.done?'done':'not yet'}>{i.done?'✓':''}</span></li>)}</ul>
-  {d.all&&!d.claimed&&<button type="button" className="pet-claim" onClick={pet.onClaim}>🎁 Collect {DAILY_BONUS} 🪙</button>}
+  <ul className="pet-daily" aria-label="KONO’s day">{d.items.map(i=><li key={i.id} className={i.done?'is-done':''}><span className="pet-daily-icon" aria-hidden="true"><KonoArt e={i.icon}/></span><span>{i.label}</span>{i.id==='game'&&!i.done&&<button type="button" className="pet-go" onClick={pet.onArcade}>Play</button>}<span className="pet-daily-tick" aria-label={i.done?'done':'not yet'}>{i.done?'✓':''}</span></li>)}</ul>
+  {d.all&&!d.claimed&&<button type="button" className="pet-claim" onClick={pet.onClaim}><KonoArt e="🎁"/> Collect {DAILY_BONUS} <KonoArt e="🪙"/></button>}
   <div className={'pet-beach'+(looking?' is-looking':'')+(d.shell?' is-found':'')}>
-   <span className="pet-beach-scene" aria-hidden="true"><i className="pet-wave"/><i className="pet-shell">🐚</i></span>
-   {d.shell?<p>🐚 KONO already found today’s seashell. Come back tomorrow!</p>:<button type="button" disabled={looking} onClick={look}>{looking?'KONO is looking…':'🐚 Look for a seashell'}</button>}
+   <span className="pet-beach-scene" aria-hidden="true"><i className="pet-wave"/><i className="pet-shell"><KonoArt e="🐚"/></i></span>
+   {d.shell?<p><KonoArt e="🐚"/> KONO already found today’s seashell. Come back tomorrow!</p>:<button type="button" disabled={looking} onClick={look}>{looking?'KONO is looking…':<><KonoArt e="🐚"/> Look for a seashell</>}</button>}
   </div>
  </div>
 }
@@ -60,20 +61,20 @@ export function ProfilePanel({pet}:{pet:PetInfo}){
  const {growth:g}=pet,path=PATHS[pet.path],showPath=g.stage.id!=='baby'&&g.stage.id!=='little'
  return <div className="pet-profile">
   <div className="pet-card">
-   <div className="pet-card-top"><span className="pet-card-stage">{pet.form?pet.form.icon+' '+pet.form.name+' · '+g.stage.name:g.stage.icon+' '+g.stage.name}</span><span className="pet-card-hearts" aria-label={pet.hearts.level+' hearts: '+pet.hearts.title}>{'♥'.repeat(Math.min(5,pet.hearts.level))}{pet.hearts.level>5?' +'+(pet.hearts.level-5):''}</span></div>
+   <div className="pet-card-top"><span className="pet-card-stage"><KonoArt e={(pet.form??g.stage).icon}/> {pet.form?pet.form.name+' · '+g.stage.name:g.stage.name}</span><span className="pet-card-hearts" aria-label={pet.hearts.level+' hearts: '+pet.hearts.title}>{'♥'.repeat(Math.min(5,pet.hearts.level))}{pet.hearts.level>5?' +'+(pet.hearts.level-5):''}</span></div>
    <img className="pet-card-kono" src={paintPose('/garden/kono/happy.webp',pet.look)} alt="" style={{'--kono-scale':g.stage.scale} as React.CSSProperties}/>
    <h3>KONO</h3>
    <p className="pet-card-note">{pet.form?.note??g.stage.note}</p>
    <dl>
-    <div><dt>Personality</dt><dd>{pet.traits.map(t=><span key={t.id} className="pet-trait">{t.icon} {t.name}</span>)}</dd></div>
-    {showPath&&<div><dt>{g.stage.id==='grown'?'Became':'Growing into'}</dt><dd>{path.icon} {path.name}: {path.note}</dd></div>}
+    <div><dt>Personality</dt><dd>{pet.traits.map(t=><span key={t.id} className="pet-trait"><KonoArt e={t.icon}/> {t.name}</span>)}</dd></div>
+    {showPath&&<div><dt>{g.stage.id==='grown'?'Became':'Growing into'}</dt><dd><KonoArt e={path.icon}/> {path.name}: {path.note}</dd></div>}
     <div><dt>Loves</dt><dd>{pet.traits[0].likes}</dd></div>
-    {pet.topSnack&&<div><dt>Favorite food</dt><dd>{pet.topSnack.emoji} {pet.topSnack.name}</dd></div>}
+    {pet.topSnack&&<div><dt>Favorite food</dt><dd><KonoArt e={pet.topSnack.emoji}/> {pet.topSnack.name}</dd></div>}
     {pet.birthday&&<div><dt>Birthday</dt><dd>{new Date(pet.birthday+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'})} · {ago(pet.birthday)}</dd></div>}
     <div><dt>Best friend</dt><dd>{pet.you} · {pet.hearts.title}</dd></div>
    </dl>
   </div>
-  <ol className="pet-stages" aria-label="Growing up">{STAGES.map(s=>{const reached=STAGES.indexOf(s)<=STAGES.indexOf(g.stage);return <li key={s.id} className={(reached?'is-reached':'')+(s.id===g.stage.id?' is-now':'')}><span aria-hidden="true">{reached?s.icon:'?'}</span><small>{s.name}</small></li>})}</ol>
+  <ol className="pet-stages" aria-label="Growing up">{STAGES.map(s=>{const reached=STAGES.indexOf(s)<=STAGES.indexOf(g.stage);return <li key={s.id} className={(reached?'is-reached':'')+(s.id===g.stage.id?' is-now':'')}><span aria-hidden="true">{reached?<KonoArt e={s.icon}/>:'?'}</span><small>{s.name}</small></li>})}</ol>
   <FormBook forms={pet.forms}/>
   <button type="button" className="pet-save" onClick={()=>void saveCard(pet)}>📸 Save KONO’s card</button>
   {g.next&&<p className="pet-next">{g.toNext} more bond point{g.toNext===1?'':'s'} until KONO is a {g.next.name.toLowerCase()}. Finish work, care for KONO every day and grant its wishes.</p>}
@@ -87,7 +88,7 @@ function FormBook({forms}:{forms:Form[]}){
  return <section className="pet-forms" aria-label="Form book">
   <h3>Form book <small>{seen.size} of {FORMS.length} found</small></h3>
   {(['teen','adult'] as const).map(phase=><div key={phase} className="pet-forms-row"><b>{phase==='teen'?'Teen':'Grown-up'}</b><ul>{FORMS.filter(f=>f.phase===phase).map(f=>{const got=seen.has(f.id);return <li key={f.id} className={(got?'is-found':'')+(f.rare?' is-rare':'')} title={got?f.note:f.how}>
-   <img src={paintPose('/garden/kono/happy.webp',f.id)} alt="" loading="lazy"/><span>{got?f.name:'???'}</span><small>{got?f.icon:f.how}</small>
+   <img src={paintPose('/garden/kono/happy.webp',f.id)} alt="" loading="lazy"/><span>{got?f.name:'???'}</span><small>{got?<KonoArt e={f.icon}/>:f.how}</small>
   </li>})}</ul></div>)}
  </section>
 }
