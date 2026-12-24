@@ -30,7 +30,7 @@ export const giftHow=(g:Gift)=>'A friendship gift at '+g.level+' hearts.'
  * 2 for each find and 3 for each friend's visit. */
 export function bondPoints(credits:number,log:CareEvent[]):number{
  const count=(kind:CareEvent['kind'])=>new Set(log.filter(e=>e.kind===kind).map(e=>e.id)).size
- return Math.max(0,credits)+3*count('bond')+3*count('wish')+2*count('find')+3*count('visit')
+ return Math.max(0,credits)+3*count('bond')+3*count('wish')+2*count('find')-new Set(log.filter(e=>e.id.startsWith('errand-')).map(e=>e.id)).size+3*count('visit')
 }
 export function bondLevel(points:number):BondLevel{
  const level=THRESHOLDS.filter(t=>points>=t).length

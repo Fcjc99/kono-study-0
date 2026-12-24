@@ -34,7 +34,6 @@ export const SANCTUARY_EVENTS = {
   enterHome: 'sanctuary:kono-enter-home',
   konoInside: 'sanctuary:kono-inside',
   leaveHome: 'sanctuary:kono-leave-home',
-  visitor: 'sanctuary:visitor',
   goSee: 'sanctuary:kono-go-see',
   state: 'sanctuary:state',
 } as const

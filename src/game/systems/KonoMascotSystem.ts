@@ -370,7 +370,7 @@ export class KonoMascotSystem {
     // without new art, but a believable one on its own.
     const weatherSpeed = this.isSheltering() ? phaseSpeed * 0.78 : phaseSpeed
     // Off to do something together, KONO hurries (excited), whatever its mood.
-    const speed = (this.reducedMotion ? weatherSpeed * 0.48 : weatherSpeed) * (this.pendingActivity ? 3.4 : this.moodPace())
+    const speed = (this.reducedMotion ? weatherSpeed * 0.48 : weatherSpeed) * (this.pendingActivity || (this.hurry && this.forcedTarget) ? 3.4 : this.moodPace())
     const delta = Number.isFinite(deltaSeconds) ? Phaser.Math.Clamp(deltaSeconds, 0, 0.034) : 0
     const step = Math.min(distance, speed * delta)
 
@@ -536,6 +536,10 @@ export class KonoMascotSystem {
   }
 
 
+  private hurry = false
+  /** Open ground: not in the pond, off the edge or under a decoration. */
+  isOpen(point: { x: number; y: number }): boolean { return this.isWalkablePoint(point) }
+
   private isWalkablePoint = (point: { x: number; y: number }): boolean => {
     if (point.x < 0.18 || point.x > 0.82 || point.y < 0.20 || point.y > 0.80) return false
     if (insideEllipse(point, POND_EXCLUSION)) return false
@@ -572,12 +576,13 @@ export class KonoMascotSystem {
 
   /** Come and see: KONO walks over to a spot on the island (0..1 across it) and looks pleased there, with
    * `icon` floating up. A tap on the island, or a decoration you just placed. Not at night or while inside. */
-  goSee(payload: { x: number; y: number; icon?: string } | null): void {
+  goSee(payload: { x: number; y: number; icon?: string; hurry?: boolean } | null): void {
     if (!payload || !this.sprite || this.inside || this.phase === 'night' || this.pendingActivity) return
     const point = { x: Phaser.Math.Clamp(payload.x, 0.05, 0.95), y: Phaser.Math.Clamp(payload.y, 0.05, 0.95) }
     const spot = this.isWalkablePoint(point) ? point : { ...NAV_NODES[this.closestNode(point)] }
     this.pendingReaction = 'kono-happy'
     this.pendingIcon = payload.icon ?? null
+    this.hurry = payload.hurry ?? false
     this.forcedTarget = true
     this.navigateTo(spot)
     if (this.reducedMotion) {
@@ -884,7 +889,9 @@ export class KonoMascotSystem {
     this.balloon = null
     const raw = (payload?.text ?? '').trim()
     if (!raw || !this.sprite) return
-    const text = raw.length > 90 ? raw.slice(0, 88).trimEnd() + '…' : raw
+    // On a phone's small island just the start fits (the card below says all of it).
+    const most = this.bounds.height < 400 ? 46 : 90, first = raw.match(/^.+?[.!?](?=\s)/u)?.[0]
+    const text = raw.length <= most ? raw : first && first.length <= most ? first : raw.slice(0, most - 2).trimEnd() + '…'
     const label = this.scene.add.text(0, 0, text, { fontSize: '13px', fontFamily: 'system-ui, sans-serif', fontStyle: '600', color: '#2a2233', align: 'center', wordWrap: { width: 196, useAdvancedWrap: true }, lineSpacing: 2, padding: { x: 1, y: 1 } }).setOrigin(0.5, 1)
     const w = Math.max(48, label.width + 18), h = label.height + 12
     const box = this.scene.add.graphics()
@@ -912,7 +919,8 @@ export class KonoMascotSystem {
   private placeTalk(): void {
     if (!this.sprite) return
     const shown = !this.inside
-    if (this.nameTag) this.nameTag.setVisible(shown).setDepth(this.sprite.depth + 0.01).setPosition(Math.round(this.sprite.x), Math.round(this.sprite.y + this.sprite.displayHeight * 0.12 + 10))
+    // A little smaller on a phone's island, so it doesn't cover its friends' names.
+    if (this.nameTag) this.nameTag.setScale(Phaser.Math.Clamp(this.bounds.height / 560, 0.8, 1)).setVisible(shown).setDepth(this.sprite.depth + 0.01).setPosition(Math.round(this.sprite.x), Math.round(this.sprite.y + this.sprite.displayHeight * 0.12 + 10))
     if (!this.balloon) return
     if (this.scene.time.now > this.balloonUntil) {
       const b = this.balloon

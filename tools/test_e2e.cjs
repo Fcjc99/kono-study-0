@@ -3474,6 +3474,33 @@ test('KONO’s corner: the snack tray feeds the snack you pick (a new kind goes 
  await notes.uncheck()
  await waitFor(()=>cloud.users.alice.plan.data.settings.konoNotes===false,'the setting never reached the account')
 })
+test('Friends on the island: two neighbors with a favor each; Mochi’s starts from the face or a tap, KONO helps until it’s done, the keepsake is saved once and joins the finds, the parcel opens once, and it passes axe',async({context,page})=>{
+ const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId,log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ await page.clock.install({time:new Date('2026-05-05T15:00:00')});await page.clock.resume()
+ await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Sanctuary')
+ const island=(await kono(page)).locator('.wb-island'),here=island.getByRole('list',{name:'On the island today'})
+ const mochi=here.getByRole('button',{name:'Mochi the cat, needs a hand'});await mochi.waitFor()
+ await here.getByRole('button',{name:'Puddle the duck, needs a hand'}).waitFor()
+ await page.waitForTimeout(3000)
+ await mochi.click()
+ const favor=island.getByRole('group',{name:'Mochi’s favor'});await favor.waitFor()
+ await island.getByRole('status').filter({hasText:/^Mochi: ./}).waitFor()
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');await page.addScriptTag({content:axeSrc})
+ assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('.isl-friends'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | '))),[])
+ // Putting it off costs nothing: the "!" is back.
+ await favor.getByRole('button',{name:'Not now'}).click();await mochi.waitFor();await mochi.click()
+ for(let i=0;i<6&&await favor.count();i++){const was=await favor.locator('p').innerText();await favor.getByRole('button',{name:'KONO, help!'}).click();await page.waitForFunction(t=>document.querySelector('.isl-favor p')?.innerText!==t,was,{timeout:12000})}
+ await favor.waitFor({state:'detached'})
+ await waitFor(()=>log().some(e=>e.id==='errand-2026-05-05-cat'),'the keepsake never reached the account')
+ const kept=log().filter(e=>e.id==='errand-2026-05-05-cat');assert.equal(kept.length,1);assert.equal(kept[0].kind,'find');assert.ok(['yarn','felt-fish'].includes(kept[0].item))
+ await here.getByRole('button',{name:'Mochi the cat',exact:true}).waitFor()
+ const parcel=here.getByRole('button',{name:'Open the parcel'})
+ if(await parcel.count()){await parcel.click();await waitFor(()=>log().some(e=>e.id==='event-2026-05-05'),'the parcel never opened');await parcel.waitFor({state:'detached'})}
+ // Tucked in for the night: everyone has gone home.
+ await page.clock.setFixedTime(new Date('2026-05-05T22:30:00'));await page.reload();await heading(page,'Sanctuary')
+ await island.getByRole('group',{name:'KONO’s stats'}).waitFor();assert.equal(await here.count(),0)
+})
+
 test('The island’s status bar: KONO’s level, HP (full) and MP (happy) bars and an EXP bar, like a game HUD, and it steps aside while decorating',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))

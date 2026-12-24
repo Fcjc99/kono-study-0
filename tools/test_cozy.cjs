@@ -22,6 +22,33 @@ test('decor that does something: a home, a pond and a study spot each turn on a 
  assert.equal(p.withPerks({rested:90,happy:90,asleep:false},all).rested,90,'never lowers anything')
  assert.equal(p.withPerks({rested:20,happy:40,asleep:true},all).rested,20,'a sleeping KONO is resting already')
 })
+test('friends on the island: never empty, met friends and the visitor come by, two different favors a day, each done once and never carried over',()=>{
+ const f=load('src/store/islandFriends.ts'),day='2026-05-04',visit=(id,d)=>({id:'visit-'+d,kind:'visit',at:d+'T12:00:00.000Z',item:id})
+ assert.equal(f.residents([],day,null).map(x=>x.id).join(),'cat,duck','a new island has two neighbors')
+ const log=[visit('fox','2026-04-01'),visit('owl','2026-04-09'),visit('frog','2026-04-20'),visit('bunny','2026-04-27')]
+ const here=f.residents(log,day,'bunny');assert.equal(here.length,3);assert.equal(here[0].id,'bunny','today’s visitor first');assert.equal(new Set(here.map(x=>x.id)).size,3)
+ assert.equal(f.residents(log,day,'bunny').map(x=>x.id).join(),here.map(x=>x.id).join(),'every device agrees')
+ for(let d=1;d<=28;d++){const today='2026-06-'+String(d).padStart(2,'0'),a=f.favorFor(here,here[0].id,log,today),b=f.favorFor(here,here[1].id,log,today);assert.ok(a&&b&&a.kind!==b.kind&&a.n>=3&&a.n<=5);assert.equal(f.favorFor(here,here[2].id,log,today),null,'only two ask')}
+ const done=[...log,f.favorEvent('bunny',f.keepsakeFor('bunny',new Map(),day),day,new Date(day+'T15:00:00'))]
+ assert.equal(f.favorFor(here,'bunny',done,day),null);assert.ok(f.favorFor(here,'bunny',done,'2026-05-05'))
+ const winter=[...Array(9)].map((_,i)=>f.favorFor(here,here[0].id,log,'2026-12-1'+i)).find(x=>x.kind==='catch');assert.equal(winter.thing,'snowflake')
+})
+test('keepsakes: two from every friend, a new one first, kept as finds that never count as focus sessions or shop stock, and worth a little',()=>{
+ const f=load('src/store/islandFriends.ts'),n=load('src/store/konoFinds.ts'),c=load('src/store/konoCoins.ts'),b=load('src/store/konoBond.ts'),s=load('src/store/konoShops.ts'),{FRIENDS}=load('src/store/konoFriends.ts')
+ for(const friend of FRIENDS){
+  const theirs=n.FINDS.filter(x=>x.friend===friend.id);assert.equal(theirs.length,2,friend.id)
+  for(const k of theirs)assert.ok(fs.existsSync(path.join(root,'public',n.findSrc(k.id))),k.id+' has art')
+  const first=f.keepsakeFor(friend.id,new Map(),'d'),second=f.keepsakeFor(friend.id,new Map([[first.id,1]]),'d');assert.notEqual(first.id,second.id)
+  assert.equal(f.keepsakeFor(friend.id,new Map(theirs.map(k=>[k.id,1])),'d').friend,friend.id,'after both, one of theirs again')
+ }
+ assert.equal(new Set(n.FINDS.map(x=>x.id)).size,n.FINDS.length)
+ const e=f.favorEvent('cat',f.keepsakeFor('cat',new Map(),'2026-05-04'),'2026-05-04',new Date('2026-05-04T15:00:00'))
+ assert.equal(n.foundCounts([e]).get(e.item),1);assert.equal(n.focusSessions([e]),0)
+ assert.equal(c.coinBalance(0,[e]),c.PER_FAVOR);assert.equal(c.coinBalance(0,[{...e,id:'x'}]),c.PER_FIND)
+ assert.equal(b.bondPoints(0,[e]),1);assert.equal(b.bondPoints(0,[{...e,id:'x'}]),2)
+ for(let d=10;d<30;d++)assert.ok(s.treasureStock(new Map(),'2026-05-'+d).every(x=>!n.FINDS.find(y=>y.id===x.id).friend),'never sold')
+ for(let r=0;r<1;r+=.01)assert.ok(!n.findFor(60,r,new Map(),'2026-05-04').friend,'never from a focus session')
+})
 test('collection books: the Visitor Book (friends, presents) and the Island Album (everything else), counted from what is kept',()=>{
  const a=load('src/store/konoAlbum.ts')
  const sections=a.albumSections({paints:new Set(),furniture:new Map(),today:'2026-10-01',outfits:new Set(['beanie']),found:new Map(),met:new Map([['otter',1]]),tried:new Set(),stickers:new Set(),presents:new Set(),gifts:new Set()})

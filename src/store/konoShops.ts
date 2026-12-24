@@ -29,7 +29,7 @@ export function outfitStock(owned:Set<OutfitId>,today:string):ShopItem[]{
 export const findPrice=(f:Find)=>f.tier==='common'?40:f.tier==='uncommon'?90:f.tier==='rare'?220:120
 /** Three treasures a day that KONO hasn't found yet (seasonal ones in their season). */
 export function treasureStock(found:Map<string,number>,today:string):ShopItem[]{
- return FINDS.filter(f=>!found.has(f.id)&&(!f.season||inSeasonWindow(f.season,today))).sort((a,b)=>hash(today+'find'+a.id)-hash(today+'find'+b.id)).slice(0,3)
+ return FINDS.filter(f=>!f.friend&&!found.has(f.id)&&(!f.season||inSeasonWindow(f.season,today))).sort((a,b)=>hash(today+'find'+a.id)-hash(today+'find'+b.id)).slice(0,3)
   .map(f=>({key:'find:'+f.id,kind:'find',id:f.id,name:f.name,price:findPrice(f),img:findSrc(f.id)}))
 }
 /** Every color, owned or not (owned ones are worn from the shop). */
