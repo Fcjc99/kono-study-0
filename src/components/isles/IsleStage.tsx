@@ -52,7 +52,7 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  useLayoutEffect(()=>{const el=stage.current!;const read=()=>setView({w:el.clientWidth,h:el.clientHeight});read();const o=new ResizeObserver(read);o.observe(el);return()=>o.disconnect()},[])
  const W=Math.round(Math.max(view.w*1.18,view.h*1.16/ASPECT,860)),H=Math.round(W*ASPECT),size=Math.round(Math.max(74,W*.07))
  const place=useRef({q:start,to:null as Point|null,then:null as (()=>void)|null,cx:0,cy:0,fresh:true,look:null as Point|null}),keys=useRef(new Set<string>()),pad=useRef(0)
- useEffect(()=>{pad.current=panel?Math.min(230,view.h*.3):0;place.current.look=null},[panel,view.h])
+ useEffect(()=>{pad.current=panel?Math.min(230,view.h*.3):0;const s=place.current,o=panel?.kind==='sketch'?panel.out:null,q=o?.hops[(hops[o.critter.id]??0)%o.hops.length];s.look=q?{x:(q.x+s.q.x)/2,y:(q.y+s.q.y)/2}:null},[hops,panel,view.h])
  useEffect(()=>{
   if(!view.w)return
   let raf=0,before=performance.now();const s=place.current;s.fresh=true
