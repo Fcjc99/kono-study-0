@@ -53,7 +53,9 @@ export default function LanternIsles({close,who,log,tasks,coins,owned,paint,outf
  // One of KONO's friends comes along; once the lantern is lit, a second one does too.
  const neighborsOn=(i:Isle)=>hour==='late'?[]:friends.map((_,k)=>friends[(shift+ISLES.indexOf(i)+k)%friends.length]).slice(0,done.lit.has(i.id)?2:1)
  const bag=(Object.entries(carry.bag) as [Material,number][]).filter(([m,n])=>n>0&&isle?.materials.includes(m))
- return createPortal(<dialog ref={ref} className={'isles light-'+light} aria-label="The Lantern Isles" onCancel={e=>{e.preventDefault();back()}}>
+ return createPortal(<dialog ref={ref} className={'isles light-'+light} aria-label="The Lantern Isles" onCancel={e=>{e.preventDefault();back()}} onClose={close}
+  // A browser may close a dialog outright on a second quick Escape, so the key is handled here first.
+  onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!e.repeat)back()}}}>
   {isle?<IsleStage key={isle.id} isle={isle} done={done} today={today} hour={hour} light={light} log={log} tasks={tasks} carry={carry} setCarry={setCarry} coins={coins} owned={owned} neighbors={neighborsOn(isle)} paint={paint} outfit={outfit} sound={sound} onEvent={onEvent} onBuy={onBuy} onMap={toMap} busy={journal} escapeRef={escapeRef}/>
   :<div className="chart">
    <div className="chart-sea"><img src="/garden/world/world-map.webp" alt="" draggable={false}/>

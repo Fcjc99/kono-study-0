@@ -145,7 +145,7 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
   window.setTimeout(()=>{setLighting(false);talk('The lantern is lit',<p>{isle.after}</p>,{art:artSrc('lantern-lit'),actions:[{label:'Look at the map',main:true,onClick:onMap}]})},still()?300:3600)
  }
  const shut=()=>{const after=panel?.kind==='talk'?panel.after:undefined;setPanel(null);setMood('calm');walker.current?.pose(null);after?.();stage.current?.focus({preventScroll:true})}
- useEffect(()=>{escapeRef.current=()=>{if(!panel)return false;shut();return true};return()=>{escapeRef.current=null}})
+ useLayoutEffect(()=>{escapeRef.current=()=>{if(!panel)return false;shut();return true};return()=>{escapeRef.current=null}})
  const hopTo=(o:Out)=>o.hops[(hops[o.critter.id]??0)%o.hops.length]
  const tip=nextUp(isle,done,needs,out,!!page),dark=light==='night'?1:light==='day'?0:.55
  return <div className={'stage is-'+isle.id+' light-'+light+(lit||lighting?' has-light':'')+(lighting?' is-lighting':'')+(panel?' has-panel':'')} ref={stage} tabIndex={-1}>
