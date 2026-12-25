@@ -32,6 +32,7 @@ import { KonoInteractionSystem, type KonoLandmarkId } from '../systems/KonoInter
 import { KonoMascotSystem } from '../systems/KonoMascotSystem'
 import { HalloweenSystem } from '../systems/HalloweenSystem'
 import { FriendsSystem } from '../systems/FriendsSystem'
+import { HarborSystem } from '../systems/HarborSystem'
 import { WinterSystem } from '../systems/WinterSystem'
 import { SpringSystem } from '../systems/SpringSystem'
 import { islandMapPath, isIslandSeason, type IslandSeason } from '../sanctuary/season'
@@ -84,6 +85,7 @@ export default class Stage0Scene extends Phaser.Scene {
   private winter: WinterSystem | null = null
   private spring: SpringSystem | null = null
   private friends: FriendsSystem | null = null
+  private harbor: HarborSystem | null = null
   private season: IslandSeason | null = null
   private fluid!: FluidSystem
   private clouds!: CloudSystem
@@ -210,6 +212,8 @@ export default class Stage0Scene extends Phaser.Scene {
     const kono = this.konoMascot
     this.friends = new FriendsSystem(this, { at: () => kono.getNormalizedPosition(), open: p => kono.isOpen(p), send: p => kono.goSee({ ...p, icon: '✨', hurry: true }) })
     this.friends.create(this.blend.dominant, this.settings.reducedMotion, this.season === 'winter' || this.season === 'valentine')
+    this.harbor = new HarborSystem(this)
+    this.harbor.create(this.blend.dominant, this.settings.reducedMotion)
     this.evolutionCoordinator = new EvolutionCoordinator(
       this,
       (change, animate) => this.applyEvolutionChange(change, animate),
@@ -379,6 +383,7 @@ export default class Stage0Scene extends Phaser.Scene {
     this.winter?.setReducedMotion(reducedMotion)
     this.spring?.setReducedMotion(reducedMotion)
     this.friends?.setReducedMotion(reducedMotion)
+    this.harbor?.setReducedMotion(reducedMotion)
     this.evolutionCoordinator.setReducedMotion(reducedMotion)
     this.rescheduleAmbientSystems()
   }
@@ -484,6 +489,7 @@ export default class Stage0Scene extends Phaser.Scene {
     this.winter?.setPhase(nextBlend.dominant)
     this.spring?.setPhase(nextBlend.dominant)
     this.friends?.setPhase(nextBlend.dominant)
+    this.harbor?.setPhase(nextBlend.dominant)
     this.emitState()
   }
 
@@ -520,6 +526,7 @@ export default class Stage0Scene extends Phaser.Scene {
     this.critters.setKonoPosition(this.konoMascot.getNormalizedPosition())
     this.critters.update(timeMs, environment)
     this.friends?.update(timeMs, dt)
+    this.harbor?.update(timeMs)
 
     this.stateEmitClock += dt
     if (this.stateEmitClock >= 0.5) {
@@ -720,6 +727,7 @@ export default class Stage0Scene extends Phaser.Scene {
     this.winter?.resize(this.sceneBounds)
     this.spring?.resize(this.sceneBounds)
     this.friends?.resize(this.sceneBounds)
+    this.harbor?.resize(this.sceneBounds)
     this.evolutionCoordinator.resize(this.sceneBounds)
   }
 
@@ -777,6 +785,8 @@ export default class Stage0Scene extends Phaser.Scene {
     this.spring = null
     this.friends?.destroy()
     this.friends = null
+    this.harbor?.destroy()
+    this.harbor = null
     this.fluid.destroy()
     this.clouds.destroy()
     this.atmosphere.destroy()

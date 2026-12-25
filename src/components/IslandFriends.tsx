@@ -9,14 +9,17 @@ import {chapter,favorsFor,HEARTS,OLD_FRIENDS,VOICES} from '../store/friendStorie
 import {FOUND_YOU,favorEvent,favorFor,keepsakeFor,residents,thanksLine,type Favor} from '../store/islandFriends'
 import {findSrc,foundCounts,type Find} from '../store/konoFinds'
 import {friendSrc,type Friend} from '../store/konoFriends'
+import {progress} from '../store/lanternIsles'
 import {surpriseEvent,surpriseEventId,surpriseText,surpriseToday} from '../store/konoCoins'
 
 /** Who's on the island today, over its top corner: a face for each friend (with a "!" when they'd like a favor;
  * tapping the face is the same as tapping them on the island), today's parcel, and how the favor is going, with
  * KONO to help. The friends themselves live in the game (systems/FriendsSystem). */
-export default function IslandFriends({who,today,log,visitor,night,sound,onEvent,onNews}:{
+export default function IslandFriends({who,today,log,visitor,night,sound,onEvent,onNews,onSail}:{
  who:string;today:string;log:CareEvent[];visitor:string|null;night:boolean;sound:boolean
  onEvent:(e:CareEvent)=>void;onNews:(line:string,icon?:string)=>void
+ /** The boat in the cove was tapped (components/isles). */
+ onSail:()=>void
 }){
  const friends=useMemo(()=>residents(log,today,visitor),[log,today,visitor])
  const [favor,setFavor]=useState<Favor|null>(null),[got,setGot]=useState(0),[heard,setHeard]=useState(''),[thanks,setThanks]=useState<{friend:Friend;keep:Find;fresh:boolean;count:number}|null>(null)
@@ -24,6 +27,8 @@ export default function IslandFriends({who,today,log,visitor,night,sound,onEvent
  const asking=(id:string)=>!!favorFor(friends,id,log,today)
  useEffect(()=>{tell('friends',friends.map(f=>({id:f.id,name:f.name.split(' ')[0],asks:!!favorFor(friends,f.id,log,today),chats:VOICES[f.id]?.chats??[]})))},[friends,log,today])
  useEffect(()=>{tell('away',night)},[night])
+ useEffect(()=>{const p=progress(log);tell('lit',p.arrived.size?[...p.lit]:['new'])},[log])
+ useEffect(()=>hear('sail',onSail),[onSail])
  useEffect(()=>{tell('parcel',parcel)},[parcel])
  useEffect(()=>{tell('favor',favor?{friend:favor.friend.id,kind:favor.kind,thing:favor.thing,n:favor.n}:null)},[favor])
  useEffect(()=>()=>{tell('favor',null);tell('parcel',false);tell('friends',[])},[])

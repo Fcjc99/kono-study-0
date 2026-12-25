@@ -5,11 +5,11 @@ export type BusFriend={id:string;name:string;asks:boolean;chats:string[]}
 export type BusFavor={friend:string;kind:'gather'|'catch'|'seek';thing:string;n:number}
 type Said={
  /** To the island. */
- friends:BusFriend[];favor:BusFavor|null;parcel:boolean;say:{friend:string;text:string};help:null;away:boolean
- /** From the island: a friend or the parcel was tapped, and how many of a favor's things are done. */
- tapFriend:string;tapParcel:null;got:number
+ friends:BusFriend[];favor:BusFavor|null;parcel:boolean;say:{friend:string;text:string};help:null;away:boolean;lit:string[]
+ /** From the island: a friend, the parcel or the boat was tapped, and how many of a favor's things are done. */
+ tapFriend:string;tapParcel:null;got:number;sail:null
 }
-const KEPT=['friends','favor','parcel','away'] as const
+const KEPT=['friends','favor','parcel','away','lit'] as const
 const last:Partial<Said>={},hears=new Map<keyof Said,Set<(v:never)=>void>>()
 export function tell<K extends keyof Said>(what:K,value:Said[K]){
  if((KEPT as readonly string[]).includes(what))last[what]=value

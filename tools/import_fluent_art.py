@@ -203,6 +203,33 @@ write('strip', 'parasol', cut(src('26f1-fe0f'), lambda x, y, r, g, b: (y < .7) &
 
 for c in ICONS: write('icons', c.split('-')[0], src(c), 30, 30, 20)
 
+# --- The Lantern Isles (store/lanternIsles.ts): the animals KONO sketches, the neighbors, the boat, what
+# KONO picks up, and the lanterns (KONO's own painted post, lit and gone out).
+def driftwood():
+    im = recolor(src('1fab5'), (112, 88, 72), (226, 206, 178)).rotate(78, expand=True, resample=Image.BICUBIC); return trim(im)
+def boat():
+    b = cut(src('26f5'), lambda x, y, r, g, b: ~((y > .74) & (b > r + 30))); return trim(b)
+def lantern(lit):
+    im = ours('strip/lantern-afternoon.webp')
+    if lit: return im
+    a = np.asarray(im).astype(float).copy(); h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w]; glass = (x > w * .66) & (y > h * .2) & (y < h * .56) & (a[..., 0] > 120)
+    l = a[..., :3].mean(-1, keepdims=True); a[..., :3] = np.where(glass[..., None], l * .42 + np.array([18, 22, 34]), a[..., :3]); return Image.fromarray(a.clip(0, 255).astype('uint8'), 'RGBA')
+def star_crack():
+    im = Image.new('RGBA', (22, 14), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = (96, 58, 40, 255)
+    for q in ((1, 7, 20, 7), (5, 1, 16, 12), (16, 1, 5, 12), (11, 0, 11, 13)): d.line(q, fill=c)
+    d.rectangle((9, 6, 12, 8), fill=(54, 30, 24, 255)); return im
+CRITTERS = {'crab': '1f980', 'lobster': '1f99e', 'octopus': '1f419', 'jellyfish': '1fabc', 'puffer': '1f421', 'reef-fish': '1f420', 'seal': '1f9ad', 'flamingo': '1f9a9',
+            'ladybug': '1f41e', 'chipmunk': '1f43f-fe0f', 'snail': '1f40c', 'caterpillar': '1f41b', 'deer': '1f98c', 'badger': '1f9a1', 'bat': '1f987', 'beetle': '1fab2',
+            'hare': '1f407', 'cardinal': '1f426', 'reindeer': lambda: recolor(src('1f98c'), (74, 66, 72), (226, 220, 220)), 'raven': '1f426-200d-2b1b', 'swan': '1f9a2', 'goose': '1fabf', 'mouse': '1f401',
+            'winter-moth': lambda: recolor(src('1f98b'), (110, 96, 104), (240, 230, 214))}
+NEIGHBORS = {'otter': '1f9a6', 'beaver': '1f9ab', 'penguin': '1f427'}
+MATERIALS = {'wood': driftwood, 'shell': '1f41a', 'fern': '1f33f', 'mushroom': '1f344', 'pinecone': pinecone, 'ice': '1f9ca'}
+for n, c in {**CRITTERS, **NEIGHBORS}.items(): write('isles', n, find(c), 60, 54, 28)
+for n, c in MATERIALS.items(): write('isles', 'm-' + n, find(c), 30, 30, 20)
+for n, c in {'page': '1f4dc', 'journal': '1f4d6', 'pencil': '270f-fe0f', 'map': '1f5fa-fe0f'}.items(): write('isles', n, src(c), 32, 32, 20)
+write('isles', 'boat', boat(), 64, 60, 28); save('isles', 'dig', up(star_crack(), 2))
+for n, lit in (('lantern-lit', True), ('lantern-out', False)): save('isles', n, up(lantern(lit), 2))
+
 allow = os.path.join(ROOT, 'tools/public-allowlist.json'); listed = json.load(open(allow))
 listed += [p for p, _ in made if p not in listed]
 open(allow, 'w').write('[\n' + ',\n'.join(' ' + json.dumps(p) for p in listed) + '\n]\n')

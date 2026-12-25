@@ -38,7 +38,7 @@ type Done={id:string;done:boolean;completedAt?:string;estimatedMinutes?:number;s
 
 const HOUR=3_600_000,DAY=24*HOUR
 /** Snacks stay in the pantry for two weeks after the work is finished; the log keeps a month. */
-export const TREAT_DAYS=14,LOG_DAYS=30,LOG_MAX=600
+export const TREAT_DAYS=14,LOG_DAYS=30,LOG_MAX=600,LOG_SAFE=4000
 /** A pat counts toward "happy" once every ten minutes (more taps still get a reaction). */
 export const PET_EVERY_MS=10*60_000
 /** Play time with KONO (a break game from KONO's corner) counts once an hour. */
@@ -170,6 +170,8 @@ export function careMeters(log:CareEvent[],tasks:Done[],now:Date,away=false):Kon
  return {full:Math.round(full),rested,happy:Math.round(happy),asleep,away:false}
 }
 
+/** Entries that stay for good (what KONO owns, found, won and grew into); the rest are everyday ones. */
+const kept=(e:CareEvent)=>e.kind==='evolve'||e.kind==='gen'||e.kind==='petpet'||e.kind==='wish'||e.kind==='find'||e.kind==='visit'||e.kind==='bond'||e.kind==='taste'||e.kind==='gift'||e.kind==='coin'||e.kind==='buy'||e.kind==='bank'
 /** Adds a feeding or pat, dropping entries older than a month (and keeping at most 300). A pat within
  * ten minutes of the last one isn't saved. */
 export function addCareEvent(state:KonoCareState|undefined,profileId:string,event:CareEvent,now:Date):KonoCareState{
@@ -178,7 +180,6 @@ export function addCareEvent(state:KonoCareState|undefined,profileId:string,even
  // cared for count toward the bond (store/konoBond), and the outfit KONO has on stays on: all are kept.
  const lastWear=all.filter(e=>e.kind==='wear').sort((a,b)=>a.at.localeCompare(b.at)).at(-1),lastPaint=all.filter(e=>e.kind==='paint').sort((a,b)=>a.at.localeCompare(b.at)).at(-1)
  // Coins won and things bought are kept too (old months are folded into one entry, see foldCoins).
- const kept=(e:CareEvent)=>e.kind==='evolve'||e.kind==='gen'||e.kind==='petpet'||e.kind==='wish'||e.kind==='find'||e.kind==='visit'||e.kind==='bond'||e.kind==='taste'||e.kind==='gift'||e.kind==='coin'||e.kind==='buy'||e.kind==='bank'
  const log=all.filter(e=>kept(e)||e===lastWear||e===lastPaint||time(e.at)>=since)
  if((event.kind==='evolve'||event.kind==='gen'||event.kind==='wish'||event.kind==='exam'||event.kind==='nudge'||event.kind==='visit'||event.kind==='bond'||event.kind==='taste'||event.kind==='coin'||event.kind==='find')&&log.some(e=>e.id===event.id))return {profileId,log,...extras(state)}
  if(event.kind==='play'&&now.getTime()<nextPlayAt(log))return {profileId,log,...extras(state)}
@@ -236,7 +237,10 @@ export function readCareState(raw:unknown,profileId:string):KonoCareState{
   if(['coin','buy','bank'].includes(event.kind)){if(typeof x.n!=='number'||!Number.isInteger(x.n)||Math.abs(x.n)>1_000_000)return [];event.n=x.n}
   if(event.kind==='score'){if(typeof x.item!=='string'||!/^teeter:\d{4}-\d{2}-\d{2}$/.test(x.item)||typeof x.n!=='number'||!Number.isInteger(x.n)||x.n<0||x.n>999)return [];event.item=x.item;event.n=x.n}
   return [event]
- }).slice(-LOG_MAX)
+ })
+ // Over the cap, the oldest everyday entries go first: what KONO owns is never trimmed to make room.
+ for(let over=log.length-LOG_MAX,i=0;over>0&&i<log.length;)if(kept(log[i]))i++;else{log.splice(i,1);over--}
+ if(log.length>LOG_SAFE)log.splice(0,log.length-LOG_SAFE)
  const num=(v:unknown,lo:number,hi:number,fallback:number)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):fallback
  const house=(Array.isArray(value.house)?value.house:[]).flatMap((h:unknown):HouseItem[]=>{
   if(!h||typeof h!=='object')return []

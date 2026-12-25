@@ -70,7 +70,7 @@ export function findFor(minutes:number,roll:number,found:Map<string,number>,toda
  * counted from the finds they brought (not the ones from KONO's walks or the shop). */
 export const FOCUS_MILESTONES=[5,15,30,50,100]
 export const milestoneEventId=(n:number)=>'milestone-'+n
-export const focusSessions=(log:CareEvent[])=>log.filter(e=>e.kind==='find'&&e.id!==undefined&&!e.id.startsWith('land-')&&!e.id.startsWith('milestone-')&&!e.id.startsWith('errand-')).length
+export const focusSessions=(log:CareEvent[])=>log.filter(e=>e.kind==='find'&&e.id!==undefined&&!e.id.startsWith('land-')&&!e.id.startsWith('milestone-')&&!e.id.startsWith('errand-')&&!e.id.startsWith('isle-')).length
 export const nextMilestone=(sessions:number)=>FOCUS_MILESTONES.find(m=>m>sessions)
 export function milestoneFind(sessions:number,log:CareEvent[],found:Map<string,number>):Find|null{
  if(!FOCUS_MILESTONES.includes(sessions)||log.some(e=>e.id===milestoneEventId(sessions)))return null
