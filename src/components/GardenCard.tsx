@@ -226,14 +226,17 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
       if (disposed || !containerRef.current) return
 
       const current = bootSettingsRef.current
+      // Real screen pixels per CSS pixel, up to 2 (sharper than that can't be seen, and costs battery).
+      const density = isLiteDevice() ? 1 : Math.min(2, Math.max(1, window.devicePixelRatio || 1))
       game = new PhaserRuntime.Game({
         type: PhaserRuntime.AUTO,
         parent: containerRef.current,
-        width: WORLD_WIDTH,
-        height: WORLD_HEIGHT,
+        width: WORLD_WIDTH * density,
+        height: WORLD_HEIGHT * density,
         backgroundColor: '#cfe4ee',
         scene: [Stage0Scene],
-        scale: { mode: PhaserRuntime.Scale.RESIZE, autoCenter: PhaserRuntime.Scale.CENTER_BOTH },
+        // Sized by resizeGame below (the CSS fits it to its box), at the screen's own sharpness.
+        scale: { mode: PhaserRuntime.Scale.NONE, autoCenter: PhaserRuntime.Scale.NO_CENTER },
         fps: { target: 60, min: 30, forceSetTimeOut: false, smoothStep: true, limit: isLiteDevice() ? 30 : 0 },
         render: {
           // 22.7.14: full Sanctuary maps are high-resolution baked compositions.
@@ -243,6 +246,9 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
           roundPixels: false,
           powerPreference: 'high-performance',
           batchSize: 4096,
+          // One picture per draw: mixing many in one batch made some graphics chips drop half of a sprite
+          // now and then (a boat without its sail, a duck without its head).
+          maxTextures: 1,
           // Decorate mode calls game.loop.sleep() to stop the render loop and freeze the current
           // frame -- but WebGL's drawing buffer defaults to clearing itself after every composite
           // (preserveDrawingBuffer defaults to false), so once nothing is redrawing, the *next*
@@ -253,6 +259,7 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
         },
         callbacks: {
           preBoot: (bootingGame) => {
+            bootingGame.registry.set('sanctuaryDensity', density)
             bootingGame.registry.set('sanctuaryPhase', current.phase)
             bootingGame.registry.set('sanctuaryWeather', current.weather)
             bootingGame.registry.set('sanctuaryReducedMotion', current.reducedMotion)
@@ -338,7 +345,7 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
           const previous = lastCanvasSizeRef.current
           if (previous.width === width && previous.height === height) return
           lastCanvasSizeRef.current = { width, height }
-          game.scale.resize(width, height)
+          game.scale.resize(width * density, height * density)
         })
       }
       resizeGame()

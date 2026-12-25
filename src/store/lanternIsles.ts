@@ -208,7 +208,7 @@ export function nextUp(isle:Isle,done:Progress,needs:Need[],out:Out[],page:boole
   return fresh?'Somebody new is about. Go and sketch them.':page?'A page of Wren’s diary is tucked behind something here.':'All looked after. Sail on, or just sit a while.'
  }
  if(ready(needs))return 'Everything’s ready. Go and light the lantern!'
- if(out.some(o=>!done.drawn.has(o.critter.id))&&needs[2].have<needs[2].of)return 'Walk up to an animal, then hold to sketch it.'
+ if(out.some(o=>!done.drawn.has(o.critter.id))&&needs[2].have<needs[2].of)return 'Walk up to an animal and draw it.'
  const m=needs.find(n=>n.material&&n.have<n.of)
  if(m)return 'The lantern needs '+(m.of-m.have)+' more '+m.label+'.'
  if(page)return 'A page of Wren’s diary is tucked behind something here.'

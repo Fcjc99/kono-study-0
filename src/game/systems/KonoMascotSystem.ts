@@ -6,6 +6,7 @@ import type { DayPhase, SanctuaryWeather } from '../sanctuary/types'
 import type { KonoContextAction, KonoLandmarkId } from './KonoInteractionSystem'
 import { PHASE_LIGHT } from './sanctuaryLighting'
 import type { MascotObstacle } from '../data/buildAssets'
+import { LABEL_DEPTH, standDepth } from './DecorSystem'
 import { OUTFIT_FITS, POSE_HEADS, outfitBox, outfitSrcFor } from '../data/konoOutfits'
 
 const SOURCE_HEIGHT = 1_086
@@ -177,6 +178,8 @@ export class KonoMascotSystem {
   private lastFrameIndex = -1
   private destinationNode: NavNodeId | null = null
   private obstacles: MascotObstacle[] = []
+  /** Whether a spot is hidden behind something placed in Decorate (systems/DecorSystem), so snacks aren't dropped there. */
+  covered: (p: { x: number; y: number }) => boolean = () => false
   private focusCompanion = false
   // KONO's outfit (Decorate › Wardrobe): drawn over the sprite at the same scale, placed for each pose.
   private outfitImage: Phaser.GameObjects.Image | null = null
@@ -294,6 +297,16 @@ export class KonoMascotSystem {
    * now blocked, and clears any in-flight route through it, with no extra bookkeeping needed here. */
   setObstacles(obstacles: MascotObstacle[]): void {
     this.obstacles = obstacles
+  }
+
+  /** Where KONO and its dropped snacks are, while they can be seen (systems/DecorSystem). */
+  onShow(): { x: number; y: number }[] { return this.inside || !this.sprite?.visible ? [] : [this.position, ...(this.phase === 'night' ? [] : this.drops.map(d => d.at))] }
+  /** A tap at a spot on the canvas: true if it was KONO, or a snack on the ground. */
+  tapAt(x: number, y: number): boolean {
+    if (this.inside || !this.sprite?.visible) return false
+    const hit = this.sprite.getBounds().contains(x, y) ? this.sprite : this.drops.find(d => d.item.visible && d.item.getBounds().contains(x, y))?.item
+    hit?.emit('pointerdown')
+    return !!hit
   }
 
   getNormalizedPosition(): { x: number; y: number } {
@@ -600,7 +613,7 @@ export class KonoMascotSystem {
 
   private onGroundTap(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
     if (over.length || pointer.getDistance() > 10 || pointer.getDuration() > 600) return
-    this.goSeeScreen(pointer.x, pointer.y)
+    this.goSeeScreen(pointer.worldX, pointer.worldY)
   }
 
   /** A tap on the island at a screen point: KONO comes over. */
@@ -861,9 +874,9 @@ export class KonoMascotSystem {
     let at = { x: this.position.x, y: this.position.y + 0.06 }
     for (let i = 0; i < 30; i++) {
       const p = { x: this.position.x + Phaser.Math.FloatBetween(-0.16, 0.16), y: this.position.y + Phaser.Math.FloatBetween(0.02, 0.11) }
-      if (this.isWalkablePoint(p) && Math.hypot(p.x - this.position.x, p.y - this.position.y) > 0.06 && this.drops.every(d => Math.hypot(d.at.x - p.x, d.at.y - p.y) > 0.05)) { at = p; break }
+      if (this.isWalkablePoint(p) && !this.covered(p) && Math.hypot(p.x - this.position.x, p.y - this.position.y) > 0.06 && this.drops.every(d => Math.hypot(d.at.x - p.x, d.at.y - p.y) > 0.05)) { at = p; break }
     }
-    const glint = this.emoji('✦', DROP_FONT * 0.45).setDepth(RenderLayers.critters + 0.26 + at.y * 0.12).setAlpha(0)
+    const glint = this.emoji('✦', DROP_FONT * 0.45).setDepth(standDepth(at.y) - 0.001).setAlpha(0)
     const drop: (typeof this.drops)[number] = { icon, at, ...this.dropItem(icon, at), glint, dy: this.reducedMotion ? 0 : -5, sx: 1, sy: 1, g: 0.4 }
     this.drops.push(drop)
     const { item } = drop
@@ -882,7 +895,7 @@ export class KonoMascotSystem {
 
   private dropItem(icon: string, at: { y: number }): { item: Phaser.GameObjects.Image | Phaser.GameObjects.Text; base: number } {
     const { object: item, scale: base } = this.snack(icon, DROP_FONT)
-    item.setDepth(RenderLayers.critters + 0.25 + at.y * 0.12).setInteractive({ useHandCursor: true })
+    item.setDepth(standDepth(at.y) - 0.002).setInteractive({ useHandCursor: true })
     item.on('pointerdown', () => this.scene.game.events.emit(SANCTUARY_EVENTS.dropTap))
     return { item, base }
   }
@@ -937,7 +950,7 @@ export class KonoMascotSystem {
     if (!this.sprite) return
     const shown = !this.inside
     // A little smaller on a phone's island, so it doesn't cover its friends' names.
-    if (this.nameTag) this.nameTag.setScale(Phaser.Math.Clamp(this.bounds.height / 560, 0.8, 1)).setVisible(shown).setDepth(this.sprite.depth + 0.01).setPosition(Math.round(this.sprite.x), Math.round(this.sprite.y + this.sprite.displayHeight * 0.12 + 10))
+    if (this.nameTag) this.nameTag.setScale(Phaser.Math.Clamp(this.bounds.height / 560, 0.8, 1)).setVisible(shown).setDepth(LABEL_DEPTH + 0.001).setPosition(Math.round(this.sprite.x), Math.round(this.sprite.y + this.sprite.displayHeight * 0.12 + 10))
     if (!this.balloon) return
     if (this.scene.time.now > this.balloonUntil) {
       const b = this.balloon
@@ -1246,8 +1259,8 @@ export class KonoMascotSystem {
     const y = this.bounds.top + this.bounds.height * this.position.y
     this.sprite.setPosition(Math.round(x), Math.round(y + this.hopY))
     this.shadow.setPosition(Math.round(x), Math.round(y + this.bounds.height * 0.006))
-    this.sprite.setDepth(RenderLayers.critters + 0.30 + this.position.y * 0.12)
-    this.shadow.setDepth(RenderLayers.critters + 0.17 + this.position.y * 0.12)
+    this.sprite.setDepth(standDepth(this.position.y))
+    this.shadow.setDepth(standDepth(this.position.y) - 0.004)
     this.applySpriteScale()
     this.placeOutfit()
     this.placePetpet()

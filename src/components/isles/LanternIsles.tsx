@@ -11,6 +11,7 @@ import {playSfx} from '../../konoSounds'
 import KonoFace from '../KonoFace'
 import IsleStage,{type Carry} from './IsleStage'
 import Journal from './Journal'
+import {readArt,saveArt,type Art} from './strokes'
 import Talk from './Talk'
 
 const EMPTY:Carry={bag:{},day:'',taken:[]}
@@ -34,7 +35,8 @@ export default function LanternIsles({close,who,log,tasks,coins,owned,paint,outf
  const ref=useRef<HTMLDialogElement>(null),[now,setNow]=useState(()=>new Date())
  useEffect(()=>{const opener=document.activeElement as HTMLElement|null;ref.current?.showModal();const t=window.setInterval(()=>setNow(new Date()),60_000);return()=>{window.clearInterval(t);opener?.focus()}},[])
  const today=localDay(now),hour=hourOf(now),light=lightAt(now.getHours()),done=useMemo(()=>progress(log),[log])
- const [carry,setCarry]=useCarry(who,today)
+ const [carry,setCarry]=useCarry(who,today),[arts,setArts]=useState(()=>readArt(who))
+ const keepArt=(critter:string,art:Art)=>{const next={...arts,[critter]:art};setArts(next);saveArt(who,next)}
  const [ashore,setAshore]=useState<IsleId|null>(null),[boat,setBoat]=useState<{at:Point;left:boolean;sailing:boolean}>({at:HARBOR,left:false,sailing:false}),[journal,setJournal]=useState(false)
  const [story,setStory]=useState<'hello'|'last'|null>(()=>done.arrived.size?null:'hello'),timer=useRef(0),escapeRef=useRef<(()=>boolean)|null>(null)
  useEffect(()=>()=>window.clearTimeout(timer.current),[])
@@ -56,7 +58,7 @@ export default function LanternIsles({close,who,log,tasks,coins,owned,paint,outf
  return createPortal(<dialog ref={ref} className={'isles light-'+light} aria-label="The Lantern Isles" onCancel={e=>{e.preventDefault();back()}} onClose={close}
   // A browser may close a dialog outright on a second quick Escape, so the key is handled here first.
   onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!e.repeat)back()}}}>
-  {isle?<IsleStage key={isle.id} isle={isle} done={done} today={today} hour={hour} light={light} log={log} tasks={tasks} carry={carry} setCarry={setCarry} coins={coins} owned={owned} neighbors={neighborsOn(isle)} paint={paint} outfit={outfit} sound={sound} onEvent={onEvent} onBuy={onBuy} onMap={toMap} busy={journal} escapeRef={escapeRef}/>
+  {isle?<IsleStage key={isle.id} isle={isle} done={done} today={today} hour={hour} light={light} log={log} tasks={tasks} carry={carry} setCarry={setCarry} coins={coins} owned={owned} neighbors={neighborsOn(isle)} paint={paint} outfit={outfit} sound={sound} onEvent={onEvent} onBuy={onBuy} onArt={keepArt} onMap={toMap} busy={journal} escapeRef={escapeRef}/>
   :<div className="chart">
    <div className="chart-sea"><img src="/garden/world/world-map.webp" alt="" draggable={false}/>
     {ISLES.map(i=>{const open=isOpen(i.id,done.lit),lit=done.lit.has(i.id);return <button type="button" key={i.id} className={'chart-isle is-'+i.id+(open?'':' is-fogged')+(lit?' is-lit':'')} style={{left:i.map.x*100+'%',top:i.map.y*100+'%'}} disabled={!open||boat.sailing} aria-label={open?'Sail to '+i.name:'An isle hidden in the fog'} onClick={()=>sail(i)}>
@@ -77,6 +79,6 @@ export default function LanternIsles({close,who,log,tasks,coins,owned,paint,outf
    {isle&&bag.length>0&&<ul className="isles-bag" aria-label="KONO is carrying">{bag.map(([m,n])=><li key={m} aria-label={n+' '+MATERIAL_NAMES[m][n===1?0:1]}><img src={artSrc('m-'+m)} alt=""/>{n}</li>)}</ul>}
    <button type="button" aria-haspopup="dialog" onClick={()=>setJournal(true)}><img src={artSrc('journal')} alt=""/>Journal</button>
   </nav>
-  {journal&&<Journal done={done} start={isle?.id??[...ISLES].reverse().find(i=>isOpen(i.id,done.lit))!.id} close={()=>setJournal(false)}/>}
+  {journal&&<Journal done={done} arts={arts} start={isle?.id??[...ISLES].reverse().find(i=>isOpen(i.id,done.lit))!.id} close={()=>setJournal(false)}/>}
  </dialog>,document.body)
 }

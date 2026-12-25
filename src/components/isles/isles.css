@@ -138,19 +138,32 @@
 .isles .is-main:active:not(:disabled){translate:0 2px;box-shadow:0 1px 0 var(--deep)}
 .isles .is-main:disabled{background:#d6d3dc;color:#5d586b;box-shadow:none}
 .is-diary .talk-says,.diary{font-family:Caveat,'Bradley Hand','Segoe Print','Noteworthy',cursive;font-weight:600;font-size:1.5rem;line-height:1.35}
-.sketch{display:grid;grid-template-columns:168px minmax(0,1fr);gap:20px;align-items:center;padding:16px 22px 16px 16px;border-radius:26px}
-.sketch-page{position:relative;height:150px;border-radius:14px;background:#fff repeating-linear-gradient(0deg,#0000 0 17px,#cfe0ea66 17px 18px);border:2px solid var(--line)}
-.sketch-page img:not(.sketch-pencil){position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain}
-.sketch-faint{filter:grayscale(1) contrast(.3) brightness(1.7);opacity:.35}
+.drawing{display:block;width:100%;height:100%;fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.sketch{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:20px;width:min(660px,calc(100vw - 24px));padding:16px 20px 12px 16px;border-radius:26px;user-select:none;-webkit-user-select:none}
+.sketch-page{position:relative;grid-row:1/4;aspect-ratio:5/4;border-radius:14px;background:#fff repeating-linear-gradient(0deg,#0000 0 21px,#cfe0ea55 21px 22px);border:2.5px solid var(--line);overflow:hidden;transition:border-color .15s}
+.sketch-page .drawing{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.sketch.is-ears .sketch-page{border-color:var(--amber)}
+.sketch.is-looking .sketch-page{border-color:#d9372c}
+.sketch.is-looking .sketch-page .drawing{cursor:not-allowed}
+.sketch-page img:not(.sketch-pencil){position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain;pointer-events:none}
+.sketch-faint{filter:grayscale(1) contrast(.3) brightness(1.7);opacity:.4}
 .sketch-lines{filter:grayscale(.35) contrast(1.05)}
 .sketch-pencil{position:absolute;bottom:42%;width:38px;margin-left:-4px;animation:isle-scribble .22s linear infinite alternate}
-.sketch-say{min-height:2.9em;display:flex;align-items:center;font-weight:700}
+.sketch-say{min-height:3em;display:flex;align-items:center;font-weight:700}
 .sketch.is-looking .sketch-say{color:#b3261c}
-.sketch-hold{width:100%;min-height:58px!important;font-size:1.08rem;user-select:none;-webkit-user-select:none;touch-action:none!important}
-.sketch-hold[aria-pressed=true]{background:var(--deep)!important;translate:0 2px}
-.sketch.is-looking .sketch-hold{background:#b3261c;box-shadow:0 3px 0 #74130c}
+.sketch-tools{display:flex;flex-wrap:wrap;align-content:center;gap:8px}
+.sketch-tools>button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);font-weight:750}
+.sketch-tools>button[aria-pressed=true]{border-color:var(--sea);color:var(--sea)}
+.sketch-tools>button:disabled{color:#6f6a7a}
+.sketch-tools>.is-main{flex:1 1 100%;border:0}
+.sketch-pencils{display:flex;flex:1 1 100%;gap:2px}
+.sketch-pencils button{flex:1;max-width:48px;height:44px;display:grid;place-items:center}
+.sketch-pencils button::before{content:'';width:26px;height:26px;border-radius:50%;background:var(--pencil);transition:scale .12s}
+.sketch-pencils button[aria-checked=true]::before{scale:1.18;box-shadow:0 0 0 3px var(--paper),0 0 0 5.5px var(--ink)}
 .sketch-more{display:flex;justify-content:space-between;margin-top:4px!important}
 .sketch-more button{padding:0 6px}
+.talk-says .drawing,.journal-right>.drawing{height:auto;max-width:260px;aspect-ratio:5/4;margin:0 auto 10px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.journal-right>.drawing{max-width:300px;margin-left:0}
 .sheet{max-height:min(76dvh,640px);overflow:auto;padding:20px 22px 22px;border-radius:28px}
 .sheet header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .sheet header h2{flex:1;font-size:1.35rem;font-weight:800;line-height:1.2}
@@ -193,6 +206,7 @@
 .journal-grid button{background:#fff!important;border:2px solid var(--line)!important}
 .journal-grid button[aria-pressed=true]{border-color:var(--ink)!important}
 .journal-grid button img{height:66px;max-width:84px;object-fit:contain}
+.journal-grid button .drawing{height:76px;width:95px}
 .journal-grid b{font-weight:750;font-size:.92rem;line-height:1.15}
 .journal-grid .is-blank{border:2px dashed var(--line);color:var(--soft)}
 .journal-grid .is-blank span{font-size:1.8rem;font-weight:800;line-height:1;opacity:.55}
@@ -215,8 +229,12 @@
  .chart-isle.is-snow b{left:auto;right:12%;translate:0}
  .chart-log{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;padding:14px 12px 10px}
  .chart-log h2{padding-left:8px}
- .sketch{grid-template-columns:118px minmax(0,1fr);gap:12px;padding:12px 14px 10px 12px}
- .sketch-page{height:126px}
+ .sketch{display:flex;flex-direction:column;gap:8px;padding:10px 12px 6px}
+ .sketch-page{width:min(100%,46dvh);align-self:center}
+ .sketch-say{min-height:2.6em;justify-content:center;text-align:center}
+ .sketch-tools{gap:6px;align-items:center}
+ .sketch-tools>.is-main{flex:1 1 0;min-height:44px;padding:0 10px}
+ .talk-says .drawing{max-width:200px}
  .sketch-more button{font-size:.88rem;padding:0 2px;white-space:nowrap}
  .talk{padding:28px 20px 14px;border-radius:32px/38px}
  .talk-says{font-size:1.05rem}
@@ -234,7 +252,7 @@
  .journal-grid li>*{height:122px}
  .isles-bag li{padding-right:8px}
 }
-@media(max-height:480px){.isle-title{top:12%}.talk,.sketch,.sheet{bottom:8px}.sketch-page{height:112px}.chart-log{max-height:calc(100dvh - 24px);overflow:auto}}
+@media(max-height:480px){.isle-title{top:12%}.talk,.sketch,.sheet{bottom:8px}.sketch-page{height:auto;max-height:70vh}.chart-log{max-height:calc(100dvh - 24px);overflow:auto}}
 
 @keyframes isle-breathe{50%{opacity:.72;scale:.95}}
 @keyframes isle-fog{to{transform:translate(7%,4%) scale(1.06)}}

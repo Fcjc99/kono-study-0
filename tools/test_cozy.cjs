@@ -99,6 +99,12 @@ test('a very long care log never loses what KONO owns: only everyday entries are
  const read=care.readCareState({log},'p').log
  assert.ok(read.some(e=>e.id==='hat'),'the crown is still there');assert.equal(read.filter(e=>e.kind==='bond').length,700);assert.equal(read.filter(e=>e.kind==='pet').length,0)
 })
+test('drawings from the isles: smooth lines, a tap is a dot, and what’s kept on the device is read back safely',()=>{
+ const d=load('src/components/isles/strokes.ts')
+ assert.equal(d.strokePath([10,20]),'M10 20h.1');assert.equal(d.strokePath([0,0,10,0]),'M0 0L10 0');assert.match(d.strokePath([0,0,10,10,20,0]),/^M0 0Q10 10 15 5L20 0$/)
+ assert.equal(Math.round(d.inkLength([{c:0,p:[0,0,30,40]},{c:1,p:[5,5]}])),54)
+ assert.equal(JSON.stringify(d.readArt('nobody')),'{}','no storage here, and that is fine')
+})
 test('painted icons: every little picture KONO’s card, corner and shops can show is in the app',()=>{
  const files=['src/components/KonoCorner.tsx','src/components/KonoPetPanels.tsx','src/components/KonoNotes.tsx','src/Workspace.tsx'],icons=new Set()
  for(const f of files)for(const m of fs.readFileSync(path.resolve(root,f),'utf8').matchAll(/<KonoArt e="([^"]+)"/g))icons.add(m[1])

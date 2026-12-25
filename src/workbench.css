@@ -215,6 +215,7 @@ html[data-theme] .brand:has(.kono-weather-chip):after,html[data-theme] .sidebar:
  * light surface. Rendering it directly on the Sanctuary page for every experience needed a version
  * that reads correctly against --wb-surface instead. */
 .mobile-week-weather{display:flex;gap:3px;width:100%;margin:0;padding:0}
+a.mobile-week-weather,a.mobile-week-weather *{text-decoration:none!important}
 .mobile-week-weather-day{flex:1 1 0;min-width:0;display:grid;place-items:center;gap:1px;padding:6px 2px;border-radius:10px;background:var(--wb-surface);border:1px solid var(--wb-line);color:var(--wb-ink)}
 .mobile-week-weather-day>small{font-size:.62rem;font-weight:750;text-transform:uppercase;letter-spacing:.02em;color:var(--wb-muted)}
 .mobile-week-weather-day>span{font-size:1rem;line-height:1}
