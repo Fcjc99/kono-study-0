@@ -137,7 +137,7 @@
 .isles .is-main{min-height:48px;padding:0 24px;border-radius:24px;background:var(--sea);color:#fff;font-weight:800;box-shadow:0 3px 0 var(--deep)}
 .isles .is-main:active:not(:disabled){translate:0 2px;box-shadow:0 1px 0 var(--deep)}
 .isles .is-main:disabled{background:#d6d3dc;color:#5d586b;box-shadow:none}
-.is-diary .talk-says,.diary{font-family:'Bradley Hand','Segoe Print','Noteworthy','Comic Neue',Georgia,serif;font-style:italic;font-size:1.16rem;line-height:1.6}
+.is-diary .talk-says,.diary{font-family:Caveat,'Bradley Hand','Segoe Print','Noteworthy',cursive;font-weight:600;font-size:1.5rem;line-height:1.35}
 .sketch{display:grid;grid-template-columns:168px minmax(0,1fr);gap:20px;align-items:center;padding:16px 22px 16px 16px;border-radius:26px}
 .sketch-page{position:relative;height:150px;border-radius:14px;background:#fff repeating-linear-gradient(0deg,#0000 0 17px,#cfe0ea66 17px 18px);border:2px solid var(--line)}
 .sketch-page img:not(.sketch-pencil){position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain}
@@ -204,7 +204,7 @@
 .journal-note small{color:var(--soft)}
 .diary li{padding:7px 0;border-bottom:1.5px dashed var(--line)}
 .diary li:last-child{border:0}
-.diary li.is-lost{color:var(--soft);font:inherit;font-family:ui-rounded,system-ui,sans-serif;font-style:normal;font-size:.95rem}
+.diary li.is-lost{color:var(--soft);font:inherit;font-family:ui-rounded,system-ui,sans-serif;font-weight:400;font-size:.95rem}
 .diary.is-last{margin-top:10px!important;padding-top:12px!important;border-top:2.5px solid var(--ink)}
 
 @media(max-width:700px){
