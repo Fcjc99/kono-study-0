@@ -10,7 +10,7 @@ It draws KONO's friends (public/garden/friends), the stamp-card presents (public
 bond hearts' friendship gifts (public/garden/gifts) too.
 
 Run: python3 tools/draw_kono_outfits.py  [--preview out.png] [--finds-preview out.png] [--friends-preview out.png] [--presents-preview out.png] [--gifts-preview out.png]"""
-import json, sys, os
+import re, json, sys, os
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
@@ -773,10 +773,9 @@ def main():
     manifest = json.load(open(os.path.join(KONO, 'manifest.json')))
     heads = {name: head_of(os.path.join(KONO, meta['file'])) for name, meta in manifest.items() if name != 'shadow'}
     fits = {}
-    for oid, fn in OUTFITS.items():
-        img, fit = fn()
-        img.save(os.path.join(OUT_DIR, oid + '.webp'), lossless=True)
-        fits[oid] = {**{k: v for k, v in fit.items() if k != 'width'}, 'px': [img.width, img.height]}
+    # The hats come from tools/import_fluent_art.py now: keep how they fit (this tool still makes the costumes).
+    for oid, w, h, sink, nudge in re.findall(r"^  (\w+): \{px: \[(\d+), (\d+)\], sink: ([\d.]+), nudge: ([\d.]+)\}", open(os.path.join(ROOT, 'src/game/data/konoOutfits.ts')).read(), re.M):
+        fits[oid] = {'sink': float(sink), 'nudge': float(nudge), 'px': [int(w), int(h)]}
     for cid, fn in POSE_COSTUMES.items():
         os.makedirs(os.path.join(OUT_DIR, cid), exist_ok=True)
         for name, meta in manifest.items():
@@ -786,14 +785,7 @@ def main():
             costume.save(os.path.join(OUT_DIR, cid, name + '.webp'), lossless=True)
         fits[cid] = {'full': True, 'sink': 0, 'px': [0, 0], 'skip': ['pond']}
     write_ts(heads, fits)
-    os.makedirs(FIND_DIR, exist_ok=True)
-    for fid, fn in FINDS.items(): fn().save(os.path.join(FIND_DIR, fid + '.webp'), lossless=True)
-    os.makedirs(FRIEND_DIR, exist_ok=True)
-    for fid, fn in FRIENDS.items(): fn().save(os.path.join(FRIEND_DIR, fid + '.webp'), lossless=True)
-    os.makedirs(PRESENT_DIR, exist_ok=True)
-    for pid, fn in PRESENTS.items(): fn().save(os.path.join(PRESENT_DIR, pid + '.webp'), lossless=True)
-    os.makedirs(GIFT_DIR, exist_ok=True)
-    for gid, fn in GIFTS.items(): fn().save(os.path.join(GIFT_DIR, gid + '.webp'), lossless=True)
+    # The finds, friends, presents and gifts drawn here were replaced: tools/import_fluent_art.py makes them now.
     # The build only ships files listed in tools/public-allowlist.json: keep the outfit art listed.
     allow_path = os.path.join(ROOT, 'tools/public-allowlist.json')
     allow = [p for p in json.load(open(allow_path)) if not p.startswith(('/garden/kono/outfits/', '/garden/finds/', '/garden/friends/', '/garden/presents/', '/garden/gifts/'))]

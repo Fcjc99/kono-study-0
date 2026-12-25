@@ -107,8 +107,6 @@ interface GardenCardProps {
   /** A fresh value sends KONO off to do something together (fish, shake the tree, dig); onActivityDone says when it's done. */
   activitySignal?: { id: 'fish' | 'fruit' | 'dig'; at: number } | null
   onActivityDone?: (id: 'fish' | 'fruit' | 'dig', ok: boolean) => void
-  /** The friend visiting the island today (store/konoFriends), or null. */
-  visitor?: string | null
 }
 
 const initialState: SanctuaryState = {
@@ -141,7 +139,7 @@ const formatDebugTime = (minutes: number) => {
 const debugFromUrl = () =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sanctuaryDebug') === '1'
 
-export default function GardenCard({ phase, weather, reducedMotion, progress, decorations = [], paused, celebrateSignal, focusCompanionActive, onKonoPet, konoNeed = null, feedSignal = null, drops = [], onDropTap, say = null, konoMood = null, outfit = null, paint = null, petpet = null, activitySignal = null, onActivityDone, visitor = null, enterHome = null, leaveHome = null, onKonoInside }: GardenCardProps) {
+export default function GardenCard({ phase, weather, reducedMotion, progress, decorations = [], paused, celebrateSignal, focusCompanionActive, onKonoPet, konoNeed = null, feedSignal = null, drops = [], onDropTap, say = null, konoMood = null, outfit = null, paint = null, petpet = null, activitySignal = null, onActivityDone, enterHome = null, leaveHome = null, onKonoInside }: GardenCardProps) {
   const onPetRef = useRef(onKonoPet)
   const onInsideRef = useRef(onKonoInside), onDropRef = useRef(onDropTap)
   useEffect(() => { onDropRef.current = onDropTap }, [onDropTap])
@@ -157,8 +155,8 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
   const syncPauseStateRef = useRef<(() => void) | null>(null)
   const debugEnabledRef = useRef(debugFromUrl())
   const lastCanvasSizeRef = useRef({ width: 0, height: 0 })
-  const bootSettingsRef = useRef({ phase, weather, reducedMotion, progress, decorations, outfit, paint, petpet, visitor, konoNeed, konoMood, drops })
-  useEffect(()=>{bootSettingsRef.current={phase,weather,reducedMotion,progress,decorations,outfit,paint,petpet,visitor,konoNeed,konoMood,drops}},[phase,weather,reducedMotion,progress,decorations,outfit,paint,petpet,visitor,konoNeed,konoMood,drops])
+  const bootSettingsRef = useRef({ phase, weather, reducedMotion, progress, decorations, outfit, paint, petpet, konoNeed, konoMood, drops })
+  useEffect(()=>{bootSettingsRef.current={phase,weather,reducedMotion,progress,decorations,outfit,paint,petpet,konoNeed,konoMood,drops}},[phase,weather,reducedMotion,progress,decorations,outfit,paint,petpet,konoNeed,konoMood,drops])
   useEffect(()=>{pausedRef.current=!!paused;syncPauseStateRef.current?.()},[paused])
 
   const [state, setState] = useState<SanctuaryState>(initialState)
@@ -266,7 +264,6 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
             bootingGame.registry.set('sanctuaryOutfit', current.outfit)
             bootingGame.registry.set('sanctuaryPaint', current.paint)
             bootingGame.registry.set('sanctuaryPetpet', current.petpet)
-            bootingGame.registry.set('sanctuaryVisitor', current.visitor)
             bootingGame.registry.set('sanctuaryNeed', current.konoNeed)
             bootingGame.registry.set('sanctuaryMood', current.konoMood)
             bootingGame.registry.set('sanctuaryDrops', current.drops)
@@ -526,11 +523,6 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
     gameRef.current?.registry.set('sanctuaryPaint', paint)
     gameRef.current?.events.emit(SANCTUARY_EVENTS.paint, paint)
   }, [paint])
-
-  useEffect(() => {
-    gameRef.current?.registry.set('sanctuaryVisitor', visitor)
-    gameRef.current?.events.emit(SANCTUARY_EVENTS.visitor, visitor)
-  }, [visitor])
 
   const updateDebugTime = (minutes: number) => {
     setDebugMinutes(minutes)

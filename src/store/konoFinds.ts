@@ -3,11 +3,12 @@ import {inSeasonWindow,SEASON_WINDOWS,type SeasonId} from './seasonWindows'
 
 /** KONO's finds (Decorate › Finds): while a focus session runs KONO reads beside you, and when the timer
  * runs out KONO shares something it found. Longer sessions find rarer things; each find can then go on
- * the island like a sticker. Saved as a 'find' entry in the care log (kept for good). Art is drawn by
- * tools/draw_kono_outfits.py into public/garden/finds. */
+ * the island like a sticker. Saved as a 'find' entry in the care log (kept for good). Art is made by
+ * tools/import_fluent_art.py into public/garden/finds. */
 /** Seasonal finds turn up only in their season (store/seasonWindows). */
-export type FindTier='common'|'uncommon'|'rare'|'seasonal'
-export type Find={id:string;name:string;tier:FindTier;season?:SeasonId}
+export type FindTier='common'|'uncommon'|'rare'|'seasonal'|'friend'
+/** Keepsakes (tier 'friend') are a friend's thank-you for a favor on the island (store/islandFriends). */
+export type Find={id:string;name:string;tier:FindTier;season?:SeasonId;friend?:string}
 
 export const FINDS:Find[]=[
  {id:'pebble',name:'Smooth pebble',tier:'common'},
@@ -27,11 +28,12 @@ export const FINDS:Find[]=[
  {id:'candy-heart',name:'Candy heart',tier:'seasonal',season:'valentine'},
  {id:'blossom',name:'Cherry blossom',tier:'seasonal',season:'spring'},
  {id:'diploma',name:'Tiny diploma',tier:'seasonal',season:'semester'},
+ ...'yarn:Ball of yarn:cat;felt-fish:Felt fish:cat;sailboat:Toy sailboat:duck;boot:Lucky boot:duck;lotus:Pond lotus:frog;umbrella:Rainy-day umbrella:frog;carrot:Prize carrot:bunny;potted-plant:Little seedling:bunny;berries:Wild blueberries:hedgehog;firefly-jar:Jar of fireflies:hedgehog;compass:Old compass:turtle;castle:Tiny castle:turtle;scarf:Cozy scarf:fox;honey-pot:Honey pot:fox;little-book:Little book:owl;moon-charm:Moon charm:owl'.split(';').map((k):Find=>{const [id,name,friend]=k.split(':');return {id,name,tier:'friend',friend}}),
 ]
 export const findSrc=(id:string)=>'/garden/finds/'+id+'.webp'
 /** Sessions shorter than this don't bring a find (so tapping start and stop doesn't count). */
 export const MIN_FIND_MINUTES=10
-export const findHow=(f:Find)=>f.tier==='common'?'Found on focus sessions of 10+ minutes.':f.tier==='uncommon'?'Found on focus sessions of 25+ minutes.':f.tier==='rare'?'Found on focus sessions of 45+ minutes.':'Found on focus sessions '+(f.season?SEASON_WINDOWS[f.season].when:'')+'.'
+export const findHow=(f:Find)=>f.friend?'A thank-you for doing the '+f.friend+' a favor on the island.':f.tier==='common'?'Found on focus sessions of 10+ minutes.':f.tier==='uncommon'?'Found on focus sessions of 25+ minutes.':f.tier==='rare'?'Found on focus sessions of 45+ minutes.':'Found on focus sessions '+(f.season?SEASON_WINDOWS[f.season].when:'')+'.'
 
 /** How many of each find there are (the same one can turn up again), counting ones bought in KONO's
  * treasure shop (store/konoCoins). */
@@ -68,7 +70,7 @@ export function findFor(minutes:number,roll:number,found:Map<string,number>,toda
  * counted from the finds they brought (not the ones from KONO's walks or the shop). */
 export const FOCUS_MILESTONES=[5,15,30,50,100]
 export const milestoneEventId=(n:number)=>'milestone-'+n
-export const focusSessions=(log:CareEvent[])=>log.filter(e=>e.kind==='find'&&e.id!==undefined&&!e.id.startsWith('land-')&&!e.id.startsWith('milestone-')).length
+export const focusSessions=(log:CareEvent[])=>log.filter(e=>e.kind==='find'&&e.id!==undefined&&!e.id.startsWith('land-')&&!e.id.startsWith('milestone-')&&!e.id.startsWith('errand-')&&!e.id.startsWith('isle-')).length
 export const nextMilestone=(sessions:number)=>FOCUS_MILESTONES.find(m=>m>sessions)
 export function milestoneFind(sessions:number,log:CareEvent[],found:Map<string,number>):Find|null{
  if(!FOCUS_MILESTONES.includes(sessions)||log.some(e=>e.id===milestoneEventId(sessions)))return null

@@ -1,4 +1,4 @@
-import {ALL_TREATS,favoriteSnack} from './konoCare'
+import {ALL_TREATS,favoriteSnack,treatSrc} from './konoCare'
 import {FINDS,findSrc,type Find} from './konoFinds'
 import {OUTFITS,type Outfit,type OutfitId} from './konoWardrobe'
 import {inSeasonWindow} from './seasonWindows'
@@ -14,7 +14,7 @@ const hash=(text:string)=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=te
 export function foodStock(today:string):ShopItem[]{
  const fav=favoriteSnack(today)
  const picks=[...ALL_TREATS].sort((a,b)=>hash(today+'food'+a.id)-hash(today+'food'+b.id)).filter(t=>t.id!==fav.id).slice(0,4)
- return [fav,...picks].map(t=>({key:'food:'+t.id,kind:'food',id:t.id,name:t.name,price:foodPrice(t),emoji:t.emoji}))
+ return [fav,...picks].map(t=>({key:'food:'+t.id,kind:'food',id:t.id,name:t.name,price:foodPrice(t),emoji:t.emoji,img:treatSrc(t.emoji)}))
 }
 export function outfitPrice(o:Outfit):number{
  const raw=o.season?150:o.by==='finished'?60+o.count*12:60+o.count*40
@@ -29,7 +29,7 @@ export function outfitStock(owned:Set<OutfitId>,today:string):ShopItem[]{
 export const findPrice=(f:Find)=>f.tier==='common'?40:f.tier==='uncommon'?90:f.tier==='rare'?220:120
 /** Three treasures a day that KONO hasn't found yet (seasonal ones in their season). */
 export function treasureStock(found:Map<string,number>,today:string):ShopItem[]{
- return FINDS.filter(f=>!found.has(f.id)&&(!f.season||inSeasonWindow(f.season,today))).sort((a,b)=>hash(today+'find'+a.id)-hash(today+'find'+b.id)).slice(0,3)
+ return FINDS.filter(f=>!f.friend&&!found.has(f.id)&&(!f.season||inSeasonWindow(f.season,today))).sort((a,b)=>hash(today+'find'+a.id)-hash(today+'find'+b.id)).slice(0,3)
   .map(f=>({key:'find:'+f.id,kind:'find',id:f.id,name:f.name,price:findPrice(f),img:findSrc(f.id)}))
 }
 /** Every color, owned or not (owned ones are worn from the shop). */

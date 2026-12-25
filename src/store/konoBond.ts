@@ -4,8 +4,8 @@ import type {CareEvent} from './konoCare'
  * ever grows, because it's counted from things that are kept for good: everything finished (the
  * Sanctuary's credits), days KONO was cared for (a 'bond' entry with the day's first feeding, pat or
  * tuck-in), wishes granted, finds, and friends' visits. From 2 hearts a pat sends up a little heart,
- * and each heart from 3 on brings a friendship gift for the island. Art is drawn by
- * tools/draw_kono_outfits.py into public/garden/gifts. */
+ * and each heart from 3 on brings a friendship gift for the island. Art is made by
+ * tools/import_fluent_art.py into public/garden/gifts. */
 export type BondLevel={level:number;title:string;points:number;floor:number;next:number|null}
 export type Gift={id:string;name:string;level:number}
 
@@ -30,7 +30,7 @@ export const giftHow=(g:Gift)=>'A friendship gift at '+g.level+' hearts.'
  * 2 for each find and 3 for each friend's visit. */
 export function bondPoints(credits:number,log:CareEvent[]):number{
  const count=(kind:CareEvent['kind'])=>new Set(log.filter(e=>e.kind===kind).map(e=>e.id)).size
- return Math.max(0,credits)+3*count('bond')+3*count('wish')+2*count('find')+3*count('visit')
+ return Math.max(0,credits)+3*count('bond')+3*count('wish')+2*count('find')-new Set(log.filter(e=>e.id.startsWith('errand-')).map(e=>e.id)).size+3*count('visit')
 }
 export function bondLevel(points:number):BondLevel{
  const level=THRESHOLDS.filter(t=>points>=t).length

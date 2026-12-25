@@ -3143,7 +3143,7 @@ test('KONO on the island: when it is hungry and there is a snack it says so in a
  await (await off(page)).getByRole('region',{name:'Catch-up pile'}).getByRole('button',{name:'Done: Read chapter 3'}).click();await back(page)
  const full=Number(await (await openCorner(page)).getByRole('meter',{name:'Full'}).getAttribute('aria-valuenow'));await closeCorner(page)
  assert.ok(full<40,'KONO starts out hungry here: '+full)
- const snack=await care.getByRole('button',{name:/^Feed KONO/}).locator('span[aria-hidden]').first().textContent()
+ const snack=await care.getByRole('button',{name:/^Feed KONO/}).locator('span[aria-hidden] img').first().getAttribute('src').then(s=>String.fromCodePoint(parseInt(s.match(/(\w+)\.webp$/)[1],16)))
  await page.locator(`.wb-island[data-kono-need="${snack}"]`).waitFor()
  if(process.env.KONO_SHOTS){await page.waitForTimeout(1500);await (await kono(page)).locator('.sanctuary-viewport').screenshot({path:process.env.KONO_SHOTS+'/kono-need.png'})}
  // (Phaser's tweens run on Date.now, so the clock has to move for the snack to drop.)
@@ -3474,6 +3474,79 @@ test('KONO’s corner: the snack tray feeds the snack you pick (a new kind goes 
  await notes.uncheck()
  await waitFor(()=>cloud.users.alice.plan.data.settings.konoNotes===false,'the setting never reached the account')
 })
+test('The Lantern Isles: the first trip (the note, the crossing, picking something up, sketching, the journal), Escape goes back a step at a time, it’s all there after a reload, and it passes axe',async()=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ const {context,page}=await freshPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ const pid=cloud.users.alice.plan.data.activeProfileId,ids=()=>(cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]).map(e=>e.id).filter(id=>id.startsWith('isle-'))
+ const scan=async where=>{await page.addScriptTag({content:axeSrc});const bad=await page.evaluate(async()=>(await axe.run('dialog.isles',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+(n.any[0]?.message??'')).join(' | ')));assert.deepEqual(bad,[],where)}
+ await page.clock.install({time:new Date('2026-05-05T15:00:00')});await page.clock.resume()
+ await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary')
+ await page.getByRole('button',{name:'Explore'}).click();const isles=page.getByRole('dialog',{name:'The Lantern Isles'})
+ await isles.getByText('There used to be lanterns on these isles').waitFor();await page.waitForTimeout(400);await scan('the chart')
+ assert.equal(await isles.getByRole('button',{name:'An isle hidden in the fog'}).count(),2)
+ await isles.locator('.talk').getByRole('button',{name:'Sail to Sandy Cove'}).click()
+ const act=async(target)=>{await target.focus();await page.keyboard.press('Enter')}
+ await act(isles.getByRole('button',{name:/^Pick up the/}).first());await isles.getByRole('list',{name:'KONO is carrying'}).getByText('1').waitFor({timeout:12000})
+ assert.equal(await isles.getByRole('button',{name:/^Pick up the/}).count(),5)
+ const animal=isles.getByRole('button',{name:/^Sketch the/}).first(),name=(await animal.getAttribute('aria-label')).replace('Sketch the ','')
+ await act(animal);await isles.getByRole('group',{name:'Sketching the '+name}).waitFor({timeout:12000});await scan('sketching')
+ await isles.getByRole('button',{name:'Let KONO draw'}).click();await isles.getByText('It’s in the field journal now.').waitFor({timeout:25000})
+ await page.keyboard.press('Escape');await isles.locator('.talk').waitFor({state:'detached'});assert.ok(await isles.getByRole('button',{name:'Map'}).isVisible(),'Escape closed the card, not the isle')
+ await isles.getByRole('button',{name:'Journal'}).click();await isles.getByText('1 of 24 sketched').waitFor();await page.waitForTimeout(400);await scan('the journal')
+ await page.keyboard.press('Escape');await isles.getByText('1 of 24 sketched').waitFor({state:'detached'})
+ await act(isles.getByRole('button',{name:'The old lantern'}));await isles.getByRole('region',{name:'The old lantern'}).waitFor({timeout:12000});await page.waitForTimeout(400);await scan('the lantern')
+ assert.ok(await isles.getByRole('button',{name:'Light the lantern'}).isDisabled())
+ await page.keyboard.press('Escape');await page.keyboard.press('Escape');await isles.getByRole('heading',{name:'Where to?'}).waitFor();await page.keyboard.press('Escape');await isles.waitFor({state:'detached'})
+ for(let i=0;i<40&&ids().length<2;i++)await page.waitForTimeout(100)
+ assert.deepEqual(ids().map(x=>x.replace(/sketch-.*/,'sketch')).sort(),['isle-arrive-beach','isle-sketch'])
+ await page.reload();await go(page,'Sanctuary').catch(()=>undefined);await page.getByRole('button',{name:'Explore'}).click();await isles.getByText('The lantern is dark, 1 of 8 animals sketched').waitFor();await context.close()
+})
+test('The Lantern Isles: with everything gathered the lantern lights, the fog lifts off the next isle for good, and things picked up trade for furniture',async()=>{
+ const {context,page}=await freshPage({viewport:{width:1280,height:900}}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ const d=cloud.users.alice.plan.data,pid=d.activeProfileId,f=(id,item)=>({id,kind:'find',at:'2026-05-01T12:00:00.000Z',item}),log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ d.konoCare={...d.konoCare,[pid]:{profileId:pid,log:[f('isle-arrive-beach','isle:arrive'),...['crab','lobster','octopus'].map(c=>f('isle-sketch-'+c,'isle:'+c)),{id:'focus-1',kind:'find',at:'2026-05-02T12:00:00.000Z',item:'pebble'}]}}
+ await page.addInitScript(id=>{const k='kono-isles:'+id;if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({bag:{wood:8,shell:6},day:'',taken:[]}))},pid)
+ await page.clock.install({time:new Date('2026-05-05T15:00:00')});await page.clock.resume()
+ await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary');await page.getByRole('button',{name:'Explore'}).click()
+ const isles=page.getByRole('dialog',{name:'The Lantern Isles'}),act=async target=>{await target.focus();await page.keyboard.press('Enter')}
+ await isles.locator('.chart-log').getByRole('button',{name:/Sandy Cove/}).first().click();await isles.getByText('Everything’s ready. Go and light the lantern!').waitFor({timeout:10000})
+ await act(isles.getByRole('button',{name:'The old lantern'}));await isles.getByRole('button',{name:'Light the lantern'}).click({timeout:12000})
+ await isles.getByText('The light runs out across the water.').waitFor({timeout:12000});await isles.locator('.talk').getByRole('button',{name:'Not now'}).click()
+ await act(isles.getByRole('button',{name:'Talk to Pip'}));await isles.getByRole('button',{name:'See the stall'}).click({timeout:12000})
+ await isles.getByRole('button',{name:'Trade 3 driftwood and 2 shells for the shell lamp'}).click();await isles.getByText('You have 1').waitFor()
+ await page.keyboard.press('Escape');await isles.getByRole('button',{name:'Map'}).click();await isles.getByRole('button',{name:'Sail to Mossy Glade'}).waitFor();assert.equal(await isles.getByRole('button',{name:'An isle hidden in the fog'}).count(),1)
+ for(let i=0;i<40&&!log().some(e=>e.item==='furn:shell-lamp');i++)await page.waitForTimeout(100)
+ assert.ok(log().some(e=>e.id==='isle-lit-beach'));assert.equal(log().find(e=>e.item==='furn:shell-lamp').n,0);await context.close()
+})
+test('Friends on the island: two neighbors with a favor each; Mochi’s starts from the face or a tap, KONO helps until it’s done, the keepsake is saved once and joins the finds, the parcel opens once, and it passes axe',async({context,page})=>{
+ const cloud=fakeCloud(),pid=cloud.users.alice.plan.data.activeProfileId,log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]
+ await page.clock.install({time:new Date('2026-05-05T15:00:00')});await page.clock.resume()
+ await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Sanctuary')
+ const island=(await kono(page)).locator('.wb-island'),here=island.getByRole('list',{name:'On the island today'})
+ const mochi=here.getByRole('button',{name:'Mochi the cat, needs a hand'});await mochi.waitFor()
+ await here.getByRole('button',{name:'Puddle the duck, needs a hand'}).waitFor()
+ await page.waitForTimeout(3000)
+ await mochi.click()
+ const favor=island.getByRole('group',{name:'Mochi’s favor'});await favor.waitFor()
+ await island.getByRole('status').filter({hasText:/^Mochi: ./}).waitFor()
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');await page.addScriptTag({content:axeSrc})
+ assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('.isl-friends'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | '))),[])
+ // Putting it off costs nothing: the "!" is back.
+ await favor.getByRole('button',{name:'Not now'}).click();await mochi.waitFor();await mochi.click()
+ for(let i=0;i<6&&await favor.count();i++){const was=await favor.locator('p').innerText();await favor.getByRole('button',{name:'KONO, help!'}).click();await page.waitForFunction(t=>document.querySelector('.isl-favor p')?.innerText!==t,was,{timeout:12000})}
+ await favor.waitFor({state:'detached'})
+ await waitFor(()=>log().some(e=>e.id==='errand-2026-05-05-cat'),'the keepsake never reached the account')
+ const kept=log().filter(e=>e.id==='errand-2026-05-05-cat');assert.equal(kept.length,1);assert.equal(kept[0].kind,'find');assert.ok(['yarn','felt-fish'].includes(kept[0].item))
+ const card=page.getByRole('dialog',{name:'Mochi says thank you'});await card.getByText('I came on a fishing boat',{exact:false}).waitFor();await card.getByText('Mochi’s story, part 1 of 5').waitFor();await card.getByRole('img',{name:'Friendship: 1 of 5 hearts'}).waitFor()
+ await card.getByRole('button',{name:'Tell me more next time'}).click();await card.waitFor({state:'detached'})
+ await here.getByRole('button',{name:'Mochi the cat',exact:true}).waitFor()
+ const parcel=here.getByRole('button',{name:'Open the parcel'})
+ if(await parcel.count()){await parcel.click();await waitFor(()=>log().some(e=>e.id==='event-2026-05-05'),'the parcel never opened');await parcel.waitFor({state:'detached'})}
+ // Tucked in for the night: everyone has gone home.
+ await page.clock.setFixedTime(new Date('2026-05-05T22:30:00'));await page.reload();await heading(page,'Sanctuary')
+ await island.getByRole('group',{name:'KONO’s stats'}).waitFor();assert.equal(await here.count(),0)
+})
+
 test('The island’s status bar: KONO’s level, HP (full) and MP (happy) bars and an EXP bar, like a game HUD, and it steps aside while decorating',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
@@ -3505,7 +3578,7 @@ test('Taking care of KONO: finished work earns a snack, Feed KONO feeds it in th
  await today.getByText('1 older assignment in the catch-up pile. KONO can help you pick one.').waitFor()
  // The bar shows one mood in words; the three gauges live in KONO's corner.
  assert.equal(await care.getByRole('meter').count(),0,'no gauges on the bar')
- await care.locator('.kono-care-mood').filter({hasText:/^(🍙 Snack time\?|💛 Up for a cuddle|😪 A bit sleepy|🌟 Cozy|🙂 Content)/}).waitFor()
+ await care.locator('.kono-care-mood').filter({hasText:/^\s*(Snack time\?|Up for a cuddle|A bit sleepy|Cozy|Content)/}).waitFor()
  const value=async name=>{const was=await cornerOf(page).isVisible(),c=await openCorner(page);const v=Number(await c.getByRole('meter',{name}).getAttribute('aria-value'+'now'));if(!was)await closeCorner(page);return v}
  assert.deepEqual(await (await openCorner(page)).getByRole('meter').evaluateAll(m=>m.map(x=>x.getAttribute('aria-label'))),['Full','Rested','Happy']);await closeCorner(page)
  const feed=care.getByRole('button',{name:/^Feed KONO/})
@@ -3647,7 +3720,7 @@ test('Focus finds: when a focus session runs all the way down, KONO (who read be
  assert.equal(cloud.users.alice.plan.data.konoCare[pid].log.filter(e=>e.kind==='find').length,1,'one find per session')
  await (await kono(page)).getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'Decorate'}).click()
  await page.getByRole('navigation',{name:'Decoration categories'}).getByRole('button',{name:'Finds',exact:true}).click()
- await page.getByText('1 of 12 found.',{exact:false}).waitFor()
+ await page.getByText('1 of 28 found.',{exact:false}).waitFor()
  await page.locator('.build-palette').getByLabel('Fallen star, locked. Found on focus sessions of 45+ minutes.').waitFor()
  assert.equal(await page.locator('.build-palette').getByLabel(/Tiny pumpkin/).count(),0,'the October find only shows in October')
  if(process.env.KONO_SHOTS)await page.locator('.build-palette').screenshot({path:process.env.KONO_SHOTS+'/finds-palette.png'})

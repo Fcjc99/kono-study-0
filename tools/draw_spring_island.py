@@ -1,10 +1,10 @@
-"""Draws the island's two warm-weather looks, both in the island's own pixel style:
+"""Makes the island's two warm-weather looks, dressed with KONO's own painted pieces:
 
 - spring (March 20 to May 20): fresh green grass dotted with little flowers, flowering bushes, a soft
-  blue-pink sky, a cherry blossom tree on the hilltop, tulip beds, blossom saplings and a birdhouse
+  blue-pink sky, a cherry blossom tree on the hilltop, smaller ones round the edge, flowers and a birdhouse
   (petals and butterflies drift in game/systems/SpringSystem);
-- end of semester (May 21 to June 20): sunny early-summer grass, a bright sky, bunting strung across
-  the island, balloon bunches, a picnic blanket, a beach umbrella and a "YAY!" sign (confetti and
+- end of semester (May 21 to June 20): sunny early-summer grass, a bright sky, string lights, balloon
+  bunches, fruit trees, a picnic under a parasol, a trophy and a graduation board (confetti and
   tossed caps in game/systems/SpringSystem).
 
 Writes public/garden/terrace-23.0/<spring|semester>/<phase>.webp (+ <phase>-poster.webp, the small
@@ -14,7 +14,6 @@ at night. Shares its color helpers and sprite drawing with tools/draw_halloween_
 Run: python3 tools/draw_spring_island.py   (add --preview DIR to also save half-size PNG previews)
 """
 import json
-import math
 import os
 import sys
 
@@ -98,187 +97,64 @@ def fresh(img, masks, phase, afternoon, look):
 
 
 # ---------------------------------------------------------------------------------------------
-# Props (text sprites; '.' is empty)
+# Props: KONO's own painted pieces (the same ones Decorate has), standing on (x, y), `tall` map px high.
 
-TULIP_PAL = {'o': (60, 90, 50), 'r': (240, 90, 120), 'R': (255, 150, 170), 'y': (250, 210, 80), 'Y': (255, 236, 150), 'p': (190, 130, 240), 'P': (220, 180, 255), 'g': (80, 160, 80), 'G': (120, 200, 100)}
-TULIPS = [
-    '.rR...yY...pP.',
-    'rRRr.yYYy.pPPp',
-    'rrrr.yyyy.pppp',
-    '.rr...yy...pp.',
-    '..g....g....g.',
-    '.Gg..Gg.g..gG.',
-    '..g....g....g.',
-    'oooooooooooooo',
-]
-BIRDHOUSE_PAL = {'o': OUTLINE, 'r': (214, 90, 80), 'R': (240, 130, 110), 'w': (240, 220, 180), 'W': (255, 244, 210), 'd': (40, 30, 30), 'p': (150, 110, 80), 'P': (190, 150, 110), 'y': (255, 220, 120)}
-BIRDHOUSE = [
-    '....oo....',
-    '...oRRo...',
-    '..oRRrRo..',
-    '.oRrrrrRo.',
-    'ooooooooooo',
-    '.oWwwwwwo.',
-    '.oWwddwwo.',
-    '.oWwddwwo.',
-    '.oWwwwwwo.',
-    '.oooooooo.',
-    '....oPo...',
-    '....oPo...',
-    '....oPo...',
-    '....oPo...',
-    '....oPo...',
-    '...ooooo..',
-]
-SAPLING_PAL = {'o': (110, 60, 80), 'p': (255, 176, 206), 'P': (255, 220, 236), 'd': (230, 130, 170), 't': (130, 90, 70)}
-SAPLING = [
-    '...oooo...',
-    '.oopPPpoo.',
-    'opPPpppPpo',
-    'oPpppdpppo',
-    'opppdppppo',
-    '.odpppdpo.',
-    '..oo.too..',
-    '.....t....',
-    '.....t....',
-    '....ooo...',
-]
-BALLOON_PAL = {'o': (70, 60, 80), 'r': (240, 90, 100), 'R': (255, 160, 160), 'b': (100, 160, 240), 'B': (170, 210, 255), 'y': (255, 210, 80), 'Y': (255, 240, 170), 's': (120, 110, 120)}
-BALLOONS = [
-    '.oo....oo...',
-    'orRo..obBo..',
-    'orro.oybYyo.',
-    '.oo..oyyyyo.',
-    '..s...oyyo..',
-    '..s....oo...',
-    '...s...s....',
-    '....s.s.....',
-    '.....s......',
-    '.....s......',
-    '....ooo.....',
-]
-BLANKET_PAL = {'o': OUTLINE, 'r': (230, 80, 90), 'w': (250, 246, 240), 'b': (196, 140, 92), 'B': (222, 176, 126)}
-BLANKET = [
-    '......obbo.......',
-    '.....obBBbo......',
-    '..oooooooooooooo.',
-    '.orwrwrwrwrwrwro.',
-    'owrwrwrwrwrwrwro.',
-    'orwrwrwrwrwrwrwo.',
-    'owrwrwrwrwrwrwo..',
-    'ooooooooooooooo..',
-]
-UMBRELLA_PAL = {'o': (70, 50, 60), 'y': (255, 210, 80), 'Y': (255, 240, 160), 'b': (90, 170, 230), 'B': (160, 210, 250), 'p': (200, 200, 210)}
-UMBRELLA = [
-    '......oo......',
-    '...ooYyBbo....',
-    '..oYyBbYyBo...',
-    '.oyYbBYyBbYo..',
-    'oyyBbbYyyBbbo.',
-    'oooooooooooooo',
-    '......op......',
-    '......op......',
-    '......op......',
-    '......op......',
-    '......op......',
-    '.....oooo.....',
-]
-SIGN_PAL = {'o': OUTLINE, 'w': (196, 140, 92), 'W': (222, 176, 126), 't': (255, 250, 240), 'p': (150, 100, 62)}
-YAY_SIGN = [
-    'ooooooooooooooooo',
-    'oWWWWWWWWWWWWWWWo',
-    'oWtWtWWtWWtWtWtWo',
-    'oWtWtWtWtWtWtWtWo',
-    'oWWtWWtttWWtWWtWo',
-    'oWWtWWtWtWWtWWWWo',
-    'oWWtWWtWtWWtWWtWo',
-    'owwwwwwwwwwwwwwwo',
-    'ooooooooooooooooo',
-    '...op.......op...',
-    '...op.......op...',
-    '...op.......op...',
-]
-
-
-def cherry_tree():
-    """A big cherry blossom tree in art pixels (RGBA, unscaled)."""
-    tw, th = 48, 44
-    px = np.zeros((th, tw, 4), np.uint8)
-    rng = np.random.default_rng(5)
-    cx = tw // 2
-    bark, bark_l = (110, 74, 70), (146, 104, 96)
-    for y in range(26, 44):
-        w = 2 + (y - 26) // 8
-        for x in range(cx - w, cx + w + 1):
-            px[y, x] = (bark_l if x < cx else bark) + (255,)
-    for (x0, y0, x1, y1) in ((cx, 30, cx - 9, 22), (cx, 28, cx + 10, 20)):
-        for k in range(12):
-            x = int(x0 + (x1 - x0) * k / 11); y = int(y0 + (y1 - y0) * k / 11)
-            px[y, x] = bark + (255,); px[y, x + 1] = bark + (255,)
-    blossoms = [(255, 182, 210), (255, 206, 226), (250, 150, 190), (255, 230, 240)]
-    for (bx, by, r) in ((cx, 14, 13), (cx - 12, 20, 9), (cx + 12, 19, 9), (cx - 5, 8, 8), (cx + 7, 9, 8)):
-        for y in range(by - r, by + r + 1):
-            for x in range(bx - r - 2, bx + r + 3):
-                if 0 <= x < tw and 0 <= y < th and ((x - bx) / (r + 2)) ** 2 + ((y - by) / r) ** 2 <= 1:
-                    shade = 0 if (x - bx) + (y - by) < -r * 0.4 else 3 if (x - bx) + (y - by) > r * 0.6 else 1 + int(rng.random() < 0.3)
-                    px[y, x] = blossoms[shade] + (255,)
-    alpha = px[..., 3] > 0
-    grown = np.asarray(Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
-    px[grown & ~alpha] = (120, 70, 90, 255)
-    return Image.fromarray(px)
-
-
-SPRITES = {
-    'tulips': (TULIPS, TULIP_PAL, ''), 'birdhouse': (BIRDHOUSE, BIRDHOUSE_PAL, ''), 'sapling': (SAPLING, SAPLING_PAL, ''),
-    'balloons': (BALLOONS, BALLOON_PAL, ''), 'blanket': (BLANKET, BLANKET_PAL, ''), 'umbrella': (UMBRELLA, UMBRELLA_PAL, ''),
-    'yay': (YAY_SIGN, SIGN_PAL, ''),
+G = os.path.join(ROOT, 'public', 'garden')
+R = 'registered-22.8.6/'
+ART = {
+    'cherry': R + 'tree-styles/cherry-blossom/afternoon.png', 'fruit': R + 'tree-styles/fruit-tree/afternoon.png', 'birdhouse': 'strip/mailbox.webp',
+    'clover': 'objects/flowers/clover-1.png', 'yellow': 'objects/grass/flower-grass-02.png', 'rose': 'objects/grass/flower-grass-03.png', 'white': 'objects/grass/flower-grass-04.png', 'pink': 'objects/grass/flower-grass-05.png',
+    'blanket': R + 'study-decor/picnic-study-blanket/afternoon.png', 'board': R + 'signs/afternoon/sign_02_large_message_board.png', 'shrine': R + 'study-decor/exam-project-shrine/afternoon.png',
+    'post': 'strip/lantern-afternoon.webp', 'lights': 'house/string-lights.webp', 'balloons': 'presents/balloons.webp', 'cap': 'kono/outfits/gradcap.webp', 'parasol': 'strip/parasol.webp',
 }
 PROPS = {
     'spring': [
-        ('tulips', 520, 330), ('tulips', 940, 330), ('tulips', 300, 600), ('tulips', 1120, 620), ('tulips', 640, 760), ('tulips', 860, 740),
-        ('sapling', 250, 520), ('sapling', 1230, 560), ('sapling', 430, 760), ('sapling', 1010, 770), ('sapling', 570, 300), ('sapling', 900, 300),
-        ('birdhouse', 1060, 470),
+        ('cherry', 730, 266, 236), ('pink', 560, 262, 40), ('yellow', 880, 262, 38),
+        ('cherry', 236, 520, 128), ('cherry', 1246, 548, 132), ('cherry', 402, 800, 116), ('cherry', 1040, 806, 116),
+        ('birdhouse', 1066, 486, 96),
+        ('pink', 500, 356, 44), ('yellow', 930, 352, 44), ('clover', 1150, 430, 46), ('rose', 330, 446, 44), ('white', 292, 640, 46), ('pink', 1130, 660, 48), ('clover', 556, 810, 50), ('yellow', 860, 812, 46), ('rose', 690, 772, 44), ('white', 1000, 560, 38), ('pink', 470, 560, 36), ('clover', 640, 420, 38),
     ],
     'semester': [
-        ('balloons', 520, 330), ('balloons', 950, 330), ('balloons', 1180, 600), ('balloons', 290, 610),
-        ('blanket', 640, 560), ('umbrella', 700, 520), ('yay', 730, 296),
+        ('board', 730, 268, 108), ('cap', 730, 269, 46), ('balloons', 632, 262, 92), ('balloons', 830, 262, 92),
+        ('fruit', 236, 522, 138), ('fruit', 1246, 552, 142), ('fruit', 402, 800, 124),
+        ('parasol', 806, 640, 128), ('blanket', 770, 706, 92), ('shrine', 1120, 486, 96),
+        ('white', 500, 356, 42), ('yellow', 940, 352, 42), ('clover', 300, 640, 46), ('white', 1130, 668, 46), ('yellow', 556, 812, 46), ('clover', 1020, 800, 48), ('balloons', 1010, 800, 84),
     ],
 }
-# Bunting lines (semester): pairs of poles in map px, flags hanging between them.
-BUNTING = [((440, 470), (700, 430)), ((760, 430), (1040, 470)), ((520, 700), (920, 700))]
-FLAG_COLORS = [(240, 90, 100), (255, 210, 80), (100, 170, 240), (120, 210, 120), (230, 140, 230)]
-TREE_AT = (730, 262)
+# String lights (semester): from post to post.
+STRUNG = [(420, 482, 636, 456), (836, 456, 1040, 482)]
+
+
+def art(name):
+    im = Image.open(os.path.join(G, ART[name])).convert('RGBA')
+    box = im.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox()
+    return im.crop(box)
 
 
 def draw_props(w, h, look):
     layer = hw.Layer(w, h)
-    if look == 'spring':
-        tree = cherry_tree()
-        tx, ty = TREE_AT
-        big = tree.resize((tree.width * U, tree.height * U), Image.NEAREST)
-        layer.d.ellipse([tx - 90, ty - 8, tx + 90, ty + 12], fill=(40, 70, 40, 60))
-        layer.img.alpha_composite(big, (int(tx - big.width / 2), int(ty - big.height)))
-    for kind, x, y in PROPS[look]:
-        rows, pal, glow_keys = SPRITES[kind]
-        sw, sh = max(len(r) for r in rows), len(rows)
-        if kind not in ('tulips', 'blanket'):
-            layer.d.ellipse([x - sw * U * 0.4, y - U * 1.2, x + sw * U * 0.4, y + U * 1.4], fill=(30, 50, 20, 60))
-        layer.shape(x / U - sw / 2, y / U - sh, rows, pal, glow_keys)
+    glows = layer.glows = []
+    props = [(y, 'stand', (name, x, y, tall)) for name, x, y, tall in PROPS[look]]
     if look == 'semester':
-        for (x0, y0), (x1, y1) in BUNTING:
-            for px_, py_ in ((x0, y0), (x1, y1)):
-                layer.d.rectangle([px_ - 3, py_ - 70, px_ + 2, py_], fill=(150, 104, 70, 255))
-                layer.d.rectangle([px_ - 5, py_ - 74, px_ + 4, py_ - 68], fill=(110, 74, 50, 255))
-            n = max(4, int(math.hypot(x1 - x0, y1 - y0) / 34))
-            pts = []
-            for k in range(n + 1):
-                t = k / n
-                pts.append((x0 + (x1 - x0) * t, y0 - 70 + (y1 - y0) * t + math.sin(t * math.pi) * 26))
-            layer.d.line(pts, fill=(80, 60, 60, 255), width=2)
-            for k in range(1, n):
-                fx, fy = pts[k]
-                c = FLAG_COLORS[k % len(FLAG_COLORS)]
-                layer.d.polygon([(fx - 9, fy), (fx + 9, fy), (fx, fy + 18)], fill=c + (255,), outline=(70, 50, 50, 255))
+        props += [(y0, 'strung', (x0, y0, x1, y1)) for x0, y0, x1, y1 in STRUNG]
+    for _, kind, a in sorted(props, key=lambda p: (p[0], p[2][0] == 'cap')):
+        if kind == 'stand':
+            name, x, y, tall = a
+            im = art(name)
+            im = im.resize((max(1, round(im.width * tall / im.height)), tall), Image.LANCZOS)
+            if name not in ('cap', 'blanket'):
+                layer.d.ellipse([x - im.width * 0.34, y - 7, x + im.width * 0.34, y + 5], fill=(30, 50, 20, 60))
+            # (The graduation cap hangs in the middle of the board.)
+            layer.img.alpha_composite(im, (int(x - im.width / 2), int(y - im.height - (42 if name == 'cap' else 0))))
+        else:
+            x0, y0, x1, y1 = a
+            for x, y in ((x0, y0), (x1, y1)):
+                p = art('post'); p = p.resize((round(p.width * 104 / p.height), 104), Image.LANCZOS)
+                layer.img.alpha_composite(p, (int(x - p.width * 0.34), int(y - 104)))
+                glows.append((x + p.width * 0.3, y - 60, 60))
+            n = art('lights').resize((x1 - x0, 74), Image.LANCZOS)
+            layer.img.alpha_composite(n, (x0 + 4, int(min(y0, y1) - 104)))
+            glows += [(x0 + (x1 - x0) * k / 6, min(y0, y1) - 60, 30) for k in range(1, 6)]
     return layer
 
 
@@ -291,7 +167,15 @@ def composite(base, layer, phase):
     props = np.asarray(layer.img).astype(float) / 255.0
     rgb = props[..., :3] * np.array(LIGHT[phase])[None, None, :]
     alpha = props[..., 3:4]
-    return np.clip(base * (1 - alpha) + rgb * alpha, 0, 1)
+    out = base * (1 - alpha) + rgb * alpha
+    # Lanterns and string lights glow in the evening and at night.
+    if phase in ('evening', 'night'):
+        H, W = out.shape[:2]
+        yy, xx = np.mgrid[0:H, 0:W]
+        for x, y, r in getattr(layer, 'glows', []):
+            d = np.clip(1 - np.hypot(xx - x, yy - y) / (r * 1.6), 0, 1)[..., None] ** 2
+            out = out + d * np.array((1.0, 0.72, 0.32)) * (0.4 if phase == 'night' else 0.24)
+    return np.clip(out, 0, 1)
 
 
 def main():

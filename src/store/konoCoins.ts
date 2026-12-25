@@ -24,7 +24,7 @@ const hash=(text:string)=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=te
  * coins won, minus things bought. A month folded into a bank entry counts only through it. */
 export function coinBalance(finished:number,log:CareEvent[]):number{
  const banked=new Set(log.filter(e=>e.kind==='bank').map(e=>e.id.slice(5)))
- const wishes=new Set(log.filter(e=>e.kind==='wish').map(e=>e.id)).size,finds=log.filter(e=>e.kind==='find').length
+ const wishes=new Set(log.filter(e=>e.kind==='wish').map(e=>e.id)).size,finds=log.filter(e=>e.kind==='find'&&!e.id.startsWith('errand-')&&!e.id.startsWith('isle-')).length
  let coins=Math.max(0,finished)*PER_FINISHED+wishes*PER_WISH+finds*PER_FIND
  for(const e of log){
   if(e.kind==='bank')coins+=e.n??0
