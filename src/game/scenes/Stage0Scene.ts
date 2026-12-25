@@ -33,6 +33,8 @@ import { KonoMascotSystem } from '../systems/KonoMascotSystem'
 import { HalloweenSystem } from '../systems/HalloweenSystem'
 import { FriendsSystem } from '../systems/FriendsSystem'
 import { HarborSystem } from '../systems/HarborSystem'
+import { DecorSystem } from '../systems/DecorSystem'
+import { taps } from '../islandBus'
 import { WinterSystem } from '../systems/WinterSystem'
 import { SpringSystem } from '../systems/SpringSystem'
 import { islandMapPath, isIslandSeason, type IslandSeason } from '../sanctuary/season'
@@ -86,6 +88,7 @@ export default class Stage0Scene extends Phaser.Scene {
   private spring: SpringSystem | null = null
   private friends: FriendsSystem | null = null
   private harbor: HarborSystem | null = null
+  private decor: DecorSystem | null = null
   private season: IslandSeason | null = null
   private fluid!: FluidSystem
   private clouds!: CloudSystem
@@ -161,10 +164,11 @@ export default class Stage0Scene extends Phaser.Scene {
     this.world.setDaylight(this.bootDaylight)
     this.world.performance.setQuality(this.settings.quality)
     this.world.setWeather(this.settings.weather, true)
-    this.world.setQuality(this.settings.quality, this.scale.width)
+    this.world.setQuality(this.settings.quality, this.viewWidth)
     this.createGeneratedTextures()
+    this.sharpen()
 
-    this.baseA = this.add.image(this.scale.width / 2, this.scale.height / 2, terraceMapTextureKey(this.paintedPhase,this.season)).setOrigin(0.5).setDepth(RenderLayers.background)
+    this.baseA = this.add.image(this.viewWidth / 2, this.viewHeight / 2, terraceMapTextureKey(this.paintedPhase,this.season)).setOrigin(0.5).setDepth(RenderLayers.background)
     this.lighting = new LightingSystem(this)
     this.lighting.create(this.settings.reducedMotion)
     this.weatherSystem = new WeatherSystem(this)
@@ -209,11 +213,15 @@ export default class Stage0Scene extends Phaser.Scene {
       this.spring = new SpringSystem(this)
       this.spring.create(this.blend.dominant, this.settings.reducedMotion, this.season)
     }
-    const kono = this.konoMascot
-    this.friends = new FriendsSystem(this, { at: () => kono.getNormalizedPosition(), open: p => kono.isOpen(p), send: p => kono.goSee({ ...p, icon: '✨', hurry: true }) })
+    const kono = this.konoMascot, decor = this.decor = new DecorSystem(this)
+    this.friends = new FriendsSystem(this, { at: () => kono.getNormalizedPosition(), open: p => kono.isOpen(p) && !decor.covers(p), send: p => kono.goSee({ ...p, icon: '✨', hurry: true }) })
     this.friends.create(this.blend.dominant, this.settings.reducedMotion, this.season === 'winter' || this.season === 'valentine')
-    this.harbor = new HarborSystem(this)
+    this.harbor = new HarborSystem(this, p => decor.touches(p))
     this.harbor.create(this.blend.dominant, this.settings.reducedMotion)
+    decor.onChange = () => { this.friends?.decorChanged(); this.harbor?.decorChanged() }
+    decor.create(this.settings.reducedMotion)
+    kono.covered = p => decor.covers(p)
+    taps.at = (x, y) => { const px = this.sceneBounds.x + this.sceneBounds.width * x, py = this.sceneBounds.y + this.sceneBounds.height * y; return !!this.friends?.tapAt(px, py) || kono.tapAt(px, py) }
     this.evolutionCoordinator = new EvolutionCoordinator(
       this,
       (change, animate) => this.applyEvolutionChange(change, animate),
@@ -384,6 +392,7 @@ export default class Stage0Scene extends Phaser.Scene {
     this.spring?.setReducedMotion(reducedMotion)
     this.friends?.setReducedMotion(reducedMotion)
     this.harbor?.setReducedMotion(reducedMotion)
+    this.decor?.setReducedMotion(reducedMotion)
     this.evolutionCoordinator.setReducedMotion(reducedMotion)
     this.rescheduleAmbientSystems()
   }
@@ -399,7 +408,7 @@ export default class Stage0Scene extends Phaser.Scene {
   private handleQualityEvent(quality: unknown): void {
     if (!isSanctuaryQuality(quality)) return
     this.settings.quality = quality
-    this.world.setQuality(quality, this.scale.width)
+    this.world.setQuality(quality, this.viewWidth)
     this.rescheduleAmbientSystems()
   }
 
@@ -527,6 +536,7 @@ export default class Stage0Scene extends Phaser.Scene {
     this.critters.update(timeMs, environment)
     this.friends?.update(timeMs, dt)
     this.harbor?.update(timeMs)
+    this.decor?.update(timeMs, dt, [...this.konoMascot.onShow(), ...(this.friends?.onShow() ?? [])])
 
     this.stateEmitClock += dt
     if (this.stateEmitClock >= 0.5) {
@@ -537,7 +547,7 @@ export default class Stage0Scene extends Phaser.Scene {
 
   private applyWeather(weather: SanctuaryWeather, immediate: boolean): void {
     this.world.setWeather(weather, immediate || this.settings.reducedMotion)
-    this.world.setQuality(this.settings.quality, this.scale.width)
+    this.world.setQuality(this.settings.quality, this.viewWidth)
     this.world.update(0)
     this.emitState()
   }
@@ -569,7 +579,7 @@ export default class Stage0Scene extends Phaser.Scene {
     if (!this.baseA?.active || this.popupObjects.length || this.settings.reducedMotion && Phaser.Math.Between(0, 2) !== 0) return
     const limit = this.world.performance.particleCount({
       base: 11,
-      width: this.scale.width,
+      width: this.viewWidth,
       density: this.settings.ambientDensity,
       reducedMotion: this.settings.reducedMotion,
     })
@@ -697,6 +707,18 @@ export default class Stage0Scene extends Phaser.Scene {
     })
   }
 
+  /** The island is laid out in CSS pixels and drawn at the screen's own sharpness (GardenCard › density). */
+  private get density(): number { return Number(this.registry.get('sanctuaryDensity')) || 1 }
+  private get viewWidth(): number { return this.scale.width / this.density }
+  private get viewHeight(): number { return this.scale.height / this.density }
+  private sharpen(): void {
+    const density = this.density
+    if (density === 1) return
+    this.cameras.main.setOrigin(0, 0).setZoom(density)
+    const text = this.add.text.bind(this.add)
+    this.add.text = (x, y, words, style) => text(x, y, words, { resolution: density, ...style })
+  }
+
   private fitScene(): void {
     this.fitBackgrounds()
     this.positionWorldEffects()
@@ -707,8 +729,8 @@ export default class Stage0Scene extends Phaser.Scene {
     if (!this.baseA) return
     const sourceWidth = this.baseA.width || 1
     const sourceHeight = this.baseA.height || 1
-    const scale = Math.min(this.scale.width / sourceWidth, this.scale.height / sourceHeight)
-    this.baseA.setPosition(this.scale.width / 2, this.scale.height / 2).setScale(scale)
+    const scale = Math.min(this.viewWidth / sourceWidth, this.viewHeight / sourceHeight)
+    this.baseA.setPosition(this.viewWidth / 2, this.viewHeight / 2).setScale(scale)
     this.sceneBounds = this.baseA.getBounds()
   }
 
@@ -728,6 +750,7 @@ export default class Stage0Scene extends Phaser.Scene {
     this.spring?.resize(this.sceneBounds)
     this.friends?.resize(this.sceneBounds)
     this.harbor?.resize(this.sceneBounds)
+    this.decor?.resize(this.sceneBounds)
     this.evolutionCoordinator.resize(this.sceneBounds)
   }
 
@@ -787,6 +810,9 @@ export default class Stage0Scene extends Phaser.Scene {
     this.friends = null
     this.harbor?.destroy()
     this.harbor = null
+    this.decor?.destroy()
+    this.decor = null
+    taps.at = null
     this.fluid.destroy()
     this.clouds.destroy()
     this.atmosphere.destroy()

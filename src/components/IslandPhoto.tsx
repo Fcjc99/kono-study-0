@@ -1,8 +1,8 @@
 import {useEffect,useState} from 'react'
 import Modal from './Modal'
 
-/** Photo mode: a clean picture of the island, with no buttons in it. The island itself is a canvas; the
- * decorations placed in Decorate sit on top as pictures, so they're drawn in at the same spots. */
+/** Photo mode: a clean picture of the island, with no buttons in it. The island itself is a canvas; what's
+ * placed in Decorate is drawn in it too, or (until the game has) sits on top as pictures, drawn in at the same spots. */
 async function capture(stage:HTMLElement,frame:boolean):Promise<Blob>{
  const canvas=stage.querySelector('canvas')
  if(!canvas)throw Error('The island is still opening. Try again in a moment.')
@@ -11,7 +11,7 @@ async function capture(stage:HTMLElement,frame:boolean):Promise<Blob>{
  const g=out.getContext('2d');if(!g)throw Error('Could not make the picture.')
  g.drawImage(canvas,0,0)
  const sx=canvas.width/box.width,sy=canvas.height/box.height
- for(const img of stage.querySelectorAll<HTMLImageElement>('.build-hotspot-layer img')){
+ for(const img of stage.querySelectorAll<HTMLImageElement>('.build-hotspot-layer:not(.is-drawn) img')){
   if(!img.complete||!img.naturalWidth)continue
   const r=img.getBoundingClientRect()
   try{g.drawImage(img,(r.left-box.left)*sx,(r.top-box.top)*sy,r.width*sx,r.height*sy)}catch{/* one picture can't stop the photo */}

@@ -97,6 +97,7 @@ import './day-agenda.css'
 // The search panel groups plan items under these headings.
 const SEARCH_GROUP:Partial<Record<Collection,string>>={tasks:'Assignments',exams:'Exams',calendarEvents:'Events',notes:'Notes',subjects:'Subjects',kids:'Kids'}
 const FamilyJar=lazyPanel(()=>import('./components/FamilyJar'),null)
+const SanctuaryDecorLayer=lazyPanel(()=>import('./components/SanctuaryDecorLayer'),null)
 const LanternIsles=lazyPanel(()=>import('./components/isles/LanternIsles'),null)
 const KonoPlay=lazyPanel(()=>import('./components/KonoPlay'),null)
 const SoundCaptions=lazyPanel(()=>import('./components/SoundCaptions'),null)
@@ -111,7 +112,6 @@ const CommandPalette=lazyPanel(()=>import('./components/CommandPalette'))
 import MusicPlayer from './components/MusicPlayer'
 import type {FocusRequest} from './components/FocusSession'
 const FocusSession=lazyPanel(()=>import('./components/FocusSession'))
-import SanctuaryDecorLayer from './components/SanctuaryDecorLayer'
 import {homeDoor,isHomeAsset,resolvePlacements} from './game/data/buildAssets'
 import {NavIcon,WeekWeather} from './components/Sidebar'
 import {APP_VERSION} from './version'

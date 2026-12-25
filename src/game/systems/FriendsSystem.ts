@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { RenderLayers } from '../engine/RenderLayers'
 import { hear, tell, type BusFavor, type BusFriend } from '../islandBus'
 import type { DayPhase } from '../sanctuary/types'
+import { LABEL_DEPTH, standDepth } from './DecorSystem'
 
 /** KONO's friends on the island (store/islandFriends): they wander the paths, stop to look around, chat,
  * and show a "!" when they'd like a favor. A favor's things (dropped acorns, drifting snowflakes, the friend
@@ -20,6 +21,7 @@ const SPOTS: readonly Point[] = [
   { x: 0.720, y: 0.560 }, { x: 0.730, y: 0.650 }, { x: 0.660, y: 0.740 }, { x: 0.425, y: 0.715 }, { x: 0.385, y: 0.640 }, { x: 0.270, y: 0.640 },
 ]
 const LINKS: readonly (readonly number[])[] = [[1, 10], [0, 2, 9], [1, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6], [9], [8, 1, 10], [0, 9]]
+const PARCEL_SPOTS: readonly Point[] = [{ x: 0.6, y: 0.74 }, { x: 0.44, y: 0.66 }, { x: 0.7, y: 0.62 }, { x: 0.36, y: 0.6 }, { x: 0.56, y: 0.55 }, { x: 0.7, y: 0.53 }, { x: 0.28, y: 0.62 }, { x: 0.46, y: 0.53 }, { x: 0.66, y: 0.7 }, { x: 0.34, y: 0.68 }, { x: 0.74, y: 0.6 }]
 const SIZE = 0.06
 const TINT: Record<DayPhase, number> = { morning: 0xffffff, afternoon: 0xffffff, evening: 0xf0d8c8, night: 0x9aa4cc }
 const THING_ART: Record<string, string> = { butterfly: '/garden/strip/butterfly.webp' }
@@ -47,6 +49,7 @@ export class FriendsSystem {
   /** What a friend hides behind: a clump of flowers, or a little fir in winter. */
   private cover: Phaser.GameObjects.Image | null = null
   private snowy = false
+  private parcelAt: Point = PARCEL_SPOTS[0]
 
   constructor(scene: Phaser.Scene, kono: { at: () => Point; open: (p: Point) => boolean; send: (p: Point) => void }) {
     this.scene = scene
@@ -89,7 +92,7 @@ export class FriendsSystem {
   }
 
   private addPal(f: BusFriend, i: number): void {
-    const node = [4, 8, 0][i % 3], at = { ...SPOTS[node] }
+    const clear = SPOTS.map((_, n) => n).filter(n => this.open(SPOTS[n])), first = [4, 8, 0][i % 3], node = clear.includes(first) || !clear.length ? first : clear[(i * 3) % clear.length], at = { ...SPOTS[node] }
     const image = this.scene.add.image(0, 0, 'friend-' + f.id).setOrigin(0.5, 0.96)
     // The whole tile around a friend can be tapped, not just its pixels (they're small on a phone).
     image.setInteractive({ hitArea: new Phaser.Geom.Rectangle(-30, -30, image.width + 60, image.height + 60), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true })
@@ -280,28 +283,53 @@ export class FriendsSystem {
     if (!this.bounds.width) return
     const now = this.scene.time.now, tall = Math.max(24, this.bounds.height * SIZE), shown = !this.home, ui = Phaser.Math.Clamp(this.bounds.height / 560, 0.82, 1.2)
     for (const p of this.pals) {
-      const { x, y } = this.px(p.at), depth = RenderLayers.critters + 0.3 + p.at.y * 0.12, walking = p.path.length > 0 && !this.still, step = walking ? Math.abs(Math.sin(now / 130)) : 0
+      const { x, y } = this.px(p.at), depth = standDepth(p.at.y), walking = p.path.length > 0 && !this.still, step = walking ? Math.abs(Math.sin(now / 130)) : 0
       const scale = tall / p.image.height, breathe = this.still || walking ? 0 : Math.sin(now / 520 + x) * 0.02
       p.image.setPosition(Math.round(x), Math.round(y - step * tall * 0.13)).setScale(scale * (1 - breathe * 0.7), scale * (1 + breathe) * (1 + step * 0.05)).setFlipX(p.right).setDepth(depth).setTint(TINT[this.phase]).setVisible(shown)
       // Hiding: ducked down behind the cover, popping up a little now and then for a look.
       if (p.hidden) { const peek = this.still || Math.sin(now / 800) > 0.2 ? 1 : 0.35; p.image.setPosition(Math.round(x + tall * (this.snowy ? 0.3 * peek : 0.08)), Math.round(y - tall * (this.snowy ? 0.04 : 0.2 * peek))) }
       if (this.favor?.kind === 'seek' && this.favor.friend === p.id) this.cover?.setPosition(x, y + 3).setScale(tall * (this.snowy ? 1.75 : 0.85) / this.cover.height).setTint(TINT[this.phase]).setDepth(depth + 0.001).setVisible(shown && p.hidden)
-      p.shadow.setPosition(x, y).setSize(tall * 0.72, tall * 0.16).setDepth(depth - 0.13).setVisible(shown && !p.hidden)
-      p.tag.setPosition(Math.round(x), Math.round(y + 12 * ui)).setScale(ui).setDepth(depth).setVisible(shown && !p.hidden)
-      p.mark.setPosition(Math.round(x), Math.round(y - tall - 13 * ui - (this.still ? 0 : Math.abs(Math.sin(now / 420)) * 5))).setScale(ui).setDepth(depth + 0.02).setVisible(shown && p.asks && !this.favor && this.balloon?.pal !== p)
+      p.shadow.setPosition(x, y).setSize(tall * 0.72, tall * 0.16).setDepth(depth - 0.004).setVisible(shown && !p.hidden)
+      p.tag.setPosition(Math.round(x), Math.round(y + 12 * ui)).setScale(ui).setDepth(LABEL_DEPTH).setVisible(shown && !p.hidden)
+      p.mark.setPosition(Math.round(x), Math.round(y - tall - 13 * ui - (this.still ? 0 : Math.abs(Math.sin(now / 420)) * 5))).setScale(ui).setDepth(LABEL_DEPTH + 0.02).setVisible(shown && p.asks && !this.favor && this.balloon?.pal !== p)
     }
     for (const t of this.things) {
       const age = (now - t.born) / 1000
       if (t.drift && !this.still) { t.at = { x: Phaser.Math.Clamp(t.at.x + Math.sin(age * 0.7 + t.seed) * 0.0006, 0.2, 0.8), y: Phaser.Math.Clamp(t.at.y + Math.cos(age * 0.5 + t.seed * 2) * 0.0004, 0.4, 0.78) } }
       const { x, y } = this.px(t.at), bob = this.still ? 0 : Math.sin(age * 2.4 + t.seed) * (t.drift ? 7 : 2), size = tall * (t.drift ? 0.8 : 0.66), up = t.drift ? tall * 0.7 : 0, grow = this.still ? 1 : Phaser.Math.Clamp(age * 4, 0, 1)
-      t.image.setPosition(x, y - up + bob).setScale(size / t.image.height * grow).setAngle(t.drift && !this.still ? Math.sin(age * 1.6 + t.seed) * 14 : 0).setDepth(RenderLayers.critters + 0.3 + t.at.y * 0.12).setVisible(shown)
+      t.image.setPosition(x, y - up + bob).setScale(size / t.image.height * grow).setAngle(t.drift && !this.still ? Math.sin(age * 1.6 + t.seed) * 14 : 0).setDepth(standDepth(t.at.y)).setVisible(shown)
       // Something to pick up glows softly; something in the air has a shadow under it.
       if (t.drift) t.glow.setFillStyle(0x1c2a3a, 0.16).setPosition(x, y).setSize(size * 0.6, size * 0.2)
       else t.glow.setPosition(x, y).setSize(size * 1.5, size * 0.6).setAlpha(this.still ? 0.8 : 0.55 + Math.sin(age * 3) * 0.3)
-      t.glow.setDepth(RenderLayers.critters + 0.15).setVisible(shown)
+      t.glow.setDepth(standDepth(t.at.y) - 0.004).setVisible(shown)
     }
-    if (this.parcel) { const at = this.px({ x: 0.6, y: 0.74 }); this.parcel.setPosition(at.x, at.y).setScale(tall / 40).setDepth(RenderLayers.critters + 0.3 + 0.74 * 0.12).setVisible(shown) }
-    if (this.balloon) { const { x, y } = this.px(this.balloon.pal.at), { half } = this.balloon; this.balloon.box.setPosition(Math.round(Phaser.Math.Clamp(x, half, Math.max(half, this.scene.scale.width - half))), Math.round(y - tall - 9)).setVisible(shown) }
+    if (this.parcel) { const at = this.px(this.parcelAt); this.parcel.setPosition(at.x, at.y).setScale(tall / 40).setDepth(standDepth(this.parcelAt.y)).setVisible(shown) }
+    if (this.balloon) { const { x, y } = this.px(this.balloon.pal.at), { half } = this.balloon; this.balloon.box.setPosition(Math.round(Phaser.Math.Clamp(x, half, Math.max(half, this.bounds.right - half))), Math.round(y - tall - 9)).setVisible(shown) }
+  }
+
+  /** Something was placed or moved in Decorate: whoever is now standing in it walks off, and the parcel is moved clear. */
+  decorChanged(): void {
+    this.parcelAt = PARCEL_SPOTS.find(p => this.open(p)) ?? PARCEL_SPOTS[0]
+    for (const pal of this.pals) if (!pal.hidden && !this.open(pal.at)) {
+      const clear = SPOTS.map((_, n) => n).filter(n => this.open(SPOTS[n]) && !this.pals.some(p => p !== pal && p.node === n))
+      if (!clear.length) continue
+      pal.node = clear.sort((a, b) => Math.hypot(SPOTS[a].x - pal.at.x, SPOTS[a].y - pal.at.y) - Math.hypot(SPOTS[b].x - pal.at.x, SPOTS[b].y - pal.at.y))[0]
+      if (this.still) pal.at = { ...SPOTS[pal.node] }; else pal.path = [{ ...SPOTS[pal.node] }]
+    }
+    this.layout()
+  }
+  /** Everyone and everything out on the island, so nothing in front hides them (systems/DecorSystem). */
+  onShow(): Point[] { return this.home ? [] : [...this.pals.map(p => p.at), ...this.things.map(t => t.at), ...(this.parcel ? [this.parcelAt] : [])] }
+  /** A tap at a spot on the canvas: true if it was a friend, something to pick up or the parcel. */
+  tapAt(x: number, y: number): boolean {
+    if (this.home) return false
+    const near = (o: { getBounds: () => Phaser.Geom.Rectangle }) => Phaser.Geom.Rectangle.Inflate(o.getBounds(), 6, 6).contains(x, y)
+    const thing = this.things.find(t => near(t.image)), pal = this.pals.find(p => near(p.image))
+    if (thing) this.take(thing)
+    else if (pal) this.tapPal(pal)
+    else if (this.parcel && near(this.parcel)) tell('tapParcel', null)
+    else return false
+    return true
   }
 
   resize(bounds: Phaser.Geom.Rectangle): void { this.bounds = new Phaser.Geom.Rectangle(bounds.x, bounds.y, bounds.width, bounds.height); this.layout() }

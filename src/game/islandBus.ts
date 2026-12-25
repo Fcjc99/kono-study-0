@@ -1,15 +1,20 @@
+import type {BuildPlacement} from '../store/model'
+import type {DayPhase} from './sanctuary/types'
+
 /** How the island (the game) and the panel over it (components/IslandFriends) talk about KONO's friends.
  * Each side loads on its own, so the last thing said about friends, a favor and the parcel is kept here for
  * whichever arrives later. */
 export type BusFriend={id:string;name:string;asks:boolean;chats:string[]}
+/** What's placed in Decorate, as the page shows it right now. `key` names exactly this look. */
+export type BusDecor={key:string;phase:DayPhase;placements:BuildPlacement[]}
 export type BusFavor={friend:string;kind:'gather'|'catch'|'seek';thing:string;n:number}
 type Said={
  /** To the island. */
- friends:BusFriend[];favor:BusFavor|null;parcel:boolean;say:{friend:string;text:string};help:null;away:boolean;lit:string[]
+ friends:BusFriend[];favor:BusFavor|null;parcel:boolean;say:{friend:string;text:string};help:null;away:boolean;lit:string[];decor:BusDecor|null
  /** From the island: a friend, the parcel or the boat was tapped, and how many of a favor's things are done. */
- tapFriend:string;tapParcel:null;got:number;sail:null
+ tapFriend:string;tapParcel:null;got:number;sail:null;decorDrawn:string
 }
-const KEPT=['friends','favor','parcel','away','lit'] as const
+const KEPT=['friends','favor','parcel','away','lit','decor','decorDrawn'] as const
 const last:Partial<Said>={},hears=new Map<keyof Said,Set<(v:never)=>void>>()
 export function tell<K extends keyof Said>(what:K,value:Said[K]){
  if((KEPT as readonly string[]).includes(what))last[what]=value
@@ -21,3 +26,6 @@ export function hear<K extends keyof Said>(what:K,f:(value:Said[K])=>void):()=>v
  if(what in last)f(last[what] as Said[K])
  return ()=>{set.delete(f as (v:never)=>void)}
 }
+/** Taps on a house go through the page (it's a real button there), so it asks the game first whether someone
+ * standing in front of the house was meant: shares of the island, true when the game took the tap. */
+export const taps:{at:((x:number,y:number)=>boolean)|null}={at:null}

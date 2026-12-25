@@ -3501,6 +3501,39 @@ test('The Lantern Isles: the first trip (the note, the crossing, picking somethi
  assert.deepEqual(ids().map(x=>x.replace(/sketch-.*/,'sketch')).sort(),['isle-arrive-beach','isle-sketch'])
  await page.reload();await go(page,'Sanctuary').catch(()=>undefined);await page.getByRole('button',{name:'Explore'}).click();await isles.getByText('The lantern is dark, 1 of 8 animals sketched').waitFor();await context.close()
 })
+test('The Lantern Isles: drawing with a finger: colors, undo, the pencil comes up when the animal notices, and the drawing itself is kept in the journal',async()=>{
+ const {context,page}=await freshPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.clock.install({time:new Date('2026-05-05T15:00:00')});await page.clock.resume()
+ await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary');await page.getByRole('button',{name:'Explore'}).click()
+ const isles=page.getByRole('dialog',{name:'The Lantern Isles'});await isles.locator('.talk').getByRole('button',{name:'Sail to Sandy Cove'}).click()
+ const animal=isles.getByRole('button',{name:/^Sketch the/}).first();await animal.focus();await page.keyboard.press('Enter')
+ const paper=isles.getByRole('img',{name:'Your drawing paper'});await paper.waitFor({timeout:12000});const keep=isles.getByRole('button',{name:'Keep it'});assert.ok(await keep.isDisabled(),'nothing drawn yet')
+ const b=await paper.boundingBox(),at=(x,y)=>[b.x+b.width*x,b.y+b.height*y],lines=()=>paper.locator('path[d^="M"]').count()
+ const stroke=async pts=>{for(let i=0;i<200&&!await isles.locator('.sketch.is-calm').count();i++)await page.waitForTimeout(50);await page.mouse.move(...at(...pts[0]));await page.mouse.down();for(const q of pts.slice(1))await page.mouse.move(...at(...q),{steps:4});await page.mouse.up()}
+ await isles.getByRole('radio',{name:'Red'}).click();await stroke([[.2,.2],[.8,.25]]);await stroke([[.8,.3],[.2,.7]]);await stroke([[.2,.8],[.8,.85]])
+ assert.equal(await paper.locator('path').first().getAttribute('stroke'),'#d0402f');const n=await lines();assert.ok(n>=3)
+ await isles.getByRole('button',{name:'Undo'}).click();assert.equal(await lines(),n-1)
+ // Pencil down until it notices: the line stops there, and nothing already drawn is lost.
+ await page.mouse.move(...at(.3,.5));await page.mouse.down();for(let i=0;i<300&&!await isles.getByText('Your drawing is safe').count();i++){await page.mouse.move(...at(.3+.4*(i%10)/10,.5));await page.waitForTimeout(40)}
+ await isles.getByText('Your drawing is safe').waitFor();await page.mouse.up();assert.equal(await lines(),n)
+ await keep.click();await isles.getByRole('img',{name:/^Your drawing of the/}).waitFor();await page.keyboard.press('Escape')
+ await isles.getByRole('button',{name:'Journal'}).click();assert.equal(await isles.locator('.journal-grid .drawing path').count(),n)
+ await page.reload();await go(page,'Sanctuary').catch(()=>undefined);await page.getByRole('button',{name:'Explore'}).click();await isles.getByRole('button',{name:'Journal'}).click();assert.equal(await isles.locator('.journal-grid .drawing path').count(),n,'still there after a reload');await context.close()
+})
+test('Decorations stand on the island with everyone else: the game draws them, Decorate shows them to move, and tapping the house still goes in',async()=>{
+ const {context,page}=await freshPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ const d=cloud.users.alice.plan.data,pid=d.activeProfileId,put=(id,assetId,x,y,scale,o={})=>({id,assetId,x,y,rotation:0,scale,skewX:0,flipX:false,...o})
+ d.sanctuaryDecor={...d.sanctuaryDecor,[pid]:{profileId:pid,placements:[put('h','christmas-workshop-cabin',.72,.5,1.2),put('t','christmas-tree-outdoor',.5,.88,1),put('s','sign-large-message-board',.36,.62,.24,{text:'Welcome home'})]}}
+ await page.clock.install({time:new Date('2026-05-05T15:00:00')});await page.clock.resume()
+ await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary')
+ const layer=page.locator('.build-hotspot-layer.is-view.is-drawn');await layer.waitFor({state:'attached',timeout:30000});assert.equal(await layer.evaluate(e=>getComputedStyle(e).opacity),'0')
+ const canvas=page.locator('.wb-island canvas').first(),size=await canvas.evaluate(c=>[c.width/c.clientWidth,Math.abs(c.width/c.height-c.clientWidth/c.clientHeight)])
+ assert.ok(Math.abs(size[0]-2)<.05||Math.abs(size[0]-1)<.05,'drawn at the screen’s sharpness (or plainly on a light device): '+size[0]);assert.ok(size[1]<.02)
+ await (await kono(page)).getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'Decorate'}).click();await page.locator('.build-item').nth(2).waitFor();assert.equal(await page.locator('.is-drawn').count(),0)
+ await page.getByRole('button',{name:'Done decorating'}).click();await layer.waitFor({state:'attached',timeout:30000})
+ // The cabin's top right corner, where nobody stands.
+ const door=page.locator('.build-home-door').first(),b=await door.boundingBox();await page.touchscreen.tap(b.x+b.width*.62,b.y+b.height*.4);await page.getByRole('dialog',{name:/house/i}).waitFor({timeout:15000});await context.close()
+})
 test('The Lantern Isles: with everything gathered the lantern lights, the fog lifts off the next isle for good, and things picked up trade for furniture',async()=>{
  const {context,page}=await freshPage({viewport:{width:1280,height:900}}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
  const d=cloud.users.alice.plan.data,pid=d.activeProfileId,f=(id,item)=>({id,kind:'find',at:'2026-05-01T12:00:00.000Z',item}),log=()=>cloud.users.alice.plan.data.konoCare?.[pid]?.log??[]

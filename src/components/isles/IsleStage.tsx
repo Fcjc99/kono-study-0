@@ -12,6 +12,8 @@ import {gameSound} from '../../konoSounds'
 import {haptic} from '../../game/haptics'
 import KonoArt from '../KonoArt'
 import Sketch,{type Mood} from './Sketch'
+import Drawing from './Drawing'
+import type {Art} from './strokes'
 import Talk from './Talk'
 import Walker,{type WalkerHandle,type Way} from './Walker'
 import {ambience} from './islesSound'
@@ -25,12 +27,12 @@ const an=(word:string)=>(/^[aeiou]/i.test(word)?'an ':'a ')+word
 
 /** One isle, bigger than the screen: tap the ground (or use the arrow keys) and KONO walks there while the view
  * follows. Everything in it is a real button, so it can all be reached from a keyboard too. */
-export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,setCarry,coins,owned,neighbors,paint,outfit,sound,onEvent,onBuy,onMap,busy,escapeRef}:{
+export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,setCarry,coins,owned,neighbors,paint,outfit,sound,onEvent,onBuy,onArt,onMap,busy,escapeRef}:{
  isle:Isle;done:Progress;today:string;hour:Hour;light:Light;log:CareEvent[];tasks:{done:boolean;completedAt?:string}[]
  carry:Carry;setCarry:(next:(c:Carry)=>Carry)=>void
  coins:number;owned:Map<string,number>;neighbors:Friend[]
  paint:LookId|null;outfit:string|null;sound:boolean
- onEvent:(e:CareEvent)=>void;onBuy:(item:ShopItem)=>void;onMap:()=>void
+ onEvent:(e:CareEvent)=>void;onBuy:(item:ShopItem)=>void;onArt:(critter:string,art:Art)=>void;onMap:()=>void
  /** Something (the journal) is open over the isle, so keys don't walk KONO about. */
  busy:boolean
  /** Closes whatever card is open (Escape); false when there's nothing to close. */
@@ -52,7 +54,7 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  useLayoutEffect(()=>{const el=stage.current!;const read=()=>setView({w:el.clientWidth,h:el.clientHeight});read();const o=new ResizeObserver(read);o.observe(el);return()=>o.disconnect()},[])
  const W=Math.round(Math.max(view.w*1.18,view.h*1.16/ASPECT,860)),H=Math.round(W*ASPECT),size=Math.round(Math.max(74,W*.07))
  const place=useRef({q:start,to:null as Point|null,then:null as (()=>void)|null,cx:0,cy:0,fresh:true,look:null as Point|null}),keys=useRef(new Set<string>()),pad=useRef(0)
- useEffect(()=>{pad.current=panel?Math.min(230,view.h*.3):0;const s=place.current,o=panel?.kind==='sketch'?panel.out:null,q=o?.hops[(hops[o.critter.id]??0)%o.hops.length];s.look=q?{x:(q.x+s.q.x)/2,y:(q.y+s.q.y)/2}:null},[hops,panel,view.h])
+ useEffect(()=>{pad.current=panel?.kind==='sketch'?Math.min(view.h*.56,view.w<700?470:360):panel?Math.min(230,view.h*.3):0;const s=place.current,o=panel?.kind==='sketch'?panel.out:null,q=o?.hops[(hops[o.critter.id]??0)%o.hops.length];s.look=q?{x:q.x*.6+s.q.x*.4,y:q.y*.6+s.q.y*.4}:null},[hops,panel,view.h,view.w])
  useEffect(()=>{
   if(!view.w)return
   let raf=0,before=performance.now();const s=place.current;s.fresh=true
@@ -109,9 +111,10 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  }
  const take=(q:(typeof picks)[number])=>{add(q.material,1,isle.id+q.key);pop(artSrc('m-'+q.material),'+1 '+MATERIAL_NAMES[q.material][0])}
  const meet=(o:Out)=>{walker.current?.pose('question');setMood('calm');setPanel({kind:'sketch',out:o})}
- const drew=(o:Out)=>{
+ const drew=(o:Out,art:Art|null)=>{
   const fresh=!done.drawn.has(o.critter.id);if(fresh)onEvent(sketchEvent(o.critter,new Date()));walker.current?.pose('excited')
-  talk(o.critter.name,<><p>{o.critter.note}</p><p className="talk-small">{fresh?'It’s in the field journal now.':'Another lovely one for the journal.'}</p></>,{art:artSrc(o.critter.id)})
+  if(art)onArt(o.critter.id,art)
+  talk(o.critter.name,<>{art&&<Drawing art={art} label={'Your drawing of the '+o.critter.name.toLowerCase()}/>}<p>{o.critter.note}</p><p className="talk-small">{art?(fresh?'Your drawing is in the field journal now.':'Your new drawing is in the field journal.'):fresh?'It’s in the field journal now.':'Another lovely one for the journal.'}</p></>,{art:artSrc(o.critter.id)})
  }
  const poke=(id:string)=>{
   const c=isle.curios.find(x=>x.id===id)!;setShook(id);window.setTimeout(()=>setShook(null),600)
@@ -171,7 +174,7 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
   {title&&<div className="isle-title" role="status"><b>{isle.name}</b><span>{isle.hello}</span></div>}
   {!panel&&!lighting&&<p className="isle-next">{hour==='late'?'It’s late, and everyone here is asleep. The isles will keep until tomorrow.':tip}</p>}
   {panel?.kind==='talk'&&<Talk who={panel.who} art={panel.art} diary={panel.diary} actions={panel.actions} close={shut}>{panel.text}</Talk>}
-  {panel?.kind==='sketch'&&<Sketch key={panel.out.critter.id} critter={panel.out.critter} sound={sound} onMood={setMood} onSpook={()=>setHops(h=>({...h,[panel.out.critter.id]:(h[panel.out.critter.id]??0)+1}))} onDone={()=>drew(panel.out)} onStop={shut}/>}
+  {panel?.kind==='sketch'&&<Sketch key={panel.out.critter.id} critter={panel.out.critter} sound={sound} onMood={setMood} onSpook={()=>setHops(h=>({...h,[panel.out.critter.id]:(h[panel.out.critter.id]??0)+1}))} onDone={art=>drew(panel.out,art)} onStop={shut}/>}
   {panel?.kind==='lantern'&&<LanternCard needs={needs} name={isle.name} onLight={light_} close={shut}/>}
   {panel?.kind==='market'&&<Market isle={isle} bag={carry.bag} coins={coins} owned={owned} close={shut} onCoins={item=>{gameSound('coin',sound);onBuy(item)}} onSwap={(item,cost)=>{const left=spend(carry.bag,cost);if(!left)return;setCarry(c=>({...c,bag:spend(c.bag,cost)??c.bag}));gameSound('coin',sound);onBuy({...item,price:0})}}/>}
  </div>
