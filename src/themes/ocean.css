@@ -108,3 +108,8 @@ html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .workbench .settings-rows
 html[data-theme=ocean]:not(#a):not(#b):not(#c) .workbench #workspace-main .wb-header,html[data-theme=ocean]:not(#a):not(#b):not(#c) .workbench #workspace-main .wb-header [data-tab]{--tab:var(--wb-accent)!important}
 html[data-theme=ocean]:not(#a):not(#b):not(#c) .workbench .study-page :is(.study-tests,.study-cards,.study-sets,.study-notes){--sec:var(--wb-accent)!important}
 html[data-theme=ocean]:not(#a):not(#b):not(#c) .workbench .study-page .study-cards .study-pill{color:#fff!important}
+
+/* Sheets (Add, More and every dialog): the theme's own edge, title type and icon tiles */
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) dialog.wb-dialog{box-shadow:inset 0 4px 0 #5fc6d9,0 -10px 40px -20px rgba(6,69,94,.5)!important}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) dialog.wb-dialog>header h2{font-family:var(--ot-sans)!important;font-weight:800}
+html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .wb-dialog .add-tiles .add-tile[data-kind] .add-tile-icon,html[data-theme=ocean]:not(#a):not(#b):not(#c):not(#d) .wb-dialog .more-grid-icon{background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.55) 0 9%,transparent 11%),#0b7a95!important;color:#fff!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)!important;border-radius:50%!important}

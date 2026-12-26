@@ -33,3 +33,7 @@
 .family-jar-glass{position:relative;width:56px;height:68px;border:3px solid color-mix(in srgb,var(--wb-ink,#333) 30%,transparent);border-top-width:6px;border-radius:10px 10px 18px 18px;overflow:hidden;background:rgb(255 255 255/.5)}
 .family-jar-glass>i{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--wb-accent,#c06b8a) 16%,transparent)}
 .family-jar-glass>b{position:absolute;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--wb-accent,#c06b8a) 60%)}
+/* The empty state: a title on the left of ⋯, then one short paragraph before the buttons */
+.family-head:has(.family-empty-title){justify-content:space-between;margin-bottom:6px}
+.family-empty-title{margin:0;font-size:1.2rem;line-height:1.2}
+.family-empty-text{margin:0 0 14px;max-width:46ch;line-height:1.5}

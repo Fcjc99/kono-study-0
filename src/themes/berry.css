@@ -102,3 +102,8 @@ html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .workbench .settings-row
 html[data-theme=floral]:not(#a):not(#b):not(#c) .workbench #workspace-main .wb-header,html[data-theme=floral]:not(#a):not(#b):not(#c) .workbench #workspace-main .wb-header [data-tab]{--tab:var(--wb-accent)!important}
 html[data-theme=floral]:not(#a):not(#b):not(#c) .workbench .study-page :is(.study-tests,.study-cards,.study-sets,.study-notes){--sec:var(--wb-accent)!important}
 html[data-theme=floral]:not(#a):not(#b):not(#c) .workbench .study-page .study-cards .study-pill{color:#fff!important}
+
+/* Sheets (Add, More and every dialog): the theme's own edge, title type and icon tiles */
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) dialog.wb-dialog{border:2.5px solid var(--wb-ink)!important;box-shadow:4px 4px 0 var(--wb-ink)!important}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) dialog.wb-dialog>header h2{font-family:var(--bp-sans)!important;font-weight:900}
+html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .wb-dialog .add-tiles .add-tile[data-kind] .add-tile-icon,html[data-theme=floral]:not(#a):not(#b):not(#c):not(#d) .wb-dialog .more-grid-icon{background:transparent!important;box-shadow:none!important}
