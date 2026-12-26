@@ -460,6 +460,13 @@ test('Every theme with a world of its own: each palette builds Today its own way
    assert.deepEqual(found,[],palette+' '+scheme+' '+where)
   }
   await page.emulateMedia({colorScheme:'light'})
+  // The Add sheet wears the theme too (its tiles, title and edge) and must stay readable
+  await go(page,'Today');await page.locator('#workspace-main .header-add').click()
+  const sheet=page.locator('dialog[open]');await sheet.getByRole('heading',{name:'Add to your plan'}).waitFor();await page.waitForTimeout(400)
+  await page.addScriptTag({content:axeSrc})
+  const inSheet=await page.evaluate(async()=>(await axe.run(document.querySelector('dialog[open]'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' \u00d7'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'')).join(' | ')))
+  assert.deepEqual(inSheet,[],palette+' Add sheet')
+  await page.keyboard.press('Escape');await sheet.waitFor({state:'detached'}).catch(()=>{})
  }
 })
 test('accessibility: the main pages pass an axe scan (WCAG 2.1 AA: contrast, labels, roles) in light and dark mode',async({context,page})=>{
