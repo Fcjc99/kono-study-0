@@ -40,7 +40,7 @@ type Obstacle={x:number;z:number;r:number}
 type Tree={x:number;z:number;r:number;o:THREE.Group;fruit:THREE.Group[];kind:string;shake:number}
 type Pickup={o:THREE.Object3D;x:number;z:number;kind:string;y:number;floor:number;vy:number;gone:number;favor?:boolean;drift?:number}
 type Puff={o:THREE.Mesh;life:number}
-type Walker={id:string;name:string;at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number;mark:THREE.Mesh;joy:number;hiding:boolean;gifted:boolean;guest?:boolean}
+type Walker={id:string;name:string;at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number;mark:THREE.Mesh;joy:number;hiding:boolean;gifted:boolean;guest?:boolean;side:number;trip:number}
 type Thing={kind:'item';item:Pickup}|{kind:'tree';tree:Tree}|{kind:'found';w:Walker}|{kind:'gift';w:Walker;fruit:string}|{kind:'talk';w:Walker}|{kind:'cast'}|{kind:'sail'}|{kind:'rest'}|{kind:'reel'}
 type Line={at:number;bite:number;state:'wait'|'bite'}
 
@@ -229,9 +229,9 @@ export class World{
    this.o.onPocket({...this.pocket});this.o.onMoment('gift');this.cheer(w.id);this.o.onSay(w.name,GIFT[Math.floor(Math.random()*GIFT.length)].replace('$',f==='apple'?'An apple':'A peach'))
   }else if(th.kind==='cast'){k.yaw=Math.atan2(jx,jz);this.line={at:now,bite:now+1600+Math.random()*2600,state:'wait'};this.o.onMoment('cast');this.o.onSay('','KONO cast a line. Wait for the float to dip…')
   }else if(th.kind==='sail'){this.o.onSail()
-  }else if(th.kind==='rest'){this.resting=true;const cold=this.o.season==='winter';k.at={x:REST.x+(cold?0:.05),z:REST.z+(cold?1.15:.45)};k.yaw=cold?Math.PI:.12
-   const seats=cold?[[-1.3,.1],[1.3,.1],[-.9,1.2]]:[[-1.45,.5],[1.55,.7],[.1,-1.35]];let any=false
-   this.walkers.forEach((w,i)=>{if(w.hiding||!seats[i])return;any=true;w.guest=true;w.talkUntil=0;w.rest=30;w.to={x:REST.x+seats[i][0],z:REST.z+seats[i][1]}})
+  }else if(th.kind==='rest'){this.resting=true;const cold=this.o.season==='winter';k.at={x:REST.x+(cold?0:.05),z:REST.z+(cold?-1.1:.45)};k.yaw=cold?0:.12
+   const seats=cold?[[-1.3,.1],[1.3,.1],[.95,-1.1]]:[[-1.45,.5],[1.55,.7],[.1,-1.35]];let any=false
+   this.walkers.forEach((w,i)=>{if(w.hiding||!seats[i])return;any=true;w.guest=true;w.trip=16;w.talkUntil=0;w.rest=30;w.to={x:REST.x+seats[i][0],z:REST.z+seats[i][1]}})
    this.o.onMoment('gift');this.o.onSay('',(cold?'KONO warms up by the fire with a mug of cocoa.':'KONO pours the tea. Time for a picnic.')+(any?' Here come the others!':''))
   }else if(th.kind==='reel'){const l=this.line;this.line=null
    if(l?.state==='bite'){this.pocket.fish=(this.pocket.fish??0)+1;this.joy=now;this.o.onMoment('catch');this.o.onPocket({...this.pocket});this.o.onSay('','KONO met '+FISH[Math.floor(Math.random()*FISH.length)]+', said hello, and let it go!')}
@@ -449,7 +449,7 @@ export class World{
   }
   const green=winter?0x86a86a:autumn?0xe0a03f:spring?0xa6cf5c:0x9cbf4f,pink=winter?0x86a86a:autumn?0xcf6a45:0xf4a9b8,gold=autumn?0xe8c04f:spring?0xf9c6d0:green
   roundTree(-7.6,-1.6,0,1.05,green);roundTree(-8.4,3.4,0,.95,gold);roundTree(8.6,3.6,0,1,pink,'peach')
-  roundTree(-5.6,6.2,0,.9,autumn?pink:green);roundTree(6.4,6.9,0,.85,pink,'peach')
+  roundTree(-7.7,6.3,0,.9,autumn?pink:green);roundTree(6.4,6.9,0,.85,pink,'peach')
   roundTree(-3.6,-7.9,PLATEAU_TOP,1,pink,'peach');roundTree(2.6,-7.6,PLATEAU_TOP,.95,autumn?gold:green)
   pine(-.5,-6.6,PLATEAU_TOP,1.15);pine(-6.2,-4.8,0,1);pine(8.8,-.6,0,.9)
 
@@ -541,7 +541,7 @@ export class World{
    if(winter){
     for(let i=0;i<9;i++){const a=i/9*Math.PI*2,q=this.mesh(new THREE.IcosahedronGeometry(.15,1),0xb5a9ab,{paint:'plaster',ink:.022});q.scale.y=.75;add(q,Math.cos(a)*.52,.07,Math.sin(a)*.52)}
     for(const a of [.3,1.35,2.4]){const l=this.mesh(new THREE.CylinderGeometry(.065,.075,.85,9),0x9a6540,{paint:'wood',ink:.02});l.rotation.set(Math.PI/2-.35,0,a);add(l,0,.16,0);l.rotation.order='ZXY'}
-    for(const [r,h,c,y] of [[.27,.75,0xf0803c,.42],[.19,.55,0xffb545,.36],[.1,.34,0xfff0b0,.3]] as const){const f=this.mesh(new THREE.ConeGeometry(r,h,10),c,{glow:.75,ink:c===0xf0803c?.02:false,shadow:false});add(f,0,y,r*.35);this.flames.push(f)}
+    for(const [r,h,c,y] of [[.27,.75,0xe8541c,.42],[.19,.55,0xff9a24,.36],[.1,.34,0xffdf70,.3]] as const){const f=this.mesh(new THREE.ConeGeometry(r,h,10),c,{glow:.75,ink:c===0xe8541c?.02:false,shadow:false});add(f,0,y,r*.35);this.flames.push(f)}
     for(const [x,z,ry] of [[-1.25,.1,Math.PI/2],[1.25,.1,Math.PI/2]] as const){const l=this.mesh(new THREE.CylinderGeometry(.2,.2,1.1,14),0xb07a4c,{paint:'wood',ink:.026});l.rotation.set(Math.PI/2,0,0);l.rotation.order='YXZ';l.rotation.y=ry-Math.PI/2;add(l,x,.17,z)}
     const fire=new THREE.PointLight(0xff9a4a,glow?3:1.1,5,1.5);add(fire,0,.9,.2)
    }else{
@@ -566,7 +566,7 @@ export class World{
    const flag=this.mesh(new THREE.ConeGeometry(.07,.24,4),0xe2574c,{ink:.014});flag.rotation.x=-Math.PI/2;flag.position.set(0,2.24,-.02);b.add(flag)
    const d=R*jr+2.1,off=1.55;b.position.set(jx*d+jz*off,-.5,jz*d-jx*off);b.rotation.y=Math.atan2(jx,jz);s.add(b)}
   // Other islands, small and pale on the horizon, and gulls
-  for(const [x,z,k] of [[-19,-31,1.1],[14,-35,1.45],[33,-22,1]] as const){const isle=new THREE.Group(),far=(m:THREE.Mesh,px:number,py:number,pz=0)=>{m.position.set(px,py,pz);m.castShadow=m.receiveShadow=false;isle.add(m)}
+  for(const [x,z,k] of [[-17,-33,.8],[15,-36,.95],[34,-25,.6]] as const){const isle=new THREE.Group(),far=(m:THREE.Mesh,px:number,py:number,pz=0)=>{m.position.set(px,py,pz);m.castShadow=m.receiveShadow=false;isle.add(m)}
    const hill=this.mesh(new THREE.SphereGeometry(3.2,24,10,0,Math.PI*2,0,Math.PI/2),winter?0xe9eef8:turf[1],{ink:.05});hill.scale.y=.5;far(hill,0,0);const bump=this.mesh(new THREE.SphereGeometry(1.9,20,10,0,Math.PI*2,0,Math.PI/2),winter?0xf6f8fd:turf[2],{ink:.05});far(bump,-.8,.7)
    const shore=this.mesh(new THREE.CylinderGeometry(3.5,3.8,.5,26),sand,{ink:.05});far(shore,0,-.15)
    for(const [tx,ty,tz] of [[1.2,1.7,.6],[2,1.2,.9],[-1.4,2.8,.3]] as const){const tr=this.mesh(new THREE.ConeGeometry(.5,1.3,9),winter?0x9db9a8:0x6da06a,{ink:.045});far(tr,tx,ty+.4,tz)}
@@ -633,7 +633,7 @@ export class World{
   this.o.friends.forEach((f,i)=>{
    const at=spots[i%spots.length],fig=this.figure(f.id)
    this.add(fig,at.x,0,at.z)
-   this.walkers.push({id:f.id,name:f.name,mark:this.bang(),joy:0,hiding:false,gifted:false,at:{...at},to:{...at},rest:1+i,body:fig,tag:this.nameTag(f.name),talkUntil:0,step:0})
+   this.walkers.push({id:f.id,name:f.name,mark:this.bang(),side:i%2?1:-1,trip:0,joy:0,hiding:false,gifted:false,at:{...at},to:{...at},rest:1+i,body:fig,tag:this.nameTag(f.name),talkUntil:0,step:0})
   })
   this.inkW=.04
 
@@ -777,8 +777,13 @@ export class World{
    const party=(now-w.joy)/1000,bounce=w.joy>0&&party<1.1&&!still?Math.abs(Math.sin(party/1.1*Math.PI*3))*.34:0
    if(now>w.talkUntil&&!w.hiding){
     const dx=w.to.x-w.at.x,dz=w.to.z-w.at.z,d=Math.hypot(dx,dz)
-    if(d<.05){w.step=0;w.rest-=dt;if(w.guest){w.guest=false;w.joy=now;this.heart(w.at.x,w.at.z);w.body.rotation.y=Math.atan2(k.at.x-w.at.x,k.at.z-w.at.z)}if(w.rest<=0){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=Math.random()*(R-3),p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(this.open(p,.4)&&Math.hypot(p.x-w.at.x,p.z-w.at.z)<6){w.to=p;break}}w.rest=2+Math.random()*4}}
-    else if(!still){const st=Math.min(d,1.2*dt),p={x:w.at.x+dx/d*st,z:w.at.z+dz/d*st};if(this.open(p)){w.at=p;w.body.rotation.y=Math.atan2(dx,dz);w.step+=dt*9}else w.to={...w.at}}
+    if(d<.05){w.step=0;w.rest-=dt;if(w.guest){w.guest=false;w.joy=now;this.heart(w.at.x,w.at.z);w.body.rotation.y=Math.atan2(k.at.x-w.at.x,k.at.z-w.at.z)}if(w.rest<=0){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=Math.random()*(R-3),p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(this.open(p,.4)&&Math.hypot(p.x-w.at.x,p.z-w.at.z)<6){w.to=p;w.trip=9;break}}w.rest=2+Math.random()*4}}
+    else if(!still){const st=Math.min(d,1.2*dt),way=Math.atan2(dx,dz)
+     // Straight there, or round whatever is in the way (always the same way round, so it gets past)
+     const turn=[0,.5,1,1.5,2].map(a=>way+a*w.side).find(a=>this.open({x:w.at.x+Math.sin(a)*Math.max(st,.12),z:w.at.z+Math.cos(a)*Math.max(st,.12)}))
+     w.trip-=dt
+     if(turn===undefined||w.trip<0){w.to={...w.at};w.guest=false;w.side=-w.side}
+     else{w.at={x:w.at.x+Math.sin(turn)*st,z:w.at.z+Math.cos(turn)*st};let q=turn-w.body.rotation.y;q=Math.atan2(Math.sin(q),Math.cos(q));w.body.rotation.y+=q*Math.min(1,dt*8);w.step+=dt*9}}
    }
    const up=heightAt(w.at);w.body.position.set(w.at.x,up+bounce+(still?0:Math.abs(Math.sin(w.step))*.08),w.at.z);w.body.rotation.z=still?0:Math.sin(w.step)*.06
    w.tag.position.set(w.at.x,up+(w.body.userData.tall as number)*1.12+.42+bounce,w.at.z);w.tag.visible=!w.hiding;w.mark.position.set(w.at.x,up+(w.body.userData.tall as number)*1.12+.95+(still?0:Math.sin(now/300)*.06),w.at.z)
