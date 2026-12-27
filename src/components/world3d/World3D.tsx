@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState,type PointerEvent as ReactPointerEvent,type ReactNode} from 'react'
 import {createPortal} from 'react-dom'
 import FriendThanks from '../FriendThanks'
+import IslandPhoto from '../IslandPhoto'
 import {ambience} from '../isles/islesSound'
 import {haptic} from '../../game/haptics'
 import {gameSound} from '../../konoSounds'
@@ -46,7 +47,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
  const ref=useRef<HTMLDialogElement>(null),canvas=useRef<HTMLCanvasElement>(null),world=useRef<World|null>(null),stick=useRef<HTMLDivElement>(null)
  const [near,setNear]=useState<{label:string;ready:boolean}|null>(null),[say,setSay]=useState<{who:string;line:string}|null>(null),[knob,setKnob]=useState({x:0,y:0}),[pocket,setPocket]=useState<Record<string,number>>({})
  const [failed,setFailed]=useState(()=>{try{const c=document.createElement('canvas');return !(c.getContext('webgl2')||c.getContext('webgl'))}catch{return true}})
- const [ready,setReady]=useState(false)
+ const [ready,setReady]=useState(false),[photo,setPhoto]=useState<HTMLElement|null>(null)
  // Who's about is settled when the visit starts, so nobody pops in or out half way through
  const [friends]=useState(()=>residents(log,today,visitor))
  const [favor,setFavor]=useState<Favor|null>(null),[got,setGot]=useState(0),[thanks,setThanks]=useState<{friend:Friend;keep:Find;fresh:boolean;count:number}|null>(null)
@@ -73,7 +74,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
  const moment=useCallback((what:Moment)=>{gameSound(SOUND[what],sound);haptic(what==='bite'||what==='catch'?'success':'tap')},[sound])
  // The world is built once; it always calls the newest of these
  const live=useRef({talk,count,moment,onSail,onHome,busy:false})
- useEffect(()=>{live.current={talk,count,moment,onSail,onHome,busy:!!thanks||paused}},[paused,talk,count,moment,onSail,onHome,thanks])
+ useEffect(()=>{live.current={talk,count,moment,onSail,onHome,busy:!!thanks||!!photo||paused}},[paused,photo,talk,count,moment,onSail,onHome,thanks])
 
  useEffect(()=>{
   const opener=document.activeElement as HTMLElement|null;ref.current?.showModal();canvas.current?.focus()
@@ -144,6 +145,9 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   {failed&&<p className="w3-failed">This device can’t show the 3D island. The island on the KONO page is still all yours.</p>}
   {!ready&&!failed&&<div className="w3-loading" role="status"><img src="/garden/kono/excited.webp" alt=""/><p>Drawing the island…</p></div>}
   <button type="button" className="w3-close" onClick={close}>✕ Close</button>
+  {ready&&!failed&&<button type="button" className="w3-camera" aria-label="Take a photo" title="Take a photo" onClick={()=>{const c=world.current?.photo();if(!c)return;const box=document.createElement('div');box.append(c);gameSound('place',sound);setPhoto(box)}}>
+   <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" stroke="#7a4130" strokeWidth="2" strokeLinejoin="round"><path d="M3.500 8.500C3.500 7 4.500 6 6 6h2.500L10 3.500h6L17.500 6H20c1.500 0 2.500 1 2.500 2.500V18c0 1.500-1 2.500-2.500 2.500H6C4.500 20.500 3.500 19.500 3.500 18z" fill="#ffcb57"/><circle cx="13" cy="13" r="4.300" fill="#fff8e8"/><circle cx="13" cy="13" r="1.600" fill="#7a4130" stroke="none"/></svg>
+  </button>}
   <div className="w3-top">
    {things.length>0&&<p className="w3-pocket" role="img" aria-label={'In KONO’s pocket: '+things.map(([k,n])=>n+' '+(n===1?k:PLURAL[k])).join(', ')}>{things.map(([k,n])=><span key={k}><Drawn kind={k}/>{n}</span>)}</p>}
    {favor&&<div className="w3-favor" role="group" aria-label={first(favor.friend)+'’s favor'}>
@@ -162,5 +166,6 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
    <span>{near?.label??(asking&&!favor?'Find a friend with a !':'Tap to walk')}</span><span className="w3-act-key" aria-hidden="true">A</span>
   </button></>}
  </dialog>,document.body)}
+ {photo&&createPortal(<IslandPhoto stage={photo} close={()=>setPhoto(null)}/>,document.body)}
  {thanks&&createPortal(<FriendThanks {...thanks} close={()=>setThanks(null)}/>,document.body)}</>
 }

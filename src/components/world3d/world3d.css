@@ -3,10 +3,11 @@
 dialog.world3d{--ink:#7a4130;--paper:#fff8e8;--honey:#ffcb57;position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#a9cfe6;color:#5a3226;overflow:hidden;font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 dialog.world3d::backdrop{background:#a9cfe6}
 .world3d .w3-canvas{display:block;outline:0;width:100%;height:100%;touch-action:none}
-.world3d :is(.w3-close,.w3-pocket,.w3-favor,.w3-say,.w3-act,.w3-failed){border:2.5px solid var(--ink);background:var(--paper);color:#5a3226;box-shadow:0 4px 0 rgb(122 65 48/.45)}
+.world3d :is(.w3-close,.w3-camera,.w3-pocket,.w3-favor,.w3-say,.w3-act,.w3-failed){border:2.5px solid var(--ink);background:var(--paper);color:#5a3226;box-shadow:0 4px 0 rgb(122 65 48/.45)}
 .world3d .w3-failed{position:absolute;inset:auto 20px 50% 20px;margin:0;padding:16px;border-radius:20px;text-align:center;font-weight:700;font-size:16px;line-height:1.45}
 .world3d .w3-close{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;min-height:44px;padding:0 17px;border-radius:22px 20px 23px 19px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
-.world3d .w3-top{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:grid;justify-items:end;gap:10px;max-width:calc(100vw - 150px)}
+.world3d .w3-camera{position:absolute;top:max(14px,env(safe-area-inset-top));left:122px;display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:20px 23px 19px 22px;cursor:pointer}
+.world3d .w3-top{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:grid;justify-items:end;gap:10px;max-width:calc(100vw - 196px)}
 .world3d .w3-pocket{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;padding:0 15px 0 11px;border-radius:20px 23px 19px 22px;font-weight:800;font-size:17px;animation:w3-in .3s ease-out both}
 .world3d .w3-pocket span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
 .world3d .w3-favor{display:flex;align-items:center;gap:4px;padding:5px 5px 5px 16px;border-radius:22px 19px 23px 20px;background:#fff0c4;animation:w3-in .3s ease-out both}
@@ -26,7 +27,7 @@ dialog.world3d::backdrop{background:#a9cfe6}
 .world3d .w3-act:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 rgb(122 65 48/.45)}
 .world3d .w3-act:disabled{cursor:default;opacity:1;background:rgb(255 248 232/.88);color:#765244}
 .world3d .w3-act:disabled .w3-act-key{background:#efe0c8;box-shadow:none;color:#765244}
-.world3d :is(.w3-act,.w3-close,.w3-favor button):focus-visible{outline:3px solid #2f6fd0;outline-offset:3px}
+.world3d :is(.w3-act,.w3-close,.w3-camera,.w3-favor button):focus-visible{outline:3px solid #2f6fd0;outline-offset:3px}
 /* Room for the words above the stick and the button when the screen is narrow */
 @media (max-width:1000px){.world3d .w3-say-spot{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 140px);width:min(470px,calc(100vw - 32px))}}
 @media (max-width:560px){.world3d .w3-stick{left:14px;width:106px;height:106px}.world3d .w3-act{right:14px;font-size:14.5px;min-height:66px}.world3d .w3-act-key{width:52px;height:52px;font-size:22px}.world3d .w3-say-spot{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 122px)}.world3d .w3-say{font-size:16px}}
