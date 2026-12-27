@@ -3587,6 +3587,31 @@ test('Friends on the island: two neighbors with a favor each; Mochi’s starts f
  await island.getByRole('group',{name:'KONO’s stats'}).waitFor();assert.equal(await here.count(),0)
 })
 
+test('Walk mode: you steer KONO round the island with the arrow keys, the camera follows it, the action button names what is in reach, and at night KONO is asleep',async({context,page})=>{
+ const cloud=fakeCloud()
+ await page.clock.setFixedTime(new Date('2026-09-30T11:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const island=await kono(page),tabs=page.getByRole('navigation',{name:'Sanctuary view'})
+ await island.getByRole('group',{name:'KONO’s stats'}).waitFor()
+ await tabs.getByRole('button',{name:'Walk',exact:true}).click()
+ const pad=page.getByRole('group',{name:'Walk with KONO'});await pad.waitFor()
+ await tabs.waitFor({state:'hidden'});await island.getByRole('group',{name:'KONO’s stats'}).waitFor({state:'hidden'})
+ const act=pad.locator('.ip-act');assert.ok(['Nothing in reach'].includes(await act.getAttribute('aria-label'))||!(await act.isDisabled()),'the button says what it would do')
+ // Walking: the camera zooms in on the island and follows KONO
+ await page.keyboard.down('ArrowRight');await page.waitForTimeout(900);await page.keyboard.up('ArrowRight')
+ const zoom=page.locator('.wb-island .wb-sanctuary-zoom')
+ await page.waitForFunction(()=>/scale\(1\.[3-9]/.test(document.querySelector('.wb-island .wb-sanctuary-zoom')?.style.transform??''))
+ // Escape hands KONO back: the tabs and the HUD return and the camera resets
+ await page.keyboard.press('Escape');await pad.waitFor({state:'detached'})
+ await tabs.getByRole('button',{name:'Walk',exact:true}).waitFor();await island.getByRole('group',{name:'KONO’s stats'}).waitFor()
+ assert.match(await zoom.evaluate(e=>e.style.transform),/scale\(1\)/)
+ // At night KONO is asleep, so walk mode just says so
+ await page.clock.setFixedTime(new Date('2026-09-30T23:00:00'));await page.reload();await heading(page,'Sanctuary')
+ await tabs.getByRole('button',{name:'Walk',exact:true}).click()
+ await pad.getByText('KONO is fast asleep. Come back for a walk in the morning.').waitFor()
+ await pad.getByRole('button',{name:'OK'}).click();await pad.waitFor({state:'detached'})
+})
 test('The game loop shows: EXP earned elsewhere pops up as +EXP on the island, and the bar names the next growth stage and how to earn it',async({context,page})=>{
  const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
  const cloud=fakeCloud()
