@@ -2,12 +2,14 @@ import {useEffect,useRef,useState,type PointerEvent as ReactPointerEvent} from '
 import {createPortal} from 'react-dom'
 import {residents} from '../../store/islandFriends'
 import {VOICES} from '../../store/friendStories'
-import {paintPose,type LookId} from '../../store/konoLooks'
+import type {LookId} from '../../store/konoLooks'
 import type {CareEvent} from '../../store/konoCare'
 import {World,type Phase} from './world'
 import './world3d.css'
 
 const KEYS:Record<string,'up'|'down'|'left'|'right'>={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'}
+/** KONO's fur in 3D for the colour it wears; an evolved form keeps the usual cream. */
+const FUR:Partial<Record<string,number>>={sakura:0xffd3df,autumn:0xf7b578,ghost:0xeef3ff,rainbow:0xffe6f2,starry:0x6a70b8}
 const phaseAt=(h:number):Phase=>h>=6&&h<11?'morning':h>=11&&h<17?'afternoon':h>=17&&h<20?'evening':'night'
 
 /** KONO's island in 3D (KONO › 3D island): walk KONO round a little diorama of the island with the stick or
@@ -23,7 +25,7 @@ export default function World3D({close,log,today,paint,now}:{close:()=>void;log:
   const month=now.getMonth(),winter=month===11||month<=1
   const friends=residents(log,today,null).map(f=>({id:f.id,name:f.name.split(' ')[0],lines:VOICES[f.id]?.chats??[]}))
   if(!failed)try{
-   world.current=new World({canvas:canvas.current!,phase:phaseAt(now.getHours()),winter,still,friends,konoSrc:pose=>paintPose('/garden/kono/'+pose+'.webp',paint),onNear:setNear,onSay:(who,line)=>setSay({who,line})})
+   world.current=new World({canvas:canvas.current!,fur:FUR[paint??'']??0xfff3e2,phase:phaseAt(now.getHours()),winter,still,friends,onNear:setNear,onSay:(who,line)=>setSay({who,line})})
   }catch{window.setTimeout(()=>setFailed(true))}
   return ()=>{world.current?.dispose();world.current=null;opener?.focus()}
   // The world is built once for this visit.

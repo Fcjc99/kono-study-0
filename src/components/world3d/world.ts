@@ -1,43 +1,41 @@
 import * as THREE from 'three'
 
-/** KONO's island as a little 3D diorama (World3D). The land, cliffs, beach, rocks and sea are modelled; KONO,
- * its friends and the island's pieces are the approved 2D art standing up in it as cut-outs, each with a soft
- * shadow. The world curves away from the middle of the view like a rolled-up map, so the horizon drops off
- * and near things feel close. Light, sky and the art's own variants follow the time of day; in winter the
- * island is snowy and it snows. Everything here is drawn by code; nothing is stored. */
+/** KONO's island as a little 3D toy diorama (World3D). Everything is modelled in code from soft, rounded
+ * shapes: the land with its rounded cliffs and raised terrace, the beach and sea, chunky trees, a cottage,
+ * rocks, flowers, a fence and lamps, and KONO and its friends as small figures. The world curves away from
+ * the middle of the view like a rolled-up map. Light, sky and glowing windows follow the time of day; in
+ * winter the island is snowy and it snows. Original shapes and colours; nothing here is stored. */
 
 export type Phase='morning'|'afternoon'|'evening'|'night'
 export type WorldFriend={id:string;name:string;lines:string[]}
 export type WorldOptions={
  canvas:HTMLCanvasElement;phase:Phase;winter:boolean;still:boolean;friends:WorldFriend[]
- /** KONO's art for a pose name (in its own colour). */
- konoSrc:(pose:string)=>string
+ /** KONO's fur, matching the colour it wears (the paint shop) */
+ fur:number
  onNear:(label:string|null)=>void
  onSay:(who:string,line:string)=>void
 }
 type Vec={x:number;z:number}
 type Obstacle={x:number;z:number;r:number}
-type Walker={id:string;name:string;lines:string[];at:Vec;to:Vec;rest:number;right:boolean;mesh:THREE.Mesh;shadow:THREE.Mesh;tag:THREE.Mesh;talkUntil:number}
+type Walker={id:string;name:string;lines:string[];at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number}
 
-const R=11,BEACH=1.6,CURVE=0.0062
-const islandR=(a:number,r=R)=>r*(1+.07*Math.sin(3*a+.6)+.045*Math.sin(5*a+2.1)+.025*Math.sin(9*a+.3))
-const ring=(r:number,n=72,f=islandR)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2,rr=f(a,r);return {x:Math.cos(a)*rr,z:Math.sin(a)*rr}})
-const PLATEAU_C={x:-0.5,z:-6.2},plateauR=(a:number)=>4.3*(1+.08*Math.sin(2*a+1)+.05*Math.sin(4*a+.4))
-const PLATEAU=Array.from({length:40},(_,i)=>{const a=i/40*Math.PI*2,r=plateauR(a);return {x:PLATEAU_C.x+Math.cos(a)*r*1.35,z:PLATEAU_C.z+Math.sin(a)*r*.62}})
-const PLATEAU_TOP=1.35
+const R=11,BEACH=1.7,CURVE=0.0058
+const islandR=(a:number,r=R)=>r*(1+.06*Math.sin(3*a+.6)+.04*Math.sin(5*a+2.1)+.02*Math.sin(9*a+.3))
+const ring=(r:number,n=96)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2,rr=islandR(a,r);return {x:Math.cos(a)*rr,z:Math.sin(a)*rr}})
+const PLATEAU_C={x:-0.5,z:-6.4}
+const PLATEAU=Array.from({length:64},(_,i)=>{const a=i/64*Math.PI*2,r=4.3*(1+.07*Math.sin(2*a+1)+.04*Math.sin(4*a+.4));return {x:PLATEAU_C.x+Math.cos(a)*r*1.4,z:PLATEAU_C.z+Math.sin(a)*r*.6}})
+const PLATEAU_TOP=1.3
 const inside=(p:Vec,poly:Vec[])=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.z>p.z)!==(b.z>p.z)&&p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x)hit=!hit}return hit}
-const SHORE=ring(R-1.05)
+const SHORE=ring(R-1.0)
 
-const SKY:Record<Phase,{top:string;low:string;sun:number;sunI:number;hemi:number;tint:number;fog:string}>={
- morning:{top:'#86bff5',low:'#ffe3c8',sun:0xfff0d6,sunI:2.3,hemi:1.05,tint:0xffffff,fog:'#f6dccb'},
- afternoon:{top:'#5fa9f2',low:'#cfe9ff',sun:0xffffff,sunI:2.6,hemi:1.15,tint:0xffffff,fog:'#cfe5f7'},
- evening:{top:'#4b4f9c',low:'#ffb27a',sun:0xffa765,sunI:1.6,hemi:.8,tint:0xffe2cc,fog:'#e7a989'},
- night:{top:'#0b1030',low:'#28306a',sun:0x9fb2ff,sunI:.55,hemi:.42,tint:0x98a6da,fog:'#1d2350'},
+const SKY:Record<Phase,{top:string;low:string;sun:number;sunI:number;hemi:number;fog:string;glow:number}>={
+ morning:{top:'#9fd0ff',low:'#fff0dc',sun:0xfff1dc,sunI:2.4,hemi:1.5,fog:'#f9e8d8',glow:0},
+ afternoon:{top:'#7cc2ff',low:'#e2f3ff',sun:0xfffaf0,sunI:2.7,hemi:1.6,fog:'#dcefff',glow:0},
+ evening:{top:'#6a6fc4',low:'#ffc59a',sun:0xffb27a,sunI:1.9,hemi:1.1,fog:'#f0b99c',glow:.7},
+ night:{top:'#141c4a',low:'#3a4690',sun:0xaec0ff,sunI:.7,hemi:.6,fog:'#28336f',glow:1},
 }
-const artPhase=(p:Phase)=>p
-const stripPhase=(p:Phase)=>p==='night'?'night':'afternoon'
 
-/** Bends a material's vertices down with distance (front to back) from the point the camera looks at. */
+/** Bends a material's vertices down with distance from the point the camera looks at. */
 const bendUniform={value:new THREE.Vector3(0,0,CURVE)}
 function bend<M extends THREE.Material>(m:M):M{
  m.onBeforeCompile=s=>{
@@ -56,21 +54,29 @@ function bend<M extends THREE.Material>(m:M):M{
  m.customProgramCacheKey=()=>'bent'
  return m
 }
-function toonRamp(){const t=new THREE.DataTexture(new Uint8Array([90,170,255]),3,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t}
+
+/** Animals as a few soft shapes: body and head colours, and what makes each one itself. */
+const ANIMAL:Record<string,{body:number;head:number;belly?:number;ears?:'cat'|'bunny'|'owl'|'round';extra?:'tail'|'fluff'|'shell'|'spikes'|'frog'}>={
+ cat:{body:0xf4ad62,head:0xf6b46c,belly:0xfff0dc,ears:'cat',extra:'tail'},
+ fox:{body:0xee8a45,head:0xf09450,belly:0xfff6ea,ears:'cat',extra:'fluff'},
+ bunny:{body:0xfaf6f2,head:0xfdf9f6,belly:0xffd9e2,ears:'bunny'},
+ frog:{body:0x7fcf6a,head:0x8ad874,belly:0xe8f6c8,extra:'frog'},
+ hedgehog:{body:0x9a7254,head:0xe8cfb2,extra:'spikes',ears:'round'},
+ owl:{body:0xa88462,head:0xb08c6a,belly:0xf3e2c8,ears:'owl'},
+ turtle:{body:0x9bd087,head:0xa6d892,extra:'shell'},
+}
 
 export class World{
  private renderer:THREE.WebGLRenderer
  private scene=new THREE.Scene()
  private camera=new THREE.PerspectiveCamera(32,1,.1,220)
- private loader=new THREE.TextureLoader()
  private raf=0
  private last=0
- private kono!:{mesh:THREE.Mesh;shadow:THREE.Mesh;at:Vec;face:'down'|'up'|'left'|'right';frame:number;tex:Record<string,THREE.Texture>}
+ private kono!:{group:THREE.Group;body:THREE.Group;at:Vec;yaw:number;step:number}
  private focus=new THREE.Vector3()
  private steer={x:0,y:0}
  private walkers:Walker[]=[]
  private obstacles:Obstacle[]=[]
- private tinted:THREE.MeshBasicMaterial[]=[]
  private water!:THREE.ShaderMaterial
  private snow:THREE.Points|null=null
  private nearLabel:string|null=null
@@ -78,6 +84,7 @@ export class World{
  private o:WorldOptions
  private ro:ResizeObserver
  private stopped=false
+ private mats=new Map<string,THREE.Material>()
 
  constructor(o:WorldOptions){
   this.o=o
@@ -85,7 +92,7 @@ export class World{
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75))
   this.renderer.outputColorSpace=THREE.SRGBColorSpace
   this.renderer.toneMapping=THREE.ACESFilmicToneMapping
-  this.renderer.toneMappingExposure=1.05
+  this.renderer.toneMappingExposure=1.08
   this.renderer.shadowMap.enabled=true
   this.renderer.shadowMap.type=THREE.PCFSoftShadowMap
   this.build()
@@ -94,146 +101,233 @@ export class World{
   this.raf=requestAnimationFrame(this.tick)
  }
 
- /** The stick or keys: x, y each -1…1 (y down the screen is towards the camera). */
  setSteer(x:number,y:number){this.steer={x,y}}
- /** The action button: talk to the friend in reach. */
  act(){
   const w=this.walkers.find(f=>f.id===this.nearId);if(!w)return
-  w.right=this.kono.at.x>w.at.x;w.talkUntil=performance.now()+5000;w.to={...w.at}
+  w.talkUntil=performance.now()+5000;w.to={...w.at}
+  w.body.rotation.y=Math.atan2(this.kono.at.x-w.at.x,this.kono.at.z-w.at.z)
   this.o.onSay(w.name,w.lines[Math.floor(Math.random()*w.lines.length)]??'Hello!')
  }
-
  dispose(){
   this.stopped=true;cancelAnimationFrame(this.raf);this.ro.disconnect()
   this.scene.traverse(obj=>{const m=obj as THREE.Mesh;m.geometry?.dispose?.();const mats=Array.isArray(m.material)?m.material:m.material?[m.material]:[];for(const mat of mats){for(const v of Object.values(mat))if(v instanceof THREE.Texture)v.dispose();mat.dispose()}})
   this.renderer.dispose()
  }
 
- private tex(src:string){const t=this.loader.load(src);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+ /** One soft (smooth-shaded) material per colour, bent with the world. */
+ private soft(color:number,opts:{flat?:boolean;glow?:number}={}){
+  const key=color+':'+!!opts.flat+':'+(opts.glow??0)
+  let m=this.mats.get(key) as THREE.MeshLambertMaterial|undefined
+  if(!m){m=bend(new THREE.MeshLambertMaterial({color,flatShading:!!opts.flat,emissive:opts.glow?color:0x000000,emissiveIntensity:opts.glow??0}));this.mats.set(key,m)}
+  return m
+ }
+ private mesh(geo:THREE.BufferGeometry,color:number,opts:{flat?:boolean;glow?:number;shadow?:boolean}={}){
+  const m=new THREE.Mesh(geo,this.soft(color,opts));m.castShadow=opts.shadow!==false;m.receiveShadow=true;return m
+ }
+ private add(obj:THREE.Object3D,x:number,y:number,z:number){obj.position.set(x,y,z);this.scene.add(obj);return obj}
 
  private build(){
-  const {phase,winter}=this.o,sky=SKY[phase],s=this.scene
-  // Sky: a soft gradient, and fog of the horizon's colour so the far sea melts into it
+  const {phase,winter}=this.o,sky=SKY[phase],s=this.scene,night=phase==='night'
   const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d')!
-  const grad=g.createLinearGradient(0,0,0,256);grad.addColorStop(0,sky.top);grad.addColorStop(.62,sky.low);grad.addColorStop(1,sky.low);g.fillStyle=grad;g.fillRect(0,0,2,256)
+  const grad=g.createLinearGradient(0,0,0,256);grad.addColorStop(0,sky.top);grad.addColorStop(.6,sky.low);grad.addColorStop(1,sky.low);g.fillStyle=grad;g.fillRect(0,0,2,256)
   const bg=new THREE.CanvasTexture(c);bg.colorSpace=THREE.SRGBColorSpace;s.background=bg
-  s.fog=new THREE.Fog(sky.fog,34,78)
-  // Light: sky and ground fill, and a sun (the moon at night) that casts soft shadows
-  s.add(new THREE.HemisphereLight(winter?0xe8f0ff:0xdff0ff,winter?0x8a8fa8:0x6b8a4a,sky.hemi))
+  s.fog=new THREE.Fog(sky.fog,36,80)
+  s.add(new THREE.HemisphereLight(winter?0xeaf2ff:0xe2f2ff,winter?0xc8d2e8:0xb7d69a,sky.hemi))
   const sun=new THREE.DirectionalLight(sky.sun,sky.sunI)
-  sun.position.set(phase==='morning'?-14:phase==='evening'?16:6,22,12);sun.castShadow=true
-  sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:60});sun.shadow.bias=-.0008;sun.shadow.radius=4
+  sun.position.set(phase==='morning'?-14:phase==='evening'?15:7,24,14);sun.castShadow=true
+  const big=Math.min(window.innerWidth,window.innerHeight)>700
+  sun.shadow.mapSize.set(big?2048:1024,big?2048:1024);Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;sun.shadow.radius=5
   s.add(sun)
-  const ramp=toonRamp()
-  const rnd=(()=>{let v=7;return ()=>{v=(v*16807)%2147483647;return v/2147483647}})()
-  const toon=(color:number)=>bend(new THREE.MeshToonMaterial({color,gradientMap:ramp}))
-  // Painted surfaces: soft drifts and specks on the ground, rock layers down the cliffs
-  const paint=(w:number,h:number,draw:(g:CanvasRenderingContext2D)=>void,repeat:[number,number])=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d')!);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...repeat);t.anisotropy=4;return t}
-  const ground=paint(512,512,g=>{
-   g.fillStyle=winter?'#f3f6fc':'#8fd06b';g.fillRect(0,0,512,512)
-   // Everything is drawn wrapped round the edges so the paint tiles without a seam
-   const wrap=(x:number,y:number,r:number,f:(x:number,y:number)=>void)=>{for(const ox of [-512,0,512])for(const oy of [-512,0,512])if(x+ox+r>0&&x+ox-r<512&&y+oy+r>0&&y+oy-r<512)f(x+ox,y+oy)}
-   for(let i=0;i<70;i++){const x=rnd()*512,y=rnd()*512,r=30+rnd()*80,c=winter?(rnd()<.5?'rgba(205,220,246,.22)':'rgba(255,255,255,.5)'):(rnd()<.5?'rgba(70,140,60,.16)':'rgba(190,230,120,.2)')
-    wrap(x,y,r,(cx,cy)=>{const gr=g.createRadialGradient(cx,cy,0,cx,cy,r);gr.addColorStop(0,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(cx-r,cy-r,r*2,r*2)})}
-   for(let i=0;i<700;i++){g.fillStyle=winter?(rnd()<.4?'rgba(180,198,232,.45)':'rgba(255,255,255,.95)'):(rnd()<.5?'rgba(60,120,50,.4)':'rgba(220,245,160,.45)');g.fillRect(rnd()*510,rnd()*510,2+rnd()*2,2)}
-  },[.09,.09])
-  const strata=paint(256,256,g=>{
-   g.fillStyle='#b07f55';g.fillRect(0,0,256,256)
-   // Rock layers: full-width bands (so the paint wraps round the cliff without a seam), a light ledge over each
-   for(let y=8;y<256;y+=26+rnd()*20){const h=6+rnd()*8;g.fillStyle='rgba(96,60,34,.32)';g.fillRect(0,y,256,h);g.fillStyle='rgba(236,196,150,.34)';g.fillRect(0,y-2,256,2)}
-  },[.18,1.1])
-  const textured=(map:THREE.Texture)=>bend(new THREE.MeshToonMaterial({color:0xffffff,map,gradientMap:ramp}))
-  // The land: an extruded island with a cliff all round, a sandy beach below it and a raised hill at the back
-  const top=winter?0xf2f6fc:0x8ccf68,cliff=0xa9784f,sand=winter?0xe9e2d2:0xeed9a3
+  const rnd=(()=>{let v=11;return ()=>{v=(v*16807)%2147483647;return v/2147483647}})()
+
+  // ── The land: rounded cliffs, a beach, a raised terrace at the back, stepping stones up the middle
+  const top=winter?0xf6f9ff:0x9edb74,cliff=winter?0xd9c6ad:0xe6c08c,sand=winter?0xefe7da:0xf6e2b0
   const shape=(pts:Vec[])=>new THREE.Shape(pts.map(p=>new THREE.Vector2(p.x,-p.z)))
-  const slab=(pts:Vec[],depth:number,y:number,topColor:number,side:number,bevel=.35)=>{
-   const geo=new THREE.ExtrudeGeometry(shape(pts),{depth,bevelEnabled:true,bevelThickness:.25,bevelSize:bevel,bevelSegments:2,curveSegments:1})
-   geo.rotateX(-Math.PI/2);const m=new THREE.Mesh(geo,[topColor===top?textured(ground):toon(topColor),side===cliff?textured(strata):toon(side)]);m.position.y=y-depth;m.receiveShadow=true;m.castShadow=true;s.add(m);return m
+  const slab=(pts:Vec[],depth:number,y:number,topColor:number,side:number,bevel:number)=>{
+   const geo=new THREE.ExtrudeGeometry(shape(pts),{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:5,curveSegments:1})
+   geo.rotateX(-Math.PI/2);const m=new THREE.Mesh(geo,[this.soft(topColor),this.soft(side)]);m.position.y=y-depth-bevel;m.receiveShadow=true;m.castShadow=true;s.add(m)
   }
-  slab(ring(R+BEACH),.7,-.42,sand,0xcdb183,.6)
-  slab(ring(R),2.2,0,top,cliff)
-  slab(PLATEAU,1.4,PLATEAU_TOP,top,cliff,.3)
-  // Rocks along the shore and the hill, faceted
-  const rockMat=toon(winter?0xb9c0cc:0x9a9a92)
-  for(let i=0;i<22;i++){const a=rnd()*Math.PI*2,r=islandR(a,R+BEACH*.55)
-   const geo=new THREE.DodecahedronGeometry(.35+rnd()*.55,0),m=new THREE.Mesh(geo,rockMat)
-   m.position.set(Math.cos(a)*r,-.35,Math.sin(a)*r);m.rotation.set(rnd()*3,rnd()*3,rnd()*3);m.scale.y=.7;m.castShadow=m.receiveShadow=true;s.add(m)}
-  for(const [x,z,size] of [[-6.4,1.2,.7],[4.2,2.4,.5],[-2,6.8,.45],[7.4,-0.4,.6]] as const){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(size,0),rockMat);m.position.set(x,size*.45,z);m.castShadow=m.receiveShadow=true;s.add(m);this.obstacles.push({x,z,r:size+.35})}
-  // The sea
+  slab(ring(R+BEACH),.6,-.42,sand,0xdcc495,.5)
+  slab(ring(R),2.0,0,top,cliff,.55)
+  slab(PLATEAU,1.0,PLATEAU_TOP,top,cliff,.38)
+  for(let i=0;i<6;i++){const st=this.mesh(new THREE.CylinderGeometry(.42,.46,.12,18),winter?0xd8d0c4:0xe8dcc6);this.add(st,-.4+Math.sin(i*1.3)*.5,.02,6.2-i*1.25)}
+
+  // ── The sea, with a soft shallows colour and a gentle surf line
   this.water=new THREE.ShaderMaterial({
-   uniforms:{uTime:{value:0},uBend:bendUniform,uDeep:{value:new THREE.Color(phase==='night'?0x0d2546:0x1a78a8)},uShallow:{value:new THREE.Color(phase==='night'?0x1f4f78:0x4fd0d8)},uFog:{value:new THREE.Color(sky.fog)},uR:{value:R+BEACH}},
+   uniforms:{uTime:{value:0},uBend:bendUniform,uDeep:{value:new THREE.Color(night?0x1a3466:0x2d97c9)},uShallow:{value:new THREE.Color(night?0x2f5e8c:0x7fe3e0)},uFog:{value:new THREE.Color(sky.fog)},uR:{value:R+BEACH}},
    vertexShader:`uniform float uTime;uniform vec3 uBend;varying vec3 vW;
-    void main(){vec4 wp=modelMatrix*vec4(position,1.);wp.y+=sin(wp.x*.35+uTime*.9)*.05+cos(wp.z*.4+uTime*.7)*.05;
+    void main(){vec4 wp=modelMatrix*vec4(position,1.);wp.y+=sin(wp.x*.3+uTime*.8)*.04+cos(wp.z*.35+uTime*.6)*.04;
      vW=wp.xyz;float dz=wp.z-uBend.y,dx=(wp.x-uBend.x)*.35;wp.y-=(dz*dz+dx*dx)*uBend.z;gl_Position=projectionMatrix*viewMatrix*wp;}`,
    fragmentShader:`uniform float uTime,uR;uniform vec3 uDeep,uShallow,uFog,uBend;varying vec3 vW;
-    float isl(float a){return uR*(1.+.07*sin(3.*a+.6)+.045*sin(5.*a+2.1)+.025*sin(9.*a+.3));}
+    float isl(float a){return uR*(1.+.06*sin(3.*a+.6)+.04*sin(5.*a+2.1)+.02*sin(9.*a+.3));}
     void main(){float a=atan(vW.z,vW.x),d=length(vW.xz)-isl(a);
-     vec3 col=mix(uShallow,uDeep,smoothstep(0.,7.,d));
-     float foam=smoothstep(.9,0.,abs(d-.35-.25*sin(uTime*1.4+a*9.)))*.85;
-     float sparkle=step(.992,fract(sin(dot(floor(vW.xz*vec2(6.,2.5)),vec2(12.9,78.2)))*43758.5+uTime*.12))*.3;
-     col=mix(col,vec3(1.),clamp(foam+sparkle,0.,1.));
-     float far=smoothstep(30.,72.,length(vW.xz-vec2(uBend.x,uBend.y)));gl_FragColor=vec4(mix(col,uFog,far),1.);
+     vec3 col=mix(uShallow,uDeep,smoothstep(.2,8.,d));
+     float surf=smoothstep(.45,0.,abs(d-.3-.18*sin(uTime*1.2+a*7.)))*.9+smoothstep(.25,0.,abs(d-1.4-.25*sin(uTime*.9+a*5.)))*.25;
+     col=mix(col,vec3(1.),clamp(surf,0.,1.));
+     float far=smoothstep(30.,74.,length(vW.xz-vec2(uBend.x,uBend.y)));gl_FragColor=vec4(mix(col,uFog,far),1.);
      #include <colorspace_fragment>
     }`,
   })
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(170,170,90,90),this.water);sea.rotation.x=-Math.PI/2;sea.position.y=-.55;s.add(sea)
-  // The island's pieces, standing up as cut-outs
-  const winterArt=(name:string)=>'/garden/registered-22.8.6/christmas/'+name+'/'+artPhase(phase)+'.webp'
-  const put=(src:string,x:number,z:number,w:number,aspect:number,y=0,r=0)=>{this.billboard(src,w,w*aspect,x,y,z,true);if(r)this.obstacles.push({x,z,r})}
-  put(winter?winterArt('workshop-cabin'):'/garden/objects/house/house-level-0.png',5.6,-3.3,winter?4.4:3.6,winter?636/640:1.5,0,1.8)
-  put('/garden/objects/mailbox/mailbox-level-0.png',8.1,-1.3,1.5,1024/1536,0,.45)
-  const round='/garden/strip/tree-round-'+stripPhase(phase)+'.webp',cherry='/garden/strip/tree-cherry-'+stripPhase(phase)+'.webp'
-  for(const [src,x,z,w,y] of [[round,-7.6,-1.6,2.6,0],[round,-8.4,3.4,2.4,0],[cherry,8.6,3.6,2.6,0],[round,-3.4,-7.9,2.2,PLATEAU_TOP],[cherry,2.3,-7.6,2.4,PLATEAU_TOP],[round,-5.6,6.2,2.3,0],[cherry,6.2,6.9,2.2,0]] as const)put(src,x,z,w,176/156,y,y?0:.7)
-  if(winter){put(winterArt('snowman'),-2.6,3.1,1.7,640/433,0,.55);put(winterArt('tree-outdoor'),-.4,-6.4,2.6,640/407,PLATEAU_TOP);put(winterArt('snowy-bench'),2.8,4.6,2.2,596/640,0,.8)}
-  // KONO
-  const names=['idle','walk-down-01','walk-down-02','walk-down-03','walk-up-01','walk-up-02','walk-up-03','walk-left-01','walk-left-02','walk-right-01','walk-right-02']
-  const tex=Object.fromEntries(names.map(n=>[n,this.tex(this.o.konoSrc(n))]))
-  const kmesh=this.billboard('',1.55,1.5,0,0,1.5,false,tex.idle)
-  this.kono={mesh:kmesh,shadow:this.blob(.55),at:{x:0,z:1.5},face:'down',frame:0,tex}
-  // Friends, wandering
+
+  // ── Trees
+  const snowCap=(r:number)=>this.mesh(new THREE.SphereGeometry(r,20,12,0,Math.PI*2,0,Math.PI*.42),0xffffff)
+  const roundTree=(x:number,z:number,y:number,size:number,leaf:number)=>{
+   const t=new THREE.Group()
+   const trunk=this.mesh(new THREE.CylinderGeometry(.16*size,.26*size,1.1*size,10),0xa0704a);trunk.position.y=.55*size;t.add(trunk)
+   for(const [dx,dy,dz,r] of [[0,1.55,0,.8],[-.45,1.25,.15,.58],[.48,1.3,-.1,.6],[.05,1.95,.05,.55]] as const){
+    const b=this.mesh(new THREE.IcosahedronGeometry(r*size,2),leaf);b.position.set(dx*size,dy*size,dz*size);t.add(b)
+    if(winter&&dy>1.5){const cap=snowCap(r*size*1.02);cap.position.copy(b.position);t.add(cap)}
+   }
+   this.add(t,x,y,z);if(!y)this.obstacles.push({x,z,r:.55*size})
+  }
+  const pine=(x:number,z:number,y:number,size:number)=>{
+   const t=new THREE.Group()
+   const trunk=this.mesh(new THREE.CylinderGeometry(.14*size,.2*size,.6*size,8),0x8d5f3e);trunk.position.y=.3*size;t.add(trunk)
+   for(const [r,h,yy] of [[1,1.3,.95],[.78,1.1,1.6],[.54,.9,2.2]] as const){
+    const cone=this.mesh(new THREE.ConeGeometry(r*size,h*size,14),0x3f9a6a);cone.position.y=yy*size;t.add(cone)
+    if(winter){const sc=this.mesh(new THREE.ConeGeometry(r*size*.62,h*size*.5,14),0xffffff);sc.position.y=(yy+h*.26)*size;t.add(sc)}
+   }
+   if(winter){const star=this.mesh(new THREE.OctahedronGeometry(.16*size,0),0xffd15a,{glow:.6});star.position.y=2.85*size;t.add(star)}
+   this.add(t,x,y,z);if(!y)this.obstacles.push({x,z,r:.7*size})
+  }
+  const green=winter?0x6fb98a:0x7ccf62,pink=0xffb8cf
+  roundTree(-7.6,-1.6,0,1.05,green);roundTree(-8.4,3.4,0,.95,green);roundTree(8.6,3.6,0,1,winter?green:pink)
+  roundTree(-5.6,6.2,0,.9,green);roundTree(6.4,6.9,0,.85,winter?green:pink)
+  roundTree(-3.6,-7.9,PLATEAU_TOP,1,winter?green:pink);roundTree(2.6,-7.6,PLATEAU_TOP,.95,green)
+  pine(-.5,-6.6,PLATEAU_TOP,1.15);pine(-6.2,-4.8,0,1);pine(8.8,-.6,0,.9)
+
+  // ── The cottage: cream walls, a peaked roof, windows and a door; the windows glow after dusk
+  const house=new THREE.Group(),glow=sky.glow
+  const walls=this.mesh(new THREE.BoxGeometry(2.6,1.7,2.1),0xfff1dd);walls.position.y=.85;house.add(walls)
+  // A three-sided prism along the ridge, turned so its point is at the top
+  const roofGeo=new THREE.CylinderGeometry(1.75,1.75,2.5,3,1);roofGeo.rotateZ(Math.PI/2);roofGeo.rotateX(-Math.PI/2)
+  const roof=this.mesh(roofGeo,0xe9735d,{flat:true});roof.position.y=2.05;roof.scale.set(1.12,.62,.78);house.add(roof)
+  const eave=this.mesh(new THREE.BoxGeometry(2.9,.12,2.4),0xd4604c);eave.position.y=1.72;house.add(eave)
+  const door=this.mesh(new THREE.BoxGeometry(.62,1.05,.08),0x9a6440);door.position.set(0,.53,1.06);house.add(door)
+  const knob=this.mesh(new THREE.SphereGeometry(.05,8,8),0xffd36a);knob.position.set(.2,.55,1.11);house.add(knob)
+  for(const wx of [-.85,.85]){const w=this.mesh(new THREE.BoxGeometry(.46,.46,.06),0xfff2b0,{glow:glow*.9});w.position.set(wx,1.05,1.07);house.add(w)
+   const frame=this.mesh(new THREE.BoxGeometry(.56,.08,.08),0xffffff);frame.position.set(wx,1.05,1.1);house.add(frame)}
+  const chim=this.mesh(new THREE.BoxGeometry(.36,.8,.36),0xc6806a);chim.position.set(.75,2.45,-.3);house.add(chim)
+  house.rotation.y=-.35;this.add(house,5.6,0,-3.2);this.obstacles.push({x:5.6,z:-3.2,r:1.9})
+  if(glow){const lamp=new THREE.PointLight(0xffc477,1.6*glow,6,1.6);lamp.position.set(5.2,1.2,-2);s.add(lamp)}
+  // Mailbox
+  const mb=new THREE.Group(),post=this.mesh(new THREE.CylinderGeometry(.06,.07,.9,8),0x8d5f3e);post.position.y=.45;mb.add(post)
+  const box=this.mesh(new THREE.CapsuleGeometry(.2,.32,4,12),0xe86a5a);box.rotation.z=Math.PI/2;box.position.y=.98;mb.add(box)
+  const flag=this.mesh(new THREE.BoxGeometry(.04,.22,.1),0xffd36a);flag.position.set(.2,1.12,.12);mb.add(flag)
+  this.add(mb,8.0,0,-1.2);this.obstacles.push({x:8,z:-1.2,r:.4})
+  // Fence along the left shore
+  for(let i=0;i<7;i++){const a=2.55+i*.13,r=R-1.6,x=Math.cos(a)*r,z=Math.sin(a)*r
+   const p=this.mesh(new THREE.CylinderGeometry(.07,.08,.7,8),0xf2e2c8);this.add(p,x,.35,z);this.obstacles.push({x,z,r:.25})
+   if(i<6){const a2=a+.13,x2=Math.cos(a2)*r,z2=Math.sin(a2)*r,len=Math.hypot(x2-x,z2-z)
+    for(const y of [.28,.55]){const rail=this.mesh(new THREE.BoxGeometry(len,.06,.05),0xf2e2c8);rail.position.set((x+x2)/2,y,(z+z2)/2);rail.rotation.y=-Math.atan2(z2-z,x2-x);s.add(rail)}}}
+  // Lamp posts that light up after dusk
+  for(const [x,z] of [[-2.2,2.8],[2.6,4.2],[3.4,-1.2]] as const){
+   const lp=new THREE.Group(),pole=this.mesh(new THREE.CylinderGeometry(.05,.07,1.4,8),0x5e5a6e);pole.position.y=.7;lp.add(pole)
+   const bulb=this.mesh(new THREE.SphereGeometry(.17,14,10),0xfff0b8,{glow:.25+glow*.9});bulb.position.y=1.5;lp.add(bulb)
+   const hat=this.mesh(new THREE.ConeGeometry(.22,.16,10),0x5e5a6e);hat.position.y=1.67;lp.add(hat)
+   this.add(lp,x,0,z);this.obstacles.push({x,z,r:.25})
+   if(glow){const l=new THREE.PointLight(0xffd08a,1.1*glow,4.5,1.8);l.position.set(x,1.5,z);s.add(l)}
+  }
+  // Rocks, faceted, round the shore and a few inland
+  const stone=winter?0xc9ccd6:0xb8b0a4
+  for(let i=0;i<20;i++){const a=rnd()*Math.PI*2,r=islandR(a,R+BEACH*.5),size=.3+rnd()*.5
+   const m=this.mesh(new THREE.IcosahedronGeometry(size,0),stone,{flat:true});m.position.set(Math.cos(a)*r,-.3,Math.sin(a)*r);m.rotation.set(rnd()*3,rnd()*3,rnd()*3);m.scale.y=.75;s.add(m)}
+  for(const [x,z,size] of [[-6.2,1.4,.55],[4.4,2.2,.42],[-2.4,7.0,.38]] as const){const m=this.mesh(new THREE.IcosahedronGeometry(size,0),stone,{flat:true});m.scale.y=.7;this.add(m,x,size*.3,z);if(winter){const cap=snowCap(size*.85);cap.scale.y=.6;this.add(cap,x,size*.45,z)}this.obstacles.push({x,z,r:size+.3})}
+  // Flowers and bushes, or snow mounds, presents and a snowman in winter
+  if(!winter){
+   const petals=[0xffffff,0xffd45e,0xff9fb8,0xc9a2ff],stem=this.soft(0x5fae4c)
+   for(let i=0;i<70;i++){const a=rnd()*Math.PI*2,r=2+rnd()*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z}))continue
+    const f=new THREE.Group(),st=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.25,5),stem);st.position.y=.12;f.add(st)
+    const head=this.mesh(new THREE.SphereGeometry(.09,10,8),petals[i%4],{shadow:false});head.position.y=.27;f.add(head);this.add(f,x,0,z)}
+   for(const [x,z] of [[-4.2,-2.8],[1.6,-3.4],[7.2,1.6]] as const){const b=new THREE.Group();for(const [dx,dz,r] of [[0,0,.45],[.42,.1,.34],[-.38,.12,.32]] as const){const m=this.mesh(new THREE.IcosahedronGeometry(r,2),0x5fbf62);m.position.set(dx,r*.8,dz);b.add(m)}this.add(b,x,0,z);this.obstacles.push({x,z,r:.7})}
+  }else{
+   for(let i=0;i<16;i++){const a=rnd()*Math.PI*2,r=2+rnd()*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z}))continue;const m=this.mesh(new THREE.SphereGeometry(.3+rnd()*.35,16,10,0,Math.PI*2,0,Math.PI/2),0xffffff);m.scale.y=.45;this.add(m,x,0,z)}
+   for(const [x,z,col,size] of [[.5,-5.4,0xe86a5a,.32],[-1.4,-5.5,0x6fa8e8,.26],[1.4,-5.9,0xffd15a,.24]] as const){const p=new THREE.Group(),b=this.mesh(new THREE.BoxGeometry(size*2,size*1.6,size*2),col);b.position.y=size*.8;p.add(b);const rib=this.mesh(new THREE.BoxGeometry(size*2.05,size*1.65,size*.4),0xffffff);rib.position.y=size*.8;p.add(rib);p.rotation.y=rnd()*2;this.add(p,x,PLATEAU_TOP,z)}
+   const sm=new THREE.Group(),body=this.mesh(new THREE.SphereGeometry(.55,20,14),0xffffff);body.position.y=.5;sm.add(body)
+   const head=this.mesh(new THREE.SphereGeometry(.38,20,14),0xffffff);head.position.y=1.25;sm.add(head)
+   const nose=this.mesh(new THREE.ConeGeometry(.07,.32,10),0xff8a3c);nose.rotation.x=Math.PI/2;nose.position.set(0,1.25,.48);sm.add(nose)
+   for(const ex of [-.13,.13]){const e=this.mesh(new THREE.SphereGeometry(.045,8,8),0x2a2430);e.position.set(ex,1.37,.33);sm.add(e)}
+   const scarf=this.mesh(new THREE.TorusGeometry(.33,.08,8,20),0xe86a5a);scarf.rotation.x=Math.PI/2;scarf.position.y=.95;sm.add(scarf)
+   const hat=this.mesh(new THREE.CylinderGeometry(.22,.26,.32,16),0x3d4a7a);hat.position.y=1.68;sm.add(hat)
+   this.add(sm,-2.6,0,3.1);this.obstacles.push({x:-2.6,z:3.1,r:.6})
+  }
+
+  // ── KONO, a soft cream puff
+  const k=new THREE.Group(),kb=new THREE.Group(),cream=this.o.fur
+  const body=this.mesh(new THREE.SphereGeometry(.52,28,20),cream);body.scale.set(1,.9,1);body.position.y=.5;kb.add(body)
+  // Fluffy tufts round its sides and back (never over its face)
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;if(Math.sin(a)>.35)continue;const tuft=this.mesh(new THREE.SphereGeometry(.15,12,10),cream);tuft.position.set(Math.cos(a)*.47,.52+Math.sin(i*1.7)*.12+(i%2)*.1,Math.sin(a)*.47);kb.add(tuft)}
+  for(const [x,y] of [[-.12,.9],[0,.98],[.12,.9]] as const){const t=this.mesh(new THREE.SphereGeometry(.14,12,10),cream);t.position.set(x,y,0);kb.add(t)}
+  for(const ex of [-.17,.17]){const e=this.mesh(new THREE.SphereGeometry(.075,14,10),0x2a2228,{shadow:false});e.scale.set(1,1.25,.6);e.position.set(ex,.6,.47);kb.add(e)
+   const hi=this.mesh(new THREE.SphereGeometry(.022,8,6),0xffffff,{shadow:false,glow:.5});hi.position.set(ex+.025,.64,.515);kb.add(hi)
+   const blush=this.mesh(new THREE.SphereGeometry(.07,12,8),0xffaebd,{shadow:false});blush.scale.set(1.3,.6,.3);blush.position.set(ex*1.55,.48,.45);kb.add(blush)}
+  const mouth=this.mesh(new THREE.TorusGeometry(.045,.012,6,12,Math.PI),0x2a2228,{shadow:false});mouth.rotation.z=Math.PI;mouth.position.set(0,.5,.5);kb.add(mouth)
+  for(const fx of [-.2,.2]){const f=this.mesh(new THREE.SphereGeometry(.12,12,8),0xff9e4a);f.scale.set(1,.55,1.3);f.position.set(fx,.06,.12);kb.add(f)}
+  k.add(kb);this.add(k,0,0,1.5)
+  this.kono={group:k,body:kb,at:{x:0,z:1.5},yaw:0,step:0}
+
+  // ── Friends
   const spots=[{x:-4,z:-1},{x:3,z:1.5},{x:-1.5,z:4.5}]
   this.o.friends.forEach((f,i)=>{
-   const at=spots[i%spots.length],mesh=this.billboard('/garden/friends/'+f.id+'.webp',1.2,1.05,at.x,0,at.z,false)
-   this.walkers.push({...f,at:{...at},to:{...at},rest:1+i,right:false,mesh,shadow:this.blob(.42),tag:this.nameTag(f.name),talkUntil:0})
+   const at=spots[i%spots.length],fig=f.id==='duck'?this.duck():this.animal(f.id)
+   this.add(fig,at.x,0,at.z)
+   this.walkers.push({...f,at:{...at},to:{...at},rest:1+i,body:fig,tag:this.nameTag(f.name),talkUntil:0,step:0})
   })
+
   if(winter&&!this.o.still){
    const n=700,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(rnd()-.5)*44;pos[i*3+1]=rnd()*16;pos[i*3+2]=(rnd()-.5)*44}
    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3))
-   this.snow=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffffff,size:.11,transparent:true,opacity:.9,depthWrite:false}));s.add(this.snow)
+   const dot=document.createElement('canvas');dot.width=dot.height=32;const dg=dot.getContext('2d')!,rg=dg.createRadialGradient(16,16,0,16,16,15);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(1,'rgba(255,255,255,0)');dg.fillStyle=rg;dg.fillRect(0,0,32,32)
+   this.snow=new THREE.Points(geo,new THREE.PointsMaterial({map:new THREE.CanvasTexture(dot),color:0xffffff,size:.16,transparent:true,depthWrite:false}));s.add(this.snow)
   }
-  for(const m of this.tinted)m.color.setHex(sky.tint)
  }
 
- private billboard(src:string,w:number,h:number,x:number,y:number,z:number,shadow:boolean,map?:THREE.Texture){
-  const geo=new THREE.PlaneGeometry(w,h);geo.translate(0,h/2,0)
-  const mat=bend(new THREE.MeshBasicMaterial({map:map??this.tex(src),alphaTest:.45,side:THREE.DoubleSide}));this.tinted.push(mat)
-  const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:mat.map,alphaTest:.45})
-  m.castShadow=false;this.scene.add(m)
-  if(shadow){const b=this.blob(w*.36);b.position.set(x,y+.02,z)}
-  return m
+ private animal(id:string){
+  const a=ANIMAL[id]??ANIMAL.cat,g=new THREE.Group()
+  const body=this.mesh(new THREE.SphereGeometry(.34,20,14),a.body);body.scale.set(1,.85,1.15);body.position.y=.32;g.add(body)
+  if(a.belly){const b=this.mesh(new THREE.SphereGeometry(.22,16,12),a.belly);b.scale.set(1,.9,.5);b.position.set(0,.3,.27);g.add(b)}
+  const head=this.mesh(new THREE.SphereGeometry(.3,20,14),a.head);head.position.set(0,.72,.12);g.add(head)
+  for(const ex of [-.11,.11]){const e=this.mesh(new THREE.SphereGeometry(.045,10,8),0x2a2228,{shadow:false});e.scale.set(1,1.2,.6);e.position.set(ex,.76,.39);g.add(e)}
+  const nose=this.mesh(new THREE.SphereGeometry(.035,8,6),0x6a3a3a,{shadow:false});nose.position.set(0,.68,.42);g.add(nose)
+  if(a.ears==='cat')for(const ex of [-.16,.16]){const ear=this.mesh(new THREE.ConeGeometry(.1,.2,4),a.head);ear.position.set(ex,1,.08);ear.rotation.z=-ex*.8;g.add(ear)}
+  if(a.ears==='bunny')for(const ex of [-.1,.1]){const ear=this.mesh(new THREE.CapsuleGeometry(.06,.36,4,8),a.head);ear.position.set(ex,1.18,.05);ear.rotation.z=-ex*1.2;g.add(ear)}
+  if(a.ears==='owl')for(const ex of [-.16,.16]){const ear=this.mesh(new THREE.ConeGeometry(.07,.16,4),a.body);ear.position.set(ex,1,.1);g.add(ear)}
+  if(a.ears==='round')for(const ex of [-.18,.18]){const ear=this.mesh(new THREE.SphereGeometry(.07,8,6),a.body);ear.position.set(ex,.96,.08);g.add(ear)}
+  if(a.extra==='tail'||a.extra==='fluff'){const t=this.mesh(new THREE.CapsuleGeometry(a.extra==='fluff'?.1:.05,.4,4,8),a.body);t.position.set(0,.45,-.42);t.rotation.x=-.9;g.add(t)
+   if(a.extra==='fluff'){const tip=this.mesh(new THREE.SphereGeometry(.1,10,8),0xffffff);tip.position.set(0,.62,-.6);g.add(tip)}}
+  if(a.extra==='shell'){const sh=this.mesh(new THREE.SphereGeometry(.42,18,10,0,Math.PI*2,0,Math.PI/2),0x6f9e5a,{flat:true});sh.position.y=.3;sh.scale.set(1,.75,1.15);g.add(sh)}
+  if(a.extra==='spikes')for(let i=0;i<10;i++){const sp=this.mesh(new THREE.ConeGeometry(.07,.22,5),0x6e4c34);const ang=i/10*Math.PI*1.4-.2;sp.position.set(Math.cos(ang*2)*.22,.45+Math.sin(i)*.06,-.12-Math.abs(Math.sin(ang))*.18);sp.rotation.x=-1.1;g.add(sp)}
+  if(a.extra==='frog')for(const ex of [-.14,.14]){const bump=this.mesh(new THREE.SphereGeometry(.09,10,8),a.head);bump.position.set(ex,.95,.18);g.add(bump)}
+  for(const fx of [-.15,.15])for(const fz of [-.18,.18]){const foot=this.mesh(new THREE.SphereGeometry(.07,8,6),a.body);foot.scale.y=.6;foot.position.set(fx,.04,fz);g.add(foot)}
+  g.scale.setScalar(1.05);return g
  }
- private blob(r:number){
-  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d')!,grad=g.createRadialGradient(32,32,2,32,32,31);grad.addColorStop(0,'rgba(20,24,40,.42)');grad.addColorStop(1,'rgba(20,24,40,0)');g.fillStyle=grad;g.fillRect(0,0,64,64)
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*1.3),bend(new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})))
-  m.rotation.x=-Math.PI/2;m.position.y=.02;m.renderOrder=1;this.scene.add(m);return m
+ private duck(){
+  const g=new THREE.Group()
+  const body=this.mesh(new THREE.SphereGeometry(.36,20,14),0xfaf7f0);body.scale.set(1,.8,1.25);body.position.y=.32;g.add(body)
+  const tail=this.mesh(new THREE.ConeGeometry(.12,.25,8),0xfaf7f0);tail.rotation.x=-1.9;tail.position.set(0,.42,-.45);g.add(tail)
+  const head=this.mesh(new THREE.SphereGeometry(.24,18,12),0x3c9a6a);head.position.set(0,.74,.22);g.add(head)
+  const collar=this.mesh(new THREE.TorusGeometry(.15,.035,6,16),0xffffff);collar.rotation.x=Math.PI/2;collar.position.set(0,.55,.2);g.add(collar)
+  const beak=this.mesh(new THREE.CapsuleGeometry(.06,.12,4,8),0xffa53c);beak.rotation.x=Math.PI/2;beak.scale.set(1.4,1,1);beak.position.set(0,.69,.46);g.add(beak)
+  for(const ex of [-.1,.1]){const e=this.mesh(new THREE.SphereGeometry(.035,8,6),0x1f1a20,{shadow:false});e.position.set(ex,.8,.4);g.add(e)}
+  for(const fx of [-.13,.13]){const f=this.mesh(new THREE.SphereGeometry(.08,8,6),0xffa53c);f.scale.set(1,.4,1.4);f.position.set(fx,.03,.08);g.add(f)}
+  g.scale.setScalar(1.05);return g
  }
  private nameTag(name:string){
   const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d')!
-  g.font='700 30px system-ui, sans-serif';const w=Math.min(240,g.measureText(name).width+36)
-  g.fillStyle='rgba(30,28,48,.78)';g.beginPath();g.roundRect((256-w)/2,10,w,44,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(name,128,33)
+  g.font='800 30px system-ui, sans-serif';const w=Math.min(240,g.measureText(name).width+40)
+  g.fillStyle='rgba(255,252,244,.95)';g.beginPath();g.roundRect((256-w)/2,10,w,44,22);g.fill();g.fillStyle='#5a4636';g.textAlign='center';g.textBaseline='middle';g.fillText(name,128,33)
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.4),bend(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})));m.renderOrder=2;this.scene.add(m);return m
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.38),bend(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})));m.renderOrder=2;this.scene.add(m);return m
  }
 
- private open(p:Vec,margin=.0){
+ private open(p:Vec,margin=0){
   if(!inside(p,SHORE)||inside(p,PLATEAU))return false
   return this.obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>o.r+margin)
  }
-
  private resize(){
   const el=this.o.canvas.parentElement??this.o.canvas,w=el.clientWidth||1,h=el.clientHeight||1
   this.renderer.setSize(w,h,false);this.camera.aspect=w/h
-  // A narrow (phone) view stands further back so the island still fits across
   this.camera.fov=w/h<.8?44:32;this.camera.updateProjectionMatrix()
  }
 
@@ -241,42 +335,40 @@ export class World{
   if(this.stopped)return
   this.raf=requestAnimationFrame(this.tick)
   if(document.hidden){this.last=now;return}
-  const dt=Math.min(.1,this.last?(now-this.last)/1000:0);this.last=now
+  const dt=Math.min(.1,this.last?(now-this.last)/1000:0),first=!this.last;this.last=now
   const k=this.kono,still=this.o.still
-  // KONO walks where the stick points, sliding along edges
+  // KONO walks where the stick points, turning to face the way it goes, with a little hop in its step
   const len=Math.hypot(this.steer.x,this.steer.y)
   if(len>.15){
-   const sx=this.steer.x/Math.max(1,len),sz=this.steer.y/Math.max(1,len),step=4.2*dt
+   const sx=this.steer.x/Math.max(1,len),sz=this.steer.y/Math.max(1,len),step=4*dt
    const tryAt=(p:Vec)=>this.open(p)&&(k.at=p,true)
    void(tryAt({x:k.at.x+sx*step,z:k.at.z+sz*step})||tryAt({x:k.at.x+sx*step,z:k.at.z})||tryAt({x:k.at.x,z:k.at.z+sz*step}))
-   k.face=Math.abs(sx)>Math.abs(sz)?(sx<0?'left':'right'):(sz<0?'up':'down')
-   k.frame+=dt*7
-   const frames=k.face==='left'||k.face==='right'?2:3,n=Math.floor(k.frame)%frames+1
-   ;(k.mesh.material as THREE.MeshBasicMaterial).map=k.tex['walk-'+k.face+'-0'+n]
-  }else (k.mesh.material as THREE.MeshBasicMaterial).map=k.tex.idle
-  const bob=len>.15&&!still?Math.abs(Math.sin(now/110))*.08:0
-  k.mesh.position.set(k.at.x,bob,k.at.z);k.shadow.position.set(k.at.x,.02,k.at.z+.05)
-  // Friends amble between open spots, stop to chat, and face whoever's talking to them
+   const want=Math.atan2(sx,sz);let d=want-k.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));k.yaw+=still?d:d*Math.min(1,dt*12)
+   k.step+=dt*10
+  }else k.step=0
+  const hop=still||!k.step?0:Math.abs(Math.sin(k.step))*.12
+  k.group.position.set(k.at.x,hop,k.at.z);k.group.rotation.y=k.yaw
+  k.body.scale.set(1+hop*.4,1-hop*.5,1+hop*.4)
+  // Friends amble about, stop now and then, and turn to whoever's talking to them
   let near:Walker|null=null,nearD=1.9
   for(const w of this.walkers){
    if(now>w.talkUntil){
     const dx=w.to.x-w.at.x,dz=w.to.z-w.at.z,d=Math.hypot(dx,dz)
-    if(d<.05){w.rest-=dt;if(w.rest<=0){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=Math.random()*(R-3),p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(this.open(p,.4)&&Math.hypot(p.x-w.at.x,p.z-w.at.z)<6){w.to=p;break}}w.rest=2+Math.random()*4}}
-    else if(!still){const st=Math.min(d,1.3*dt),p={x:w.at.x+dx/d*st,z:w.at.z+dz/d*st};if(this.open(p))w.at=p;else w.to={...w.at};w.right=dx>0}
+    if(d<.05){w.step=0;w.rest-=dt;if(w.rest<=0){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=Math.random()*(R-3),p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(this.open(p,.4)&&Math.hypot(p.x-w.at.x,p.z-w.at.z)<6){w.to=p;break}}w.rest=2+Math.random()*4}}
+    else if(!still){const st=Math.min(d,1.2*dt),p={x:w.at.x+dx/d*st,z:w.at.z+dz/d*st};if(this.open(p)){w.at=p;w.body.rotation.y=Math.atan2(dx,dz);w.step+=dt*9}else w.to={...w.at}}
    }
-   w.mesh.position.set(w.at.x,0,w.at.z);w.mesh.scale.x=w.right?-1:1
-   w.shadow.position.set(w.at.x,.02,w.at.z+.04);w.tag.position.set(w.at.x,1.45,w.at.z)
+   w.body.position.set(w.at.x,still?0:Math.abs(Math.sin(w.step))*.08,w.at.z)
+   w.tag.position.set(w.at.x,1.55,w.at.z)
    const d=Math.hypot(w.at.x-k.at.x,w.at.z-k.at.z);if(d<nearD){nearD=d;near=w}
   }
   const label=near?'Talk to '+near.name:null
   if(label!==this.nearLabel){this.nearLabel=label;this.nearId=near?.id??null;this.o.onNear(label)}
   // The camera follows KONO from above and behind; the world bends away from where it looks
   const want=new THREE.Vector3(k.at.x*.82,0,k.at.z*.8+.6)
-  if(still||!this.last)this.focus.copy(want);else this.focus.lerp(want,1-Math.pow(.02,dt))
+  if(still||first)this.focus.copy(want);else this.focus.lerp(want,1-Math.pow(.02,dt))
   const narrow=this.camera.aspect<.8
-  // A tall phone view aims further ahead, so KONO stands low in the frame with the island in front of it
-  this.camera.position.set(this.focus.x,narrow?15:12.5,this.focus.z+(narrow?15:15.5))
-  this.camera.lookAt(this.focus.x,.4,this.focus.z-(narrow?5.5:1.2))
+  this.camera.position.set(this.focus.x,narrow?15:11.5,this.focus.z+(narrow?15:14.5))
+  this.camera.lookAt(this.focus.x,.4,this.focus.z-(narrow?5.5:1.6))
   bendUniform.value.set(this.focus.x,this.focus.z,CURVE)
   this.water.uniforms.uTime.value=now/1000
   if(this.snow){const p=this.snow.geometry.attributes.position as THREE.BufferAttribute,a=p.array as Float32Array
