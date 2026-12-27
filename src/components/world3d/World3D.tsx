@@ -26,7 +26,7 @@ export default function World3D({close,log,today,paint,now}:{close:()=>void;log:
   const month=now.getMonth(),winter=month===11||month<=1
   const friends=residents(log,today,null).map(f=>({id:f.id,name:f.name.split(' ')[0],lines:VOICES[f.id]?.chats??[]}))
   if(!failed)try{
-   world.current=new World({canvas:canvas.current!,fur:FUR[paint??'']??0xfff3e2,phase:phaseAt(now.getHours()),winter,still,friends,onNear:setNear,onSay:(who,line)=>setSay({who,line}),onFind:(what,p)=>{setPocket(p);setSay({who:'',line:'KONO picked up '+(what==='apple'?'an apple':'a '+what)+'!'})}})
+   world.current=new World({canvas:canvas.current!,fur:FUR[paint??'']??0xffe3bd,phase:phaseAt(now.getHours()),winter,still,friends,onNear:setNear,onSay:(who,line)=>setSay({who,line}),onFind:(what,p)=>{setPocket(p);setSay({who:'',line:'KONO picked up '+(what==='apple'?'an apple':'a '+what)+'!'})}})
   }catch{window.setTimeout(()=>setFailed(true))}
   return ()=>{world.current?.dispose();world.current=null;opener?.focus()}
   // The world is built once for this visit.
