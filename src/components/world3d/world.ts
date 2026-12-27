@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /** KONO's island as a little 3D toy diorama (World3D). Everything is modelled in code from soft, rounded
  * shapes: the land with its rounded cliffs and raised terrace, the beach and sea, chunky trees, a cottage,
@@ -32,7 +33,7 @@ const SKY:Record<Phase,{top:string;low:string;sun:number;sunI:number;hemi:number
  morning:{top:'#9fd0ff',low:'#fff0dc',sun:0xfff1dc,sunI:2.4,hemi:1.5,fog:'#f9e8d8',glow:0},
  afternoon:{top:'#7cc2ff',low:'#e2f3ff',sun:0xfffaf0,sunI:2.7,hemi:1.6,fog:'#dcefff',glow:0},
  evening:{top:'#6a6fc4',low:'#ffc59a',sun:0xffb27a,sunI:1.9,hemi:1.1,fog:'#f0b99c',glow:.7},
- night:{top:'#141c4a',low:'#3a4690',sun:0xaec0ff,sunI:.7,hemi:.6,fog:'#28336f',glow:1},
+ night:{top:'#141c4a',low:'#3a4690',sun:0xb8c8ff,sunI:1.05,hemi:.95,fog:'#28336f',glow:1},
 }
 
 /** Bends a material's vertices down with distance from the point the camera looks at. */
@@ -52,6 +53,26 @@ function bend<M extends THREE.Material>(m:M):M{
    gl_Position=projectionMatrix*mvPosition;`)
  }
  m.customProgramCacheKey=()=>'bent'
+ return m
+}
+/** Toon light in three soft steps, so shapes read as painted rather than rendered. */
+const TOON=(()=>{const t=new THREE.DataTexture(new Uint8Array([150,150,150,255,210,210,210,255,255,255,255,255]),3,1);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t})()
+/** A soft outline: the back faces pushed out a little and drawn in a deeper shade of the same colour. */
+function ink(color:number,w:number){
+ const c=new THREE.Color(color),hsl={h:0,s:0,l:0};c.getHSL(hsl)
+ const pale=hsl.s<.25&&hsl.l>.8;c.setHSL(pale?.07:hsl.h,pale?.35:Math.min(1,hsl.s*.85+.12),pale?.42:hsl.l*.42)
+ const m=new THREE.MeshBasicMaterial({color:c,side:THREE.BackSide})
+ m.onBeforeCompile=s=>{
+  s.uniforms.uBend=bendUniform
+  s.vertexShader='uniform vec3 uBend;\n'+s.vertexShader.replace('#include <project_vertex>',`
+   vec4 wp=modelMatrix*vec4(transformed,1.0);
+   wp.xyz+=normalize(mat3(modelMatrix)*normal)*${w.toFixed(3)};
+   float dz=wp.z-uBend.y,dx=(wp.x-uBend.x)*.35;
+   wp.y-=(dz*dz+dx*dx)*uBend.z;
+   vec4 mvPosition=viewMatrix*wp;
+   gl_Position=projectionMatrix*mvPosition;`)
+ }
+ m.customProgramCacheKey=()=>'ink'+w
  return m
 }
 
@@ -85,14 +106,21 @@ export class World{
  private ro:ResizeObserver
  private stopped=false
  private mats=new Map<string,THREE.Material>()
+ /** Outline weight for what's being built: thinner on the little figures */
+ private inkW=.04
+ private blinkers:{eyes:THREE.Object3D[];next:number}[]=[]
+ private sway:{o:THREE.Object3D;p:number}[]=[]
+ private sky!:THREE.CanvasTexture
+ private flutter:{o:THREE.Group;wings:THREE.Object3D[];c:Vec;r:number;p:number;y:number}[]=[]
+ private fireflies:THREE.Points|null=null
 
  constructor(o:WorldOptions){
   this.o=o
   this.renderer=new THREE.WebGLRenderer({canvas:o.canvas,antialias:true,powerPreference:'high-performance'})
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75))
   this.renderer.outputColorSpace=THREE.SRGBColorSpace
-  this.renderer.toneMapping=THREE.ACESFilmicToneMapping
-  this.renderer.toneMappingExposure=1.08
+  this.renderer.toneMapping=THREE.NeutralToneMapping
+  this.renderer.toneMappingExposure=1
   this.renderer.shadowMap.enabled=true
   this.renderer.shadowMap.type=THREE.PCFSoftShadowMap
   this.build()
@@ -117,31 +145,47 @@ export class World{
  /** One soft (smooth-shaded) material per colour, bent with the world. */
  private soft(color:number,opts:{flat?:boolean;glow?:number}={}){
   const key=color+':'+!!opts.flat+':'+(opts.glow??0)
-  let m=this.mats.get(key) as THREE.MeshLambertMaterial|undefined
-  if(!m){m=bend(new THREE.MeshLambertMaterial({color,flatShading:!!opts.flat,emissive:opts.glow?color:0x000000,emissiveIntensity:opts.glow??0}));this.mats.set(key,m)}
+  let m=this.mats.get(key) as THREE.MeshToonMaterial|undefined
+  if(!m){m=bend(new THREE.MeshToonMaterial({color,gradientMap:TOON,emissive:opts.glow?color:0x000000,emissiveIntensity:opts.glow??0}));this.mats.set(key,m)}
   return m
  }
- private mesh(geo:THREE.BufferGeometry,color:number,opts:{flat?:boolean;glow?:number;shadow?:boolean}={}){
-  const m=new THREE.Mesh(geo,this.soft(color,opts));m.castShadow=opts.shadow!==false;m.receiveShadow=true;return m
+ private inkFor(color:number,w:number){
+  const key='ink:'+color+':'+w;let m=this.mats.get(key);if(!m){m=ink(color,w);this.mats.set(key,m)}return m
+ }
+ private mesh(geo:THREE.BufferGeometry,color:number,opts:{flat?:boolean;glow?:number;shadow?:boolean;ink?:number|false}={}){
+  // Faceted pieces (rocks, the roof): every face gets its own normal
+  if(opts.flat){geo=geo.index?geo.toNonIndexed():geo;geo.computeVertexNormals()}
+  const m=new THREE.Mesh(geo,this.soft(color,opts));m.castShadow=opts.shadow!==false;m.receiveShadow=true
+  const w=opts.ink??(opts.shadow===false?false:this.inkW)
+  if(w){const line=new THREE.Mesh(geo,this.inkFor(color,w));line.castShadow=false;m.add(line)}
+  return m
+ }
+ /** Big glossy eyes with two shines and rosy cheeks; they blink now and then. */
+ private face(g:THREE.Object3D,y:number,z:number,gap:number,r:number,cheeks=true){
+  const eyes:THREE.Object3D[]=[]
+  for(const side of [-1,1]){const ex=side*gap
+   const e=this.mesh(new THREE.SphereGeometry(r,16,12),0x2a2030,{shadow:false});e.scale.set(1,1.3,.55);e.position.set(ex,y,z);e.userData.sy=1.3;g.add(e);eyes.push(e)
+   for(const [hx,hy,hr] of [[.32,.38,.34],[-.28,-.34,.16]] as const){const hi=this.mesh(new THREE.SphereGeometry(r*hr,8,6),0xffffff,{shadow:false,glow:.8});hi.position.set(hx*r,hy*r,r*.9);e.add(hi)}
+   if(cheeks){const b=this.mesh(new THREE.SphereGeometry(r*.95,12,8),0xff9fb4,{shadow:false});b.scale.set(1.3,.6,.25);b.position.set(ex*1.55,y-r*1.55,z-r*.2);g.add(b)}
+  }
+  this.blinkers.push({eyes,next:performance.now()+1500+Math.random()*3000})
  }
  private add(obj:THREE.Object3D,x:number,y:number,z:number){obj.position.set(x,y,z);this.scene.add(obj);return obj}
 
  private build(){
   const {phase,winter}=this.o,sky=SKY[phase],s=this.scene,night=phase==='night'
-  const c=document.createElement('canvas');c.width=2;c.height=256;const g=c.getContext('2d')!
-  const grad=g.createLinearGradient(0,0,0,256);grad.addColorStop(0,sky.top);grad.addColorStop(.6,sky.low);grad.addColorStop(1,sky.low);g.fillStyle=grad;g.fillRect(0,0,2,256)
-  const bg=new THREE.CanvasTexture(c);bg.colorSpace=THREE.SRGBColorSpace;s.background=bg
+  this.sky=this.paintSky(phase);s.background=this.sky
   s.fog=new THREE.Fog(sky.fog,36,80)
   s.add(new THREE.HemisphereLight(winter?0xeaf2ff:0xe2f2ff,winter?0xc8d2e8:0xb7d69a,sky.hemi))
   const sun=new THREE.DirectionalLight(sky.sun,sky.sunI)
   sun.position.set(phase==='morning'?-14:phase==='evening'?15:7,24,14);sun.castShadow=true
   const big=Math.min(window.innerWidth,window.innerHeight)>700
-  sun.shadow.mapSize.set(big?2048:1024,big?2048:1024);Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;sun.shadow.radius=5
+  sun.shadow.mapSize.set(big?2048:1024,big?2048:1024);Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});sun.shadow.bias=-.0012;sun.shadow.normalBias=.06;sun.shadow.radius=5
   s.add(sun)
   const rnd=(()=>{let v=11;return ()=>{v=(v*16807)%2147483647;return v/2147483647}})()
 
   // ── The land: rounded cliffs, a beach, a raised terrace at the back, stepping stones up the middle
-  const top=winter?0xf6f9ff:0x9edb74,cliff=winter?0xd9c6ad:0xe6c08c,sand=winter?0xefe7da:0xf6e2b0
+  const top=winter?0xf6f9ff:0xa4e27c,cliff=winter?0xdcc8b4:0xf2c896,sand=winter?0xf2ebe0:0xfbe8bc
   const shape=(pts:Vec[])=>new THREE.Shape(pts.map(p=>new THREE.Vector2(p.x,-p.z)))
   const slab=(pts:Vec[],depth:number,y:number,topColor:number,side:number,bevel:number)=>{
    const geo=new THREE.ExtrudeGeometry(shape(pts),{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:5,curveSegments:1})
@@ -154,16 +198,19 @@ export class World{
 
   // ── The sea, with a soft shallows colour and a gentle surf line
   this.water=new THREE.ShaderMaterial({
-   uniforms:{uTime:{value:0},uBend:bendUniform,uDeep:{value:new THREE.Color(night?0x1a3466:0x2d97c9)},uShallow:{value:new THREE.Color(night?0x2f5e8c:0x7fe3e0)},uFog:{value:new THREE.Color(sky.fog)},uR:{value:R+BEACH}},
+   uniforms:{uTime:{value:0},uBend:bendUniform,uDeep:{value:new THREE.Color(night?0x1d3a70:0x45b4dc)},uShallow:{value:new THREE.Color(night?0x35679a:0x8eeee0)},uFog:{value:new THREE.Color(sky.fog)},uR:{value:R+BEACH}},
    vertexShader:`uniform float uTime;uniform vec3 uBend;varying vec3 vW;
     void main(){vec4 wp=modelMatrix*vec4(position,1.);wp.y+=sin(wp.x*.3+uTime*.8)*.04+cos(wp.z*.35+uTime*.6)*.04;
      vW=wp.xyz;float dz=wp.z-uBend.y,dx=(wp.x-uBend.x)*.35;wp.y-=(dz*dz+dx*dx)*uBend.z;gl_Position=projectionMatrix*viewMatrix*wp;}`,
    fragmentShader:`uniform float uTime,uR;uniform vec3 uDeep,uShallow,uFog,uBend;varying vec3 vW;
     float isl(float a){return uR*(1.+.06*sin(3.*a+.6)+.04*sin(5.*a+2.1)+.02*sin(9.*a+.3));}
     void main(){float a=atan(vW.z,vW.x),d=length(vW.xz)-isl(a);
-     vec3 col=mix(uShallow,uDeep,smoothstep(.2,8.,d));
-     float surf=smoothstep(.45,0.,abs(d-.3-.18*sin(uTime*1.2+a*7.)))*.9+smoothstep(.25,0.,abs(d-1.4-.25*sin(uTime*.9+a*5.)))*.25;
-     col=mix(col,vec3(1.),clamp(surf,0.,1.));
+     float band=smoothstep(2.4,2.6,d+.2*sin(a*6.+uTime*.5))*.5+smoothstep(6.4,6.7,d)*.5;
+     vec3 col=mix(uShallow,uDeep,band);
+     float r1=abs(d-.35-.16*sin(uTime*1.2+a*7.)),r2=abs(d-1.5-.22*sin(uTime*.9+a*5.));
+     float surf=(1.-smoothstep(.12,.17,r1))+(1.-smoothstep(.05,.09,r2))*.55;
+     float glint=step(.985,sin(vW.x*1.7+uTime*.7)*sin(vW.z*2.1-uTime*.5))*.5;
+     col=mix(col,vec3(1.),clamp(surf+glint,0.,1.));
      float far=smoothstep(30.,74.,length(vW.xz-vec2(uBend.x,uBend.y)));gl_FragColor=vec4(mix(col,uFog,far),1.);
      #include <colorspace_fragment>
     }`,
@@ -176,10 +223,10 @@ export class World{
    const t=new THREE.Group()
    const trunk=this.mesh(new THREE.CylinderGeometry(.16*size,.26*size,1.1*size,10),0xa0704a);trunk.position.y=.55*size;t.add(trunk)
    for(const [dx,dy,dz,r] of [[0,1.55,0,.8],[-.45,1.25,.15,.58],[.48,1.3,-.1,.6],[.05,1.95,.05,.55]] as const){
-    const b=this.mesh(new THREE.IcosahedronGeometry(r*size,2),leaf);b.position.set(dx*size,dy*size,dz*size);t.add(b)
+    const b=this.mesh(new THREE.IcosahedronGeometry(r*size,3),leaf);b.position.set(dx*size,dy*size,dz*size);t.add(b)
     if(winter&&dy>1.5){const cap=snowCap(r*size*1.02);cap.position.copy(b.position);t.add(cap)}
    }
-   this.add(t,x,y,z);if(!y)this.obstacles.push({x,z,r:.55*size})
+   this.add(t,x,y,z);this.sway.push({o:t,p:x*1.7+z});if(!y)this.obstacles.push({x,z,r:.55*size})
   }
   const pine=(x:number,z:number,y:number,size:number)=>{
    const t=new THREE.Group()
@@ -189,9 +236,9 @@ export class World{
     if(winter){const sc=this.mesh(new THREE.ConeGeometry(r*size*.62,h*size*.5,14),0xffffff);sc.position.y=(yy+h*.26)*size;t.add(sc)}
    }
    if(winter){const star=this.mesh(new THREE.OctahedronGeometry(.16*size,0),0xffd15a,{glow:.6});star.position.y=2.85*size;t.add(star)}
-   this.add(t,x,y,z);if(!y)this.obstacles.push({x,z,r:.7*size})
+   this.add(t,x,y,z);this.sway.push({o:t,p:x*1.3-z});if(!y)this.obstacles.push({x,z,r:.7*size})
   }
-  const green=winter?0x6fb98a:0x7ccf62,pink=0xffb8cf
+  const green=winter?0x74c08e:0x78d468,pink=0xffb3cc
   roundTree(-7.6,-1.6,0,1.05,green);roundTree(-8.4,3.4,0,.95,green);roundTree(8.6,3.6,0,1,winter?green:pink)
   roundTree(-5.6,6.2,0,.9,green);roundTree(6.4,6.9,0,.85,winter?green:pink)
   roundTree(-3.6,-7.9,PLATEAU_TOP,1,winter?green:pink);roundTree(2.6,-7.6,PLATEAU_TOP,.95,green)
@@ -223,9 +270,9 @@ export class World{
     for(const y of [.28,.55]){const rail=this.mesh(new THREE.BoxGeometry(len,.06,.05),0xf2e2c8);rail.position.set((x+x2)/2,y,(z+z2)/2);rail.rotation.y=-Math.atan2(z2-z,x2-x);s.add(rail)}}}
   // Lamp posts that light up after dusk
   for(const [x,z] of [[-2.2,2.8],[2.6,4.2],[3.4,-1.2]] as const){
-   const lp=new THREE.Group(),pole=this.mesh(new THREE.CylinderGeometry(.05,.07,1.4,8),0x5e5a6e);pole.position.y=.7;lp.add(pole)
+   const lp=new THREE.Group(),pole=this.mesh(new THREE.CylinderGeometry(.06,.08,1.4,10),0x8fa6dc);pole.position.y=.7;lp.add(pole)
    const bulb=this.mesh(new THREE.SphereGeometry(.17,14,10),0xfff0b8,{glow:.25+glow*.9});bulb.position.y=1.5;lp.add(bulb)
-   const hat=this.mesh(new THREE.ConeGeometry(.22,.16,10),0x5e5a6e);hat.position.y=1.67;lp.add(hat)
+   const hat=this.mesh(new THREE.ConeGeometry(.24,.18,12),0x8fa6dc);hat.position.y=1.67;lp.add(hat)
    this.add(lp,x,0,z);this.obstacles.push({x,z,r:.25})
    if(glow){const l=new THREE.PointLight(0xffd08a,1.1*glow,4.5,1.8);l.position.set(x,1.5,z);s.add(l)}
   }
@@ -236,11 +283,16 @@ export class World{
   for(const [x,z,size] of [[-6.2,1.4,.55],[4.4,2.2,.42],[-2.4,7.0,.38]] as const){const m=this.mesh(new THREE.IcosahedronGeometry(size,0),stone,{flat:true});m.scale.y=.7;this.add(m,x,size*.3,z);if(winter){const cap=snowCap(size*.85);cap.scale.y=.6;this.add(cap,x,size*.45,z)}this.obstacles.push({x,z,r:size+.3})}
   // Flowers and bushes, or snow mounds, presents and a snowman in winter
   if(!winter){
-   const petals=[0xffffff,0xffd45e,0xff9fb8,0xc9a2ff],stem=this.soft(0x5fae4c)
-   for(let i=0;i<70;i++){const a=rnd()*Math.PI*2,r=2+rnd()*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z}))continue
-    const f=new THREE.Group(),st=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.25,5),stem);st.position.y=.12;f.add(st)
-    const head=this.mesh(new THREE.SphereGeometry(.09,10,8),petals[i%4],{shadow:false});head.position.y=.27;f.add(head);this.add(f,x,0,z)}
-   for(const [x,z] of [[-4.2,-2.8],[1.6,-3.4],[7.2,1.6]] as const){const b=new THREE.Group();for(const [dx,dz,r] of [[0,0,.45],[.42,.1,.34],[-.38,.12,.32]] as const){const m=this.mesh(new THREE.IcosahedronGeometry(r,2),0x5fbf62);m.position.set(dx,r*.8,dz);b.add(m)}this.add(b,x,0,z);this.obstacles.push({x,z,r:.7})}
+   const petals=[0xffffff,0xffd45e,0xff9fb8,0xc9a2ff],byColour=petals.map(()=>[] as THREE.BufferGeometry[]),hearts:THREE.BufferGeometry[]=[],stems:THREE.BufferGeometry[]=[],tufts:THREE.BufferGeometry[]=[]
+   for(let i=0;i<60;i++){const a=rnd()*Math.PI*2,r=2+rnd()*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z}))continue
+    stems.push(new THREE.CylinderGeometry(.025,.025,.28,5).translate(x,.14,z))
+    for(let k=0;k<5;k++){const pa=k/5*Math.PI*2;byColour[i%4].push(new THREE.SphereGeometry(.075,10,8).scale(1,.55,1).translate(x+Math.cos(pa)*.085,.3,z+Math.sin(pa)*.085))}
+    hearts.push(new THREE.SphereGeometry(.055,10,8).translate(x,.32,z))}
+   for(let i=0;i<110;i++){const a=rnd()*Math.PI*2,r=1.5+rnd()*(R-2.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z}))continue
+    for(const [dx,lean] of [[-.07,.35],[0,0],[.07,-.35]] as const)tufts.push(new THREE.ConeGeometry(.045,.26,4).translate(0,.13,0).rotateZ(lean).translate(x+dx,0,z))}
+   const merged=(list:THREE.BufferGeometry[],color:number,ink:number|false=.025)=>{if(!list.length)return;const m=this.mesh(mergeGeometries(list),color,{ink});m.castShadow=false;s.add(m);for(const g of list)g.dispose()}
+   petals.forEach((c,i)=>merged(byColour[i],c));merged(hearts,0xffc23d);merged(stems,0x5fae4c,false);merged(tufts,0x5fb854,false)
+   for(const [x,z] of [[-4.2,-2.8],[1.6,-3.4],[7.2,1.6]] as const){const b=new THREE.Group();for(const [dx,dz,r] of [[0,0,.45],[.42,.1,.34],[-.38,.12,.32]] as const){const m=this.mesh(new THREE.IcosahedronGeometry(r,3),0x66c866);m.position.set(dx,r*.8,dz);b.add(m)}this.add(b,x,0,z);this.obstacles.push({x,z,r:.7})}
   }else{
    for(let i=0;i<16;i++){const a=rnd()*Math.PI*2,r=2+rnd()*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z}))continue;const m=this.mesh(new THREE.SphereGeometry(.3+rnd()*.35,16,10,0,Math.PI*2,0,Math.PI/2),0xffffff);m.scale.y=.45;this.add(m,x,0,z)}
    for(const [x,z,col,size] of [[.5,-5.4,0xe86a5a,.32],[-1.4,-5.5,0x6fa8e8,.26],[1.4,-5.9,0xffd15a,.24]] as const){const p=new THREE.Group(),b=this.mesh(new THREE.BoxGeometry(size*2,size*1.6,size*2),col);b.position.y=size*.8;p.add(b);const rib=this.mesh(new THREE.BoxGeometry(size*2.05,size*1.65,size*.4),0xffffff);rib.position.y=size*.8;p.add(rib);p.rotation.y=rnd()*2;this.add(p,x,PLATEAU_TOP,z)}
@@ -255,25 +307,40 @@ export class World{
 
   // ── KONO, a soft cream puff
   const k=new THREE.Group(),kb=new THREE.Group(),cream=this.o.fur
+  this.inkW=.026
   const body=this.mesh(new THREE.SphereGeometry(.52,28,20),cream);body.scale.set(1,.9,1);body.position.y=.5;kb.add(body)
   // Fluffy tufts round its sides and back (never over its face)
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;if(Math.sin(a)>.35)continue;const tuft=this.mesh(new THREE.SphereGeometry(.15,12,10),cream);tuft.position.set(Math.cos(a)*.47,.52+Math.sin(i*1.7)*.12+(i%2)*.1,Math.sin(a)*.47);kb.add(tuft)}
   for(const [x,y] of [[-.12,.9],[0,.98],[.12,.9]] as const){const t=this.mesh(new THREE.SphereGeometry(.14,12,10),cream);t.position.set(x,y,0);kb.add(t)}
-  for(const ex of [-.17,.17]){const e=this.mesh(new THREE.SphereGeometry(.075,14,10),0x2a2228,{shadow:false});e.scale.set(1,1.25,.6);e.position.set(ex,.6,.47);kb.add(e)
-   const hi=this.mesh(new THREE.SphereGeometry(.022,8,6),0xffffff,{shadow:false,glow:.5});hi.position.set(ex+.025,.64,.515);kb.add(hi)
-   const blush=this.mesh(new THREE.SphereGeometry(.07,12,8),0xffaebd,{shadow:false});blush.scale.set(1.3,.6,.3);blush.position.set(ex*1.55,.48,.45);kb.add(blush)}
+  this.face(kb,.6,.47,.17,.085)
   const mouth=this.mesh(new THREE.TorusGeometry(.045,.012,6,12,Math.PI),0x2a2228,{shadow:false});mouth.rotation.z=Math.PI;mouth.position.set(0,.5,.5);kb.add(mouth)
   for(const fx of [-.2,.2]){const f=this.mesh(new THREE.SphereGeometry(.12,12,8),0xff9e4a);f.scale.set(1,.55,1.3);f.position.set(fx,.06,.12);kb.add(f)}
-  k.add(kb);this.add(k,0,0,1.5)
+  k.add(kb);this.add(k,0,0,1.5);this.inkW=.04
   this.kono={group:k,body:kb,at:{x:0,z:1.5},yaw:0,step:0}
 
   // ── Friends
   const spots=[{x:-4,z:-1},{x:3,z:1.5},{x:-1.5,z:4.5}]
+  this.inkW=.024
   this.o.friends.forEach((f,i)=>{
    const at=spots[i%spots.length],fig=f.id==='duck'?this.duck():this.animal(f.id)
    this.add(fig,at.x,0,at.z)
    this.walkers.push({...f,at:{...at},to:{...at},rest:1+i,body:fig,tag:this.nameTag(f.name),talkUntil:0,step:0})
   })
+  this.inkW=.04
+
+  // ── Butterflies by day, fireflies after dusk
+  if(!winter&&!night&&phase!=='evening')for(let i=0;i<4;i++){
+   const col=[0xffa3c4,0xffe07a,0xb9a6ff,0x9fe0ff][i],mat=bend(new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}))
+   const o=new THREE.Group(),wings:THREE.Object3D[]=[]
+   for(const side of [-1,1]){const w=new THREE.Mesh(new THREE.CircleGeometry(.13,12).translate(side*.13,0,0).scale(1,1.25,1),mat);w.rotation.x=-Math.PI/2;const pivot=new THREE.Group();pivot.add(w);o.add(pivot);wings.push(pivot)}
+   s.add(o);this.flutter.push({o,wings,c:{x:[-3,4,-6,2][i],z:[2,4,-1,-2][i]},r:1.2+i*.3,p:i*1.7,y:.9+(i%2)*.4})
+  }
+  if(glow&&!this.o.still){
+   const n=46,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,r=rnd()*(R-1.5);pos[i*3]=Math.cos(a)*r;pos[i*3+1]=.4+rnd()*1.6;pos[i*3+2]=Math.sin(a)*r}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.userData.base=pos.slice()
+   const dot=document.createElement('canvas');dot.width=dot.height=32;const dg=dot.getContext('2d')!,rg=dg.createRadialGradient(16,16,0,16,16,15);rg.addColorStop(0,'rgba(255,250,190,1)');rg.addColorStop(.35,'rgba(255,226,120,.8)');rg.addColorStop(1,'rgba(255,220,100,0)');dg.fillStyle=rg;dg.fillRect(0,0,32,32)
+   this.fireflies=new THREE.Points(geo,new THREE.PointsMaterial({map:new THREE.CanvasTexture(dot),size:.32,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.add(this.fireflies)
+  }
 
   if(winter&&!this.o.still){
    const n=700,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(rnd()-.5)*44;pos[i*3+1]=rnd()*16;pos[i*3+2]=(rnd()-.5)*44}
@@ -285,31 +352,32 @@ export class World{
 
  private animal(id:string){
   const a=ANIMAL[id]??ANIMAL.cat,g=new THREE.Group()
-  const body=this.mesh(new THREE.SphereGeometry(.34,20,14),a.body);body.scale.set(1,.85,1.15);body.position.y=.32;g.add(body)
-  if(a.belly){const b=this.mesh(new THREE.SphereGeometry(.22,16,12),a.belly);b.scale.set(1,.9,.5);b.position.set(0,.3,.27);g.add(b)}
-  const head=this.mesh(new THREE.SphereGeometry(.3,20,14),a.head);head.position.set(0,.72,.12);g.add(head)
-  for(const ex of [-.11,.11]){const e=this.mesh(new THREE.SphereGeometry(.045,10,8),0x2a2228,{shadow:false});e.scale.set(1,1.2,.6);e.position.set(ex,.76,.39);g.add(e)}
-  const nose=this.mesh(new THREE.SphereGeometry(.035,8,6),0x6a3a3a,{shadow:false});nose.position.set(0,.68,.42);g.add(nose)
-  if(a.ears==='cat')for(const ex of [-.16,.16]){const ear=this.mesh(new THREE.ConeGeometry(.1,.2,4),a.head);ear.position.set(ex,1,.08);ear.rotation.z=-ex*.8;g.add(ear)}
-  if(a.ears==='bunny')for(const ex of [-.1,.1]){const ear=this.mesh(new THREE.CapsuleGeometry(.06,.36,4,8),a.head);ear.position.set(ex,1.18,.05);ear.rotation.z=-ex*1.2;g.add(ear)}
-  if(a.ears==='owl')for(const ex of [-.16,.16]){const ear=this.mesh(new THREE.ConeGeometry(.07,.16,4),a.body);ear.position.set(ex,1,.1);g.add(ear)}
-  if(a.ears==='round')for(const ex of [-.18,.18]){const ear=this.mesh(new THREE.SphereGeometry(.07,8,6),a.body);ear.position.set(ex,.96,.08);g.add(ear)}
+  const body=this.mesh(new THREE.SphereGeometry(.28,20,14),a.body);body.scale.set(1,.9,1.05);body.position.y=.27;g.add(body)
+  if(a.belly){const b=this.mesh(new THREE.SphereGeometry(.18,16,12),a.belly,{ink:false});b.scale.set(1,.95,.5);b.position.set(0,.26,.2);g.add(b)}
+  const head=this.mesh(new THREE.SphereGeometry(.4,24,16),a.head);head.scale.set(1.06,.94,1);head.position.set(0,.78,.06);g.add(head)
+  if(a.belly&&a.extra!=='frog'){const muzzle=this.mesh(new THREE.SphereGeometry(.15,14,10),a.belly,{ink:false});muzzle.scale.set(1.25,.8,.6);muzzle.position.set(0,.66,.38);g.add(muzzle)}
+  this.face(g,.82,.41,.15,.06)
+  const nose=this.mesh(new THREE.SphereGeometry(.04,8,6),0x6a3a3a,{shadow:false});nose.scale.set(1.3,.9,1);nose.position.set(0,.7,.47);g.add(nose)
+  if(a.ears==='cat')for(const ex of [-.16,.16]){const ear=this.mesh(new THREE.ConeGeometry(.1,.2,4),a.head);ear.position.set(ex*1.3,1.13,.02);ear.rotation.z=-ex*.9;ear.scale.set(1.2,1.1,1);g.add(ear)}
+  if(a.ears==='bunny')for(const ex of [-.1,.1]){const ear=this.mesh(new THREE.CapsuleGeometry(.06,.36,4,8),a.head);ear.position.set(ex*1.2,1.36,0);ear.rotation.z=-ex*1.3;ear.scale.set(1.15,1.1,1);g.add(ear)}
+  if(a.ears==='owl')for(const ex of [-.16,.16]){const ear=this.mesh(new THREE.ConeGeometry(.07,.16,4),a.body);ear.position.set(ex*1.3,1.15,.04);g.add(ear)}
+  if(a.ears==='round')for(const ex of [-.18,.18]){const ear=this.mesh(new THREE.SphereGeometry(.07,8,6),a.body);ear.position.set(ex*1.4,1.1,.02);g.add(ear)}
   if(a.extra==='tail'||a.extra==='fluff'){const t=this.mesh(new THREE.CapsuleGeometry(a.extra==='fluff'?.1:.05,.4,4,8),a.body);t.position.set(0,.45,-.42);t.rotation.x=-.9;g.add(t)
    if(a.extra==='fluff'){const tip=this.mesh(new THREE.SphereGeometry(.1,10,8),0xffffff);tip.position.set(0,.62,-.6);g.add(tip)}}
   if(a.extra==='shell'){const sh=this.mesh(new THREE.SphereGeometry(.42,18,10,0,Math.PI*2,0,Math.PI/2),0x6f9e5a,{flat:true});sh.position.y=.3;sh.scale.set(1,.75,1.15);g.add(sh)}
   if(a.extra==='spikes')for(let i=0;i<10;i++){const sp=this.mesh(new THREE.ConeGeometry(.07,.22,5),0x6e4c34);const ang=i/10*Math.PI*1.4-.2;sp.position.set(Math.cos(ang*2)*.22,.45+Math.sin(i)*.06,-.12-Math.abs(Math.sin(ang))*.18);sp.rotation.x=-1.1;g.add(sp)}
-  if(a.extra==='frog')for(const ex of [-.14,.14]){const bump=this.mesh(new THREE.SphereGeometry(.09,10,8),a.head);bump.position.set(ex,.95,.18);g.add(bump)}
+  if(a.extra==='frog')for(const ex of [-.14,.14]){const bump=this.mesh(new THREE.SphereGeometry(.09,10,8),a.head);bump.position.set(ex*1.2,1.1,.12);g.add(bump)}
   for(const fx of [-.15,.15])for(const fz of [-.18,.18]){const foot=this.mesh(new THREE.SphereGeometry(.07,8,6),a.body);foot.scale.y=.6;foot.position.set(fx,.04,fz);g.add(foot)}
   g.scale.setScalar(1.05);return g
  }
  private duck(){
   const g=new THREE.Group()
-  const body=this.mesh(new THREE.SphereGeometry(.36,20,14),0xfaf7f0);body.scale.set(1,.8,1.25);body.position.y=.32;g.add(body)
+  const body=this.mesh(new THREE.SphereGeometry(.3,20,14),0xfaf7f0);body.scale.set(1,.85,1.2);body.position.y=.28;g.add(body)
   const tail=this.mesh(new THREE.ConeGeometry(.12,.25,8),0xfaf7f0);tail.rotation.x=-1.9;tail.position.set(0,.42,-.45);g.add(tail)
-  const head=this.mesh(new THREE.SphereGeometry(.24,18,12),0x3c9a6a);head.position.set(0,.74,.22);g.add(head)
-  const collar=this.mesh(new THREE.TorusGeometry(.15,.035,6,16),0xffffff);collar.rotation.x=Math.PI/2;collar.position.set(0,.55,.2);g.add(collar)
-  const beak=this.mesh(new THREE.CapsuleGeometry(.06,.12,4,8),0xffa53c);beak.rotation.x=Math.PI/2;beak.scale.set(1.4,1,1);beak.position.set(0,.69,.46);g.add(beak)
-  for(const ex of [-.1,.1]){const e=this.mesh(new THREE.SphereGeometry(.035,8,6),0x1f1a20,{shadow:false});e.position.set(ex,.8,.4);g.add(e)}
+  const head=this.mesh(new THREE.SphereGeometry(.36,22,14),0x3c9a6a);head.position.set(0,.8,.14);g.add(head)
+  const collar=this.mesh(new THREE.TorusGeometry(.17,.04,6,16),0xffffff);collar.rotation.x=Math.PI/2;collar.position.set(0,.5,.16);g.add(collar)
+  const beak=this.mesh(new THREE.CapsuleGeometry(.07,.12,4,8),0xffa53c);beak.rotation.x=Math.PI/2;beak.scale.set(1.5,1,.9);beak.position.set(0,.7,.5);g.add(beak)
+  this.face(g,.86,.44,.14,.055)
   for(const fx of [-.13,.13]){const f=this.mesh(new THREE.SphereGeometry(.08,8,6),0xffa53c);f.scale.set(1,.4,1.4);f.position.set(fx,.03,.08);g.add(f)}
   g.scale.setScalar(1.05);return g
  }
@@ -325,10 +393,27 @@ export class World{
   if(!inside(p,SHORE)||inside(p,PLATEAU))return false
   return this.obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>o.r+margin)
  }
+ /** The sky as a painting: a soft gradient with puffy outlined clouds (and stars at night), cropped to cover the view. */
+ private paintSky(phase:Phase){
+  const sky=SKY[phase],S=1024,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d')!
+  const grad=g.createLinearGradient(0,0,0,S);grad.addColorStop(0,sky.top);grad.addColorStop(.32,sky.low);grad.addColorStop(1,sky.low);g.fillStyle=grad;g.fillRect(0,0,S,S)
+  const night=phase==='night',dusk=phase==='evening'
+  if(night){let v=7;const r=()=>{v=(v*16807)%2147483647;return v/2147483647};g.fillStyle='#fff8d8';for(let i=0;i<90;i++){const x=r()*S,y=r()*S*.3,z=.8+r()*1.8;g.globalAlpha=.4+r()*.6;g.beginPath();g.arc(x,y,z,0,7);g.fill()}g.globalAlpha=1}
+  const fill=night?'#5a63a8':dusk?'#ffe1cf':'#ffffff',shade=night?'#4a5294':dusk?'#f4bfa8':'#dcecff',line=night?'#3a4180':dusk?'#d98f86':'#a9c8ef'
+  const puffs=[[0,0,52],[58,8,40],[-56,10,38],[24,-30,40],[-22,-24,34],[96,22,26],[-92,24,24]]
+  const cloud=(cx:number,cy:number,k:number)=>{for(const dx of [-S,0,S]){const at=(f:(x:number,y:number,r:number)=>void)=>{for(const [x,y,r] of puffs)f(cx+dx+x*k,cy+y*k,r*k)}
+   g.fillStyle=line;at((x,y,r)=>{g.beginPath();g.arc(x,y,r+4,0,7);g.fill()})
+   g.fillStyle=shade;at((x,y,r)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()})
+   g.fillStyle=fill;at((x,y,r)=>{g.beginPath();g.arc(x-r*.12,y-r*.2,r*.82,0,7);g.fill()})}}
+  for(const [x,y,k] of [[120,70,.8],[470,150,1],[820,60,.7],[300,250,.6],[700,230,.75],[960,190,.55]] as const)cloud(x,y,k)
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.userData.x=0;return t
+ }
  private resize(){
   const el=this.o.canvas.parentElement??this.o.canvas,w=el.clientWidth||1,h=el.clientHeight||1
   this.renderer.setSize(w,h,false);this.camera.aspect=w/h
   this.camera.fov=w/h<.8?44:32;this.camera.updateProjectionMatrix()
+  // Cover the view with the square sky painting, keeping its top (where the clouds are)
+  const a=w/h;if(a<1){this.sky.repeat.set(a,1);this.sky.userData.x=(1-a)/2;this.sky.offset.set((1-a)/2,0)}else{this.sky.repeat.set(1,1/a);this.sky.userData.x=0;this.sky.offset.set(0,1-1/a)}
  }
 
  private tick=(now:number)=>{
@@ -358,7 +443,7 @@ export class World{
     else if(!still){const st=Math.min(d,1.2*dt),p={x:w.at.x+dx/d*st,z:w.at.z+dz/d*st};if(this.open(p)){w.at=p;w.body.rotation.y=Math.atan2(dx,dz);w.step+=dt*9}else w.to={...w.at}}
    }
    w.body.position.set(w.at.x,still?0:Math.abs(Math.sin(w.step))*.08,w.at.z)
-   w.tag.position.set(w.at.x,1.55,w.at.z)
+   w.tag.position.set(w.at.x,1.82,w.at.z)
    const d=Math.hypot(w.at.x-k.at.x,w.at.z-k.at.z);if(d<nearD){nearD=d;near=w}
   }
   const label=near?'Talk to '+near.name:null
@@ -371,6 +456,19 @@ export class World{
   this.camera.lookAt(this.focus.x,.4,this.focus.z-(narrow?5.5:1.6))
   bendUniform.value.set(this.focus.x,this.focus.z,CURVE)
   this.water.uniforms.uTime.value=now/1000
+  // Blinks, swaying trees, drifting clouds, butterflies and fireflies
+  for(const b of this.blinkers){const left=b.next-now,shut=left<0&&left>-130;for(const e of b.eyes)e.scale.y=(e.userData.sy as number)*(shut?.12:1);if(left<=-130)b.next=now+2200+Math.random()*3800}
+  if(!still){
+   const t=now/1000
+   for(const w of this.sway)w.o.rotation.z=Math.sin(t*.9+w.p)*.022
+   this.sky.offset.x=(this.sky.userData.x as number)+t*.0025
+   for(const f of this.flutter){const a=t*.5+f.p;f.o.position.set(f.c.x+Math.cos(a)*f.r,f.y+.5+Math.sin(t*2.3+f.p)*.18,f.c.z+Math.sin(a*1.3)*f.r);f.o.rotation.y=-a;const flap=Math.sin(t*16+f.p)*.9;f.wings[0].rotation.z=flap;f.wings[1].rotation.z=-flap}
+   for(const w of this.walkers)if(!w.step)w.body.scale.set(1.05,1.05+Math.sin(t*2.2+w.rest)*.018,1.05)
+   if(!k.step)k.body.scale.set(1,1+Math.sin(t*2)*.02,1)
+   if(this.fireflies){const p=this.fireflies.geometry.attributes.position as THREE.BufferAttribute,a=p.array as Float32Array,base=this.fireflies.geometry.userData.base as Float32Array
+    for(let i=0;i<a.length;i+=3){a[i]=base[i]+Math.sin(t*.7+i)*.5;a[i+1]=base[i+1]+Math.sin(t*1.3+i*.7)*.25;a[i+2]=base[i+2]+Math.cos(t*.6+i*1.3)*.5}
+    p.needsUpdate=true;(this.fireflies.material as THREE.PointsMaterial).opacity=.75+Math.sin(t*3)*.25}
+  }
   if(this.snow){const p=this.snow.geometry.attributes.position as THREE.BufferAttribute,a=p.array as Float32Array
    for(let i=0;i<a.length;i+=3){a[i+1]-=dt*(1.1+(i%7)*.08);a[i]+=Math.sin(now/900+i)*dt*.2;if(a[i+1]<-.4){a[i+1]=14+Math.random()*2;a[i]=this.focus.x+(Math.random()-.5)*44;a[i+2]=this.focus.z+(Math.random()-.5)*44}}
    p.needsUpdate=true}
