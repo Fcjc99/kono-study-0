@@ -181,7 +181,7 @@
 .quick-add-box{display:grid;gap:8px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--wb-line,#e2d8cc)}
 .quick-add-box label{display:grid;gap:6px;font-weight:700}
 .quick-add-preview{display:grid;gap:2px;margin:0;min-height:2.6em}
-.quick-add-preview span{opacity:.8}
+.quick-add-preview span:not(.wb-muted){opacity:.8}
 .quick-add-or{margin:0 0 6px;font-weight:700}
 /* Phones: swipe an assignment right for Done, left for Tomorrow. */
 .swipe-row{position:relative;touch-action:pan-y;border-radius:14px}

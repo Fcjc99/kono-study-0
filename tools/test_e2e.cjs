@@ -460,6 +460,13 @@ test('Every theme with a world of its own: each palette builds Today its own way
    assert.deepEqual(found,[],palette+' '+scheme+' '+where)
   }
   await page.emulateMedia({colorScheme:'light'})
+  // The Add sheet wears the theme too (its tiles, title and edge) and must stay readable
+  await go(page,'Today');await page.locator('#workspace-main .header-add').click()
+  const sheet=page.locator('dialog[open]');await sheet.getByRole('heading',{name:'Add to your plan'}).waitFor();await page.waitForTimeout(400)
+  await page.addScriptTag({content:axeSrc})
+  const inSheet=await page.evaluate(async()=>(await axe.run(document.querySelector('dialog[open]'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+' \u00d7'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'')).join(' | ')))
+  assert.deepEqual(inSheet,[],palette+' Add sheet')
+  await page.keyboard.press('Escape');await sheet.waitFor({state:'detached'}).catch(()=>{})
  }
 })
 test('accessibility: the main pages pass an axe scan (WCAG 2.1 AA: contrast, labels, roles) in light and dark mode',async({context,page})=>{
@@ -3580,6 +3587,79 @@ test('Friends on the island: two neighbors with a favor each; Mochi’s starts f
  await island.getByRole('group',{name:'KONO’s stats'}).waitFor();assert.equal(await here.count(),0)
 })
 
+test('The 3D island opens full screen from KONO, has the walk controls (or says the device can’t show it), and Escape comes back',async({context,page})=>{
+ const cloud=fakeCloud()
+ await page.clock.setFixedTime(new Date('2026-09-30T11:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('group',{name:'KONO’s stats'}).waitFor()
+ await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'3D island'}).click()
+ const view=page.getByRole('dialog',{name:'KONO’s island in 3D'});await view.waitFor()
+ await view.locator('.w3-canvas, .w3-failed').first().waitFor()
+ if(!(await view.locator('.w3-failed').count())){
+  await view.getByRole('button',{name:/Nothing in reach|Talk to /}).waitFor()
+  // A tap on the ground sends KONO there and leaves the island open
+  await view.locator('.w3-canvas').click({position:{x:760,y:560}})
+  // The island has the focus, so Space is the action button and never presses Close
+  await page.keyboard.press('Space');assert.equal(await view.count(),1,'Space leaves the island open')
+  await page.keyboard.down('ArrowLeft');await page.waitForTimeout(600);await page.keyboard.up('ArrowLeft')
+ }
+ await page.keyboard.press('Escape');await view.waitFor({state:'detached'})
+ await heading(page,'Sanctuary')
+})
+test('Walk mode: you steer KONO round the island with the arrow keys, the camera follows it, the action button names what is in reach, and at night KONO is asleep',async({context,page})=>{
+ const cloud=fakeCloud()
+ await page.clock.setFixedTime(new Date('2026-09-30T11:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const island=await kono(page),tabs=page.getByRole('navigation',{name:'Sanctuary view'})
+ await island.getByRole('group',{name:'KONO’s stats'}).waitFor()
+ await tabs.getByRole('button',{name:'Walk',exact:true}).click()
+ const pad=page.getByRole('group',{name:'Walk with KONO'});await pad.waitFor()
+ await tabs.waitFor({state:'hidden'});await island.getByRole('group',{name:'KONO’s stats'}).waitFor({state:'hidden'})
+ const act=pad.locator('.ip-act');assert.ok(['Nothing in reach'].includes(await act.getAttribute('aria-label'))||!(await act.isDisabled()),'the button says what it would do')
+ // Walking: the camera zooms in on the island and follows KONO
+ await page.keyboard.down('ArrowRight');await page.waitForTimeout(900);await page.keyboard.up('ArrowRight')
+ const zoom=page.locator('.wb-island .wb-sanctuary-zoom')
+ await page.waitForFunction(()=>/scale\(1\.[3-9]/.test(document.querySelector('.wb-island .wb-sanctuary-zoom')?.style.transform??''))
+ // Escape hands KONO back: the tabs and the HUD return and the camera resets
+ await page.keyboard.press('Escape');await pad.waitFor({state:'detached'})
+ await tabs.getByRole('button',{name:'Walk',exact:true}).waitFor();await island.getByRole('group',{name:'KONO’s stats'}).waitFor()
+ assert.match(await zoom.evaluate(e=>e.style.transform),/scale\(1\)/)
+ // At night KONO is asleep, so walk mode just says so
+ await page.clock.setFixedTime(new Date('2026-09-30T23:00:00'));await page.reload();await heading(page,'Sanctuary')
+ await tabs.getByRole('button',{name:'Walk',exact:true}).click()
+ await pad.getByText('KONO is fast asleep. Come back for a walk in the morning.').waitFor()
+ await pad.getByRole('button',{name:'OK'}).click();await pad.waitFor({state:'detached'})
+})
+test('The game loop shows: EXP earned elsewhere pops up as +EXP on the island, and the bar names the next growth stage and how to earn it',async({context,page})=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ const cloud=fakeCloud()
+ await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ const hud=(await kono(page)).getByRole('group',{name:'KONO’s stats'});await hud.waitFor()
+ const exp=hud.getByRole('meter',{name:/^Experience to level/})
+ // Pretend this device last saw KONO one EXP ago: coming back shows the gain once
+ const who=await page.evaluate(()=>Object.keys(localStorage).find(k=>k.startsWith('kono-exp-seen:')))
+ assert.ok(who,'the HUD remembers the EXP it last showed on this device')
+ const seen=Number(await page.evaluate(k=>localStorage.getItem(k),who));assert.ok(seen>=1,'the account has some EXP')
+ await page.evaluate(([k,v])=>localStorage.setItem(k,String(v)),[who,seen-1])
+ await page.reload();await heading(page,'Sanctuary');await hud.waitFor()
+ await hud.getByRole('status').getByText('+1 EXP').waitFor()
+ await page.reload();await heading(page,'Sanctuary');await hud.waitFor();await page.waitForTimeout(1200)
+ assert.equal(await hud.getByRole('status').innerText(),'','the gain shows once, not on every visit')
+ assert.ok(Number(await exp.getAttribute('aria-valuenow'))>=0)
+ // The goal names the next stage; opening it explains what earns EXP, and Got it closes it
+ const goal=hud.getByRole('button',{name:/^How KONO grows\. Next: .+, \d+ EXP to go$/})
+ await goal.click()
+ const how=page.getByRole('dialog',{name:'How KONO grows'});await how.waitFor()
+ for(const line of ['Finish an assignment, test prep or task','Grant one of KONO’s wishes','A friend comes to visit'])await how.getByText(line).waitFor()
+ await page.addScriptTag({content:axeSrc})
+ const found=await page.evaluate(async()=>(await axe.run(document.querySelector('.mh-next-card'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(' | ')))
+ assert.deepEqual(found,[],'the panel is readable')
+ await how.getByRole('button',{name:'Got it'}).click();await how.waitFor({state:'hidden'})
+})
 test('The island’s status bar: KONO’s level, HP (full) and MP (happy) bars and an EXP bar, like a game HUD, and it steps aside while decorating',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))

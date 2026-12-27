@@ -13,8 +13,14 @@ type Said={
  friends:BusFriend[];favor:BusFavor|null;parcel:boolean;say:{friend:string;text:string};help:null;away:boolean;lit:string[];decor:BusDecor|null
  /** From the island: a friend, the parcel or the boat was tapped, and how many of a favor's things are done. */
  tapFriend:string;tapParcel:null;got:number;sail:null;decorDrawn:string
+ /** Walk mode (components/IslandPad): you steer KONO with a stick or the arrow keys and act on what's in
+  * reach. To the island: whether you're steering, the stick (x, y each -1…1, null when let go) and "act".
+  * From the island: what the action button would do right now, or null when nothing is in reach. */
+ walking:boolean;steer:{x:number;y:number}|null;act:null;near:string|null
+ /** From the island while walking: where KONO stands, as a share of the island's view (for the camera). */
+ konoAt:{x:number;y:number}
 }
-const KEPT=['friends','favor','parcel','away','lit','decor','decorDrawn'] as const
+const KEPT=['friends','favor','parcel','away','lit','decor','decorDrawn','walking'] as const
 const last:Partial<Said>={},hears=new Map<keyof Said,Set<(v:never)=>void>>()
 export function tell<K extends keyof Said>(what:K,value:Said[K]){
  if((KEPT as readonly string[]).includes(what))last[what]=value

@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react'
 /** Sanctuary › a three-step welcome for a brand-new plan: the island, KONO, then adding the first
  * assignment. It sits in the page (no overlay, nothing blocked) and lights up what each step is about. */
 const STEPS=[
- {target:'.wb-island',pose:'/garden/kono/happy.webp',title:'This is your island',text:'It grows as you finish work: flowers, a pond, a little house and more. Every assignment you check off helps it along.'},
+ {target:'.wb-island',pose:'/garden/kono/happy.webp',title:'This is your island',text:'Everything you finish gives KONO EXP, so it levels up and grows from a baby into a grown-up. The goal on its bar shows what’s next.'},
  {target:'.kono-bar',pose:'/garden/kono/excited.webp',title:'Meet KONO',text:'KONO keeps you company, tells you what’s due and cheers you on. Tap KONO any time for a pat.'},
  {target:'.wb-header .wb-toolbar > .primary',pose:'/garden/kono/read.webp',title:'Add your first assignment',text:'Type it the way you’d say it, like “bio worksheet due fri”, and KONO sorts out the rest.'},
 ] as const

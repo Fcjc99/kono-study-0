@@ -129,7 +129,7 @@
 .talk{padding:30px 26px 18px;border-radius:44px/52px}
 .talk-name{position:absolute;left:24px;top:-19px;display:flex;align-items:center;gap:6px;min-height:38px;padding:2px 18px 2px 8px!important;border-radius:20px;background:var(--amber);color:#3b1f05;font-weight:800;rotate:-1.5deg}
 .talk-name:not(:has(img)){padding-left:18px!important}
-.talk-name img{height:32px;max-width:40px;object-fit:contain}
+.talk-name img{width:32px!important;height:32px!important;object-fit:contain}
 .talk-says{font-size:1.12rem;line-height:1.5;text-wrap:pretty}
 .talk-small{margin-top:6px!important;color:var(--soft);font-size:.95rem}
 .talk-do{display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:8px;margin-top:14px!important}

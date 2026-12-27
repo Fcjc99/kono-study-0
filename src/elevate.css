@@ -107,7 +107,7 @@
 
 /* Overhaul · This week: today filled in the accent, a dot on days with something on. */
 .workbench .week-ahead-days>li:first-child>button:not(#x):not(#y){background:var(--wb-accent)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 8px 18px -10px var(--wb-accent)!important}
-.workbench .week-ahead-days>li:first-child>button .wa-day:not(#x){color:#fff!important}
+.workbench .week-ahead-days>li:first-child>button .wa-day:not(#x){color:#fff!important;opacity:1}
 .workbench .week-ahead-days>li>button:has(.wa-marks>*):not(#x)::after{content:"";position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--wb-accent)}
 .workbench .week-ahead-days>li>button:not(#x){position:relative}
 /* Focus: a calm night card with KONO reading, and a big round start. */

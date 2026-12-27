@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { RenderLayers } from '../engine/RenderLayers'
 import { SANCTUARY_EVENTS } from '../sanctuary/runtime'
+import { hear } from '../islandBus'
 import type { EnvironmentSnapshot } from '../sanctuary/environmentManager'
 import type { DayPhase, SanctuaryWeather } from '../sanctuary/types'
 import type { KonoContextAction, KonoLandmarkId } from './KonoInteractionSystem'
@@ -209,6 +210,10 @@ export class KonoMascotSystem {
   private mood: KonoMood | null = null
   private nextMoodAt = 0
   private hopY = 0
+  /** Walk mode: you drive KONO (islandBus walking/steer) and its own wandering waits. */
+  private steering = false
+  private steerVec = { x: 0, y: 0 }
+  private busStops: (() => void)[] = []
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene
@@ -271,6 +276,7 @@ export class KonoMascotSystem {
     this.scene.game.events.on(SANCTUARY_EVENTS.drops, this.setDrops, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.say, this.say, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.goSee, this.goSee, this)
+    this.busStops.push(hear('walking', on => this.setSteering(on)), hear('steer', v => { this.steerVec = v ?? { x: 0, y: 0 } }))
     // A tap on open ground (not KONO, a landmark or a drag): KONO comes over to see.
     this.scene.input?.on?.('pointerup', this.onGroundTap, this)
     this.scene.game.events.on(SANCTUARY_EVENTS.mood, this.setMood, this)
@@ -355,6 +361,8 @@ export class KonoMascotSystem {
       this.positionVisuals()
       return
     }
+
+    if (this.steering) { this.steerStep(timeMs, deltaSeconds); return }
 
     // A focus-companion reaction (see setFocusCompanion) holds regardless of its own timer -- it
     // only ever lifts when focus itself ends, not after the usual short reaction window.
@@ -461,6 +469,49 @@ export class KonoMascotSystem {
     this.positionVisuals()
   }
 
+  /** Walk mode on or off. On, KONO drops whatever it was heading to and waits for the stick; off, it
+   * stands a moment and then goes back to wandering on its own. */
+  setSteering(on: boolean): void {
+    if (this.steering === on) return
+    this.steering = on
+    this.steerVec = { x: 0, y: 0 }
+    this.route = []
+    this.target = { ...this.position }
+    this.forcedTarget = false
+    this.pendingActivity = null
+    this.pendingReaction = null
+    this.pendingIcon = null
+    this.destinationNode = null
+    this.entering = null
+    if (on) this.reactionTexture = null
+    this.nextWanderAt = this.scene.time.now + (on ? 0 : 4_000)
+  }
+
+  /** One frame of being driven: walk the way the stick points (y is scaled so a push looks the same speed
+   * every way on screen), sliding along an edge instead of stopping dead, and stand idle when let go. */
+  private steerStep(timeMs: number, deltaSeconds: number): void {
+    const v = this.steerVec, len = Math.hypot(v.x, v.y)
+    if (len < 0.15) {
+      if (this.hopY !== 0 && !this.scene.tweens.isTweening(this)) this.hopY = 0
+      this.setTexture('kono-idle')
+      this.positionVisuals()
+      return
+    }
+    const nx = v.x / Math.max(1, len), ny = v.y / Math.max(1, len)
+    const speed = this.reducedMotion ? 0.07 : 0.1
+    // A slow device still walks at full speed (a long frame is a longer step), up to a tenth of a second.
+    const delta = Number.isFinite(deltaSeconds) ? Phaser.Math.Clamp(deltaSeconds, 0, 0.1) : 0
+    const aspect = this.bounds.width / Math.max(1, this.bounds.height)
+    const sx = nx * speed * delta, sy = ny * speed * delta * aspect
+    const go = (p: { x: number; y: number }): boolean => { if (!this.isWalkablePoint(p)) return false; this.position.x = p.x; this.position.y = p.y; return true }
+    void (go({ x: this.position.x + sx, y: this.position.y + sy }) || go({ x: this.position.x + sx, y: this.position.y }) || go({ x: this.position.x, y: this.position.y + sy }))
+    this.target = { ...this.position }
+    this.walkDirection = Math.abs(nx) > Math.abs(ny) ? (nx < 0 ? 'left' : 'right') : (ny < 0 ? 'up' : 'down')
+    this.applyWalkFrame(timeMs)
+    this.moodWalk(timeMs)
+    this.positionVisuals()
+  }
+
   /** How fast KONO walks for how it feels: dragging its feet when sleepy or hungry, quick when very happy. */
   private moodPace(): number {
     const m = this.mood
@@ -541,6 +592,7 @@ export class KonoMascotSystem {
     this.drops.forEach(d => { d.item.destroy(); d.glint.destroy() })
     this.drops = []
     this.scene.game.events.off(SANCTUARY_EVENTS.goSee, this.goSee, this)
+    this.busStops?.forEach(stop => stop()); this.busStops = []
     this.scene.input?.off?.('pointerup', this.onGroundTap, this)
     this.scene.game.events.off(SANCTUARY_EVENTS.mood, this.setMood, this)
     this.tickleTween?.remove()

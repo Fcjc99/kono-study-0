@@ -34,7 +34,7 @@ import { HalloweenSystem } from '../systems/HalloweenSystem'
 import { FriendsSystem } from '../systems/FriendsSystem'
 import { HarborSystem } from '../systems/HarborSystem'
 import { DecorSystem } from '../systems/DecorSystem'
-import { taps } from '../islandBus'
+import { hear, taps, tell } from '../islandBus'
 import { WinterSystem } from '../systems/WinterSystem'
 import { SpringSystem } from '../systems/SpringSystem'
 import { islandMapPath, isIslandSeason, type IslandSeason } from '../sanctuary/season'
@@ -87,6 +87,11 @@ export default class Stage0Scene extends Phaser.Scene {
   private winter: WinterSystem | null = null
   private spring: SpringSystem | null = null
   private friends: FriendsSystem | null = null
+  /** Walk mode (islandBus): what KONO could act on, rechecked a few times a second while you steer. */
+  private walking = false
+  private nearAt = 0
+  private nearLabel: string | null = null
+  private walkStops: (() => void)[] = []
   private harbor: HarborSystem | null = null
   private decor: DecorSystem | null = null
   private season: IslandSeason | null = null
@@ -243,6 +248,10 @@ export default class Stage0Scene extends Phaser.Scene {
 
     this.scale.on('resize', this.handleResize, this)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this)
+    this.walkStops.push(
+      hear('walking', on => { this.walking = on; if (!on && this.nearLabel !== null) { this.nearLabel = null; tell('near', null) } }),
+      hear('act', () => { this.reach()?.act() }),
+    )
   }
 
   private readRegistrySettings(): void {
@@ -535,6 +544,15 @@ export default class Stage0Scene extends Phaser.Scene {
     this.critters.setKonoPosition(this.konoMascot.getNormalizedPosition())
     this.critters.update(timeMs, environment)
     this.friends?.update(timeMs, dt)
+    if (this.walking && this.konoMascot) {
+      const at = this.konoMascot.getNormalizedPosition(), b = this.sceneBounds
+      tell('konoAt', { x: (b.x + b.width * at.x) / Math.max(1, this.viewWidth), y: (b.y + b.height * at.y) / Math.max(1, this.viewHeight) })
+    }
+    if (this.walking && timeMs >= this.nearAt) {
+      this.nearAt = timeMs + 150
+      const label = this.reach()?.label ?? null
+      if (label !== this.nearLabel) { this.nearLabel = label; tell('near', label) }
+    }
     this.harbor?.update(timeMs)
     this.decor?.update(timeMs, dt, [...this.konoMascot.onShow(), ...(this.friends?.onShow() ?? [])])
 
@@ -776,8 +794,15 @@ export default class Stage0Scene extends Phaser.Scene {
     this.fitScene()
   }
 
+  /** What's within reach of KONO in walk mode: a friend, something to pick up or the parcel. */
+  private reach(): { label: string; act: () => void } | null {
+    if (!this.konoMascot || !this.friends) return null
+    return this.friends.nearest(this.konoMascot.getNormalizedPosition(), 0.085)
+  }
+
   private handleShutdown(): void {
     if(this.systemsDisposed)return
+    this.walkStops?.forEach(stop => stop()); this.walkStops = []
     this.systemsDisposed=true;this.sceneReady=false;this.phaseGateDisposed=true;this.pendingBlend=null
     this.load.off(Phaser.Loader.Events.COMPLETE,this.handlePhaseLoadComplete,this)
     this.game.events.off(SANCTUARY_EVENTS.retry,this.handlePhaseRetry,this)

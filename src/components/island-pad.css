@@ -1,0 +1,40 @@
+/* Walk mode controls over the island (IslandPad): a thumb-stick bottom left, the action button bottom right,
+   Done top right. Game-pad styling to match the HUD. Loaded with the pad. */
+.island-pad{position:absolute;inset:0;z-index:6;pointer-events:none;font-family:system-ui,sans-serif}
+.island-pad>*{pointer-events:auto}
+.island-pad .ip-stick{position:absolute;left:18px;bottom:18px;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgb(40 42 90/.55),rgb(16 17 48/.72));box-shadow:inset 0 0 0 2px rgb(255 255 255/.28),0 10px 24px -12px rgb(0 0 0/.6);touch-action:none;cursor:grab;display:grid;place-items:center}
+.island-pad .ip-stick:active{cursor:grabbing}
+.island-pad .ip-knob{width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#dfe3ff 45%,#9aa3e6);box-shadow:0 4px 10px rgb(0 0 0/.45),inset 0 -3px 0 rgb(0 0 0/.12);transition:transform .06s linear;pointer-events:none}
+.island-pad .ip-act{position:absolute;right:18px;bottom:22px;display:flex;align-items:center;gap:10px;min-height:0;padding:0 16px 0 0;border:0;border-radius:99px;background:rgb(16 17 48/.78);box-shadow:inset 0 0 0 2px rgb(255 226 122/.6),0 10px 24px -12px rgb(0 0 0/.6);color:#fff;font:800 14px/1.2 system-ui,sans-serif;cursor:pointer}
+.island-pad .ip-act-key{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ffe9a0,#f0a92a 70%);color:#4a2a08;font:900 26px/1 "Arial Rounded MT Bold",system-ui,sans-serif;box-shadow:inset 0 -4px 0 rgb(120 70 0/.35),0 3px 8px rgb(0 0 0/.35)}
+.island-pad .ip-act:disabled{cursor:default;box-shadow:inset 0 0 0 2px rgb(255 255 255/.25)}
+.island-pad .ip-act:disabled .ip-act-key{background:radial-gradient(circle at 38% 30%,#d9d9e6,#8c8ca6 70%);color:#2a2a3a}
+.island-pad .ip-act:not(:disabled):active .ip-act-key{transform:translateY(2px);box-shadow:inset 0 -1px 0 rgb(120 70 0/.35)}
+.island-pad .ip-act:focus-visible,.island-pad .ip-done:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
+.island-pad .ip-done{position:absolute;right:14px;top:14px;min-height:0;padding:8px 14px;border:0;border-radius:99px;background:rgb(16 17 48/.78);box-shadow:inset 0 0 0 1px rgb(255 255 255/.35);color:#fff;font:800 13px/1 system-ui,sans-serif;cursor:pointer}
+.island-pad .ip-hint{position:absolute;left:50%;top:62px;transform:translateX(-50%);margin:0;max-width:min(360px,calc(100% - 32px));padding:8px 14px;border-radius:12px;background:rgb(16 17 48/.8);color:#fff;font:700 13px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;transition:opacity .4s}
+.island-pad .ip-hint.is-gone{opacity:0}
+.island-pad.is-asleep{display:grid;place-content:center;justify-items:center;gap:12px;background:rgb(10 12 30/.35)}
+.island-pad.is-asleep .ip-note{margin:0;padding:12px 16px;border-radius:12px;background:rgb(16 17 48/.85);color:#fff;font:700 14px/1.4 system-ui,sans-serif;text-align:center;max-width:300px}
+.island-pad.is-asleep .ip-done{position:static}
+@media (max-width:560px){
+ .island-pad .ip-stick{left:12px;bottom:12px;width:96px;height:96px}
+ .island-pad .ip-knob{width:42px;height:42px}
+ .island-pad .ip-act{right:12px;bottom:16px;padding-right:12px;font-size:12px;max-width:52%}
+ .island-pad .ip-act-key{width:54px;height:54px;font-size:22px}
+ .island-pad .ip-hint{top:56px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){.island-pad .ip-knob,.island-pad .ip-hint{transition:none}}
+/* Walk mode takes the island's bottom edge, so the HUD steps aside */
+.wb-island.is-walking .maple-hud{display:none}
+/* The page's own rules are very specific: walk mode must still win over them */
+#workspace-main .wb-island.is-walking .maple-hud,#workspace-main .wb-island.is-walking .island-mode-tabs:not(#a):not(#b):not(#c):not(#d){display:none!important}
+#workspace-main .wb-island .island-pad .ip-act:not(#x){background:rgb(16 17 48/.82)!important;color:#fff!important;border:0!important;min-height:0!important;box-shadow:inset 0 0 0 2px rgb(255 226 122/.65),0 10px 24px -12px rgb(0 0 0/.6)!important;opacity:1!important}
+#workspace-main .wb-island .island-pad .ip-act:not(#x):disabled{box-shadow:inset 0 0 0 2px rgb(255 255 255/.28)!important;color:#e6e6f2!important}
+#workspace-main .wb-island .island-pad .ip-done:not(#x){background:rgb(16 17 48/.82)!important;color:#fff!important;border:0!important;min-height:0!important;box-shadow:inset 0 0 0 1px rgb(255 255 255/.4)!important}
+/* While walking you walk up to friends, so their shortcut faces step aside; a favor's tracker stays, at the
+   top of the island, and Done sits where the mode tabs were */
+#workspace-main .wb-island.is-walking .isl-friends ul,#workspace-main .wb-island.is-walking .isl-idle{display:none!important}
+#workspace-main .wb-island.is-walking .isl-friends:not(#a):not(#b){position:absolute!important;top:10px!important;right:10px!important;left:auto!important;min-height:0!important;padding:0!important;background:none!important;box-shadow:none!important;z-index:7}
+#workspace-main .wb-island .island-pad .ip-done:not(#x){right:auto;left:14px}
+@media (max-width:560px){#workspace-main .wb-island.is-walking .isl-friends:not(#a):not(#b){top:56px!important;left:10px!important;right:10px!important;justify-content:flex-start}}

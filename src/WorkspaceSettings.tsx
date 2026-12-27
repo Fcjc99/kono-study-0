@@ -129,15 +129,16 @@ export function KidsPage({data,create,edit,remove,patch,openSettings,onOpenKidPl
       family-kid in CSS); setup lives in ⋯. */}
   <div className="family-head">
    {kids.length>0&&<div className="family-kids" role="group" aria-label="Whose family page">{kids.length>1&&<button type="button" aria-pressed={pick==='all'} onClick={()=>choose('all')}>Everyone</button>}{kids.map(k=><button type="button" key={k.id} aria-pressed={shown===k.id} style={{'--kid-color':k.color} as CSSProperties} onClick={()=>choose(k.id)}><KidAvatar kid={k}/>{k.name}</button>)}<button type="button" className="family-kids-add" aria-label="Add a kid" onClick={()=>create('kids')}>＋</button></div>}
+   {!kids.length&&<h2 className="family-empty-title">Your family</h2>}
    <details className="family-more today-card-more"><summary aria-label="More for your family">⋯</summary><div className="today-card-menu">{onSetup&&<button type="button" onClick={onSetup}>Quick setup</button>}<button type="button" onClick={()=>setAppearanceOpen(true)}>Appearance</button>{!kids.length&&<button type="button" onClick={()=>create('kids')}>＋ Add a kid</button>}<button type="button" onClick={()=>openSettings('Family')}>Family settings</button><button type="button" onClick={()=>openSettings('Notifications')}>Reminders</button></div></details>
   </div>
-  {!(kids.length&&cards)&&<p className="wb-muted">Add each kid once, then tag any assignment, exam, class or event with them from its own editor and filter your Planner calendar by kid — the same way you already filter by subject. Pick their emoji and color under Appearance.</p>}
+  {kids.length>0&&!cards&&<p className="wb-muted">Add each kid once, then tag any assignment, exam, class or event with them from its own editor and filter your Planner calendar by kid — the same way you already filter by subject. Pick their emoji and color under Appearance.</p>}
   {shown!=='all'&&<style>{`.workbench[data-page=kids] :is(.kid-card,.star-kid,.kid-teams)[data-kid]:not([data-kid="${shown}"]){display:none!important}.workbench[data-page=kids] :is(.kid-cards>ul,.star-chart-kids){grid-template-columns:minmax(0,1fr)!important}`}</style>}
   {kids.length>0&&cards}
   {kids.length>0&&!cards&&<ul className="kid-roster" aria-label="Kids">
    {kids.map(k=><li key={k.id} style={{'--kid-color':k.color} as CSSProperties}><KidAvatar kid={k}/><strong>{k.name}</strong>{onOpenKidPlan&&<button type="button" className="kid-plan-open" onClick={()=>onOpenKidPlan(k)}>{planForKid(data,k.id)?'Open '+k.name+'’s plan':'Make '+k.name+'’s plan'}</button>}<button type="button" onClick={()=>edit('kids',k as unknown as Entry)}>Edit</button><button type="button" className="kid-roster-remove" aria-label={'Move '+k.name+' to Trash'} title="Move to Trash" onClick={()=>remove('kids',k as unknown as Entry)}>🗑</button></li>)}
   </ul>}
-  {!kids.length&&<p className="wb-muted">No kids added yet. Add one to start tagging their assignments, exams, classes and events on your calendar.</p>}
+  {!kids.length&&<p className="family-empty-text">Add each kid once. Then tag their homework, tests, classes and events with them, and see the Planner one kid at a time. Each kid gets their own emoji and color.</p>}
   {/* With no kids yet, the first step is a button you can see (it was only in ⋯). */}
   {!kids.length&&<div className="wb-toolbar family-empty-actions"><button type="button" className="primary" onClick={()=>create('kids')}>＋ Add a kid</button>{onSetup&&<button type="button" onClick={onSetup}>Quick setup</button>}</div>}
   {appearanceOpen&&<KidAppearancePanel data={data} patch={patch} close={()=>setAppearanceOpen(false)}/>}

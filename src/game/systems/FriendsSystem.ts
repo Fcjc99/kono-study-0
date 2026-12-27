@@ -320,6 +320,18 @@ export class FriendsSystem {
   }
   /** Everyone and everything out on the island, so nothing in front hides them (systems/DecorSystem). */
   onShow(): Point[] { return this.home ? [] : [...this.pals.map(p => p.at), ...this.things.map(t => t.at), ...(this.parcel ? [this.parcelAt] : [])] }
+  /** What KONO could act on from where it stands (walk mode's action button): the closest friend, thing to
+   * pick up or the parcel within `reach` (in island widths), with what the button says and what it does. */
+  nearest(at: Point, reach: number): { label: string; act: () => void } | null {
+    if (this.home) return null
+    const far = (p: Point) => Math.hypot(p.x - at.x, (p.y - at.y) * (this.bounds.height / Math.max(1, this.bounds.width)))
+    const options: { d: number; label: string; act: () => void }[] = [
+      ...this.things.map(t => ({ d: far(t.at), label: 'Pick it up', act: () => this.take(t) })),
+      ...this.pals.filter(p => !p.hidden).map(p => ({ d: far(p.at), label: 'Talk to ' + p.name, act: () => this.tapPal(p) })),
+      ...(this.parcel ? [{ d: far(this.parcelAt), label: 'Open the parcel', act: () => tell('tapParcel', null) }] : []),
+    ].filter(o => o.d <= reach).sort((a, b) => a.d - b.d)
+    return options[0] ?? null
+  }
   /** A tap at a spot on the canvas: true if it was a friend, something to pick up or the parcel. */
   tapAt(x: number, y: number): boolean {
     if (this.home) return false
