@@ -3598,6 +3598,10 @@ test('The 3D island opens full screen from KONO, has the walk controls (or says 
  await view.locator('.w3-canvas, .w3-failed').first().waitFor()
  if(!(await view.locator('.w3-failed').count())){
   await view.getByRole('button',{name:/Nothing in reach|Talk to /}).waitFor()
+  // A photo opens over the island, ready to save, and closing it goes back to the island
+  await view.getByRole('button',{name:'Take a photo'}).click()
+  const sheet=page.getByRole('dialog',{name:'Island photo'});await sheet.getByRole('link',{name:/Save picture/}).waitFor()
+  await sheet.getByRole('button',{name:'Close dialog'}).click();await sheet.waitFor({state:'detached'});assert.equal(await view.count(),1,'back on the island')
   // A tap on the ground sends KONO there and leaves the island open
   await view.locator('.w3-canvas').click({position:{x:760,y:560}})
   // The island has the focus, so Space is the action button and never presses Close

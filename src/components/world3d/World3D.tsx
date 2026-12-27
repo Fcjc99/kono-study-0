@@ -74,7 +74,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
  const moment=useCallback((what:Moment)=>{gameSound(SOUND[what],sound);haptic(what==='bite'||what==='catch'?'success':'tap')},[sound])
  // The world is built once; it always calls the newest of these
  const live=useRef({talk,count,moment,onSail,onHome,busy:false})
- useEffect(()=>{live.current={talk,count,moment,onSail,onHome,busy:!!thanks||!!photo||paused}},[paused,photo,talk,count,moment,onSail,onHome,thanks])
+ useEffect(()=>{live.current={talk,count,moment,onSail,onHome,busy:!!thanks||!!photo||paused};if(world.current)world.current.paused=!!photo||paused},[paused,photo,talk,count,moment,onSail,onHome,thanks])
 
  useEffect(()=>{
   const opener=document.activeElement as HTMLElement|null;ref.current?.showModal();canvas.current?.focus()

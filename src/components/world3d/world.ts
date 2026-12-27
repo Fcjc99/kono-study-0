@@ -181,6 +181,8 @@ export class World{
  private o:WorldOptions
  private ro:ResizeObserver
  private stopped=false
+ /** Something is open over the island: hold the picture still */
+ paused=false
  private mats=new Map<string,THREE.Material>()
  /** Outline weight for what's being built: thinner on the little figures */
  private inkW=.04
@@ -791,7 +793,7 @@ export class World{
  private tick=(now:number)=>{
   if(this.stopped)return
   this.raf=requestAnimationFrame(this.tick)
-  if(document.hidden){this.last=now;return}
+  if(document.hidden||this.paused){this.last=now;return}
   const gap=this.last?now-this.last:0,dt=Math.min(.1,gap/1000),first=!this.last;this.last=now
   this.keepPace(gap)
   const k=this.kono,still=this.o.still
@@ -882,7 +884,7 @@ export class World{
      else{w.at={x:w.at.x+Math.sin(turn)*st,z:w.at.z+Math.cos(turn)*st};let q=turn-w.body.rotation.y;q=Math.atan2(Math.sin(q),Math.cos(q));w.body.rotation.y+=q*Math.min(1,dt*8);w.step+=dt*way_.beat}}
    }
    const afloat=w.pastime?.kind==='pond',e_=afloat?(now-w.pastime!.from)/700:0,out_=afloat?(w.pastime!.until-now)/700:0
-   const up=heightAt(w.at)+(afloat&&!still?(e_<1?Math.sin(e_*Math.PI)*.55:out_<1&&out_>0?Math.sin(out_*Math.PI)*.55:(this.o.season==='winter'?.06:-.1)+Math.sin(now/500)*.025):0);w.body.position.set(w.at.x,up+bounce+(still?0:Math.abs(Math.sin(w.step))*way_.hop),w.at.z);w.body.rotation.z=still?0:Math.sin(w.step)*way_.rock
+   const up=heightAt(w.at)+(afloat&&!still?(e_<1?Math.sin(e_*Math.PI)*.55:out_<1&&out_>0?Math.sin(out_*Math.PI)*.55:(this.o.season==='winter'?.06:-.19)+Math.sin(now/500)*.025):0);w.body.position.set(w.at.x,up+bounce+(still?0:Math.abs(Math.sin(w.step))*way_.hop),w.at.z);w.body.rotation.z=still?0:Math.sin(w.step)*way_.rock
    w.tag.position.set(w.at.x,up+(w.body.userData.tall as number)*1.12+.42+bounce,w.at.z);w.tag.visible=!w.hiding;w.mark.position.set(w.at.x,up+(w.body.userData.tall as number)*1.12+.95+(still?0:Math.sin(now/300)*.06),w.at.z)
    const d=Math.hypot(w.at.x-k.at.x,w.at.z-k.at.z);if(w.hiding){if(d<1.5){near=w;nearD=0}}else if(d<nearD){nearD=d;near=w}
   }
