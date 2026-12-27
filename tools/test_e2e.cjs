@@ -3587,6 +3587,22 @@ test('Friends on the island: two neighbors with a favor each; Mochi’s starts f
  await island.getByRole('group',{name:'KONO’s stats'}).waitFor();assert.equal(await here.count(),0)
 })
 
+test('The 3D island opens full screen from KONO, has the walk controls (or says the device can’t show it), and Escape comes back',async({context,page})=>{
+ const cloud=fakeCloud()
+ await page.clock.setFixedTime(new Date('2026-09-30T11:00:00'))
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('group',{name:'KONO’s stats'}).waitFor()
+ await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'3D island'}).click()
+ const view=page.getByRole('dialog',{name:'KONO’s island in 3D'});await view.waitFor()
+ await view.locator('.w3-canvas, .w3-failed').first().waitFor()
+ if(!(await view.locator('.w3-failed').count())){
+  await view.getByRole('button',{name:/Nothing in reach|Talk to /}).waitFor()
+  await page.keyboard.down('ArrowLeft');await page.waitForTimeout(600);await page.keyboard.up('ArrowLeft')
+ }
+ await page.keyboard.press('Escape');await view.waitFor({state:'detached'})
+ await heading(page,'Sanctuary')
+})
 test('Walk mode: you steer KONO round the island with the arrow keys, the camera follows it, the action button names what is in reach, and at night KONO is asleep',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T11:00:00'))
