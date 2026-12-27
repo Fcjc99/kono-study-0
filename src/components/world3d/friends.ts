@@ -3,7 +3,7 @@ import {around,blade,tone,type Paint} from './paint'
 
 /** KONO's eight friends as small 3D figures, each modelled after its own picture (public/garden/friends): the same
  * colours, markings and outline, a little rounder. They look towards +z. */
-type Opts={paint?:Paint;ink?:number|false;shadow?:boolean;behind?:number}
+type Opts={glow?:number;map?:THREE.Texture;paint?:Paint;ink?:number|false;shadow?:boolean;behind?:number}
 export type Kit={
  mesh:(geo:THREE.BufferGeometry,color:number,o?:Opts)=>THREE.Mesh
  clump:(list:THREE.BufferGeometry[],color:number,ink:number|false,into:THREE.Object3D)=>void

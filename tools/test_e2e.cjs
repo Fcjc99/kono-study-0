@@ -3611,6 +3611,44 @@ test('The 3D island opens full screen from KONO, has the walk controls (or says 
  await page.keyboard.press('Escape');await view.waitFor({state:'detached'})
  await heading(page,'Sanctuary')
 })
+test('KONO’s house in 3D: in at the cottage door, Decorate moves, resizes, turns, puts away and places furniture and changes the walls, all saved to the same house',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,me=d.activeProfileId
+ await page.clock.setFixedTime(new Date('2026-09-30T11:00:00'))
+ const buy=(id,item)=>({id,kind:'buy',at:'2026-09-01T12:00:00.000Z',item,n:0}),care=()=>cloud.users.alice.plan.data.konoCare[me]
+ d.konoCare={...(d.konoCare??{}),[me]:{profileId:me,log:[buy('b1','furn:desk'),buy('b2','furn:beanbag'),buy('b3','room:mint')],house:[{id:'h-desk',item:'desk',x:.5,y:.5}]}}
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('group',{name:'KONO’s stats'}).waitFor()
+ await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'3D island'}).click()
+ const view=page.getByRole('dialog',{name:'KONO’s island in 3D'});await view.waitFor()
+ if(await view.locator('.w3-failed').count())return
+ await view.locator('.w3-act').waitFor();await page.waitForTimeout(2500)
+ // Tap the cottage door: KONO walks over and goes in
+ const start=view.getByRole('button',{name:'Decorate'})
+ for(let i=0;i<5&&!(await start.count());i++){await view.locator('.w3-canvas').click({position:{x:997,y:351}});await start.waitFor({timeout:9000}).catch(()=>{})}
+ await start.click()
+ const drawer=view.getByRole('region',{name:'Decorate KONO’s house'});await drawer.waitFor();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/house3d-decorate.png'})
+ await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')})
+ assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],'the drawer passes an axe scan')
+ // Drag the desk across the floor: it stays where it's let go
+ await page.waitForTimeout(1500);const spot=await page.evaluate(()=>{const c=document.querySelector('.w3-canvas').getBoundingClientRect();return {w:c.width,h:c.height}})
+ await page.mouse.move(spot.w*.5,spot.h*.275);await page.mouse.down();await page.mouse.move(spot.w*.45,spot.h*.32,{steps:4});await page.mouse.move(spot.w*.41,spot.h*.36,{steps:4});await page.mouse.up()
+ await drawer.getByRole('group',{name:'Change the study desk'}).waitFor();await waitFor(()=>{const h=care().house.find(x=>x.item==='desk');return h&&h.x<.44&&h.y>.52},'the dragged desk never reached the account')
+ // Storage: the beanbag comes out, is picked, and can be changed
+ await drawer.getByRole('button',{name:'Place the beanbag'}).click()
+ const tools=drawer.getByRole('group',{name:'Change the beanbag'});await tools.getByRole('button',{name:'Bigger'}).click();await tools.getByRole('button',{name:'Turn'}).click()
+ await page.keyboard.press('ArrowLeft')
+ if(process.env.KONO_SHOTS){await page.setViewportSize({width:412,height:915});await page.waitForTimeout(4000);await page.screenshot({path:process.env.KONO_SHOTS+'/house3d-phone.png'});await page.setViewportSize({width:1280,height:900})}
+ await waitFor(()=>{const b=care().house.find(h=>h.item==='beanbag');return b&&b.size===1.2&&b.flip===true&&Math.abs(b.x-.48)<.001},'the beanbag’s place, size and turn never reached the account')
+ // Pick the desk from the strip and put it away: it's back in storage
+ await drawer.getByRole('button',{name:'Study desk, in the room'}).click();await drawer.getByRole('button',{name:'Put away'}).click()
+ await drawer.getByRole('button',{name:'Place the study desk'}).waitFor();await waitFor(()=>!care().house.some(h=>h.item==='desk'),'the desk was never put away')
+ await drawer.getByRole('button',{name:'Mint cottage'}).click();await waitFor(()=>care().room==='mint','the walls never changed')
+ // Escape steps back: decorating, the house, then the island
+ await page.keyboard.press('Escape');await drawer.waitFor({state:'detached'})
+ await page.keyboard.press('Escape');await start.waitFor({state:'detached'});await view.getByRole('button',{name:'✕ Close'}).waitFor()
+ await page.keyboard.press('Escape');await view.waitFor({state:'detached'})
+})
 test('Walk mode: you steer KONO round the island with the arrow keys, the camera follows it, the action button names what is in reach, and at night KONO is asleep',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T11:00:00'))

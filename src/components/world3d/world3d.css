@@ -5,8 +5,9 @@ dialog.world3d::backdrop{background:#a9cfe6}
 .world3d .w3-canvas{display:block;outline:0;width:100%;height:100%;touch-action:none}
 .world3d :is(.w3-close,.w3-camera,.w3-pocket,.w3-favor,.w3-say,.w3-act,.w3-failed){border:2.5px solid var(--ink);background:var(--paper);color:#5a3226;box-shadow:0 4px 0 rgb(122 65 48/.45)}
 .world3d .w3-failed{position:absolute;inset:auto 20px 50% 20px;margin:0;padding:16px;border-radius:20px;text-align:center;font-weight:700;font-size:16px;line-height:1.45}
-.world3d .w3-close{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;min-height:44px;padding:0 17px;border-radius:22px 20px 23px 19px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
-.world3d .w3-camera{position:absolute;top:max(14px,env(safe-area-inset-top));left:122px;display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:20px 23px 19px 22px;cursor:pointer}
+.world3d .w3-left{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;display:flex;gap:10px}
+.world3d .w3-close{min-height:44px;padding:0 17px;border-radius:22px 20px 23px 19px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.world3d .w3-camera{display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:20px 23px 19px 22px;cursor:pointer}
 .world3d .w3-top{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:grid;justify-items:end;gap:10px;max-width:calc(100vw - 196px)}
 .world3d .w3-pocket{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;padding:0 15px 0 11px;border-radius:20px 23px 19px 22px;font-weight:800;font-size:17px;animation:w3-in .3s ease-out both}
 .world3d .w3-pocket span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
@@ -41,3 +42,32 @@ dialog.world3d::backdrop{background:#a9cfe6}
 @media (prefers-reduced-motion:reduce){.world3d .w3-loading img{animation:none}}
 /* The photo sheet over the island: a tall phone picture leaves room for Save */
 dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;max-height:52dvh;margin-inline:auto}
+/* In at the cottage door: the picture fades through paper */
+.world3d .w3-curtain{position:absolute;inset:0;background:#fbeed2;pointer-events:none;opacity:0;animation:w3-curtain .6s ease-out}
+@keyframes w3-curtain{0%,35%{opacity:1}to{opacity:0}}
+.world3d .w3-decorate{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 17px 0 12px;border:2.5px solid var(--ink);border-radius:22px 20px 23px 19px;background:var(--paper);box-shadow:0 4px 0 rgb(122 65 48/.45);color:#5a3226;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+/* The decorating drawer: paper, like the rest */
+.world3d .w3-drawer{position:absolute;inset:auto 0 0;display:grid;gap:12px;padding:14px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border-top:2.5px solid var(--ink);border-radius:26px 26px 0 0;background:var(--paper);color:#5a3226;animation:w3-in .25s ease-out both}
+.world3d .w3-drawer button{min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:17px 15px 18px 14px;background:#fff;box-shadow:none;color:#5a3226;font-family:inherit;font-weight:800;font-size:14.5px;line-height:1.1;cursor:pointer}
+.world3d .w3-drawer button:disabled{opacity:.45;cursor:default}
+.world3d .w3-drawer button:focus-visible,.world3d .w3-decorate:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+.world3d .w3-drawer-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px}
+.world3d .w3-drawer-top p{margin:0;font-weight:700;font-size:15.5px;line-height:1.35;text-wrap:pretty}
+.world3d .w3-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}
+.world3d .w3-tools b{flex-basis:100%;font-size:16px;line-height:1.2}
+.world3d .w3-tools button[aria-label]{width:46px;padding:0;font-size:22px}
+.world3d .w3-drawer .w3-done{flex:none;align-self:flex-start;background:var(--honey)}
+.world3d .w3-strip{display:flex;gap:9px;margin:0 -16px;padding:3px 16px 5px;list-style:none;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.world3d .w3-strip::-webkit-scrollbar{display:none}
+.world3d .w3-strip li{flex:none}
+.world3d .w3-strip .w3-gap{width:2px;margin:10px 4px;border-radius:2px;background:rgb(122 65 48/.3)}
+.world3d .w3-strip button{position:relative;display:grid;justify-items:center;align-content:space-between;gap:5px;width:94px;height:102px;padding:8px 5px 7px}
+.world3d .w3-strip button[aria-pressed=true]{background:#ffeab4;box-shadow:inset 0 0 0 2px var(--honey)}
+.world3d .w3-strip img{width:100%;height:56px;object-fit:contain;pointer-events:none}
+.world3d .w3-strip small{font-weight:700;font-size:12px;line-height:1.12;text-align:center}
+.world3d .w3-strip i{position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:25px;height:25px;padding:0 5px;border:2px solid var(--ink);border-radius:13px;background:var(--honey);font-style:normal;font-weight:800;font-size:13px;line-height:1}
+.world3d .w3-drawer-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.world3d .w3-styles{display:flex;flex-wrap:wrap;gap:7px}
+.world3d .w3-styles button[aria-pressed=true]{background:#ffeab4;box-shadow:inset 0 0 0 2px var(--honey)}
+@media (min-width:900px){.world3d .w3-drawer{inset:auto auto 18px 50%;width:min(860px,calc(100vw - 40px));transform:translateX(-50%);border:2.5px solid var(--ink);border-radius:26px;box-shadow:0 4px 0 rgb(122 65 48/.45);animation:none}}
+@media (prefers-reduced-motion:reduce){.world3d .w3-curtain{animation-duration:.01s}.world3d .w3-drawer{animation:none}}

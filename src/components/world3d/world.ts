@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {friendFigure,type Kit} from './friends'
-import {outfitFigure} from './outfits'
-import {batch,type Pooled} from './batch'
-import {around,blade,ground,skyPainting,surface,tone,type Paint,type Season} from './paint'
+import {friendFigure} from './friends'
+import {batch} from './batch'
+import {around,blade,ground,skyPainting,tone,type Season} from './paint'
+import {Room,type RoomOptions} from './room'
+import {bend,bendUniform,Studio,TOON,type Blinker,type KonoFigure,type Vec} from './studio'
 
 /** KONO's island as a storybook scene in 3D (World3D). Everything is modelled in code and painted by paint.ts in
  * the colours of the island on the KONO page: mottled grass spilling over stone cliffs, worn paths, a thatched
@@ -19,8 +20,8 @@ export type WorldFavor={friend:string;kind:'gather'|'catch'|'seek';thing:string;
 export type Moment='pick'|'shake'|'cast'|'bite'|'catch'|'miss'|'gift'
 export type WorldOptions={
  canvas:HTMLCanvasElement;phase:Phase;season:Season;still:boolean;friends:WorldFriend[]
- /** KONO's fur, matching the colour it wears (the paint shop) */
- fur:number
+ /** KONO's look (store/konoLooks): a colour from the paint shop, or the form it has grown into */
+ look:string|null
  /** What KONO is wearing (store/konoWardrobe), or null */
  outfit:string|null
  /** What the button would do here (null: nothing), and whether it can be pressed yet */
@@ -42,13 +43,11 @@ export type WorldOptions={
  /** Something happened worth a sound */
  onMoment:(what:Moment)=>void
 }
-type Vec={x:number;z:number}
 type Obstacle={x:number;z:number;r:number}
 type Tree={x:number;z:number;r:number;o:THREE.Group;fruit:THREE.Group[];kind:string;shake:number}
 type Pickup={o:THREE.Object3D;x:number;z:number;kind:string;y:number;floor:number;vy:number;gone:number;favor?:boolean;drift?:number}
 type Puff={o:THREE.Mesh;life:number}
 type Walker={id:string;name:string;at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number;mark:THREE.Mesh;joy:number;hiding:boolean;gifted:boolean;guest?:boolean;side:number;trip:number;eyes:Blinker|null;plan?:'pond';pastime?:{kind:'nap'|'pond';from:number;until:number;edge:Vec;next:number}|null}
-type Blinker={eyes:THREE.Object3D[];next:number;asleep?:boolean}
 type Thing={kind:'item';item:Pickup}|{kind:'tree';tree:Tree}|{kind:'found';w:Walker}|{kind:'gift';w:Walker;fruit:string}|{kind:'talk';w:Walker}|{kind:'cast'}|{kind:'sail'}|{kind:'home'}|{kind:'rest'}|{kind:'reel'}
 /** How each friend gets about (pace, how high it bounces, how quickly it steps, how far it rocks) and what it does
  * when it has time to itself: a nap where it stands, or a while on the pond */
@@ -89,59 +88,16 @@ const SKY:Record<Phase,{top:string;low:string;sun:number;sunI:number;hemi:number
  night:{top:'#141c4a',low:'#3a4690',sun:0xb8c8ff,sunI:1.05,hemi:.95,fog:'#28336f',glow:1},
 }
 
-/** Bends a material's vertices down with distance from the point the camera looks at. */
-const bendUniform={value:new THREE.Vector3(0,0,CURVE)}
-function bend<M extends THREE.Material>(m:M):M{
- m.onBeforeCompile=s=>{
-  s.uniforms.uBend=bendUniform
-  s.vertexShader='uniform vec3 uBend;\n'+s.vertexShader.replace('#include <project_vertex>',`
-   vec4 mvPosition=vec4(transformed,1.0);
-   #ifdef USE_INSTANCING
-   mvPosition=instanceMatrix*mvPosition;
-   #endif
-   vec4 wp=modelMatrix*mvPosition;
-   float dz=wp.z-uBend.y,dx=(wp.x-uBend.x)*.35;
-   wp.y-=(dz*dz+dx*dx)*uBend.z;
-   mvPosition=viewMatrix*wp;
-   gl_Position=projectionMatrix*mvPosition;`)
- }
- m.customProgramCacheKey=()=>'bent'
- return m
-}
-/** Toon light in three soft steps, so shapes read as painted rather than rendered. */
-const TOON=(()=>{const t=new THREE.DataTexture(new Uint8Array([150,150,150,255,210,210,210,255,255,255,255,255]),3,1);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t})()
-/** An ink line: the back faces pushed out a little, heavier here and lighter there like a pen.
- * `behind` sets the line back in depth, so a furry shape is inked round its edge and not round every tuft. */
-function ink(color:number,w:number,behind:number,pooled=false){
- // Brown ink, leaning a little towards what it outlines
- const c=new THREE.Color(color).multiplyScalar(.32).lerp(new THREE.Color(0x7a4130),.62)
- const m=new THREE.MeshBasicMaterial({color:pooled?0xffffff:c,vertexColors:pooled,side:THREE.BackSide})
- m.userData={pen:c,w,behind}
- m.onBeforeCompile=s=>{
-  s.uniforms.uBend=bendUniform
-  s.vertexShader='uniform vec3 uBend;\n'+(pooled?'attribute float pen;\n':'')+s.vertexShader.replace('#include <project_vertex>',`
-   vec4 wp=modelMatrix*vec4(transformed,1.0);
-   wp.xyz+=normalize(mat3(modelMatrix)*normal)*${pooled?'pen':w.toFixed(3)}*(.85+.5*sin(position.x*7.+position.y*5.)*sin(position.z*6.+position.y*9.));
-   float dz=wp.z-uBend.y,dx=(wp.x-uBend.x)*.35;
-   wp.y-=(dz*dz+dx*dx)*uBend.z;
-   vec4 mvPosition=viewMatrix*wp;mvPosition.xyz*=1.+${behind.toFixed(3)}/length(mvPosition.xyz);
-   gl_Position=projectionMatrix*mvPosition;`)
- }
- m.customProgramCacheKey=()=>'ink'+(pooled?'*':w)+':'+behind
- return m
-}
-
 const GIFT=['$? For me? This is the nicest part of my day.','$! I’ll save you the best bite. Well, the second best.','$! You remembered they’re my favorite.']
 const FISH=['a sunny little minnow','a very round pufferfish','a sleepy flounder','a stripy fish with a big smile','a tiny seahorse','a shy silver sardine']
 
-export class World{
+export class World extends Studio{
  private renderer:THREE.WebGLRenderer
  private sun!:THREE.DirectionalLight
- private scene=new THREE.Scene()
  private camera=new THREE.PerspectiveCamera(32,1,.1,220)
  private raf=0
  private last=0
- private kono!:{group:THREE.Group;body:THREE.Group;paws:THREE.Object3D[];feet:THREE.Object3D[];at:Vec;yaw:number;step:number;y:number}
+ private kono!:KonoFigure
  private focus=new THREE.Vector3()
  private steer={x:0,y:0}
  private walkers:Walker[]=[]
@@ -162,7 +118,6 @@ export class World{
  private flag!:THREE.Mesh
  private shown=false
  private resting=false
- private cup!:THREE.Object3D
  private boat=new THREE.Group()
  private gulls:{o:THREE.Object3D;p:number}[]=[]
  private flames:THREE.Object3D[]=[]
@@ -175,18 +130,13 @@ export class World{
  private pocket:Record<string,number>={}
  private puffs:Puff[]=[]
  private puffAt=0
- private hearts:{o:THREE.Mesh;life:number}[]=[]
- private heartTex:THREE.CanvasTexture|null=null
- private zTex:THREE.CanvasTexture|null=null
  private o:WorldOptions
  private ro:ResizeObserver
  private stopped=false
  /** Something is open over the island: hold the picture still */
  paused=false
- private mats=new Map<string,THREE.Material>()
- /** Outline weight for what's being built: thinner on the little figures */
- private inkW=.04
- private blinkers:Blinker[]=[]
+ /** KONO's house, while KONO is inside */
+ room:Room|null=null
  private sway:{o:THREE.Object3D;p:number;faded?:boolean}[]=[]
  private sky!:THREE.CanvasTexture
  private smoke:THREE.Mesh[]=[]
@@ -194,6 +144,7 @@ export class World{
  private fireflies:THREE.Points|null=null
 
  constructor(o:WorldOptions){
+  super()
   this.o=o
   this.renderer=new THREE.WebGLRenderer({canvas:o.canvas,antialias:true,powerPreference:'high-performance'})
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75))
@@ -208,10 +159,17 @@ export class World{
   this.raf=requestAnimationFrame(this.tick)
  }
 
- setSteer(x:number,y:number){this.steer={x,y};if(x||y)this.goal=null}
+ /** In at the door: the same screen and controls, now in KONO's room. */
+ enter(o:Omit<RoomOptions,'phase'|'look'|'outfit'|'still'>){
+  this.goal=null;this.steer={x:0,y:0};this.room=new Room(this.renderer,{...o,phase:this.o.phase,look:this.o.look,outfit:this.o.outfit,still:this.o.still});this.resize()
+ }
+ /** Back out on the step. */
+ leave(){this.room?.dispose();this.room=null;this.kono.at={x:DOOR.x-.4,z:DOOR.z+.75};this.kono.yaw=-.35;this.nearLabel='';this.resize()}
+ setSteer(x:number,y:number){if(this.room){this.room.setSteer(x,y);return}this.steer={x,y};if(x||y)this.goal=null}
  /** A tap on the picture (0 to 1 across and down): KONO walks there, or up to what was tapped and does what the
   * button would. */
  tap(u:number,v:number){
+  if(this.room){this.room.tap(u,v);return}
   const el=this.renderer.domElement,w=el.clientWidth,h=el.clientHeight
   // What's under the finger: compare with where each thing is drawn, curve of the world included
   const on=(x:number,y:number,z:number)=>{const f=this.focus,dz=z-f.z,dx=(x-f.x)*.35,p=new THREE.Vector3(x,y-(dz*dz+dx*dx)*CURVE,z).project(this.camera);return Math.hypot((p.x+1)/2*w-u*w,(1-p.y)/2*h-v*h)}
@@ -257,11 +215,11 @@ export class World{
   const was=this.renderer.getPixelRatio();this.renderer.setPixelRatio(Math.max(2,was));this.resize();const marks=[this.arrow,this.flag,...this.walkers.map(w=>w.mark)],seen=marks.map(m=>m.visible);for(const m of marks)m.visible=false
   // KONO looks at the camera, eyes open
   const k=this.kono.group.rotation,yaw=k.y;k.y=this.resting?yaw:0;for(const e of this.blinkers[0].eyes)e.scale.y=e.userData.sy as number
-  this.sun.shadow.needsUpdate=true;this.renderer.render(this.scene,this.camera);k.y=yaw;const el=this.renderer.domElement,c=document.createElement('canvas');c.width=el.width;c.height=el.height;c.getContext('2d')!.drawImage(el,0,0)
+  this.sun.shadow.needsUpdate=true;if(this.room)this.room.pose();else this.renderer.render(this.scene,this.camera);k.y=yaw;const el=this.renderer.domElement,c=document.createElement('canvas');c.width=el.width;c.height=el.height;c.getContext('2d')!.drawImage(el,0,0)
   marks.forEach((m,i)=>{m.visible=seen[i]});this.renderer.setPixelRatio(was);this.resize();return c
  }
  /** Closer or further away; 1 is the usual view. */
- zoomBy(f:number){this.zoom=Math.min(1.3,Math.max(.55,this.zoom*f))}
+ zoomBy(f:number){if(this.room){this.room.zoomBy(f);return}this.zoom=Math.min(1.3,Math.max(.55,this.zoom*f))}
  /** Whatever a friend was up to by itself, it stops: awake, and back on dry land. */
  private rouse(w:Walker){
   if(w.pastime?.kind==='pond'){w.at={...w.pastime.edge};w.to={...w.at}}
@@ -275,6 +233,7 @@ export class World{
  }
  private found(n:number){this.got+=n;const f=this.favor,done=!!f&&this.got>=f.n,got=this.got;if(done){this.favor=null}this.o.onGot(got)}
  act(){
+  if(this.room){this.room.act();return}
   const th=this.thing,now=performance.now(),k=this.kono;if(!th)return
   if(th.kind==='tree'){const t=th.tree;t.shake=now
    // The fruit tumbles down round the foot of the tree, ready to pick up
@@ -320,71 +279,17 @@ export class World{
   for(const a of [-.9,-.45,0,.45,.9]){const rib=this.mesh(new THREE.CapsuleGeometry(.012,.2,3,5),tone(col,.45).getHex(),{ink:false,shadow:false});rib.rotation.set(1.15,0,0);rib.position.set(Math.sin(a)*.09,.075-Math.abs(a)*.025,.06);rib.rotation.z=-a*.6;sh.add(rib)}
   return sh
  }
- /** A little heart floats up over a friend you talk to. */
- private snore(w:Walker){
-  if(!this.zTex){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d')!;g.font='900 50px ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=11;g.strokeStyle='#fffaf0';g.strokeText('z',32,30);g.fillStyle='#6f83c4';g.fillText('z',32,30);this.zTex=new THREE.CanvasTexture(c);this.zTex.colorSpace=THREE.SRGBColorSpace}
-  this.float(this.zTex,w.at.x+.25,heightAt(w.at)+1.1,w.at.z,.38)
- }
- private float(map:THREE.Texture,x:number,y:number,z:number,size:number,wait=0){
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),bend(new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false})))
-  m.position.set(x,y,z);m.renderOrder=3;this.scene.add(m);m.scale.setScalar(0);this.hearts.push({o:m,life:-wait})
- }
- private heart(x:number,z:number,wait=0){
-  if(!this.heartTex){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d')!
-   g.translate(32,34);g.beginPath();g.moveTo(0,18);g.bezierCurveTo(-30,-2,-18,-28,0,-12);g.bezierCurveTo(18,-28,30,-2,0,18);g.closePath()
-   g.lineWidth=6;g.strokeStyle='#fff';g.stroke();g.fillStyle='#ff6f91';g.fill();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(-9,-8,4,6,-.6,0,7);g.fill()
-   this.heartTex=new THREE.CanvasTexture(c);this.heartTex.colorSpace=THREE.SRGBColorSpace}
-  this.float(this.heartTex,x,1.5+heightAt({x,z}),z,.5,wait)
- }
+ private heart(x:number,z:number,wait=0){this.heartAt(x,1.5+heightAt({x,z}),z,wait)}
  dispose(){
+  this.room?.dispose()
   this.stopped=true;cancelAnimationFrame(this.raf);this.ro.disconnect()
-  this.scene.traverse(obj=>{const m=obj as THREE.Mesh;m.geometry?.dispose?.();const mats=Array.isArray(m.material)?m.material:m.material?[m.material]:[];for(const mat of mats){for(const v of Object.values(mat))if(v instanceof THREE.Texture)v.dispose();mat.dispose()}})
+  this.clearAway(this.scene)
   this.renderer.dispose()
  }
 
  /** One soft (smooth-shaded) material per colour, bent with the world. */
- private soft(color:number,opts:{flat?:boolean;glow?:number;paint?:Paint}={}){
-  const key=color+':'+(opts.paint??'')+':'+(opts.glow??0)
-  let m=this.mats.get(key) as THREE.MeshToonMaterial|undefined
-  if(!m){m=bend(new THREE.MeshToonMaterial({color:opts.paint?0xffffff:color,map:opts.paint?surface(opts.paint,color):null,gradientMap:TOON,emissive:opts.glow?color:0x000000,emissiveIntensity:opts.glow??0}));m.shadowSide=THREE.FrontSide;this.mats.set(key,m)}
-  return m
- }
  private fadedOf(m:THREE.MeshToonMaterial){
   const key='fade:'+m.uuid;let f=this.mats.get(key);if(!f){const c=m.clone();c.transparent=true;c.opacity=.32;c.depthWrite=false;bend(c);f=c;this.mats.set(key,f)}return f
- }
- private inkFor(color:number,w:number,behind=0){
-  const key='ink:'+color+':'+w+':'+behind;let m=this.mats.get(key);if(!m){m=ink(color,w,behind);this.mats.set(key,m)}return m
- }
- private mesh(geo:THREE.BufferGeometry,color:number,opts:{flat?:boolean;glow?:number;shadow?:boolean;ink?:number|false;paint?:Paint;behind?:number}={}){
-  // Faceted pieces (rocks, the roof): every face gets its own normal
-  if(opts.flat){geo=geo.index?geo.toNonIndexed():geo;geo.computeVertexNormals()}
-  const m=new THREE.Mesh(geo,this.soft(color,opts));m.castShadow=opts.shadow!==false;m.receiveShadow=true
-  const w=opts.ink??(opts.shadow===false?false:this.inkW)
-  if(w){const line=new THREE.Mesh(geo,this.inkFor(color,w,opts.behind));line.castShadow=false;m.add(line)}
-  return m
- }
- /** Big glossy eyes with two shines and rosy cheeks; they blink now and then. */
- private face(g:THREE.Object3D,y:number,z:number,gap:number,r:number,cheeks=true){
-  const eyes:THREE.Object3D[]=[]
-  for(const side of [-1,1]){const ex=side*gap
-   const e=this.mesh(new THREE.SphereGeometry(r,16,12),0x2a2030,{shadow:false});e.scale.set(1,1.3,.55);e.position.set(ex,y,z);e.userData.sy=1.3;g.add(e);eyes.push(e)
-   for(const [hx,hy,hr] of [[.32,.38,.34],[-.28,-.34,.16]] as const){const hi=this.mesh(new THREE.SphereGeometry(r*hr,8,6),0xffffff,{shadow:false,glow:.8});hi.position.set(hx*r,hy*r,r*.9);e.add(hi)}
-   if(cheeks){const b=this.mesh(new THREE.SphereGeometry(r*.95,12,8),0xff9fb4,{shadow:false});b.scale.set(1.3,.6,.25);b.position.set(ex*1.55,y-r*1.55,z-r*.2);g.add(b)}
-  }
-  this.blinkers.push({eyes,next:performance.now()+1500+Math.random()*3000})
- }
- /** One paint for every plain colour, and one pen for every line: the colour (and the line's weight) moves into the
-  * shape itself, so shapes of different colours can be joined. */
- private pool=(m:THREE.Material):Pooled|null=>{
-  const pen=m.userData as {pen?:THREE.Color;w?:number;behind?:number}
-  if(pen.pen){const key='pens:'+pen.behind;let one=this.mats.get(key);if(!one){one=ink(0,0,pen.behind??0,true);this.mats.set(key,one)}return {material:one,color:pen.pen,pen:pen.w}}
-  if(m instanceof THREE.MeshToonMaterial&&!m.map&&!m.emissive.getHex()){let one=this.mats.get('paints');if(!one){one=bend(new THREE.MeshToonMaterial({color:0xffffff,vertexColors:true,gradientMap:TOON}));one.shadowSide=THREE.FrontSide;this.mats.set('paints',one)}return {material:one,color:m.color}}
-  return null
- }
- /** Many small strokes as one mesh. */
- private clump(list:THREE.BufferGeometry[],color:number,ink:number|false,into:THREE.Object3D=this.scene){
-  if(!list.length)return
-  const m=this.mesh(mergeGeometries(list),color,{ink});m.castShadow=false;into.add(m);for(const g of list)g.dispose()
  }
  private add(obj:THREE.Object3D,x:number,y:number,z:number){obj.position.set(x,y,z);this.scene.add(obj);return obj}
 
@@ -679,27 +584,8 @@ export class World{
   // Fish gliding under the lily pads
   if(!winter)for(let i=0;i<3;i++){const f=new THREE.Group(),c=[0xf08a4b,0xfff0dc,0xf2b34f][i],b=this.mesh(new THREE.SphereGeometry(.12,12,8),c,{ink:.012,shadow:false});b.scale.set(.55,.3,1.4);f.add(b);const tl=this.mesh(new THREE.SphereGeometry(.07,8,6),c,{ink:.012,shadow:false});tl.scale.set(.9,.2,.9);tl.position.z=-.21;f.add(tl);this.add(f,POND.x,.055,POND.z);this.koi.push({o:f,p:i*2.1})}
 
-  // ── KONO, a soft cream puff
-  const paws:THREE.Object3D[]=[],feet:THREE.Object3D[]=[]
-  const k=new THREE.Group(),kb=new THREE.Group(),cream=this.o.fur,warm=night?.16:0 // KONO keeps its own colour after dark
-  this.inkW=.026
-  const body=this.mesh(new THREE.SphereGeometry(.52,32,22),cream,{paint:'fur',behind:.5,glow:warm});body.scale.set(1.04,.92,1);body.position.y=.52;kb.add(body)
-  // Shaggy fur all round (never over its face), a little peak on top, and a paw at each side
-  const coat:THREE.BufferGeometry[]=[],mid=new THREE.Vector3(0,.52,0)
-  // What it wears lies on the fur, so the tufts underneath are left out
-  const worn=this.o.outfit??'',under=(d:THREE.Vector3)=>worn==='ghost'?d.y>-.45:worn==='frankenstein'?d.y>.5:/beanie|chef|gradcap|crown|partyhat|sunhat|wizard|witch/.test(worn)?d.y>(worn==='partyhat'?.72:.48):/band|ears|muffs/.test(worn)?d.y>-.1&&Math.abs(d.z)<.26:false
-  for(const d of around(150)){if(under(d)||d.y<-.7||d.z>.45&&Math.abs(d.x)<.8&&d.y<.78)continue
-   coat.push(blade(mid.clone().add(new THREE.Vector3(d.x*.5,d.y*.44,d.z*.48)),d.clone().add(new THREE.Vector3((rnd()-.5)*.3,d.y>.8?.1:-.55,0)),d,.15+rnd()*.05,.06,.8))}
-  if(!worn||/^(bow|flowers)$/.test(worn))for(const [x,l] of [[-.055,.17],[.01,.25],[.07,.16]] as const)coat.push(blade(new THREE.Vector3(x,.96,0),new THREE.Vector3(x*4+.1,1,.1),new THREE.Vector3(0,1,.4),l,.06,.9))
-  const fur=this.mesh(mergeGeometries(coat),cream,{paint:'fur',ink:.03,behind:.5,glow:warm});kb.add(fur);for(const g of coat)g.dispose()
-  for(const px of [-1,1]){const paw=this.mesh(new THREE.SphereGeometry(.135,16,12),tone(cream,.1).getHex(),{ink:.018,glow:warm});paw.scale.set(.9,1.05,.95);paw.position.set(px*.5,.4,.2);kb.add(paw);paws.push(paw)}
-  this.face(kb,.6,.475,.19,.088)
-  for(const mx of [-1,1]){const lip=this.mesh(new THREE.TorusGeometry(.036,.012,6,12,Math.PI),0x2a2228,{shadow:false});lip.rotation.z=Math.PI;lip.position.set(mx*.036,.5,.515);kb.add(lip)}
-  for(const fx of [-.2,.2]){const f=this.mesh(new THREE.SphereGeometry(.13,14,10),0xf2a93a);f.scale.set(1.15,.55,1.35);f.position.set(fx,.06,.14);kb.add(f);feet.push(f)}
-  {const cup=new THREE.Group(),mug=this.mesh(new THREE.CylinderGeometry(.095,.075,.14,16),0xfffdf6,{ink:.016});cup.add(mug);const h=this.mesh(new THREE.SphereGeometry(.026,8,6),0xe2574c,{ink:false,shadow:false});h.position.z=.085;cup.add(h);const tea=this.mesh(new THREE.CylinderGeometry(.08,.08,.01,14),0xc98a4c,{ink:false,shadow:false});tea.position.y=.068;cup.add(tea);cup.position.set(0,.33,.62);cup.visible=false;kb.add(cup);this.cup=cup}
-  if(this.o.outfit)kb.add(outfitFigure(this.o.outfit,this.kit))
-  k.add(kb);this.add(k,0,0,1.5);this.inkW=.04
-  this.kono={group:k,body:kb,paws,feet,at:{x:0,z:1.5},yaw:0,step:0,y:0}
+  // ── KONO
+  const kono=this.kono=this.buildKono(this.o.look,this.o.outfit,night),{group:k,body:kb,paws,feet}=kono;k.position.set(0,0,1.5)
 
   // ── Friends
   const spots=[{x:-4,z:-1},{x:3,z:1.5},{x:-1.5,z:4.5}]
@@ -745,7 +631,7 @@ export class World{
   const eyes=new Set(this.blinkers.flatMap(b=>b.eyes)),fruit=this.trees.flatMap(t=>t.fruit)
   for(const f of fruit)batch(f,eyes,this.pool)
   for(const w of this.sway)batch(w.o,new Set(fruit),this.pool)
-  batch(kb,new Set([...eyes,...paws,...feet,this.cup]),this.pool);for(const o of [...eyes,...paws,...feet,...this.items.map(i=>i.o),...this.koi.map(f=>f.o),this.boat,this.cup])batch(o,new Set(),this.pool);for(const w of this.walkers)batch(w.body,eyes,this.pool)
+  batch(kb,new Set([...eyes,...paws,...feet,kono.cup]),this.pool);for(const o of [...eyes,...paws,...feet,...this.items.map(i=>i.o),...this.koi.map(f=>f.o),this.boat,kono.cup])batch(o,new Set(),this.pool);for(const w of this.walkers)batch(w.body,eyes,this.pool)
   batch(s,new Set<THREE.Object3D>([k,this.arrow,this.bob,sea,this.boat,...this.flames,...this.gulls.map(g=>g.o),...this.sway.map(w=>w.o),...this.walkers.flatMap(w=>[w.body,w.tag,w.mark]),...this.items.map(i=>i.o),...this.flutter.map(f=>f.o),...this.smoke,...this.koi.map(f=>f.o)]),this.pool,12)
  }
 
@@ -756,7 +642,6 @@ export class World{
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace
   const m=new THREE.Mesh(new THREE.PlaneGeometry(.75,.75),bend(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})));m.renderOrder=3;m.visible=false;this.scene.add(m);return m
  }
- private kit:Kit={mesh:(geo,c,o)=>this.mesh(geo,c,o),clump:(l,c,w,into)=>this.clump(l,c,w,into),face:(o,y,z,gap,r,cheeks)=>this.face(o,y,z,gap,r,cheeks)}
  private figure(id:string){
   const g=friendFigure(id,this.kit)
   g.scale.setScalar(1.12);return g
@@ -776,7 +661,7 @@ export class World{
  }
  private resize(){
   const el=this.o.canvas.parentElement??this.o.canvas,w=el.clientWidth||1,h=el.clientHeight||1
-  this.renderer.setSize(w,h,false);this.camera.aspect=w/h
+  this.renderer.setSize(w,h,false);this.room?.resize(w/h);this.camera.aspect=w/h
   this.camera.fov=w/h<.8?44:32;this.camera.updateProjectionMatrix()
   // Cover the view with the square sky painting, keeping its top (where the clouds are)
   const a=w/h;if(a<1){this.sky.repeat.set(a,1);this.sky.userData.x=(1-a)/2;this.sky.offset.set((1-a)/2,0)}else{this.sky.repeat.set(1,1/a);this.sky.userData.x=0;this.sky.offset.set(0,1-1/a)}
@@ -796,6 +681,7 @@ export class World{
   if(document.hidden||this.paused){this.last=now;return}
   const gap=this.last?now-this.last:0,dt=Math.min(.1,gap/1000),first=!this.last;this.last=now
   this.keepPace(gap)
+  if(this.room){this.room.frame(now,dt);return}
   const k=this.kono,still=this.o.still
   // KONO walks where the stick points, turning to face the way it goes, with a little hop in its step
   const go=this.goal;let pull=this.steer
@@ -824,7 +710,7 @@ export class World{
   k.group.position.set(k.at.x,k.y+hop+jump,k.at.z);k.group.rotation.y=k.yaw+look
   k.body.scale.set(1+hop*.4-jump*.12,1-hop*.5+jump*.16,1+hop*.4-jump*.12);k.body.rotation.z=k.step?swing*.07:0
   k.paws.forEach((p,i)=>{const sd=i?1:-1;p.position.set(sd*(.5+(glad?.03:0)),glad?.74:.4+(k.step?Math.abs(swing)*.04:0),.2+(k.step?swing*sd*.16:0))})
-  this.cup.visible=this.resting;if(this.resting){k.group.position.y-=.05;k.paws.forEach((p,i)=>p.position.set((i?1:-1)*.17,.33+(still?0:Math.max(0,Math.sin(now/1500)-.6)*.25),.55));this.cup.position.y=k.paws[0].position.y+.01}
+  this.kono.cup.visible=this.resting;if(this.resting){k.group.position.y-=.05;k.paws.forEach((p,i)=>p.position.set((i?1:-1)*.17,.33+(still?0:Math.max(0,Math.sin(now/1500)-.6)*.25),.55));this.kono.cup.position.y=k.paws[0].position.y+.01}
   k.feet.forEach((f,i)=>{const sd=i?1:-1;f.position.z=(this.resting?.42:.14)-(k.step?swing*sd*.16:0);f.position.y=.06+(k.step?Math.max(0,swing*-sd)*.08:0)})
   // Fishing: the float bobs, dips when something bites, and waits a moment for you
   this.rod.visible=this.bob.visible=!!this.line
@@ -840,8 +726,7 @@ export class World{
    const p=this.puffs.find(f=>f.life>=1)??(()=>{const o=new THREE.Mesh(new THREE.IcosahedronGeometry(.12,1),bend(new THREE.MeshBasicMaterial({color:this.o.season==='winter'?0xffffff:0xfff4dc,transparent:true,depthWrite:false})));this.scene.add(o);const f={o,life:1};this.puffs.push(f);return f})()
    p.life=0;p.o.position.set(k.at.x-Math.sin(k.yaw)*.3+(Math.random()-.5)*.2,lift+.08,k.at.z-Math.cos(k.yaw)*.3)}
   for(const p of this.puffs){if(p.life>=1){p.o.visible=false;continue}p.life=Math.min(1,p.life+dt*2.4);p.o.visible=true;p.o.scale.setScalar(.6+p.life*1.2);p.o.position.y+=dt*.25;(p.o.material as THREE.MeshBasicMaterial).opacity=.75*(1-p.life)}
-  for(const h of this.hearts){h.life+=dt;if(h.life<0)continue;h.o.position.y+=dt*.5;h.o.scale.setScalar(Math.min(1,h.life*5));(h.o.material as THREE.MeshBasicMaterial).opacity=Math.max(0,1-Math.max(0,h.life-1)*1.5);h.o.quaternion.copy(this.camera.quaternion)}
-  this.hearts=this.hearts.filter(h=>{if(h.life<2){return true}this.scene.remove(h.o);h.o.geometry.dispose();(h.o.material as THREE.Material).dispose();return false})
+  this.tickFloats(dt,this.camera)
   // A tree between the camera and KONO turns see-through, so KONO is never lost behind it
   for(const w of this.sway){const o=w.o,dz=o.position.z-k.at.z,hide=dz>-.2&&dz<4&&o.position.y>=lift-.1&&Math.abs(o.position.x-k.at.x)<1.5
    if(hide!==!!w.faded){w.faded=hide;o.traverse(c=>{const m=c as THREE.Mesh;if(!m.isMesh)return
@@ -868,7 +753,7 @@ export class World{
      // Out over the stones in one hop, round the pond, and back the same way
      p.next+=dt*.55;const a=p.next,x=POND.x+Math.cos(a)*POND.rx*.6,z=POND.z+Math.sin(a)*POND.rz*.55,on=Math.min(1,e/.7,(p.until-now)/700)
      w.at={x:p.edge.x+(x-p.edge.x)*Math.max(0,on),z:p.edge.z+(z-p.edge.z)*Math.max(0,on)};w.body.rotation.y=on<1?Math.atan2(x-p.edge.x,z-p.edge.z)+(e>1?Math.PI:0):Math.atan2(-Math.sin(a)*POND.rx,Math.cos(a)*POND.rz)
-    }else if(p.kind==='nap'&&!still&&now>p.next){p.next=now+1500;this.snore(w)}
+    }else if(p.kind==='nap'&&!still&&now>p.next){p.next=now+1500;this.zed(w.at.x+.25,heightAt(w.at)+1.1,w.at.z)}
    }else if(now>w.talkUntil&&!w.hiding){
     const dx=w.to.x-w.at.x,dz=w.to.z-w.at.z,d=Math.hypot(dx,dz)
     if(d<.05){w.step=0;w.rest-=dt;if(w.guest){w.guest=false;w.joy=now;this.heart(w.at.x,w.at.z);w.body.rotation.y=Math.atan2(k.at.x-w.at.x,k.at.z-w.at.z)}if(w.rest<=0&&w.plan==='pond'){w.plan=undefined;w.rest=3;if(!busy&&Math.hypot(w.at.x-POND.x,w.at.z-POND.z)<3.4)w.pastime={kind:'pond',from:now,until:now+16000,edge:{...w.at},next:Math.atan2(w.at.z-POND.z,w.at.x-POND.x)}}
@@ -917,7 +802,7 @@ export class World{
   this.water.uniforms.uTime.value=now/1000
   {const e=(now-((this.flag.userData.at as number|undefined)??-1e4))/600;this.flag.visible=e<1;if(e<1){this.flag.scale.setScalar(still?1:1.35-e*.6);(this.flag.material as THREE.MeshBasicMaterial).opacity=.95*(1-e)}}
   // Blinks, swaying trees, drifting clouds, butterflies and fireflies
-  for(const b of this.blinkers){const left=b.next-now,shut=left<0&&left>-130||(b===this.blinkers[0]&&glad)||!!b.asleep;for(const e of b.eyes)e.scale.y=(e.userData.sy as number)*(shut?.12:1);if(left<=-130)b.next=now+2200+Math.random()*3800}
+  this.tickBlinks(now,glad)
   if(!still){
    const t=now/1000
    for(const w of this.sway)w.o.rotation.z=Math.sin(t*.9+w.p)*.022
