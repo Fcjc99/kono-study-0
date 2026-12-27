@@ -274,8 +274,9 @@ export class World{
   const want=new THREE.Vector3(k.at.x*.82,0,k.at.z*.8+.6)
   if(still||!this.last)this.focus.copy(want);else this.focus.lerp(want,1-Math.pow(.02,dt))
   const narrow=this.camera.aspect<.8
-  this.camera.position.set(this.focus.x,narrow?17:12.5,this.focus.z+(narrow?17:15.5))
-  this.camera.lookAt(this.focus.x,.4,this.focus.z-1.2)
+  // A tall phone view aims further ahead, so KONO stands low in the frame with the island in front of it
+  this.camera.position.set(this.focus.x,narrow?15:12.5,this.focus.z+(narrow?15:15.5))
+  this.camera.lookAt(this.focus.x,.4,this.focus.z-(narrow?5.5:1.2))
   bendUniform.value.set(this.focus.x,this.focus.z,CURVE)
   this.water.uniforms.uTime.value=now/1000
   if(this.snow){const p=this.snow.geometry.attributes.position as THREE.BufferAttribute,a=p.array as Float32Array
