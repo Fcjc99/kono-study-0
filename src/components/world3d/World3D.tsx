@@ -33,8 +33,10 @@ const SOUND:Record<Moment,Parameters<typeof gameSound>[0]>={pick:'score',shake:'
  * (store/islandFriends): doing one here saves the same keepsake. There's fruit to shake down, shells on the
  * beach and fish off the jetty, just for the visit. Fills the screen; Escape or Close goes back. Loaded (with
  * three.js) only when it's opened. */
-export default function World3D({close,log,today,visitor,paint,now,phase,sound,onEvent}:{
+export default function World3D({close,log,today,visitor,paint,now,phase,sound,onEvent,onSail}:{
  close:()=>void;log:CareEvent[];today:string;visitor:string|null;paint:LookId|null;now:Date;phase:Phase;sound:boolean;onEvent:(e:CareEvent)=>void
+ /** Off to the Lantern Isles in the boat */
+ onSail:()=>void
 }){
  const ref=useRef<HTMLDialogElement>(null),canvas=useRef<HTMLCanvasElement>(null),world=useRef<World|null>(null),stick=useRef<HTMLDivElement>(null)
  const [near,setNear]=useState<{label:string;ready:boolean}|null>(null),[say,setSay]=useState<{who:string;line:string}|null>(null),[knob,setKnob]=useState({x:0,y:0}),[pocket,setPocket]=useState<Record<string,number>>({})
@@ -64,15 +66,15 @@ export default function World3D({close,log,today,visitor,paint,now,phase,sound,o
  },[favor,log,onEvent,sound,today])
  const moment=useCallback((what:Moment)=>{gameSound(SOUND[what],sound);haptic(what==='bite'||what==='catch'?'success':'tap')},[sound])
  // The world is built once; it always calls the newest of these
- const live=useRef({talk,count,moment,busy:false})
- useEffect(()=>{live.current={talk,count,moment,busy:!!thanks}},[talk,count,moment,thanks])
+ const live=useRef({talk,count,moment,onSail,busy:false})
+ useEffect(()=>{live.current={talk,count,moment,onSail,busy:!!thanks}},[talk,count,moment,onSail,thanks])
 
  useEffect(()=>{
   const opener=document.activeElement as HTMLElement|null;ref.current?.showModal();canvas.current?.focus()
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='reduced'
   if(!failed)try{
    world.current=new World({canvas:canvas.current!,fur:FUR[paint??'']??0xffe3bd,phase,season:seasonAt(now.getMonth()),still,friends:friends.map(f=>({id:f.id,name:first(f)})),
-    onNear:(label,ready)=>setNear(label?{label,ready}:null),onSay:(who,line)=>setSay({who,line}),onTalk:id=>live.current.talk(id),onGot:n=>live.current.count(n),onPocket:setPocket,onMoment:m=>live.current.moment(m)})
+    onNear:(label,ready)=>setNear(label?{label,ready}:null),onSay:(who,line)=>setSay({who,line}),onTalk:id=>live.current.talk(id),onGot:n=>live.current.count(n),onPocket:setPocket,onSail:()=>live.current.onSail(),onMoment:m=>live.current.moment(m)})
    if(import.meta.env.DEV)Object.assign(window,{__world3d:world.current})
   }catch{window.setTimeout(()=>setFailed(true))}
   return ()=>{world.current?.dispose();world.current=null;opener?.focus()}
