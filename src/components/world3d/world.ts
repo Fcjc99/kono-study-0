@@ -15,9 +15,14 @@ export type WorldOptions={
  fur:number
  onNear:(label:string|null)=>void
  onSay:(who:string,line:string)=>void
+ /** Something went in KONO's pocket (just for this visit; nothing is stored) */
+ onFind:(what:string,pocket:Record<string,number>)=>void
 }
 type Vec={x:number;z:number}
 type Obstacle={x:number;z:number;r:number}
+type Tree={x:number;z:number;r:number;o:THREE.Group;fruit:THREE.Group[];kind:string;shake:number}
+type Pickup={o:THREE.Object3D;x:number;z:number;kind:string;y:number;vy:number;gone:number}
+type Puff={o:THREE.Mesh;life:number}
 type Walker={id:string;name:string;lines:string[];at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number}
 
 const R=11,BEACH=1.7,CURVE=0.0058
@@ -102,6 +107,14 @@ export class World{
  private snow:THREE.Points|null=null
  private nearLabel:string|null=null
  private nearId:string|null=null
+ private nearThing:{tree?:Tree;item?:Pickup}|null=null
+ private trees:Tree[]=[]
+ private items:Pickup[]=[]
+ private pocket:Record<string,number>={}
+ private puffs:Puff[]=[]
+ private puffAt=0
+ private hearts:{o:THREE.Mesh;life:number}[]=[]
+ private heartTex:THREE.CanvasTexture|null=null
  private o:WorldOptions
  private ro:ResizeObserver
  private stopped=false
@@ -109,7 +122,7 @@ export class World{
  /** Outline weight for what's being built: thinner on the little figures */
  private inkW=.04
  private blinkers:{eyes:THREE.Object3D[];next:number}[]=[]
- private sway:{o:THREE.Object3D;p:number}[]=[]
+ private sway:{o:THREE.Object3D;p:number;faded?:boolean}[]=[]
  private sky!:THREE.CanvasTexture
  private flutter:{o:THREE.Group;wings:THREE.Object3D[];c:Vec;r:number;p:number;y:number}[]=[]
  private fireflies:THREE.Points|null=null
@@ -131,10 +144,30 @@ export class World{
 
  setSteer(x:number,y:number){this.steer={x,y}}
  act(){
+  const th=this.nearThing
+  if(th?.tree){const t=th.tree;t.shake=performance.now()
+   // The fruit tumbles down round the foot of the tree, ready to pick up
+   t.fruit.forEach((f,i)=>{const a=Math.atan2(this.kono.at.x-t.x,this.kono.at.z-t.z)+(i-1)*.9,d=t.r+.55;let x=t.x+Math.sin(a)*d,z=t.z+Math.cos(a)*d
+    if(!this.open({x,z})){x=this.kono.at.x+(i-1)*.45;z=this.kono.at.z+.35}
+    const wp=new THREE.Vector3();f.getWorldPosition(wp);t.o.remove(f);f.traverse(c=>{const m=c as THREE.Mesh;if(m.userData.solid){m.material=m.userData.solid as THREE.Material;delete m.userData.solid}else if(m.isMesh)m.visible=true});f.position.set(x,wp.y,z);this.scene.add(f)
+    this.items.push({o:f,x,z,kind:t.kind,y:wp.y,vy:0,gone:0})})
+   t.fruit=[];this.o.onSay('','You shook the tree. '+(t.kind==='peach'?'Peaches':'Apples')+' fell down!');this.nearLabel=null;return}
+  if(th?.item){const it=th.item;it.gone=performance.now();this.pocket[it.kind]=(this.pocket[it.kind]??0)+1
+   this.o.onFind(it.kind,{...this.pocket});this.nearLabel=null;return}
   const w=this.walkers.find(f=>f.id===this.nearId);if(!w)return
   w.talkUntil=performance.now()+5000;w.to={...w.at}
   w.body.rotation.y=Math.atan2(this.kono.at.x-w.at.x,this.kono.at.z-w.at.z)
+  this.heart(w.at.x,w.at.z)
   this.o.onSay(w.name,w.lines[Math.floor(Math.random()*w.lines.length)]??'Hello!')
+ }
+ /** A little heart floats up over a friend you talk to. */
+ private heart(x:number,z:number){
+  if(!this.heartTex){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d')!
+   g.translate(32,34);g.beginPath();g.moveTo(0,18);g.bezierCurveTo(-30,-2,-18,-28,0,-12);g.bezierCurveTo(18,-28,30,-2,0,18);g.closePath()
+   g.lineWidth=6;g.strokeStyle='#fff';g.stroke();g.fillStyle='#ff6f91';g.fill();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(-9,-8,4,6,-.6,0,7);g.fill()
+   this.heartTex=new THREE.CanvasTexture(c);this.heartTex.colorSpace=THREE.SRGBColorSpace}
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),bend(new THREE.MeshBasicMaterial({map:this.heartTex,transparent:true,depthWrite:false})))
+  m.position.set(x,1.5,z);m.renderOrder=3;this.scene.add(m);this.hearts.push({o:m,life:0})
  }
  dispose(){
   this.stopped=true;cancelAnimationFrame(this.raf);this.ro.disconnect()
@@ -148,6 +181,9 @@ export class World{
   let m=this.mats.get(key) as THREE.MeshToonMaterial|undefined
   if(!m){m=bend(new THREE.MeshToonMaterial({color,gradientMap:TOON,emissive:opts.glow?color:0x000000,emissiveIntensity:opts.glow??0}));this.mats.set(key,m)}
   return m
+ }
+ private fadedOf(m:THREE.MeshToonMaterial){
+  const key='fade:'+m.uuid;let f=this.mats.get(key);if(!f){const c=m.clone();c.transparent=true;c.opacity=.32;c.depthWrite=false;bend(c);f=c;this.mats.set(key,f)}return f
  }
  private inkFor(color:number,w:number){
   const key='ink:'+color+':'+w;let m=this.mats.get(key);if(!m){m=ink(color,w);this.mats.set(key,m)}return m
@@ -227,6 +263,13 @@ export class World{
     if(winter&&dy>1.5){const cap=snowCap(r*size*1.02);cap.position.copy(b.position);t.add(cap)}
    }
    this.add(t,x,y,z);this.sway.push({o:t,p:x*1.7+z});if(!y)this.obstacles.push({x,z,r:.55*size})
+   // Fruit on the trees you can reach (not in winter): shake a tree to bring it down
+   if(!y&&!winter){const kind=leaf===pink?'peach':'apple',fruit:THREE.Group[]=[]
+    for(const [fx,fy,fz] of [[-.45,1.15,.62],[.4,1.4,.66],[.05,1.85,.55]] as const){const f=new THREE.Group()
+     const ball=this.mesh(new THREE.SphereGeometry(.15,16,12),kind==='peach'?0xffa98c:0xff5f5f,{ink:.02});ball.position.y=.15;f.add(ball)
+     const leafy=this.mesh(new THREE.SphereGeometry(.06,8,6),0x5fb854,{ink:false});leafy.scale.set(1.6,.5,.8);leafy.position.set(.06,.31,0);f.add(leafy)
+     f.position.set(fx*size,fy*size-.15,fz*size);t.add(f);fruit.push(f)}
+    this.trees.push({x,z,r:.55*size,o:t,fruit,kind,shake:0})}
   }
   const pine=(x:number,z:number,y:number,size:number)=>{
    const t=new THREE.Group()
@@ -281,6 +324,16 @@ export class World{
   for(let i=0;i<20;i++){const a=rnd()*Math.PI*2,r=islandR(a,R+BEACH*.5),size=.3+rnd()*.5
    const m=this.mesh(new THREE.IcosahedronGeometry(size,0),stone,{flat:true});m.position.set(Math.cos(a)*r,-.3,Math.sin(a)*r);m.rotation.set(rnd()*3,rnd()*3,rnd()*3);m.scale.y=.75;s.add(m)}
   for(const [x,z,size] of [[-6.2,1.4,.55],[4.4,2.2,.42],[-2.4,7.0,.38]] as const){const m=this.mesh(new THREE.IcosahedronGeometry(size,0),stone,{flat:true});m.scale.y=.7;this.add(m,x,size*.3,z);if(winter){const cap=snowCap(size*.85);cap.scale.y=.6;this.add(cap,x,size*.45,z)}this.obstacles.push({x,z,r:size+.3})}
+  // Shells along the shore to pick up, and a little wooden jetty out into the sea
+  for(let i=0;i<6;i++){const a=.35+i*1.05+rnd()*.3,r=islandR(a,R-1.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z},.2))continue
+   const sh=new THREE.Group(),col=[0xffc6d0,0xfff0dc,0xffd9a8][i%3]
+   const cap=this.mesh(new THREE.SphereGeometry(.17,12,8,0,Math.PI*2,0,Math.PI/2),col,{ink:.018});cap.scale.set(1,.45,.85);sh.add(cap)
+   for(const rx of [-.08,0,.08]){const rib=this.mesh(new THREE.CylinderGeometry(.012,.012,.3,4),col,{ink:false,shadow:false});rib.rotation.x=Math.PI/2;rib.rotation.y=rx*4;rib.position.y=.06;sh.add(rib)}
+   sh.rotation.y=rnd()*6;sh.position.set(x,.02,z);s.add(sh);this.items.push({o:sh,x,z,kind:'shell',y:.02,vy:0,gone:0})}
+  {const a=1.2,jetty=new THREE.Group(),wood=winter?0xcaa58a:0xd9a877
+   for(let i=0;i<7;i++){const plank=this.mesh(new THREE.BoxGeometry(1.5,.12,.42),i%2?wood:0xcf9c6c,{ink:.025});plank.position.set(0,.05,i*.48);jetty.add(plank)}
+   for(const [px,pz] of [[-.72,.9],[.72,.9],[-.72,2.8],[.72,2.8]] as const){const post=this.mesh(new THREE.CylinderGeometry(.09,.1,1.2,8),0xa87a52,{ink:.025});post.position.set(px,-.3,pz);jetty.add(post)}
+   const r=islandR(a,R+.3);jetty.position.set(Math.cos(a)*r,-.1,Math.sin(a)*r);jetty.rotation.y=Math.PI/2-a;s.add(jetty)}
   // Flowers and bushes, or snow mounds, presents and a snowman in winter
   if(!winter){
    const petals=[0xffffff,0xffd45e,0xff9fb8,0xc9a2ff],byColour=petals.map(()=>[] as THREE.BufferGeometry[]),hearts:THREE.BufferGeometry[]=[],stems:THREE.BufferGeometry[]=[],tufts:THREE.BufferGeometry[]=[]
@@ -436,6 +489,28 @@ export class World{
   k.body.scale.set(1+hop*.4,1-hop*.5,1+hop*.4)
   // Friends amble about, stop now and then, and turn to whoever's talking to them
   let near:Walker|null=null,nearD=1.9
+  // Walking kicks up little puffs of dust (or snow)
+  if(k.step&&!still&&now-this.puffAt>170){this.puffAt=now
+   const p=this.puffs.find(f=>f.life>=1)??(()=>{const o=new THREE.Mesh(new THREE.IcosahedronGeometry(.12,1),bend(new THREE.MeshBasicMaterial({color:this.o.winter?0xffffff:0xfff4dc,transparent:true,depthWrite:false})));this.scene.add(o);const f={o,life:1};this.puffs.push(f);return f})()
+   p.life=0;p.o.position.set(k.at.x-Math.sin(k.yaw)*.3+(Math.random()-.5)*.2,.08,k.at.z-Math.cos(k.yaw)*.3)}
+  for(const p of this.puffs){if(p.life>=1){p.o.visible=false;continue}p.life=Math.min(1,p.life+dt*2.4);p.o.visible=true;p.o.scale.setScalar(.6+p.life*1.2);p.o.position.y+=dt*.25;(p.o.material as THREE.MeshBasicMaterial).opacity=.75*(1-p.life)}
+  for(const h of this.hearts){h.life+=dt;h.o.position.y+=dt*.5;h.o.scale.setScalar(Math.min(1,h.life*5));(h.o.material as THREE.MeshBasicMaterial).opacity=Math.max(0,1-Math.max(0,h.life-1)*1.5);h.o.quaternion.copy(this.camera.quaternion)}
+  this.hearts=this.hearts.filter(h=>{if(h.life<2){return true}this.scene.remove(h.o);h.o.geometry.dispose();(h.o.material as THREE.Material).dispose();return false})
+  // A tree between the camera and KONO turns see-through, so KONO is never lost behind it
+  for(const w of this.sway){const o=w.o,dz=o.position.z-k.at.z,hide=o.position.y<.1&&dz>-.2&&dz<4&&Math.abs(o.position.x-k.at.x)<1.5
+   if(hide!==!!w.faded){w.faded=hide;o.traverse(c=>{const m=c as THREE.Mesh;if(!m.isMesh)return
+    const mat=m.material as THREE.Material;if(mat.side===THREE.BackSide){m.visible=!hide;return}
+    if(hide){m.userData.solid=mat;m.material=this.fadedOf(mat as THREE.MeshToonMaterial)}else if(m.userData.solid)m.material=m.userData.solid as THREE.Material})}}
+  // Trees wobble when shaken; fruit falls and bounces; picked-up things pop into the pocket
+  for(const t of this.trees){const e=(now-t.shake)/1000;if(t.shake&&e<.7&&!still)t.o.rotation.z+=Math.sin(e*40)*.06*(1-e/.7)}
+  for(const it of this.items){
+   if(it.gone){const e=(now-it.gone)/250;it.o.scale.setScalar(Math.max(0,1+e*.6-e*e*1.6));it.o.position.y=it.y+e*.5;if(e>1)it.o.visible=false;continue}
+   if(it.y>.02||it.vy){it.vy-=dt*14;it.y+=it.vy*dt;if(it.y<=.02){it.y=.02;it.vy=Math.abs(it.vy)>1.2?-it.vy*.35:0}it.o.position.y=it.y}
+  }
+  this.items=this.items.filter(it=>it.o.visible)
+  let thing:{tree?:Tree;item?:Pickup}|null=null,thingD=Infinity
+  for(const it of this.items){if(it.gone)continue;const d=Math.hypot(it.x-k.at.x,it.z-k.at.z);if(d<.95&&d<thingD){thingD=d;thing={item:it}}}
+  if(!thing)for(const t of this.trees){if(!t.fruit.length)continue;const d=Math.hypot(t.x-k.at.x,t.z-k.at.z)-t.r;if(d<1&&d<thingD){thingD=d;thing={tree:t}}}
   for(const w of this.walkers){
    if(now>w.talkUntil){
     const dx=w.to.x-w.at.x,dz=w.to.z-w.at.z,d=Math.hypot(dx,dz)
@@ -446,7 +521,11 @@ export class World{
    w.tag.position.set(w.at.x,1.82,w.at.z)
    const d=Math.hypot(w.at.x-k.at.x,w.at.z-k.at.z);if(d<nearD){nearD=d;near=w}
   }
-  const label=near?'Talk to '+near.name:null
+  const pick=(n:string)=>n==='shell'?'Pick up the shell':'Pick up the '+n
+  // A friend right beside KONO comes first; otherwise the nearest thing to pick up or shake
+  const useThing=thing&&(!near||nearD>1.1)
+  const label=useThing?(thing!.item?pick(thing!.item.kind):'Shake the tree'):near?'Talk to '+near.name:null
+  this.nearThing=useThing?thing:null
   if(label!==this.nearLabel){this.nearLabel=label;this.nearId=near?.id??null;this.o.onNear(label)}
   // The camera follows KONO from above and behind; the world bends away from where it looks
   const want=new THREE.Vector3(k.at.x*.82,0,k.at.z*.8+.6)

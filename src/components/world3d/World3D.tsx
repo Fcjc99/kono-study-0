@@ -10,6 +10,7 @@ import './world3d.css'
 const KEYS:Record<string,'up'|'down'|'left'|'right'>={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'}
 /** KONO's fur in 3D for the colour it wears; an evolved form keeps the usual cream. */
 const FUR:Partial<Record<string,number>>={sakura:0xffd3df,autumn:0xf7b578,ghost:0xeef3ff,rainbow:0xffe6f2,starry:0x6a70b8}
+const POCKET:Record<string,[string,string,string]>={apple:['🍎','apple','apples'],peach:['🍑','peach','peaches'],shell:['🐚','shell','shells']}
 const phaseAt=(h:number):Phase=>h>=6&&h<11?'morning':h>=11&&h<17?'afternoon':h>=17&&h<20?'evening':'night'
 
 /** KONO's island in 3D (KONO › 3D island): walk KONO round a little diorama of the island with the stick or
@@ -17,7 +18,7 @@ const phaseAt=(h:number):Phase=>h>=6&&h<11?'morning':h>=11&&h<17?'afternoon':h>=
  * Loaded (with three.js) only when it's opened. */
 export default function World3D({close,log,today,paint,now}:{close:()=>void;log:CareEvent[];today:string;paint:LookId|null;now:Date}){
  const ref=useRef<HTMLDialogElement>(null),canvas=useRef<HTMLCanvasElement>(null),world=useRef<World|null>(null),stick=useRef<HTMLDivElement>(null)
- const [near,setNear]=useState<string|null>(null),[say,setSay]=useState<{who:string;line:string}|null>(null),[knob,setKnob]=useState({x:0,y:0}),[failed,setFailed]=useState(()=>{try{const c=document.createElement('canvas');return !(c.getContext('webgl2')||c.getContext('webgl'))}catch{return true}})
+ const [near,setNear]=useState<string|null>(null),[say,setSay]=useState<{who:string;line:string}|null>(null),[knob,setKnob]=useState({x:0,y:0}),[pocket,setPocket]=useState<Record<string,number>>({}),[failed,setFailed]=useState(()=>{try{const c=document.createElement('canvas');return !(c.getContext('webgl2')||c.getContext('webgl'))}catch{return true}})
  const held=useRef(new Set<string>()),drag=useRef<number|null>(null)
  useEffect(()=>{
   const opener=document.activeElement as HTMLElement|null;ref.current?.showModal()
@@ -25,7 +26,7 @@ export default function World3D({close,log,today,paint,now}:{close:()=>void;log:
   const month=now.getMonth(),winter=month===11||month<=1
   const friends=residents(log,today,null).map(f=>({id:f.id,name:f.name.split(' ')[0],lines:VOICES[f.id]?.chats??[]}))
   if(!failed)try{
-   world.current=new World({canvas:canvas.current!,fur:FUR[paint??'']??0xfff3e2,phase:phaseAt(now.getHours()),winter,still,friends,onNear:setNear,onSay:(who,line)=>setSay({who,line})})
+   world.current=new World({canvas:canvas.current!,fur:FUR[paint??'']??0xfff3e2,phase:phaseAt(now.getHours()),winter,still,friends,onNear:setNear,onSay:(who,line)=>setSay({who,line}),onFind:(what,p)=>{setPocket(p);setSay({who:'',line:'KONO picked up '+(what==='apple'?'an apple':'a '+what)+'!'})}})
   }catch{window.setTimeout(()=>setFailed(true))}
   return ()=>{world.current?.dispose();world.current=null;opener?.focus()}
   // The world is built once for this visit.
@@ -56,7 +57,10 @@ export default function World3D({close,log,today,paint,now}:{close:()=>void;log:
   <canvas ref={canvas} className="w3-canvas" aria-label="KONO’s island. Walk with the arrow keys or the stick; press A or Space to talk to a friend in reach." role="img"/>
   {failed&&<p className="w3-failed">This device can’t show the 3D island. The island on the KONO page is still all yours.</p>}
   <button type="button" className="w3-close" onClick={close}>✕ Close</button>
-  {say&&<p className="w3-say" role="status"><b>{say.who}</b>{say.line}</p>}
+  {say&&<p className="w3-say" role="status">{say.who&&<b>{say.who}</b>}{say.line}</p>}
+  {Object.keys(pocket).length>0&&<p className="w3-pocket" aria-label={'In KONO’s pocket: '+Object.entries(pocket).map(([k,n])=>n+' '+(n===1?POCKET[k]?.[1]:POCKET[k]?.[2])).join(', ')}>
+   {Object.entries(pocket).map(([k,n])=><span key={k} aria-hidden="true">{POCKET[k]?.[0]} {n}</span>)}
+  </p>}
   <div ref={stick} className="w3-stick" aria-hidden="true"
    onPointerDown={e=>{drag.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);aim(e)}}
    onPointerMove={e=>{if(drag.current===e.pointerId)aim(e)}}

@@ -16,3 +16,6 @@ dialog.world3d::backdrop{background:#0d1433}
 .world3d :is(.w3-act,.w3-close):focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
 @media (max-width:560px){.world3d .w3-stick{left:14px;width:104px;height:104px}.world3d .w3-act{right:14px;font-size:13px}.world3d .w3-act-key{width:58px;height:58px;font-size:24px}}
 @media (prefers-reduced-motion:reduce){.world3d .w3-knob{transition:none}.world3d .w3-say{animation:none}}
+.world3d .w3-pocket{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;gap:10px;margin:0;padding:8px 14px;border-radius:99px;background:rgb(255 253 247/.94);color:#4a3426;box-shadow:0 8px 20px -10px rgb(0 0 0/.5),inset 0 0 0 2px #f2d9b8;font:800 15px/1 system-ui,sans-serif;animation:w3-pocket .3s ease-out both}
+@keyframes w3-pocket{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.world3d .w3-pocket{animation:none}}
