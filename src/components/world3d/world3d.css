@@ -1,21 +1,35 @@
-/* KONO's island in 3D (World3D): a full-screen view with game-pad controls over it. Loaded with it. */
-dialog.world3d{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#0d1433;color:#fff;overflow:hidden;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
-dialog.world3d::backdrop{background:#0d1433}
-.world3d .w3-canvas{display:block;width:100%;height:100%;touch-action:none}
-.world3d .w3-failed{position:absolute;inset:auto 20px 50% 20px;margin:0;padding:16px;border-radius:14px;background:rgb(16 17 48/.9);text-align:center;font:600 15px/1.45 system-ui,sans-serif}
-.world3d .w3-close{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;padding:9px 16px;border:0;border-radius:99px;background:rgb(16 17 48/.8);box-shadow:inset 0 0 0 1px rgb(255 255 255/.4);color:#fff;font:800 14px/1 system-ui,sans-serif;cursor:pointer}
-.world3d .w3-say{position:absolute;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 56px));transform:translateX(-50%);display:grid;gap:3px;width:min(440px,calc(100vw - 32px));margin:0;padding:12px 16px;border-radius:16px;background:#fffdf7;color:#2c2430;box-shadow:0 12px 30px -14px rgb(0 0 0/.6);font:600 15px/1.45 system-ui,sans-serif;animation:w3-pop .25s ease-out both}
-.world3d .w3-say b{font:900 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#a0523f}
-@keyframes w3-pop{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
-.world3d .w3-stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgb(40 42 90/.5),rgb(16 17 48/.7));box-shadow:inset 0 0 0 2px rgb(255 255 255/.3),0 10px 24px -12px rgb(0 0 0/.6);touch-action:none;display:grid;place-items:center;cursor:grab}
-.world3d .w3-knob{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#dfe3ff 45%,#9aa3e6);box-shadow:0 4px 10px rgb(0 0 0/.45);transition:transform .06s linear;pointer-events:none}
-.world3d .w3-act{position:absolute;right:22px;bottom:max(26px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;max-width:56vw;padding:0 18px 0 0;border:0;border-radius:99px;background:rgb(16 17 48/.82);box-shadow:inset 0 0 0 2px rgb(255 226 122/.65),0 10px 24px -12px rgb(0 0 0/.6);color:#fff;font:800 15px/1.2 system-ui,sans-serif;cursor:pointer}
-.world3d .w3-act-key{display:grid;place-items:center;flex:none;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ffe9a0,#f0a92a 70%);color:#4a2a08;font:900 28px/1 "Arial Rounded MT Bold",system-ui,sans-serif;box-shadow:inset 0 -4px 0 rgb(120 70 0/.35),0 3px 8px rgb(0 0 0/.35)}
-.world3d .w3-act:disabled{cursor:default;box-shadow:inset 0 0 0 2px rgb(255 255 255/.28);color:#e6e6f2}
-.world3d .w3-act:disabled .w3-act-key{background:radial-gradient(circle at 38% 30%,#d9d9e6,#8c8ca6 70%);color:#2a2a3a}
-.world3d :is(.w3-act,.w3-close):focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
-@media (max-width:560px){.world3d .w3-stick{left:14px;width:104px;height:104px}.world3d .w3-act{right:14px;font-size:13px}.world3d .w3-act-key{width:58px;height:58px;font-size:24px}}
-@media (prefers-reduced-motion:reduce){.world3d .w3-knob{transition:none}.world3d .w3-say{animation:none}}
-.world3d .w3-pocket{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;gap:10px;margin:0;padding:8px 14px;border-radius:99px;background:rgb(255 253 247/.94);color:#4a3426;box-shadow:0 8px 20px -10px rgb(0 0 0/.5),inset 0 0 0 2px #f2d9b8;font:800 15px/1 system-ui,sans-serif;animation:w3-pocket .3s ease-out both}
-@keyframes w3-pocket{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.world3d .w3-pocket{animation:none}}
+/* KONO's island in 3D (World3D): a full-screen scene with controls drawn like it, cream paper and brown ink.
+   Loaded with it. */
+dialog.world3d{--ink:#7a4130;--paper:#fff8e8;--honey:#ffcb57;position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#a9cfe6;color:#5a3226;overflow:hidden;font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+dialog.world3d::backdrop{background:#a9cfe6}
+.world3d .w3-canvas{display:block;outline:0;width:100%;height:100%;touch-action:none}
+.world3d :is(.w3-close,.w3-pocket,.w3-favor,.w3-say,.w3-act,.w3-failed){border:2.5px solid var(--ink);background:var(--paper);color:#5a3226;box-shadow:0 4px 0 rgb(122 65 48/.45)}
+.world3d .w3-failed{position:absolute;inset:auto 20px 50% 20px;margin:0;padding:16px;border-radius:20px;text-align:center;font-weight:700;font-size:16px;line-height:1.45}
+.world3d .w3-close{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;min-height:44px;padding:0 17px;border-radius:22px 20px 23px 19px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.world3d .w3-top{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:grid;justify-items:end;gap:10px;max-width:calc(100vw - 150px)}
+.world3d .w3-pocket{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;padding:0 15px 0 11px;border-radius:20px 23px 19px 22px;font-weight:800;font-size:17px;animation:w3-in .3s ease-out both}
+.world3d .w3-pocket span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.world3d .w3-favor{display:flex;align-items:center;gap:4px;padding:5px 5px 5px 16px;border-radius:22px 19px 23px 20px;background:#fff0c4;animation:w3-in .3s ease-out both}
+.world3d .w3-favor p{display:grid;gap:5px;margin:0;font-size:15px;line-height:1.2}
+.world3d .w3-dots{display:flex;gap:5px}
+.world3d .w3-dots i{width:13px;height:13px;border:2px solid var(--ink);border-radius:50%;background:var(--paper)}
+.world3d .w3-dots i.is-got{background:#ef7f6d}
+.world3d .w3-favor button{width:44px;height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);font:700 24px/1 system-ui,sans-serif;cursor:pointer}
+.world3d .w3-say-spot{position:absolute;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 8px);width:min(470px,calc(100vw - 560px));transform:translateX(-50%);pointer-events:none}
+.world3d .w3-say{position:relative;margin:0;padding:15px 20px;border-radius:24px 21px 26px 20px;font-weight:600;font-size:17px;line-height:1.42;text-wrap:pretty;animation:w3-in .25s ease-out both}
+.world3d .w3-say b{position:absolute;top:-17px;left:18px;padding:5px 13px 6px;border:2.5px solid var(--ink);border-radius:14px 16px 13px 15px;background:var(--honey);font-weight:800;font-size:14px;line-height:1;transform:rotate(-2deg)}
+@keyframes w3-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.world3d .w3-stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom));width:122px;height:122px;border:2.5px solid rgb(122 65 48/.85);border-radius:50%;background:rgb(255 248 232/.6);box-shadow:inset 0 0 0 9px rgb(255 248 232/.45);touch-action:none;display:grid;place-items:center;cursor:grab}
+.world3d .w3-knob{width:56px;height:56px;border:2.5px solid var(--ink);border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 0 14%,#ffe3bd 15%);box-shadow:0 4px 0 rgb(122 65 48/.45);transition:transform .06s linear;pointer-events:none}
+.world3d .w3-act{position:absolute;right:22px;bottom:max(26px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;max-width:58vw;min-height:72px;padding:0 6px 0 20px;border-radius:38px 40px 37px 41px;font-family:inherit;font-weight:800;font-size:16px;line-height:1.2;text-align:right;cursor:pointer}
+.world3d .w3-act-key{display:grid;place-items:center;flex:none;width:58px;height:58px;border:2.5px solid var(--ink);border-radius:50%;background:var(--honey);font-weight:900;font-size:25px;line-height:1;box-shadow:inset 0 -5px 0 rgb(214 137 34/.55)}
+.world3d .w3-act:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 rgb(122 65 48/.45)}
+.world3d .w3-act:disabled{cursor:default;opacity:1;background:rgb(255 248 232/.88);color:#765244}
+.world3d .w3-act:disabled .w3-act-key{background:#efe0c8;box-shadow:none;color:#765244}
+.world3d :is(.w3-act,.w3-close,.w3-favor button):focus-visible{outline:3px solid #2f6fd0;outline-offset:3px}
+/* Room for the words above the stick and the button when the screen is narrow */
+@media (max-width:1000px){.world3d .w3-say-spot{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 140px);width:min(470px,calc(100vw - 32px))}}
+@media (max-width:560px){.world3d .w3-stick{left:14px;width:106px;height:106px}.world3d .w3-act{right:14px;font-size:14.5px;min-height:66px}.world3d .w3-act-key{width:52px;height:52px;font-size:22px}.world3d .w3-say-spot{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 122px)}.world3d .w3-say{font-size:16px}}
+/* A phone on its side: little height, so the words sit between the controls */
+@media (max-height:480px){.world3d .w3-say-spot{bottom:14px;width:min(400px,calc(100vw - 440px))}.world3d .w3-say{font-size:14.5px;padding:11px 14px}}
+@media (prefers-reduced-motion:reduce){.world3d .w3-knob{transition:none}.world3d :is(.w3-say,.w3-pocket,.w3-favor){animation:none}}

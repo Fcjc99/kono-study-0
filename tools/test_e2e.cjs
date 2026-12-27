@@ -3598,6 +3598,8 @@ test('The 3D island opens full screen from KONO, has the walk controls (or says 
  await view.locator('.w3-canvas, .w3-failed').first().waitFor()
  if(!(await view.locator('.w3-failed').count())){
   await view.getByRole('button',{name:/Nothing in reach|Talk to /}).waitFor()
+  // The island has the focus, so Space is the action button and never presses Close
+  await page.keyboard.press('Space');assert.equal(await view.count(),1,'Space leaves the island open')
   await page.keyboard.down('ArrowLeft');await page.waitForTimeout(600);await page.keyboard.up('ArrowLeft')
  }
  await page.keyboard.press('Escape');await view.waitFor({state:'detached'})

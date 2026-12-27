@@ -4,6 +4,7 @@ import * as THREE from 'three'
  * worn paths, stone, thatch, wood, fur), in the warm storybook colours of the island on the KONO page. */
 
 export type Paint='leaf'|'fur'|'thatch'|'wood'|'stone'|'plaster'
+export type Season='spring'|'summer'|'autumn'|'winter'
 type Pt=readonly [number,number]
 const dice=(seed:number)=>{let v=seed;return ()=>{v=(v*16807)%2147483647;return v/2147483647}}
 /** A lighter, sunnier or deeper, cooler version of a colour, as an artist would mix it. */
@@ -50,10 +51,16 @@ export function surface(kind:Paint,color:number){
 }
 
 /** The top of the island seen from above, `span` world units across: mottled grass (or snow) with worn paths. */
-export function ground(span:number,winter:boolean,paths:Pt[][],small:boolean){
+const GRASS:Record<Season,{base:number;shades:string[];rim:string}>={
+ spring:{base:0xb6d873,shades:['#d6e68c','#9ac766','#c3dc7c','#86b85d'],rim:'#a9b55c'},
+ summer:{base:0xb9d168,shades:['#d3de7d','#9fc058','#c6d76f','#8db350'],rim:'#b7a857'},
+ autumn:{base:0xcfc066,shades:['#e4d483','#b7ab52','#d9c76d','#a89c49'],rim:'#b18a4c'},
+ winter:{base:0xf3f5fc,shades:['#ffffff','#dfe6f6','#e9edfa','#d3dcf1'],rim:'#c9cfe6'},
+}
+export function ground(span:number,season:Season,paths:Pt[][],small:boolean){
  const S=small?1024:2048,k=S/span,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d')!,r=dice(41)
  const at=(v:number)=>(v+span/2)*k
- const base=winter?0xf3f5fc:0xb9d168,shades=winter?['#ffffff','#dfe6f6','#e9edfa','#d3dcf1']:['#d3de7d','#9fc058','#c6d76f','#8db350']
+ const winter=season==='winter',{base,shades,rim}=GRASS[season]
  g.fillStyle='#'+new THREE.Color(base).getHexString();g.fillRect(0,0,S,S);g.lineCap='round'
  for(let i=0;i<420;i++){g.globalAlpha=.2;g.fillStyle=shades[i%4];g.beginPath();g.ellipse(r()*S,r()*S,(.4+r()*1.3)*k,(.2+r()*.5)*k,(r()-.5)*.8,0,7);g.fill()}
  // Tufts, dabbed on a few blades at a time
@@ -62,11 +69,14 @@ export function ground(span:number,winter:boolean,paths:Pt[][],small:boolean){
  tufts(winter?1500:8500,.75)
  // Paths: worn in with uneven edges, a darker rim, footworn strokes and pebbles
  const walk=(draw:(x:number,y:number)=>void,step:number)=>{for(const p of paths){const curve=new THREE.CatmullRomCurve3(p.map(([x,z])=>new THREE.Vector3(x,0,z))),n=Math.ceil(curve.getLength()/step);for(let i=0;i<=n;i++){const v=curve.getPoint(i/n);draw(at(v.x),at(v.z))}}}
- const [rim,sand,pale,mark]=winter?['#c9cfe6','#e3dfe6','#f1edf0','#c4c2d6']:['#b7a857','#ecc98d','#f8dfae','#cf9f68']
+ const [sand,pale,mark]=winter?['#e3dfe6','#f1edf0','#c4c2d6']:['#ecc98d','#f8dfae','#cf9f68']
  g.globalAlpha=1;g.fillStyle=rim;walk((x,y)=>{g.beginPath();g.ellipse(x+(r()-.5)*.24*k,y+(r()-.5)*.2*k,(.62+r()*.14)*k,(.52+r()*.12)*k,0,0,7);g.fill()},.16)
  g.fillStyle=sand;walk((x,y)=>{g.beginPath();g.ellipse(x+(r()-.5)*.2*k,y+(r()-.5)*.16*k,(.53+r()*.1)*k,(.44+r()*.1)*k,0,0,7);g.fill()},.14)
  for(let pass=0;pass<3;pass++)walk((x,y)=>{const px=x+(r()-.5)*.95*k,py=y+(r()-.5)*.75*k,l=(.08+r()*.22)*k;g.globalAlpha=.7;g.strokeStyle=r()<.62?pale:mark;g.lineWidth=(.025+r()*.05)*k;g.beginPath();g.moveTo(px-l/2,py);g.quadraticCurveTo(px,py-.03*k,px+l/2,py);g.stroke()},.13)
  walk((x,y)=>{if(r()<.55)return;const side=r()<.5?-1:1,px=x+side*(.5+r()*.16)*k,py=y+(r()-.5)*.4*k,s=(.05+r()*.06)*k;g.globalAlpha=1;g.fillStyle=winter?'#a9abc4':'#a98a68';g.beginPath();g.ellipse(px,py+s*.25,s*1.15,s*.8,0,0,7);g.fill();g.fillStyle=winter?'#eceaf2':'#efe0c4';g.beginPath();g.ellipse(px-s*.1,py-s*.1,s*.95,s*.6,0,0,7);g.fill()},.3)
+ // What the season drops: blossom petals, or a scatter of leaves
+ const litter=season==='spring'?['#ffd9e2','#fbeef0','#f7b9c8']:season==='autumn'?['#d9713f','#e6a53f','#c2553a','#efc45a']:[]
+ if(litter.length)for(let i=0;i<620;i++){const x=r()*S,y=r()*S,l=(.05+r()*.05)*k;g.save();g.translate(x,y);g.rotate(r()*6);g.globalAlpha=.9;g.fillStyle=litter[i%litter.length];g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-l*.8,l,0);g.quadraticCurveTo(0,l*.8,-l,0);g.fill();g.restore()}
  g.globalAlpha=1;const t=finish(c);t.anisotropy=8;t.repeat.set(1/span,1/span);t.offset.set(.5,.5);return t
 }
 
