@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {friendFigure} from './friends'
+import {friendFigure,type Kit} from './friends'
+import {outfitFigure} from './outfits'
 import {batch,type Pooled} from './batch'
 import {around,blade,ground,skyPainting,surface,tone,type Paint,type Season} from './paint'
 
@@ -20,6 +21,8 @@ export type WorldOptions={
  canvas:HTMLCanvasElement;phase:Phase;season:Season;still:boolean;friends:WorldFriend[]
  /** KONO's fur, matching the colour it wears (the paint shop) */
  fur:number
+ /** What KONO is wearing (store/konoWardrobe), or null */
+ outfit:string|null
  /** What the button would do here (null: nothing), and whether it can be pressed yet */
  onNear:(label:string|null,ready:boolean)=>void
  /** A line to show; `who` is empty for what KONO does */
@@ -32,6 +35,10 @@ export type WorldOptions={
  onPocket:(pocket:Record<string,number>)=>void
  /** KONO stepped into the sailboat */
  onSail:()=>void
+ /** KONO went in at the cottage door */
+ onHome:()=>void
+ /** The first picture is on the screen */
+ onReady:()=>void
  /** Something happened worth a sound */
  onMoment:(what:Moment)=>void
 }
@@ -41,7 +48,9 @@ type Tree={x:number;z:number;r:number;o:THREE.Group;fruit:THREE.Group[];kind:str
 type Pickup={o:THREE.Object3D;x:number;z:number;kind:string;y:number;floor:number;vy:number;gone:number;favor?:boolean;drift?:number}
 type Puff={o:THREE.Mesh;life:number}
 type Walker={id:string;name:string;at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number;mark:THREE.Mesh;joy:number;hiding:boolean;gifted:boolean;guest?:boolean;side:number;trip:number}
-type Thing={kind:'item';item:Pickup}|{kind:'tree';tree:Tree}|{kind:'found';w:Walker}|{kind:'gift';w:Walker;fruit:string}|{kind:'talk';w:Walker}|{kind:'cast'}|{kind:'sail'}|{kind:'rest'}|{kind:'reel'}
+type Thing={kind:'item';item:Pickup}|{kind:'tree';tree:Tree}|{kind:'found';w:Walker}|{kind:'gift';w:Walker;fruit:string}|{kind:'talk';w:Walker}|{kind:'cast'}|{kind:'sail'}|{kind:'home'}|{kind:'rest'}|{kind:'reel'}
+/** Where a tap sent KONO, and what to do on arriving */
+type Goal={at:Vec;want:object|string|null;reach:number;left:number;side:number}
 type Line={at:number;bite:number;state:'wait'|'bite'}
 
 const R=11,BEACH=1.7,CURVE=0.0058
@@ -60,6 +69,7 @@ const aboutTerrace=(kx:number,kz:number)=>PLATEAU.map(p=>({x:PLATEAU_C.x+(p.x-PL
 const TERRACE=aboutTerrace(.9,.88),BANK=aboutTerrace(1.12,1.3),STEPS={x:-.4,half:.8,low:-1.9,high:-3.6}
 const onSteps=(p:Vec)=>Math.abs(p.x-STEPS.x)<STEPS.half-.12&&p.z<STEPS.low&&p.z>STEPS.high-.9
 const heightAt=(p:Vec)=>onSteps(p)?PLATEAU_TOP*Math.min(1,(STEPS.low-p.z)/(STEPS.low-STEPS.high)):inside(p,TERRACE)?PLATEAU_TOP:onJetty(p)?0:SAND*Math.min(1,Math.max(0,(Math.hypot(p.x,p.z)/islandR(Math.atan2(p.z,p.x),1)-R-.05)/.6))
+const DOOR={x:4.75,z:-2.18}
 const REST={x:-5.75,z:3.35}
 const POND={x:4.3,z:4.8,rx:1.75,rz:1.25}
 const PATHS=[[[-.2,9.6],[-.5,6.4],[.1,3.6],[-.4,.6],[-.4,-2.2]],[[-.3,-.1],[2.4,.3],[5.1,-1.7]],[[-.3,6.6],[1.6,7.7],[3.9,10.1]],[[0,2.9],[-2.2,2.3],[-4.3,2.9]]] as const
@@ -140,6 +150,9 @@ export class World{
  private rod=new THREE.Group()
  private bob=new THREE.Group()
  private joy=0
+ private goal:Goal|null=null
+ private flag!:THREE.Mesh
+ private shown=false
  private resting=false
  private cup!:THREE.Object3D
  private boat=new THREE.Group()
@@ -184,7 +197,32 @@ export class World{
   this.raf=requestAnimationFrame(this.tick)
  }
 
- setSteer(x:number,y:number){this.steer={x,y}}
+ setSteer(x:number,y:number){this.steer={x,y};if(x||y)this.goal=null}
+ /** A tap on the picture (0 to 1 across and down): KONO walks there, or up to what was tapped and does what the
+  * button would. */
+ tap(u:number,v:number){
+  const el=this.renderer.domElement,w=el.clientWidth,h=el.clientHeight
+  // What's under the finger: compare with where each thing is drawn, curve of the world included
+  const on=(x:number,y:number,z:number)=>{const f=this.focus,dz=z-f.z,dx=(x-f.x)*.35,p=new THREE.Vector3(x,y-(dz*dz+dx*dx)*CURVE,z).project(this.camera);return Math.hypot((p.x+1)/2*w-u*w,(1-p.y)/2*h-v*h)}
+  let best:{d:number;at:Vec;want:object|string;reach:number}|null=null
+  const offer=(d:number,at:Vec,want:object|string,reach:number)=>{if(d<52&&(!best||d<best.d))best={d,at,want,reach}}
+  for(const f of this.walkers)if(!f.hiding)offer(on(f.at.x,heightAt(f.at)+.7,f.at.z)*.85,f.at,f,1)
+  for(const i of this.items)if(!i.gone)offer(on(i.x,i.y+.1,i.z),i,i,.5)
+  for(const t of this.trees)if(t.fruit.length)offer(on(t.x,t.o.position.y+1.4,t.z)*.8,t,t,t.r+.5)
+  offer(on(DOOR.x,.6,DOOR.z),{x:DOOR.x-.35,z:DOOR.z+.7},'home',.3);offer(on(REST.x,.1,REST.z)*.8,{x:REST.x+1.2,z:REST.z},'rest',.4)
+  offer(on(this.boat.position.x,.6,this.boat.position.z)*.8,{x:jx*(R*jr+1.6),z:jz*(R*jr+1.6)},'sail',.3)
+  const hit=best as {at:Vec;want:object|string;reach:number}|null
+  let at=hit?.at??null
+  if(!at){
+   // Follow the line of sight until it meets the curved ground
+   const o=this.camera.position.clone(),dir=new THREE.Vector3(u*2-1,1-v*2,.5).unproject(this.camera).sub(o).normalize(),p=o.clone()
+   for(let i=0;i<700&&!at;i++){p.addScaledVector(dir,.08);const dz=p.z-this.focus.z,dx=(p.x-this.focus.x)*.35,q={x:p.x,z:p.z};if(p.y<=heightAt(q)-(dz*dz+dx*dx)*CURVE)at=q}
+   if(!at||Math.hypot(at.x,at.z)>R+6)return
+  }
+  this.goal={at,want:hit?.want??null,reach:hit?.reach??.15,left:12,side:Math.random()<.5?-1:1}
+  if(this.line||this.resting)this.idle=0
+  if(!hit){this.flag.position.set(at.x,heightAt(at)+.06,at.z);this.flag.userData.at=performance.now()}
+ }
  /** The favor KONO is helping with: its things appear on the island (or the friend runs off to hide). */
  setFavor(f:WorldFavor|null){
   if(f?.friend===this.favor?.friend&&f?.kind===this.favor?.kind)return
@@ -228,6 +266,7 @@ export class World{
   }else if(th.kind==='gift'){const w=th.w,f=th.fruit;this.pocket[f]--;if(!this.pocket[f])delete this.pocket[f];w.gifted=true;w.talkUntil=now+4000;this.face2(w)
    this.o.onPocket({...this.pocket});this.o.onMoment('gift');this.cheer(w.id);this.o.onSay(w.name,GIFT[Math.floor(Math.random()*GIFT.length)].replace('$',f==='apple'?'An apple':'A peach'))
   }else if(th.kind==='cast'){k.yaw=Math.atan2(jx,jz);this.line={at:now,bite:now+1600+Math.random()*2600,state:'wait'};this.o.onMoment('cast');this.o.onSay('','KONO cast a line. Wait for the float to dip…')
+  }else if(th.kind==='home'){this.o.onMoment('gift');this.o.onHome()
   }else if(th.kind==='sail'){this.o.onSail()
   }else if(th.kind==='rest'){this.resting=true;const cold=this.o.season==='winter';k.at={x:REST.x+(cold?0:.05),z:REST.z+(cold?-1.1:.45)};k.yaw=cold?0:.12
    const seats=cold?[[-1.3,.1],[1.3,.1],[.95,-1.1]]:[[-1.45,.5],[1.55,.7],[.1,-1.35]];let any=false
@@ -343,8 +382,8 @@ export class World{
    // The flat top is its own finely divided sheet: the world's curve moves corners, so a few big triangles would sag
    geo.clearGroups();for(const k of ['position','normal','uv']){const a=geo.attributes[k];geo.setAttribute(k,new THREE.BufferAttribute((a.array as Float32Array).slice(from*a.itemSize),a.itemSize))}
    const m=new THREE.Mesh(geo,side);m.position.y=y-depth-bevel;m.receiveShadow=true;m.castShadow=true;s.add(m)
-   const RINGS=14,n=pts.length,v:number[]=[],t:number[]=[],idx:number[]=[]
-   for(let j=0;j<=RINGS;j++)for(const p of pts){const f=j/RINGS,x=c.x+(p.x-c.x)*f,z=c.z+(p.z-c.z)*f;v.push(x,y,z);t.push(x,-z)}
+   const lip=topMat===grass?[[.38,.05],[.7,.23]]:[],RINGS=14+lip.length,n=pts.length,v:number[]=[],t:number[]=[],idx:number[]=[]
+   for(let j=0;j<=RINGS;j++)for(const p of pts){const f=Math.min(1,j/14),[out,drop]=j>14?lip[j-15]:[0,0],len=Math.hypot(p.x-c.x,p.z-c.z),x=c.x+(p.x-c.x)*(f+out*bevel/len),z=c.z+(p.z-c.z)*(f+out*bevel/len);v.push(x,y-drop*bevel+(out?.02:0),z);t.push(x,-z)}
    for(let j=0;j<RINGS;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;idx.push(a,b,b+n,a,b+n,a+n)}
    const top=new THREE.BufferGeometry();top.setAttribute('position',new THREE.Float32BufferAttribute(v,3));top.setAttribute('uv',new THREE.Float32BufferAttribute(t,2));top.setIndex(idx.reverse());top.computeVertexNormals()
    if(top.attributes.normal.getY(n*3)<0){top.setIndex(idx.reverse());top.computeVertexNormals()}
@@ -615,15 +654,18 @@ export class World{
   const body=this.mesh(new THREE.SphereGeometry(.52,32,22),cream,{paint:'fur',behind:.5,glow:warm});body.scale.set(1.04,.92,1);body.position.y=.52;kb.add(body)
   // Shaggy fur all round (never over its face), a little peak on top, and a paw at each side
   const coat:THREE.BufferGeometry[]=[],mid=new THREE.Vector3(0,.52,0)
-  for(const d of around(150)){if(d.y<-.7||d.z>.45&&Math.abs(d.x)<.8&&d.y<.78)continue
+  // What it wears lies on the fur, so the tufts underneath are left out
+  const worn=this.o.outfit??'',under=(d:THREE.Vector3)=>worn==='ghost'?d.y>-.45:worn==='frankenstein'?d.y>.5:/beanie|chef|gradcap|crown|partyhat|sunhat|wizard|witch/.test(worn)?d.y>(worn==='partyhat'?.72:.48):/band|ears|muffs/.test(worn)?d.y>-.1&&Math.abs(d.z)<.26:false
+  for(const d of around(150)){if(under(d)||d.y<-.7||d.z>.45&&Math.abs(d.x)<.8&&d.y<.78)continue
    coat.push(blade(mid.clone().add(new THREE.Vector3(d.x*.5,d.y*.44,d.z*.48)),d.clone().add(new THREE.Vector3((rnd()-.5)*.3,d.y>.8?.1:-.55,0)),d,.15+rnd()*.05,.06,.8))}
-  for(const [x,l] of [[-.055,.17],[.01,.25],[.07,.16]] as const)coat.push(blade(new THREE.Vector3(x,.96,0),new THREE.Vector3(x*4+.1,1,.1),new THREE.Vector3(0,1,.4),l,.06,.9))
+  if(!worn||/^(bow|flowers)$/.test(worn))for(const [x,l] of [[-.055,.17],[.01,.25],[.07,.16]] as const)coat.push(blade(new THREE.Vector3(x,.96,0),new THREE.Vector3(x*4+.1,1,.1),new THREE.Vector3(0,1,.4),l,.06,.9))
   const fur=this.mesh(mergeGeometries(coat),cream,{paint:'fur',ink:.03,behind:.5,glow:warm});kb.add(fur);for(const g of coat)g.dispose()
   for(const px of [-1,1]){const paw=this.mesh(new THREE.SphereGeometry(.135,16,12),tone(cream,.1).getHex(),{ink:.018,glow:warm});paw.scale.set(.9,1.05,.95);paw.position.set(px*.5,.4,.2);kb.add(paw);paws.push(paw)}
   this.face(kb,.6,.475,.19,.088)
   for(const mx of [-1,1]){const lip=this.mesh(new THREE.TorusGeometry(.036,.012,6,12,Math.PI),0x2a2228,{shadow:false});lip.rotation.z=Math.PI;lip.position.set(mx*.036,.5,.515);kb.add(lip)}
   for(const fx of [-.2,.2]){const f=this.mesh(new THREE.SphereGeometry(.13,14,10),0xf2a93a);f.scale.set(1.15,.55,1.35);f.position.set(fx,.06,.14);kb.add(f);feet.push(f)}
   {const cup=new THREE.Group(),mug=this.mesh(new THREE.CylinderGeometry(.095,.075,.14,16),0xfffdf6,{ink:.016});cup.add(mug);const h=this.mesh(new THREE.SphereGeometry(.026,8,6),0xe2574c,{ink:false,shadow:false});h.position.z=.085;cup.add(h);const tea=this.mesh(new THREE.CylinderGeometry(.08,.08,.01,14),0xc98a4c,{ink:false,shadow:false});tea.position.y=.068;cup.add(tea);cup.position.set(0,.33,.62);cup.visible=false;kb.add(cup);this.cup=cup}
+  if(this.o.outfit)kb.add(outfitFigure(this.o.outfit,this.kit))
   k.add(kb);this.add(k,0,0,1.5);this.inkW=.04
   this.kono={group:k,body:kb,paws,feet,at:{x:0,z:1.5},yaw:0,step:0,y:0}
 
@@ -637,6 +679,7 @@ export class World{
   })
   this.inkW=.04
 
+  this.flag=new THREE.Mesh(new THREE.RingGeometry(.26,.36,30).rotateX(-Math.PI/2),bend(new THREE.MeshBasicMaterial({color:0xfffdf0,transparent:true,opacity:0,depthWrite:false})));this.flag.renderOrder=1;s.add(this.flag)
   // The pointer round KONO's feet towards the favor, and the fishing rod and float
   {const a=new THREE.Shape();a.moveTo(0,.3);a.lineTo(.2,-.12);a.quadraticCurveTo(0,-.02,-.2,-.12);a.closePath();const g=new THREE.ExtrudeGeometry(a,{depth:.05,bevelEnabled:true,bevelSize:.03,bevelThickness:.02,bevelSegments:2}).rotateX(-Math.PI/2).rotateY(Math.PI);g.scale(.8,.8,.8);this.arrow=this.mesh(g,0xffc94d,{glow:.3,ink:.022,shadow:false});this.arrow.visible=false;s.add(this.arrow)}
   {const pole=this.mesh(new THREE.CylinderGeometry(.018,.035,1.7,7),0xb9814f,{ink:.014});pole.position.set(.5,.95,.75);pole.rotation.x=.95;this.rod.add(pole);this.rod.visible=false;k.add(this.rod)
@@ -681,8 +724,9 @@ export class World{
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace
   const m=new THREE.Mesh(new THREE.PlaneGeometry(.75,.75),bend(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})));m.renderOrder=3;m.visible=false;this.scene.add(m);return m
  }
+ private kit:Kit={mesh:(geo,c,o)=>this.mesh(geo,c,o),clump:(l,c,w,into)=>this.clump(l,c,w,into),face:(o,y,z,gap,r,cheeks)=>this.face(o,y,z,gap,r,cheeks)}
  private figure(id:string){
-  const g=friendFigure(id,{mesh:(geo,c,o)=>this.mesh(geo,c,o),clump:(l,c,w,into)=>this.clump(l,c,w,into),face:(o,y,z,gap,r,cheeks)=>this.face(o,y,z,gap,r,cheeks)})
+  const g=friendFigure(id,this.kit)
   g.scale.setScalar(1.12);return g
  }
  private nameTag(name:string){
@@ -722,9 +766,19 @@ export class World{
   this.keepPace(gap)
   const k=this.kono,still=this.o.still
   // KONO walks where the stick points, turning to face the way it goes, with a little hop in its step
-  const len=Math.hypot(this.steer.x,this.steer.y)
+  const go=this.goal;let pull=this.steer
+  if(go){
+   const dx=go.at.x-k.at.x,dz=go.at.z-k.at.z,d=Math.hypot(dx,dz),th=this.thing;go.left-=dt;pull={x:0,y:0}
+   const there=!!th&&(th.kind===go.want||(th.kind==='item'&&th.item===go.want)||(th.kind==='tree'&&th.tree===go.want)||((th.kind==='talk'||th.kind==='gift')&&th.w===go.want))
+   if(there){this.goal=null;this.act()}
+   else if(d<=go.reach||go.left<0)this.goal=null
+   else{const way=Math.atan2(dx,dz),turn=[0,.45,.9,1.4,1.9,2.4].map(a=>way+a*go.side).find(a=>this.open({x:k.at.x+Math.sin(a)*.22,z:k.at.z+Math.cos(a)*.22}))
+    if(turn===undefined)this.goal=null
+    else{const v=Math.min(1,Math.max(.35,d/.5));pull={x:Math.sin(turn)*v,y:Math.cos(turn)*v}}}
+  }
+  const len=Math.hypot(pull.x,pull.y)
   if(len>.15){
-   const sx=this.steer.x/Math.max(1,len),sz=this.steer.y/Math.max(1,len),step=4*dt
+   const sx=pull.x/Math.max(1,len),sz=pull.y/Math.max(1,len),step=Math.min(4*dt,go?Math.hypot(go.at.x-k.at.x,go.at.z-k.at.z):9)
    const tryAt=(p:Vec)=>this.open(p)&&(k.at=p,true)
    void(tryAt({x:k.at.x+sx*step,z:k.at.z+sz*step})||tryAt({x:k.at.x+sx*step,z:k.at.z})||tryAt({x:k.at.x,z:k.at.z+sz*step}))
    const want=Math.atan2(sx,sz);let d=want-k.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));k.yaw+=still?d:d*Math.min(1,dt*12)
@@ -796,8 +850,9 @@ export class World{
   else if(who?.hiding)thing={kind:'found',w:who}
   else if(who&&(!thing||nearD<=1.1&&!(thing.kind==='item'&&thing.item.favor)))thing=fruit&&!who.mark.visible&&who.mark.userData.met&&!who.gifted?{kind:'gift',w:who,fruit}:{kind:'talk',w:who}
   else if(!thing&&onJetty(k.at)&&alongJetty(k.at)>R*jr+.7)thing={kind:alongJetty(k.at)>R*jr+2.5?'cast':'sail'}
+  else if(!thing&&Math.hypot(k.at.x-DOOR.x,k.at.z-DOOR.z)<1.15)thing={kind:'home'}
   else if(!thing&&Math.hypot(k.at.x-REST.x,k.at.z-REST.z)<1.75)thing={kind:'rest'}
-  const label=!thing?(this.line?'Wait for a bite…':this.resting?'Walk to get up':null):thing.kind==='item'?(thing.item.drift?'Catch the ':'Pick up the ')+thing.item.kind:thing.kind==='tree'?'Shake the tree':thing.kind==='found'?'Found you, '+thing.w.name+'!':thing.kind==='gift'?'Give '+thing.w.name+(thing.fruit==='apple'?' an apple':' a peach'):thing.kind==='sail'?'Sail to the Lantern Isles':thing.kind==='rest'?(this.o.season==='winter'?'Sit by the fire':'Have a picnic'):thing.kind==='cast'?'Cast a line':thing.kind==='reel'?'Reel it in!':'Talk to '+thing.w.name
+  const label=!thing?(this.line?'Wait for a bite…':this.resting?'Walk to get up':null):thing.kind==='item'?(thing.item.drift?'Catch the ':'Pick up the ')+thing.item.kind:thing.kind==='tree'?'Shake the tree':thing.kind==='found'?'Found you, '+thing.w.name+'!':thing.kind==='gift'?'Give '+thing.w.name+(thing.fruit==='apple'?' an apple':' a peach'):thing.kind==='home'?'Go inside':thing.kind==='sail'?'Sail to the Lantern Isles':thing.kind==='rest'?(this.o.season==='winter'?'Sit by the fire':'Have a picnic'):thing.kind==='cast'?'Cast a line':thing.kind==='reel'?'Reel it in!':'Talk to '+thing.w.name
   this.thing=thing
   if(label!==this.nearLabel){this.nearLabel=label;this.o.onNear(label,!!thing)}
   // While KONO helps with a favor, a little arrow at its feet points to the nearest of what's left
@@ -815,6 +870,7 @@ export class World{
   this.camera.lookAt(this.focus.x,this.focus.y+.4,this.focus.z-(narrow?5.5:1.6)*near_)
   bendUniform.value.set(this.focus.x,this.focus.z,CURVE)
   this.water.uniforms.uTime.value=now/1000
+  {const e=(now-((this.flag.userData.at as number|undefined)??-1e4))/600;this.flag.visible=e<1;if(e<1){this.flag.scale.setScalar(still?1:1.35-e*.6);(this.flag.material as THREE.MeshBasicMaterial).opacity=.95*(1-e)}}
   // Blinks, swaying trees, drifting clouds, butterflies and fireflies
   for(const b of this.blinkers){const left=b.next-now,shut=left<0&&left>-130||(b===this.blinkers[0]&&glad);for(const e of b.eyes)e.scale.y=(e.userData.sy as number)*(shut?.12:1);if(left<=-130)b.next=now+2200+Math.random()*3800}
   if(!still){
@@ -824,7 +880,7 @@ export class World{
    for(const p of this.smoke){const u=(t*.16+(p.userData.p as number))%1;p.position.set(5.6+.65+Math.sin(u*4+t*.3)*.18+u*.5,3.45+u*1.9,-3.5);p.scale.setScalar(Math.sin(Math.min(1,u*1.08)*Math.PI)*1.5+.01);(p.material as THREE.MeshBasicMaterial).opacity=.92}
    this.boat.position.y=-.5+Math.sin(t*1.1)*.05;this.boat.rotation.z=Math.sin(t*.8)*.05
    this.flames.forEach((f,i)=>f.scale.set(1+Math.sin(t*9+i)*.08,1+Math.sin(t*11+i*2)*.14,1))
-   for(const g of this.gulls){const a=t*.11+g.p;g.o.position.set(Math.cos(a)*(15+g.p),5.4+Math.sin(t*.7+g.p)*.5,-7+Math.sin(a)*(10+g.p));g.o.rotation.y=-a;for(const c of g.o.children)if(c.userData.wing)c.rotation.z=(c.userData.wing as number)*(.12+Math.sin(t*4.5+g.p)*.38*Math.max(0,Math.sin(t*.6+g.p)))}
+   for(const g of this.gulls){const a=t*.11+g.p;g.o.position.set(Math.cos(a)*(15+g.p),5.4+Math.sin(t*.7+g.p)*.5,-17+Math.sin(a)*(8+g.p));g.o.rotation.y=-a;for(const c of g.o.children)if(c.userData.wing)c.rotation.z=(c.userData.wing as number)*(.12+Math.sin(t*4.5+g.p)*.38*Math.max(0,Math.sin(t*.6+g.p)))}
    for(const f of this.koi){const a=t*.35+f.p;f.o.position.x=POND.x+Math.cos(a)*POND.rx*.58;f.o.position.z=POND.z+Math.sin(a)*POND.rz*.55;f.o.rotation.y=Math.atan2(-Math.sin(a)*POND.rx,Math.cos(a)*POND.rz)+Math.sin(t*6+f.p)*.15}
    for(const f of this.flutter){const a=t*.5+f.p;f.o.position.set(f.c.x+Math.cos(a)*f.r,f.y+.5+Math.sin(t*2.3+f.p)*.18,f.c.z+Math.sin(a*1.3)*f.r);f.o.rotation.y=-a;const flap=Math.sin(t*16+f.p)*.9;f.wings[0].rotation.z=-flap;f.wings[1].rotation.z=flap}
    for(const w of this.walkers)if(!w.step)w.body.scale.set(1.12,1.12+Math.sin(t*2.2+w.rest)*.02,1.12)
@@ -837,5 +893,6 @@ export class World{
    for(let i=0;i<a.length;i+=3){a[i+1]-=dt*((this.o.season==='winter'?1.1:.7)+(i%7)*.08);a[i]+=Math.sin(now/900+i)*dt*(this.o.season==='winter'?.2:.9);if(a[i+1]<-.4){a[i+1]=14+Math.random()*2;a[i]=this.focus.x+(Math.random()-.5)*44;a[i+2]=this.focus.z+(Math.random()-.5)*44}}
    p.needsUpdate=true}
   this.renderer.render(this.scene,this.camera)
+  if(!this.shown){this.shown=true;this.o.onReady()}
  }
 }

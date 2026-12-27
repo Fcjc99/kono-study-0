@@ -33,3 +33,8 @@ dialog.world3d::backdrop{background:#a9cfe6}
 /* A phone on its side: little height, so the words sit between the controls */
 @media (max-height:480px){.world3d .w3-say-spot{bottom:14px;width:min(400px,calc(100vw - 440px))}.world3d .w3-say{font-size:14.5px;padding:11px 14px}}
 @media (prefers-reduced-motion:reduce){.world3d .w3-knob{transition:none}.world3d :is(.w3-say,.w3-pocket,.w3-favor){animation:none}}
+.world3d .w3-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#fbeed2}
+.world3d .w3-loading img{width:132px;height:132px;object-fit:contain;image-rendering:pixelated;animation:w3-hop .7s ease-in-out infinite alternate}
+.world3d .w3-loading p{margin:0;font-weight:800;font-size:19px;color:#5a3226}
+@keyframes w3-hop{from{transform:none}to{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.world3d .w3-loading img{animation:none}}
