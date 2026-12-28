@@ -25,6 +25,8 @@ type Shown={id:string;item:string;o:THREE.Group;x:number;z:number;r:number}
 
 export const inGarden=(x:number,z:number)=>[GARDEN,FLOWERBED].some(g=>Math.abs(x-g.x)<2&&Math.abs(z-g.z)<1.45)
 /** Built things KONO can do something with, and what the button says. */
+/** Somewhere to sit: how high, and how far below the rope it hangs from. */
+export const SEATS:Partial<Record<string,{up:number;rope?:number}>>={bench:{up:.44},toadstool:{up:.52},swing:{up:.5,rope:1.42},hammock:{up:.56,rope:.5},gazebo:{up:.05}}
 export const USES:Partial<Record<BuildId,string>>={bench:'Sit down',toadstool:'Sit down',swing:'Have a swing',hammock:'Lie back',chimes:'Play a tune',telescope:'Look through it',well:'Listen to the well',gazebo:'Sit in the shade'}
 
 export class Living{
@@ -110,8 +112,10 @@ export class Living{
  /** It hops for joy. */
  greet(w:Wild,now:number){const f=this.friends.find(q=>q.wild===w);if(f)f.hop=now}
  /** How far a swing or hammock has swung; further with someone in it. */
- rider:string|null=null
- swayOf(id:string,t:number){const b=this.built.find(q=>q.id===id);return this.h.still||!b?0:Math.sin(t*(this.rider===id?1.9:1.3)+b.x)*(this.rider===id?.34:.1)}
+ riders=new Set<string>()
+ swayOf(id:string,t:number){const b=this.built.find(q=>q.id===id);return this.h.still||!b?0:Math.sin(t*(this.riders.has(id)?1.9:1.3)+b.x)*(this.riders.has(id)?.34:.1)}
+ /** Where someone sitting on this is right now, swinging with it. */
+ seatAt(id:string,t:number){const b=this.built.find(q=>q.id===id),s=b&&SEATS[b.item];if(!b||!s)return null;const yaw=b.o.rotation.y,a=s.rope?this.swayOf(id,t):0,out=s.rope?-Math.sin(a)*s.rope:b.item==='bench'?.04:0;return {x:b.x+Math.sin(yaw)*out,z:b.z+Math.cos(yaw)*out,yaw,up:s.up+(s.rope?(1-Math.cos(a))*s.rope:0)}}
  private place(q:Shown,x:number,z:number){q.x=x;q.z=z;q.o.position.set(x,this.h.heightAt({x,z}),z)}
  /** Is something built in the way here? */
  blocked(p:Vec,margin:number,but?:string){return this.built.some(b=>b.r>0&&b.id!==but&&Math.hypot(p.x-b.x,p.z-b.z)<b.r+margin)}

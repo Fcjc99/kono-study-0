@@ -3,8 +3,8 @@
 // throttled, and an unreadable care log never stops a plan from opening.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript')
 const root=path.resolve(__dirname,'..')
-const mod={exports:{}}
-vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'src/store/konoCare.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:mod,exports:mod.exports,Date,Math,Number,Set,Array,Object,JSON,Infinity})
+const load=file=>{const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'src/store',file+'.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:m,exports:m.exports,require:id=>load(id.replace('./','')).exports,Date,Math,Number,Set,Array,Object,JSON,Infinity});return m}
+const mod=load('konoCare')
 const {careMood,forageId,isForaged,pantry,careMeters,restedAt,restedFor,addCareEvent,readCareState,treatFor,isAwayVisit,bedtime,nightOf,favoriteSnack,fedLine,FLOOR,TREAT_DAYS,ALL_TREATS,tasted,tasteEventId,tasteLine,nextPlayAt,PLAY_EVERY_MS}=mod.exports
 let passed=0
 const test=(name,fn)=>{fn();passed++;console.log('PASS '+name)}

@@ -1,8 +1,9 @@
 // Life on the 3D island (src/store/islandLife.ts): the garden, fish, gathering and building rules, and reading what was kept.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript')
-const store={};const module_={exports:{}}
-vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/store/islandLife.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:module_,exports:module_.exports,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v}},JSON,Math,Object,Array,Number,Set})
-const L=module_.exports,same=(a,b,m)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,m)
+const store={},cache={},ls={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}}
+const load=file=>{const full=path.join(__dirname,'..',file);if(cache[full])return cache[full].exports;const m=cache[full]={exports:{}}
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync(full,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,{module:m,exports:m.exports,localStorage:ls,console,Date,Intl,URL,structuredClone,crypto,require:id=>id.startsWith('.')?load(path.relative(path.join(__dirname,'..'),path.resolve(path.dirname(full),id)).replace(/(\.tsx?)?$/,'.ts')):require(id)});return m.exports}
+const L=load('src/store/islandLife.ts'),I=load('src/store/isle.ts'),same=(a,b,m)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,m)
 let n=0;const test=(name,fn)=>{fn();n++;console.log('PASS',name)}
 test('a crop grows by a watering a day and by things finished in the planner, and never wilts',()=>{
  let l=L.plant(L.emptyLife(),0,'strawberry',10);assert.equal(L.plotState(l.plots[0],10,'d1').grown,0)
@@ -71,4 +72,50 @@ test('a sprinkler waters the beds near it once a day',()=>{
  let l=L.plant(L.plant(L.emptyLife(),0,'pumpkin',0),L.VEG,'bell-red',0);l={...l,built:[{id:'s',item:'sprinkler',x:L.GARDEN.x-2.2,z:L.GARDEN.z,turn:0}]};l=L.sprinkle(l,0,'d1');same(l.plots[0].watered,['d1']);same(l.plots[L.VEG].watered,[]);same(L.sprinkle(l,0,'d1'),JSON.parse(JSON.stringify(l)))
 })
 test('a garden kept before the flower bed was dug still opens, with room for flowers',()=>{const r=L.readLife({v:1,plots:[{crop:'radish',base:0,watered:[]},null,null,null,null,null],basket:{},fish:{},found:{},built:[],day:'',gathered:[]});assert.equal(r.plots.length,L.PLOTS);assert.equal(r.plots[0].crop,'radish');assert.equal(r.plots[8],null)})
+const copy=x=>JSON.parse(JSON.stringify(x)),both=(b,l,r)=>copy(I.mergeIsle(b,l,r))
+test('two devices: what each gained or used counts, discoveries are kept, and either order says the same amounts',()=>{
+ const b={...copy(L.emptyLife()),basket:{wood:10,stone:5},found:{'bug:polka':1,tune:4},fish:{'peach-koi':{n:1,best:30}}}
+ const l={...copy(b),basket:{wood:7,stone:5,radish:3},found:{'bug:polka':2,tune:9},fish:{'peach-koi':{n:2,best:44}},day:'2026-07-10',gathered:['tree-1']},r={...copy(b),basket:{wood:14},found:{'bug:polka':1,'relic:key':1,tune:6},fish:{'peach-koi':{n:1,best:30},'old-mossback':{n:1,best:70}},day:'2026-07-10',gathered:['tree-2','letter']}
+ for(const m of [both(b,l,r),both(b,r,l)]){same(Object.entries(m.basket).sort(),[['radish',3],['wood',11]]);same(Object.entries(m.found).sort(),[['bug:polka',2],['relic:key',1],['tune',9]]);same(m.fish['peach-koi'],{n:2,best:44});assert.equal(m.fish['old-mossback'].best,70);same([...m.gathered].sort(),['letter','tree-1','tree-2'])}
+ same(both(b,l,undefined),l,'an older KONO dropping the island never empties it');same(both(b,undefined,r),r);assert.equal(I.mergeIsle(b,undefined,undefined),undefined);same(both(b,b,r),r);same(both(b,l,b),l);same(both(b,l,l),l,'the same change is not counted twice')
+ const next=both(b,{...copy(l),day:'2026-07-11',gathered:['dig-0']},r);assert.equal(next.day,'2026-07-11');same(next.gathered,['dig-0'],'a new day starts afresh')
+})
+test('two devices, one garden: watering adds up, picked stays picked, and two plants in one bed both live',()=>{
+ const P=(crop,base=0,...watered)=>({crop,base,watered}),bed=(...p)=>({...copy(L.emptyLife()),basket:{},plots:Array.from({length:12},(_,i)=>p[i]??null)}),b=bed(P('corn'))
+ same(both(b,bed(P('corn',0,'d1')),bed(P('corn',0,'d2'))).plots[0],P('corn',0,'d1','d2'));assert.equal(both(b,bed(),bed(P('corn',0,'d1'))).plots[0],null);assert.equal(both(b,bed(P('corn',0,'d1')),bed()).plots[0],null)
+ same(both(b,bed(P('radish',5)),bed(P('corn',0,'d1'))).plots[0],P('radish',5));same(both(b,bed(),bed(P('radish',5))).plots[0],P('radish',5))
+ const two=both(bed(),bed(P('radish')),bed(P('tomato')));assert.deepEqual(two.plots.filter(Boolean).map(p=>p.crop).sort(),['radish','tomato']);assert.ok(two.plots.slice(6).every(p=>!p),'vegetables stay in the vegetable garden')
+ const full=x=>bed(...Array.from({length:6},()=>P(x)));same(both(bed(),full('radish'),full('tomato')).basket,{tomato:6},'no room: straight to the basket')
+})
+test('two devices, building: everything built is kept, moves are kept, and what either took down stays down',()=>{
+ const at=(id,x=0)=>({id,item:'fence',x,z:0,turn:0}),l=(...built)=>({...copy(L.emptyLife()),built}),ids=m=>m.built.map(q=>q.id).sort(),b=l(at('a'),at('b'))
+ same(ids(both(b,l(at('a'),at('b'),at('c')),l(at('a'),at('b'),at('d')))),['a','b','c','d']);same(ids(both(b,l(at('a')),l(at('a'),at('b',9),at('d')))),['a','d']);const m=both(b,l(at('a',3),at('b')),l(at('a'),at('b',4)));same(m.built.map(q=>q.x).sort(),[3,4])
+})
+test('a thousand afternoons on two devices, now and then offline: they always end up the same, with nothing lost',()=>{
+ let seed=5;const roll=n=>{seed=(seed*16807)%2147483647;return seed%n};let clash=0
+ const wood=l=>(l.basket.wood??0)+l.built.reduce((a,q)=>a+L.BUILDS.find(k=>k.id===q.item).wood,0)
+ for(let run=0;run<1000;run++){
+  let cloud=copy(L.emptyLife()),got=0;const built=new Set(),down=new Set(),dev=[0,1].map(()=>({mine:copy(cloud),agreed:copy(cloud)}))
+  const sync=d=>{cloud=both(d.agreed,d.mine,cloud);d.mine=copy(cloud);d.agreed=copy(cloud)}
+  for(let i=0;i<40;i++){const who=roll(2),d=dev[who],k=roll(7),day='d'+Math.floor(i/9)
+   if(k<2){const q=L.gather(d.mine,'tree-'+(who*5+roll(5)),'wood',2,day)/* each its own trees: the same tree shaken on both counts once */;if(q!==d.mine)got+=2;d.mine=q}
+   else if(k===2){const id=run+'-'+i,q=L.build(d.mine,id,['fence','bench','signpost'][roll(3)],roll(9),roll(9));if(q!==d.mine)built.add(id);d.mine=q}
+   else if(k===3&&d.mine.built.length&&dev.every(x=>I.sameIsle(x.mine,cloud))){const id=d.mine.built[roll(d.mine.built.length)].id;down.add(id);d.mine=L.unbuild(d.mine,id)}
+   else if(k===4)d.mine=L.plant(d.mine,roll(12),['radish','corn','bell-red'][roll(3)],0)
+   else if(k===5)d.mine=L.water(d.mine,roll(12),0,day)
+   else sync(d)
+  }
+  sync(dev[0]);sync(dev[1]);sync(dev[0]);assert.ok(I.sameIsle(dev[0].mine,dev[1].mine),'both agree');same(dev[0].mine.built.map(q=>q.id).sort(),[...built].filter(id=>!down.has(id)).sort(),'every building')
+  assert.ok(wood(dev[0].mine)>=3+got,'no wood lost');if(wood(dev[0].mine)>3+got)clash++
+ }
+ assert.ok(clash<500)
+})
+test('the plan as a whole: the island never holds up syncing, and comes back as it was saved',()=>{
+ const model=load('src/store/model.ts'),{mergeData}=load('src/store/merge.ts'),care=load('src/store/konoCare.ts'),base=model.normalizeData(model.createFreshData()),pid=base.profiles[0].id
+ const isle=(d,l)=>model.normalizeData({...copy(d),konoCare:{[pid]:{...copy(d.konoCare[pid]??{profileId:pid,log:[]}),isle:l}}}),w=n=>({...copy(L.emptyLife()),basket:{wood:n}})
+ const first=mergeData(base,isle(base,w(5)),isle(base,w(4)));assert.equal(first.conflicts.length,0,'made on both devices');assert.equal(first.data.konoCare[pid].isle.basket.wood,6)
+ const b=isle(base,w(5)),m=mergeData(b,isle(base,w(9)),isle(base,w(2)));assert.equal(m.conflicts.length,0);assert.equal(m.data.konoCare[pid].isle.basket.wood,6);assert.equal(mergeData(b,isle(base,w(9)),base).data.konoCare[pid].isle.basket.wood,9)
+ const l=L.build(L.plant(L.emptyLife(),2,'pumpkin',4),'x','fence',1,1);same(isle(base,l).konoCare[pid].isle,copy(l));same(care.addCareEvent({profileId:pid,log:[],isle:copy(l)},pid,{id:'f',kind:'feed',at:'2026-09-27T12:00:00.000Z',taskId:'x'},new Date('2026-09-27T12:00:00Z')).isle,copy(l),'feeding KONO keeps the island')
+ assert.equal(care.readCareState({log:[],isle:{v:9}},pid).isle,undefined);const odd=care.readCareState({log:[],isle:{v:1,plots:'x',basket:{'':4,wood:-2,'new-thing':3},built:[null,{id:'a',item:'b'}],fish:3}},pid).isle;same(odd.basket,{'new-thing':3},'something from a newer KONO is kept');same(odd.built,[{id:'a',item:'b',x:0,z:0,turn:0}])
+})
 console.log(n+'/'+n+' island life groups passed.')

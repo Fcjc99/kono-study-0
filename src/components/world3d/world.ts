@@ -7,7 +7,7 @@ import {FISH,BUGS} from '../../store/islandLife'
 import {batch} from './batch'
 import {bugFigure,cropFigure,fishFigure} from './lifeFigures'
 import {FLOWERBED,GARDEN,aItem} from '../../store/islandLife'
-import {inGarden,Living,USES,type LifeThing,type LifeView} from './living'
+import {inGarden,Living,SEATS,USES,type LifeThing,type LifeView} from './living'
 import {Gait} from './gait'
 import {around,blade,ground,skyPainting,tone,type Season} from './paint'
 import {Room,type RoomOptions} from './room'
@@ -59,7 +59,7 @@ export type WorldOptions={
 type Obstacle={x:number;z:number;r:number}
 type Tree={x:number;z:number;r:number;o:THREE.Group;fruit:THREE.Group[];kind:string;shake:number}
 type Pickup={o:THREE.Object3D;x:number;z:number;kind:string;y:number;floor:number;vy:number;gone:number;favor?:boolean;drift?:number}
-type Walker={id:string;name:string;at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number;mark:THREE.Mesh;joy:number;hiding:boolean;gifted:boolean;guest?:boolean;side:number;trip:number;eyes:Blinker|null;plan?:'pond';pastime?:{kind:'nap'|'pond';from:number;until:number;edge:Vec;next:number}|null}
+type Walker={id:string;name:string;at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number;mark:THREE.Mesh;joy:number;hiding:boolean;gifted:boolean;guest?:boolean;side:number;trip:number;eyes:Blinker|null;plan?:'pond'|'seat';/** The built thing it's off to sit on */seat?:string;pastime?:{kind:'nap'|'pond'|'sit';seat?:string;from:number;until:number;edge:Vec;next:number}|null}
 type Thing={kind:'item';item:Pickup}|{kind:'tree';tree:Tree}|{kind:'found';w:Walker}|{kind:'gift';w:Walker;fruit:string}|{kind:'talk';w:Walker}|{kind:'cast';where:'sea'|'pond'}|{kind:'life';t:LifeThing}|{kind:'sail'}|{kind:'home'}|{kind:'rest'}|{kind:'reel'}|{kind:'stand'}
 /** How each friend gets about (pace, how high it bounces, how quickly it steps, how far it rocks) and what it does
  * when it has time to itself: a nap where it stands, or a while on the pond */
@@ -296,8 +296,15 @@ export class World extends Studio{
  /** Closer or further away; 1 is the usual view. */
  zoomBy(f:number){if(this.room){this.room.zoomBy(f);return}this.zoom=Math.min(1.3,Math.max(.55,this.zoom*f))}
  /** Whatever a friend was up to by itself, it stops: awake, and back on dry land. */
+ private taken(id:string){return this.seat?.id===id||this.walkers.some(w=>w.pastime?.seat===id)}
+ /** Off to sit on something nearby that's been built, if there's anything free. */
+ private toSeat(w:Walker){
+  const free=this.living.pieces().filter(b=>SEATS[b.item]&&!this.taken(b.id)&&!this.walkers.some(q=>q.plan==='seat'&&q.seat===b.id)&&Math.hypot(b.x-w.at.x,b.z-w.at.z)<9),b=free[Math.floor(Math.random()*free.length)];if(!b)return false
+  const yaw=b.o.rotation.y,to=[0,.8,-.8,1.6,-1.6,Math.PI].map(a=>({x:b.x+Math.sin(yaw+a)*(b.r+.45),z:b.z+Math.cos(yaw+a)*(b.r+.45)})).find(p=>this.open(p,.1));if(!to)return false
+  w.to=to;w.trip=14;w.plan='seat';w.seat=b.id;return true
+ }
  private rouse(w:Walker){
-  if(w.pastime?.kind==='pond'){w.at={...w.pastime.edge};w.to={...w.at}}
+  if(w.pastime&&w.pastime.kind!=='nap'){w.at={...w.pastime.edge};w.to={...w.at};if(w.pastime.seat)this.living.riders.delete(w.pastime.seat)}
   w.pastime=null;w.plan=undefined;if(w.eyes)w.eyes.asleep=false
  }
  private hide(w:Walker){
@@ -343,17 +350,18 @@ export class World extends Studio{
  private use(id:string,item:string){
   const b=this.living.pieces().find(q=>q.id===id),k=this.kono;if(!b)return
   this.gait.stop();this.idle=0
-  if(item==='bench'||item==='toadstool'||item==='swing'||item==='hammock'||item==='gazebo'){this.seat={id,item,back:{...k.at}};k.at={x:b.x,z:b.z};k.yaw=b.o.rotation.y;this.living.rider=id;return}
+  if(SEATS[item]){
+   // A friend already there hops down to make room
+   for(const w of this.walkers)if(w.pastime?.seat===id)this.rouse(w)
+   this.seat={id,item,back:{...k.at}};k.at={x:b.x,z:b.z};k.yaw=b.o.rotation.y;this.living.riders.add(id);return}
   k.yaw=Math.atan2(b.x-k.at.x,b.z-k.at.z);this.joy=performance.now()
  }
- private stand(){const s=this.seat;if(!s)return;this.seat=null;this.living.rider=null;this.kono.at={...s.back};this.nearLabel=''}
+ private stand(){const s=this.seat;if(!s)return;this.seat=null;this.living.riders.delete(s.id);this.kono.at={...s.back};this.nearLabel=''}
  /** How high the seat is, swinging with it. */
  private perch(k:World['kono'],now:number){
-  const s=this.seat,b=s&&this.living.pieces().find(q=>q.id===s.id);if(!s)return 0
-  if(!b){this.stand();return 0}
-  const yaw=b.o.rotation.y,hangs=s.item==='swing'||s.item==='hammock',a=hangs?this.living.swayOf(s.id,now/1000):0,len=s.item==='swing'?1.42:.5,out=-Math.sin(a)*len+(s.item==='bench'?.04:0)
-  k.at={x:b.x+Math.sin(yaw)*out,z:b.z+Math.cos(yaw)*out};k.yaw=yaw
-  return {bench:.44,toadstool:.52,swing:.5,hammock:.56,gazebo:.05}[s.item as 'bench']+(1-Math.cos(a))*len
+  const s=this.seat;if(!s)return 0
+  const at=this.living.seatAt(s.id,now/1000);if(!at){this.stand();return 0}
+  k.at={x:at.x,z:at.z};k.yaw=at.yaw;return at.up
  }
  private face2(w:Walker){w.body.rotation.y=Math.atan2(this.kono.at.x-w.at.x,this.kono.at.z-w.at.z);this.kono.yaw=w.body.rotation.y+Math.PI}
  /** The little things a favor is about. */
@@ -876,10 +884,13 @@ export class World extends Studio{
      // Out over the stones in one hop, round the pond, and back the same way
      p.next+=dt*.55;const a=p.next,x=POND.x+Math.cos(a)*POND.rx*.6,z=POND.z+Math.sin(a)*POND.rz*.55,on=Math.min(1,e/.7,(p.until-now)/700)
      w.at={x:p.edge.x+(x-p.edge.x)*Math.max(0,on),z:p.edge.z+(z-p.edge.z)*Math.max(0,on)};w.body.rotation.y=on<1?Math.atan2(x-p.edge.x,z-p.edge.z)+(e>1?Math.PI:0):Math.atan2(-Math.sin(a)*POND.rx,Math.cos(a)*POND.rz)
+    }else if(p.kind==='sit'){const at=this.living.seatAt(p.seat!,now/1000);if(!at)this.rouse(w);else{w.at={x:at.x,z:at.z};w.body.rotation.y=at.yaw}
     }else if(p.kind==='nap'&&!still&&now>p.next){p.next=now+1500;this.zed(w.at.x+.25,heightAt(w.at)+1.1,w.at.z)}
    }else if(now>w.talkUntil&&!w.hiding){
     const dx=w.to.x-w.at.x,dz=w.to.z-w.at.z,d=Math.hypot(dx,dz)
     if(d<.05){w.step=0;w.rest-=dt;if(w.guest){w.guest=false;w.joy=now;this.heart(w.at.x,w.at.z);w.body.rotation.y=Math.atan2(k.at.x-w.at.x,k.at.z-w.at.z)}if(w.rest<=0&&w.plan==='pond'){w.plan=undefined;w.rest=3;if(!busy&&Math.hypot(w.at.x-POND.x,w.at.z-POND.z)<3.4)w.pastime={kind:'pond',from:now,until:now+16000,edge:{...w.at},next:Math.atan2(w.at.z-POND.z,w.at.x-POND.x)}}
+     else if(w.rest<=0&&w.plan==='seat'){w.plan=undefined;w.rest=2;const at=!busy&&!this.taken(w.seat!)&&this.living.seatAt(w.seat!,0);if(at&&Math.hypot(at.x-w.at.x,at.z-w.at.z)<1.9){w.pastime={kind:'sit',seat:w.seat,from:now,until:now+12000+Math.random()*9000,edge:{...w.at},next:0};this.living.riders.add(w.seat!);w.joy=now}}
+     else if(w.rest<=0&&!busy&&!still&&!this.resting&&!this.building&&Math.random()<.35&&this.toSeat(w))w.rest=0
      else if(w.rest<=0&&!busy&&!still&&!this.resting&&Math.random()<.4){w.rest=2+Math.random()*3
       if(way_.likes==='nap'){w.pastime={kind:'nap',from:now,until:now+9000+Math.random()*7000,edge:{...w.at},next:now+900};if(w.eyes)w.eyes.asleep=true}
       else{const edge={x:POND.x-2.35,z:POND.z-.5};if(this.open(edge)){w.to=edge;w.trip=16;w.plan='pond';w.rest=0}}
@@ -892,7 +903,7 @@ export class World extends Studio{
      else{w.at={x:w.at.x+Math.sin(turn)*st,z:w.at.z+Math.cos(turn)*st};let q=turn-w.body.rotation.y;q=Math.atan2(Math.sin(q),Math.cos(q));w.body.rotation.y+=q*Math.min(1,dt*8);w.step+=dt*way_.beat}}
    }
    const afloat=w.pastime?.kind==='pond',e_=afloat?(now-w.pastime!.from)/700:0,out_=afloat?(w.pastime!.until-now)/700:0
-   const up=heightAt(w.at)+(afloat&&!still?(e_<1?Math.sin(e_*Math.PI)*.55:out_<1&&out_>0?Math.sin(out_*Math.PI)*.55:(this.o.season==='winter'?.06:-.19)+Math.sin(now/500)*.025):0);w.body.position.set(w.at.x,up+bounce+(still?0:Math.abs(Math.sin(w.step))*way_.hop),w.at.z);w.body.rotation.z=still?0:Math.sin(w.step)*way_.rock
+   const sat=w.pastime?.kind==='sit'?this.living.seatAt(w.pastime.seat!,now/1000)?.up??0:0,up=heightAt(w.at)+sat+(afloat&&!still?(e_<1?Math.sin(e_*Math.PI)*.55:out_<1&&out_>0?Math.sin(out_*Math.PI)*.55:(this.o.season==='winter'?.06:-.19)+Math.sin(now/500)*.025):0);w.body.position.set(w.at.x,up+bounce+(still?0:Math.abs(Math.sin(w.step))*way_.hop),w.at.z);w.body.rotation.z=still?0:Math.sin(w.step)*way_.rock
    w.tag.position.set(w.at.x,up+(w.body.userData.tall as number)*1.12+.42+bounce,w.at.z);w.tag.visible=!w.hiding;w.mark.position.set(w.at.x,up+(w.body.userData.tall as number)*1.12+.95+(still?0:Math.sin(now/300)*.06),w.at.z)
    const d=Math.hypot(w.at.x-k.at.x,w.at.z-k.at.z);if(w.hiding){if(d<1.5){near=w;nearD=0}}else if(d<nearD){nearD=d;near=w}
   }

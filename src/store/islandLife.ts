@@ -1,9 +1,11 @@
 /** Life on KONO's 3D island (components/world3d): the vegetable garden, fish and bugs KONO has met,
  * things it has dug up and cooked, and what has been built out of doors.
  *
- * Kept on this device only, one entry for each plan ('kono-isle:<plan>'), apart from the account's data: nothing
- * there changes, and losing this entry only empties the 3D island's garden. In keeping with KONO's promises, nothing
- * wilts, breaks or runs out for being away, and none of it costs or earns coins. */
+ * Kept with the account (store/isle), and on this device for each plan ('kono-isle:<plan>') so it opens at once and
+ * works offline; components/world3d/useIsle keeps the two together. In keeping with KONO's promises, nothing wilts,
+ * breaks or runs out for being away, and none of it costs or earns coins. */
+import {readIsle,type Isle} from './isle'
+
 
 // ── The garden ──────────────────────────────────────────────────────────────────────────────────
 /** A crop is ready after `need` growths. A growth is a watering (once a day) or a thing finished in the planner. */
@@ -228,7 +230,7 @@ export function unbuild(l:IslandLife,id:string):IslandLife{const it=l.built.find
 export const aItem=(id:string)=>{const n=itemName(id);return (/^[aeiou]/.test(n)?'an ':'a ')+n}
 export const itemName=(id:string,n=1)=>{const c=crop(id);return c?(n===1?c.name:c.many):id}
 
-const KEY='kono-isle:'
+const KEY='kono-isle:',AGREED='kono-isle-agreed:'
 /** Reads what was kept, dropping anything it doesn't know. */
 export function readLife(raw:unknown):IslandLife{
  const o=(raw&&typeof raw==='object'?raw:{}) as Partial<IslandLife>,e=emptyLife(),count=(n:unknown)=>typeof n==='number'&&Number.isFinite(n)&&n>0?Math.min(9999,Math.floor(n)):0,num=(n:unknown)=>typeof n==='number'&&Number.isFinite(n)
@@ -239,8 +241,11 @@ export function readLife(raw:unknown):IslandLife{
   basket:Object.fromEntries(Object.entries(o.basket??{}).filter(([k,n])=>known.has(k)&&count(n)).map(([k,n])=>[k,count(n)])),
   fish:Object.fromEntries(Object.entries(o.fish??{}).filter(([k,c])=>FISH.some(f=>f.id===k)&&count(c?.n)).map(([k,c])=>[k,{n:count(c.n),best:count(c.best)}])),
   found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||k==='tune'||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
-  built:(Array.isArray(o.built)?o.built:[]).filter(b=>b&&typeof b.id==='string'&&BUILDS.some(q=>q.id===b.item)&&num(b.x)&&num(b.z)).slice(0,BUILT_MAX).map(b=>({id:b.id,item:b.item,x:b.x,z:b.z,turn:num(b.turn)?b.turn:0})),
+  built:(Array.isArray(o.built)?o.built:[]).filter(b=>b&&typeof b.id==='string'&&BUILDS.some(q=>q.id===b.item)&&num(b.x)&&num(b.z)).slice(0,BUILT_MAX*2).map(b=>({id:b.id,item:b.item,x:b.x,z:b.z,turn:num(b.turn)?b.turn:0})),
   day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,60):[]}
 }
 export function loadLife(plan:string):IslandLife{try{return readLife(JSON.parse(localStorage.getItem(KEY+plan)??'null'))}catch{return emptyLife()}}
+/** What this device and the account last agreed the island was (nothing yet: it has never been with the account). */
+export function loadAgreed(plan:string):Isle|undefined{try{return readIsle(JSON.parse(localStorage.getItem(AGREED+plan)??'null'))}catch{return undefined}}
+export function saveAgreed(plan:string,l:Isle|undefined){try{if(l)localStorage.setItem(AGREED+plan,JSON.stringify(l));else localStorage.removeItem(AGREED+plan)}catch{/* as below */}}
 export function saveLife(plan:string,l:IslandLife){try{localStorage.setItem(KEY+plan,JSON.stringify(l))}catch{/* a full or closed store: this visit still works */}}

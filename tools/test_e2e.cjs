@@ -9,7 +9,8 @@ const ARTIFACTS=path.join(ROOT,'test-results','e2e')
 
 function startServer(){
  if(!fs.existsSync(path.join(ROOT,'dist','client','index.html')))throw new Error('No production build found. Run `npm run build` first.')
- const proc=spawn(process.execPath,[path.join(ROOT,'node_modules','vite','bin','vite.js'),'preview','--port',String(PORT),'--strictPort'],{cwd:ROOT,stdio:'pipe'})
+ // Shards each preview the same finished build on a port of their own, which Vite otherwise takes for a mistake
+ const proc=spawn(process.execPath,[path.join(ROOT,'node_modules','vite','bin','vite.js'),'preview','--port',String(PORT),'--strictPort','--bypass-lock'],{cwd:ROOT,stdio:'pipe'})
  let output='',exited=null
  proc.stdout.on('data',data=>{output+=data});proc.stderr.on('data',data=>{output+=data})
  proc.on('exit',code=>{exited=code})
@@ -1787,7 +1788,7 @@ async function plannerMenu(page,name){const menu=page.locator('details.planner-m
 const cornerOf=page=>page.getByRole('dialog',{name:'KONO’s corner'})
 const openCorner=async page=>{const d=cornerOf(page);if(!await d.isVisible())await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:'Open KONO’s corner'}).click();await d.waitFor();return d}
 const closeCorner=async page=>{const d=cornerOf(page);if(await d.isVisible()){await d.getByRole('button',{name:'Close dialog'}).click();await d.waitFor({state:'detached'})}}
-const waitFor=async(check,message)=>{for(let i=0;i<60;i++){if(check())return;await new Promise(r=>setTimeout(r,250))}assert.fail(message)}
+const waitFor=async(check,message)=>{for(let i=0;i<60;i++){if(await check())return;await new Promise(r=>setTimeout(r,250))}assert.fail(message)}
 async function openWeekPlanner(page){
  await go(page,'Planner')
  await page.getByRole('region',{name:'Plan with KONO'}).getByRole('button',{name:'Plan my week'}).click()
@@ -3651,8 +3652,8 @@ test('KONO’s house in 3D: in at the cottage door, Decorate moves, resizes, tur
  await page.keyboard.press('Escape');await view.waitFor({state:'detached'})
 })
 /** Alice's 3D island: opens it, reads and seeds what this device keeps for it, and walks KONO about from the bag. */
-async function isle3d(context,page,seed){
- const cloud=fakeCloud(),errors=[],key='kono-isle:'+cloud.users.alice.plan.data.activeProfileId;page.on('pageerror',e=>errors.push(e.message))
+async function isle3d(context,page,seed,cloud=fakeCloud()){
+ const errors=[],key='kono-isle:'+cloud.users.alice.plan.data.activeProfileId;page.on('pageerror',e=>errors.push(e.message))
  await page.clock.setFixedTime(new Date('2026-07-10T11:00:00'))
  await signInAs(context,cloud,'alice')
  const view=page.getByRole('dialog',{name:'KONO’s island in 3D'}),act=view.locator('.w3-act'),axeIn=()=>page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')})
@@ -3702,6 +3703,20 @@ test('Wild friends, new flower colors and the chime stones: a flower box between
  for(const n of await page.evaluate(()=>window.__tune.slice(0,2)))await stones.getByRole('group',{name:'The stones'}).getByRole('button').nth(n).click()
  await until(l=>l.found.tune===2,'the tune was never kept')
  assert.deepEqual(errors,[])
+})
+test('One island on two devices: what this device had before goes to the account, a second device opens the same island, both build at once and both keep everything, and syncing never stops to ask',async({context,page})=>{
+ const cloud=fakeCloud(),me=cloud.users.alice.plan.data.activeProfileId,isle=()=>cloud.users.alice.plan.data.konoCare?.[me]?.isle,at=(id,item,x,z)=>({id,item,x,z,turn:0})
+ const phone=await isle3d(context,page,{basket:{wood:6,stone:4},found:{'bug:polka':1},built:[at('p1','lantern',-1.5,4.2)]},cloud);if(!phone.ready)return
+ await waitFor(()=>isle()?.built.length===1&&isle().basket.wood===6,'the island never reached the account')
+ const other=await context.browser().newContext({serviceWorkers:'block',viewport:{width:1280,height:900}})
+ try{
+  const desk=await isle3d(other,await other.newPage(),undefined,cloud);await waitFor(async()=>(await desk.kept())?.built.length===1,'the second device never got the island')
+  const build=async(d,name)=>{const bag=await d.openBag();await bag.getByRole('button',{name:'Build',exact:true}).click();const yard=d.view.getByRole('region',{name:'Build on the island'});await yard.getByRole('button',{name}).click();return yard}
+  await (await build(desk,/^Build picket fence/)).getByRole('button',{name:'Stone lantern, on the island'}).waitFor()
+  await build(phone,/^Build signpost/)
+  await waitFor(()=>isle().built.length===3,'something built was lost on the way');assert.deepEqual(isle().built.map(b=>b.item).sort(),['fence','lantern','signpost']);assert.equal(isle().basket.wood,3,'6 wood, less 1 and 2');assert.equal(isle().found['bug:polka'],1)
+  assert.equal(await page.getByText('Two copies need your attention').count(),0);assert.deepEqual([...phone.errors,...desk.errors],[])
+ }finally{await other.close()}
 })
 test('Walk mode: you steer KONO round the island with the arrow keys, the camera follows it, the action button names what is in reach, and at night KONO is asleep',async({context,page})=>{
  const cloud=fakeCloud()
