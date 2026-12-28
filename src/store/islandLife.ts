@@ -214,6 +214,9 @@ export function gather(l:IslandLife,source:string,item:'wood'|'stone',n:number,t
 export const note=(l:IslandLife,id:string):IslandLife=>({...l,found:{...l.found,[id]:(l.found[id]??0)+1}})
 /** Marks something as done for today (a dug patch, the letter). */
 export const doneToday=(l:IslandLife,source:string,today:string):IslandLife=>{const d=gatheredFrom(l,today);return d.has(source)?l:{...l,day:today,gathered:[...d,source]}}
+/** A tune played back on the chime stones: the longest is kept, and five notes earns some stardust once a day. */
+export const TUNE_PRIZE=5
+export const playTune=(l:IslandLife,n:number,today:string):IslandLife=>{const kept=n>(l.found.tune??0)?{...l,found:{...l.found,tune:n}}:l;return n>=TUNE_PRIZE&&!gatheredFrom(l,today).has('tune')?wish(doneToday(kept,'tune',today)):kept}
 export const wish=(l:IslandLife):IslandLife=>({...l,basket:add(l.basket,'stardust',1)})
 export const meet=(l:IslandLife,id:string,cm:number):IslandLife=>{const was=l.fish[id];return {...l,fish:{...l.fish,[id]:{n:(was?.n??0)+1,best:Math.max(was?.best??0,cm)}}}}
 const pay=(k:Record<string,number>,b:Buildable,sign:number)=>add(add(add(k,'wood',sign*b.wood),'stone',sign*b.stone),'stardust',sign*(b.stardust??0))
@@ -235,7 +238,7 @@ export function readLife(raw:unknown):IslandLife{
   plots:e.plots.map((_,i)=>{const p=Array.isArray(o.plots)?o.plots[i]:null;return p&&crop(p.crop)&&num(p.base)&&Array.isArray(p.watered)?{crop:p.crop,base:p.base,watered:p.watered.filter(d=>typeof d==='string').slice(-20)}:null}),
   basket:Object.fromEntries(Object.entries(o.basket??{}).filter(([k,n])=>known.has(k)&&count(n)).map(([k,n])=>[k,count(n)])),
   fish:Object.fromEntries(Object.entries(o.fish??{}).filter(([k,c])=>FISH.some(f=>f.id===k)&&count(c?.n)).map(([k,c])=>[k,{n:count(c.n),best:count(c.best)}])),
-  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
+  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||k==='tune'||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
   built:(Array.isArray(o.built)?o.built:[]).filter(b=>b&&typeof b.id==='string'&&BUILDS.some(q=>q.id===b.item)&&num(b.x)&&num(b.z)).slice(0,BUILT_MAX).map(b=>({id:b.id,item:b.item,x:b.x,z:b.z,turn:num(b.turn)?b.turn:0})),
   day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,60):[]}
 }

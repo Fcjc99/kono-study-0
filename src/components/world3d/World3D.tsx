@@ -15,8 +15,9 @@ import {christmasTime,clampSpot,FURNITURE,SIZES} from '../../store/konoFurniture
 import {uid} from '../../store/model'
 import Decorator from './Decorator'
 import {BagPic,BugPic,DishPic,FishPic,ItemPic,RelicPic,WildPic} from './drawings'
+import ChimeGame from './ChimeGame'
 import {BagDrawer,BuildDrawer,CookDrawer,SeedDrawer} from './IslandPanels'
-import {biteOf,build,cook,cropOf,digUp,doneToday,gather,gatheredFrom,letterFor,loadLife,meet,note,pick as pickCrop,plant,plotState,saveLife,take,unbuild,water,wish,CROPS,hello,isFlower,mixAt,sprinkle,wildHere,itemName,type IslandLife,type WildId} from '../../store/islandLife'
+import {biteOf,build,cook,cropOf,digUp,doneToday,gather,gatheredFrom,letterFor,loadLife,meet,note,pick as pickCrop,plant,plotState,saveLife,take,unbuild,water,wish,CROPS,hello,isFlower,playTune,TUNE_PRIZE,mixAt,sprinkle,wildHere,itemName,type IslandLife,type WildId} from '../../store/islandLife'
 import Loading from './Loading'
 import type {RoomLook} from './room'
 import {World,type LifeEvent,type Moment,type Phase} from './world'
@@ -95,7 +96,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
  const goOut=()=>{decorate(false);setInside(false)}
  // ── Life on the island (store/islandLife): garden, fish, bugs, digging, cooking, letters, building ──
  const [life,setLife]=useState<IslandLife>(()=>loadLife(plan)),newestLife=useRef(life)
- const [sheet,setSheet]=useState<'bag'|'seeds'|'cook'|'build'|null>(null),[bed,setBed]=useState(0),[picked3,setPicked3]=useState<string|null>(null),[star,setStar]=useState(false)
+ const [sheet,setSheet]=useState<'bag'|'seeds'|'cook'|'build'|'chimes'|null>(null),[bed,setBed]=useState(0),[picked3,setPicked3]=useState<string|null>(null),[star,setStar]=useState(false)
  const live3=useCallback((f:(l:IslandLife)=>IslandLife)=>{const next=f(newestLife.current);if(next!==newestLife.current){newestLife.current=next;setLife(next);saveLife(plan,next)}return next},[plan])
  const night=phase==='night',winter=seasonAt(now.getMonth())==='winter'
  const views=life.plots.map(p=>{const v=plotState(p,finished,today);return p&&v?{...v,crop:p.crop}:null}),tell=(line:string,pic?:ReactNode)=>setSay({who:'',line,pic})
@@ -121,7 +122,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   else if(e.kind==='wild'){const was=l.found['wild:'+e.wild.id],next=live3(q=>hello(q,e.wild,finished,today)),g=e.wild.gives,wet=next.plots.filter((p,i)=>p!==l.plots[i]).length;haptic('success');gameSound('win',sound)
    setSay({who:e.wild.name,line:(was?'':e.wild.says+' ')+('item' in g?'It has something for you: '+g.n+' '+itemName(g.item,g.n)+'.':wet?'It watered '+wet+(wet===1?' bed':' beds')+' for you.':'It would water your garden, but nothing is thirsty.'),pic:<WildPic id={e.wild.id}/>})}
   else if(e.kind==='use'){
-   if(e.item==='chimes'){haptic('tap');[0,2,4,2,5,4,2,0].forEach((n,i)=>window.setTimeout(()=>gameSound('score',sound,n),i*210));setSay({who:'',line:'Plink, plonk, plink! KONO knows one tune, and this is it.'})}
+   if(e.item==='chimes'){haptic('tap');setSay(null);setSheet('chimes')}
    else if(e.item==='telescope')setSay({who:'',line:night?['There’s a star out there shaped like a radish.','KONO counted forty-one stars, then lost its place.','Someone far away is looking back. KONO waved.'][Math.floor(Math.random()*3)]:['A ship? No, a very determined duck.','You can see the Lantern Isles from here. Just.','KONO is looking through the wrong end again.'][Math.floor(Math.random()*3)]})
    else if(e.item==='well')setSay({who:'',line:['The well said “hello” back.','Drip. Drop. Drip. Very good advice.','KONO’s reflection waved first.'][Math.floor(Math.random()*3)]})
    else{ok('place');setSay(null)}
@@ -261,6 +262,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   {star&&!inside&&!sheet&&<><i className="w3-star" aria-hidden="true"/><button type="button" className="w3-wish" onClick={()=>{setStar(false);live3(wish);haptic('success');gameSound('win',sound);world.current?.cheer('');tell('You made a wish. A little stardust drifted down.',<ItemPic id="stardust" size={46}/>)}}>A shooting star! Make a wish</button></>}
   <div className="w3-say-spot" role="status">{say&&<p key={say.who+say.line} className="w3-say">{say.who&&<b>{say.who}</b>}{say.pic?<span className="w3-say-with">{say.pic}<span>{say.line}</span></span>:say.line}</p>}</div>
   {!inside&&sheet==='seeds'&&<SeedDrawer life={life} bed={bed} close={()=>openSheet(null)} onPlant={id=>{const c=CROPS.find(q=>q.id===id)!;live3(q=>plant(q,bed,id,finished));gameSound('place',sound);openSheet(null);tell('KONO planted '+c.many+'. Give them some water!')}}/>}
+  {!inside&&sheet==='chimes'&&<ChimeGame best={life.found.tune??0} sound={sound} close={()=>openSheet(null)} onTune={n=>{const had=gatheredFrom(newestLife.current,today).has('tune');live3(q=>playTune(q,n,today));world.current?.cheer('');if(n===TUNE_PRIZE&&!had){haptic('success');tell('What a tune! A little stardust fell out of the sky.',<ItemPic id="stardust" size={46}/>)}}}/>}
   {!inside&&sheet==='cook'&&<CookDrawer life={life} close={()=>openSheet(null)} onCook={d=>{live3(q=>cook(q,d));haptic('success');gameSound('big',sound);openSheet(null);for(const f of friends)world.current?.cheer(f.id);tell(d.name+' for everyone! '+d.says,<DishPic id={d.id}/>)}}/>}
   {!inside&&sheet==='build'&&<BuildDrawer life={life} picked={picked3} close={()=>openSheet(null)} onPick={pick3} onBuild={b=>{const at=world.current?.freeSpot(b.r);if(!at){tell('There’s no room just here. Take KONO somewhere with more space.');return}const id=uid('isle');live3(q=>build(q,id,b.id,at.x,at.z));haptic('tap');gameSound('big',sound);pick3(id)}}
    onTurn={()=>{gameSound('place',sound);live3(q=>({...q,built:q.built.map(b=>b.id===picked3?{...b,turn:(b.turn+Math.PI/4)%(Math.PI*2)}:b)}))}} onDown={()=>{gameSound('place',sound);live3(q=>unbuild(q,picked3??''));pick3(null)}}/>}

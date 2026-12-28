@@ -66,6 +66,7 @@ test('wild friends move in when everything they want is close together, and give
  const twig=L.WILD.find(w=>w.id==='twiglet'),moss=L.WILD.find(w=>w.id==='mossbun');let l=L.hello(L.emptyLife(),twig,0,'d1');assert.equal(l.basket.wood,6);assert.equal(l.found['wild:twiglet'],1);assert.equal(L.hello(l,twig,0,'d1'),l);assert.equal(L.hello(l,twig,0,'d2').basket.wood,9)
  for(const i of [0,1,2])l=L.plant(l,i,'pumpkin',0);l=L.hello(l,moss,0,'d1');assert.equal(l.plots.filter(p=>p&&p.watered.length).length,2)
 })
+test('the longest tune is kept, and five notes earns stardust once a day',()=>{let l=L.playTune(L.emptyLife(),3,'d1');assert.equal(l.found.tune,3);assert.equal(l.basket.stardust,undefined);l=L.playTune(l,5,'d1');assert.equal(l.basket.stardust,1);l=L.playTune(l,6,'d1');assert.equal(l.basket.stardust,1);assert.equal(l.found.tune,6);l=L.playTune(l,2,'d2');assert.equal(l.found.tune,6);assert.equal(L.playTune(l,5,'d2').basket.stardust,2);assert.equal(L.readLife(JSON.parse(JSON.stringify(l))).found.tune,6)})
 test('a sprinkler waters the beds near it once a day',()=>{
  let l=L.plant(L.plant(L.emptyLife(),0,'pumpkin',0),L.VEG,'bell-red',0);l={...l,built:[{id:'s',item:'sprinkler',x:L.GARDEN.x-2.2,z:L.GARDEN.z,turn:0}]};l=L.sprinkle(l,0,'d1');same(l.plots[0].watered,['d1']);same(l.plots[L.VEG].watered,[]);same(L.sprinkle(l,0,'d1'),JSON.parse(JSON.stringify(l)))
 })
