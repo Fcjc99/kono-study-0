@@ -1,6 +1,6 @@
 import {useState,type ReactNode} from 'react'
-import {BUGS,BUILDS,canBuild,canCook,CROPS,DIGS,DISHES,FISH,gatheredFrom,itemName,plotState,RELICS,type Buildable,type Built,type CropId,type Dish,type IslandLife} from '../../store/islandLife'
-import {BugPic,BuildPic,DishPic,FishPic,ItemPic,JobPic,RelicPic} from './drawings'
+import {BUGS,BUILDS,canBuild,canCook,CROPS,DIGS,canPlant,DISHES,FISH,gatheredFrom,isFlower,VEG,WILD,itemName,plotState,RELICS,type Buildable,type Built,type CropId,type Dish,type IslandLife} from '../../store/islandLife'
+import {BugPic,BuildPic,WildPic,DishPic,FishPic,ItemPic,JobPic,RelicPic} from './drawings'
 import type {Place} from './world'
 
 /** The drawers for life on the 3D island: the bag (what to do today, the basket, the journal), choosing seeds,
@@ -11,9 +11,10 @@ function Drawer({label,title,close,children,done='Close'}:{label:string;title:Re
 const BASICS=['wood','stone','stardust']
 const Need=({n,of,id}:{n:number;of:number;id:string})=><span className={'w3-need'+(of<n?' is-short':'')}><ItemPic id={id} size={22}/>{n}</span>
 
-export function SeedDrawer({onPlant,close}:{onPlant:(id:CropId)=>void;close:()=>void}){
- return <Drawer label="Choose what to plant" title="What shall we plant?" close={close} done="Not now"><ul className="w3-strip">{CROPS.map(c=><li key={c.id}><button type="button" className="w3-tall" aria-label={'Plant '+c.many+'. Ready after '+c.need+' waterings or finished tasks'} onClick={()=>onPlant(c.id)}><ItemPic id={c.id} size={50}/><small>{c.many[0].toUpperCase()+c.many.slice(1)}</small><em>{c.note}</em><span className="w3-dots" aria-hidden="true">{Array.from({length:c.need},(_,i)=><i key={i}/>)}</span></button></li>)}</ul>
-  <p className="w3-hint">Each dot is one watering (once a day) or one thing you finish in your planner.</p></Drawer>
+export function SeedDrawer({life,bed,onPlant,close}:{life:IslandLife;bed:number;onPlant:(id:CropId)=>void;close:()=>void}){
+ const flowers=bed>=VEG,left=CROPS.filter(c=>c.from&&!canPlant(life,VEG,c)).length
+ return <Drawer label="Choose what to plant" title={flowers?'Which puffbell?':'What shall we plant?'} close={close} done="Not now"><ul className="w3-strip">{CROPS.filter(c=>canPlant(life,bed,c)).map(c=><li key={c.id}><button type="button" className="w3-tall" aria-label={'Plant '+c.many+'. Ready after '+c.need+' waterings or finished tasks'} onClick={()=>onPlant(c.id)}><ItemPic id={c.id} size={50}/><small>{c.many[0].toUpperCase()+c.many.slice(1)}</small><em>{c.note}</em><span className="w3-dots" aria-hidden="true">{Array.from({length:c.need},(_,i)=><i key={i}/>)}</span></button></li>)}</ul>
+  <p className="w3-hint">{flowers&&left?'Two colors side by side can make a new one. '+left+' still to find!':'Each dot is one watering (once a day) or one thing you finish in your planner.'}</p></Drawer>
 }
 
 export function CookDrawer({life,onCook,close}:{life:IslandLife;onCook:(d:Dish)=>void;close:()=>void}){
@@ -25,19 +26,20 @@ export function BuildDrawer({life,picked,onBuild,onPick,onTurn,onDown,close}:{li
  return <Drawer label="Build on the island" close={close} done="Done" title={sel?<span className="w3-tools" role="group" aria-label={'Change the '+name(sel).toLowerCase()}><b>{name(sel)}</b><button type="button" onClick={onTurn}>Turn</button><button type="button" onClick={onDown}>Take down</button></span>:life.built.length?'Drag what you’ve built to move it.':'Pick something to build.'}>
   <ul className="w3-strip">{BUILDS.map(b=>{const can=canBuild(life,b);return <li key={b.id}><button type="button" className="w3-tall" disabled={!can} onClick={()=>onBuild(b)} aria-label={'Build '+b.name.toLowerCase()+': '+[b.wood&&b.wood+' wood',b.stone&&b.stone+' stone',b.stardust&&b.stardust+' stardust'].filter(Boolean).join(', ')+(can?'':', not enough yet')}><BuildPic id={b.id}/><small>{b.name}</small><span className="w3-needs">{b.wood>0&&<Need id="wood" n={b.wood} of={life.basket.wood??0}/>}{b.stone>0&&<Need id="stone" n={b.stone} of={life.basket.stone??0}/>}{!!b.stardust&&<Need id="stardust" n={b.stardust} of={life.basket.stardust??0}/>}</span></button></li>})}
    {life.built.length>0&&<li className="w3-gap" aria-hidden="true"/>}{life.built.map(b=><li key={b.id}><button type="button" aria-pressed={b.id===picked} aria-label={name(b)+', on the island'} onClick={()=>onPick(b.id===picked?null:b.id)}><BuildPic id={b.item}/><small>{name(b)}</small></button></li>)}</ul>
-  <p className="w3-hint">You have {life.basket.wood??0} wood and {life.basket.stone??0} stone. Shake trees and chip rocks for more. Taking something down gives it all back.</p></Drawer>
+  <p className="w3-hint">You have {life.basket.wood??0} wood and {life.basket.stone??0} stone. Shake trees and chip rocks for more. Taking something down gives it all back. Some things, built close together, bring a wild friend: KONO’s journal has clues.</p></Drawer>
 }
 
 type Tab='today'|'basket'|'journal'
-export function BagDrawer({life,finished,today,trees,favors,winter,onGo,onBuild,close}:{life:IslandLife;finished:number;today:string;trees:number;favors:number;winter:boolean;onGo:(p:Place)=>void;onBuild:()=>void;close:()=>void}){
+export function BagDrawer({life,finished,today,trees,favors,wild,winter,onGo,onBuild,close}:{life:IslandLife;finished:number;today:string;trees:number;favors:number;/** Wild friends about who haven't been said hello to today */wild:string[];winter:boolean;onGo:(p:Place)=>void;onBuild:()=>void;close:()=>void}){
  const [tab,setTab]=useState<Tab>('today'),done=gatheredFrom(life,today),plots=life.plots.map(p=>plotState(p,finished,today)),count=(k:string)=>[...done].filter(d=>d.startsWith(k)).length
- const thirsty=plots.filter(p=>p?.thirsty).length,ready=plots.filter(p=>p?.ready).length,empty=plots.filter(p=>!p).length,dug=count('dig-')
+ const thirsty=plots.filter(p=>p?.thirsty).length,ready=plots.filter(p=>p?.ready).length,at:Place=(plots.findIndex(p=>ready?p?.ready:p?.thirsty))>=VEG?'flowers':'garden',empty=plots.filter(p=>!p).length,dug=count('dig-')
  const jobs:{pic:string;text:string;ok:boolean;go?:Place}[]=[
-  ready?{pic:'sunflower',text:ready+(ready===1?' bed is':' beds are')+' ready to pick',ok:false,go:'garden'}:thirsty?{pic:'sunflower',text:thirsty+(thirsty===1?' bed wants':' beds want')+' water',ok:false,go:'garden'}:empty===plots.length?{pic:'sunflower',text:'Plant something in the garden',ok:false,go:'garden'}:{pic:'sunflower',text:'The garden is happy',ok:true,go:'garden'},
+  ready?{pic:'sunflower',text:ready+(ready===1?' bed is':' beds are')+' ready to pick',ok:false,go:at}:thirsty?{pic:'sunflower',text:thirsty+(thirsty===1?' bed wants':' beds want')+' water',ok:false,go:at}:empty===plots.length?{pic:'sunflower',text:'Plant something in the garden',ok:false,go:'garden'}:{pic:'sunflower',text:'The garden is happy',ok:true,go:'garden'},
   {pic:'letter',text:done.has('letter')?'Letter read':'There’s a letter for you',ok:done.has('letter'),go:'mailbox'},
   {pic:'dig',text:'Dig where it sparkles: '+dug+' of '+DIGS,ok:dug>=DIGS},
   {pic:'wood',text:'Shake trees for wood: '+count('tree-')+' of '+trees,ok:count('tree-')>=trees},
   {pic:'stone',text:'Chip rocks for stone: '+count('rock-')+' of 3',ok:count('rock-')>=3},
+  ...(wild.length?[{pic:'heart',text:wild.length===1?wild[0]+' has something for you':wild.length+' wild friends have something for you',ok:false}]:[]),
   {pic:'friend',text:favors?favors+(favors===1?' friend':' friends')+' could use a hand':'All your friends are helped out',ok:!favors},
  ]
  const things=Object.entries(life.basket).filter(([,n])=>n>0),met=(p:string,id:string)=>life.found[p+':'+id]??0
@@ -47,10 +49,12 @@ export function BagDrawer({life,finished,today,trees,favors,winter,onGo,onBuild,
   <div className="w3-tabs" role="group" aria-label="In the bag">{([['today','Today'],['basket','Basket'],['journal','Journal']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>
   <div className="w3-page" tabIndex={0} role="group" aria-label={tab==='today'?'Today':tab==='basket'?'Basket':'Journal'}>
    {tab==='today'&&<><ul className="w3-jobs">{jobs.map(j=><li key={j.text} className={j.ok?'is-done':''}><JobPic id={j.pic}/><span>{j.text}</span>{j.ok&&<b>Done</b>}{j.go&&!j.ok&&<button type="button" onClick={()=>onGo(j.go!)} aria-label={'Go: '+j.text}>Go</button>}</li>)}</ul>
-    <div className="w3-places" role="group" aria-label="Take KONO to">{([['garden','Garden'],['jetty','Jetty'],['pond','Pond'],['picnic',winter?'Campfire':'Picnic'],['house','House']] as const).map(([p,n])=><button type="button" key={p} onClick={()=>onGo(p)}>{n}</button>)}<button type="button" className="w3-build-go" onClick={onBuild}>Build</button></div>
+    <div className="w3-places" role="group" aria-label="Take KONO to">{([['garden','Garden'],['flowers','Flower bed'],['jetty','Jetty'],['pond','Pond'],['picnic',winter?'Campfire':'Picnic'],['house','House']] as const).map(([p,n])=><button type="button" key={p} onClick={()=>onGo(p)}>{n}</button>)}<button type="button" className="w3-build-go" onClick={onBuild}>Build</button></div>
     <p className="w3-hint">None of this has to be done. It’ll all keep until you’re back.</p></>}
    {tab==='basket'&&(things.length?<ul className="w3-basket">{things.sort(([a],[b])=>BASICS.indexOf(b)-BASICS.indexOf(a)).map(([k,n])=><li key={k}><ItemPic id={k}/><b>{n}</b><small>{itemName(k,n)}</small></li>)}</ul>:<p className="w3-hint">Nothing in here yet. Shake a tree, chip a rock, or pick something you’ve grown.</p>)}
    {tab==='journal'&&<div className="w3-journal">
+    {row('Wild friends',WILD.filter(w=>met('wild',w.id)).length,WILD.length,WILD.map(w=>{const known=met('wild',w.id)>0;return <li key={w.id} className={known?'':'is-unmet'}><WildPic id={w.id} dim={!known}/><b>{known?w.name:'Who’s this?'}</b><span className="w3-likes" role="img" aria-label={'Likes, close together: '+Object.entries(w.wants).map(([k,n])=>(n>1?n+' × ':'')+BUILDS.find(b=>b.id===k)!.name.toLowerCase()).join(', ')+(w.when?', after dark':'')}>{Object.entries(w.wants).flatMap(([k,n])=>Array.from({length:n},(_,i)=><BuildPic key={k+i} id={k} size={27}/>))}{w.when&&<em>at night</em>}</span>{known&&<small>{w.says}</small>}</li>}))}
+    {row('Puffbells',CROPS.filter(c=>isFlower(c)&&met('bloom',c.id)).length,CROPS.filter(isFlower).length,CROPS.filter(isFlower).map(c=>page(c.id,met('bloom',c.id)>0,<ItemPic id={c.id} size={56} dim={!met('bloom',c.id)}/>,c.name[0].toUpperCase()+c.name.slice(1),c.note)))}
     {row('Fish',Object.keys(life.fish).length,FISH.length,FISH.map(f=>{const c=life.fish[f.id];return page(f.id,!!c,<FishPic fish={f} dim={!c}/>,f.name,c&&<>{f.says}<br/>Biggest: {c.best} cm</>)}))}
     {row('Bugs',BUGS.filter(b=>met('bug',b.id)).length,BUGS.length,BUGS.map(b=>page(b.id,met('bug',b.id)>0,<BugPic bug={b} dim={!met('bug',b.id)}/>,b.name,b.says)))}
     {row('Found in the ground',RELICS.filter(r=>met('relic',r.id)).length,RELICS.length,RELICS.map(r=>page(r.id,met('relic',r.id)>0,<RelicPic id={r.id} dim={!met('relic',r.id)}/>,r.name,r.says)))}

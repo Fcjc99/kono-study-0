@@ -46,4 +46,28 @@ test('what was kept comes back; anything broken or unknown is dropped, not fatal
  store['kono-isle:bad']='{oops';same(L.loadLife('bad'),JSON.parse(JSON.stringify(L.emptyLife())))
  const r=L.readLife({v:1,plots:[{crop:'gold',base:0,watered:[]}],basket:{wood:-4,stone:'x',radish:2.7,junk:9},fish:{nobody:{n:1,best:1}},built:[{id:'q',item:'castle',x:0,z:0},null]});same(r.basket,{radish:2});assert.equal(r.plots[0],null);same(r.fish,{});same(r.built,[])
 })
+test('two puffbells side by side make a new colour, which can then be planted; flowers and vegetables keep to their own beds',()=>{
+ const F=L.VEG;let l=L.emptyLife();assert.equal(L.plant(l,0,'bell-red',0),l);assert.equal(L.plant(l,F,'radish',0),l);assert.equal(L.plant(l,F,'bell-orange',0),l,'not found yet')
+ l=L.plant(L.plant(l,F,'bell-red',0),F+1,'bell-yellow',0);l=L.pick(l,F,9,'d');assert.equal(l.basket['bell-red'],2);assert.equal(l.basket['bell-orange'],1);assert.equal(L.plant(l,F,'bell-orange',0).plots[F].crop,'bell-orange')
+ l=L.pick(l,F+1,9,'d');assert.equal(l.basket['bell-orange'],1,'nothing beside it, nothing new')
+ let far=L.plant(L.plant(L.emptyLife(),F,'bell-red',0),F+2,'bell-yellow',0);far=L.pick(far,F,9,'d');assert.equal(far.basket['bell-orange'],undefined,'too far apart')
+ // Every colour can be reached from the four to start with
+ const have=new Set(L.CROPS.filter(c=>c.color!==undefined&&!c.from).map(c=>c.id));for(let i=0;i<4;i++)for(const c of L.CROPS)if(c.from&&c.from.every(f=>have.has(f)))have.add(c.id)
+ assert.equal(have.size,L.CROPS.filter(c=>c.color!==undefined).length);same(L.besides(F),[F+1,F+3]);assert.ok(!L.besides(3).includes(F))
+})
+test('wild friends move in when everything they want is close together, and give something once a day',()=>{
+ const at=(item,x,z,i)=>({id:item+i,item,x,z,turn:0})
+ for(const w of L.WILD){
+  assert.ok(Object.keys(w.wants).every(k=>L.BUILDS.some(b=>b.id===k)),w.id);if('item' in w.gives)assert.ok(['wood','stone','stardust'].includes(w.gives.item)||L.CROPS.some(c=>c.id===w.gives.item),w.id)
+  const all=Object.entries(w.wants).flatMap(([k,n])=>Array.from({length:n},(_,i)=>at(k,i*.8,0,i)));assert.ok(L.wildHere(all,true).some(h=>h.wild.id===w.id),w.id+' comes')
+  assert.ok(!L.wildHere(all.slice(1),true).some(h=>h.wild.id===w.id),w.id+' wants all of it');assert.equal(L.wildHere(all,false).some(h=>h.wild.id===w.id),w.when!=='night')
+  assert.ok(!L.wildHere(all.map((b,i)=>({...b,x:i*9})),true).some(h=>h.wild.id===w.id),w.id+' wants it close together')
+ }
+ const twig=L.WILD.find(w=>w.id==='twiglet'),moss=L.WILD.find(w=>w.id==='mossbun');let l=L.hello(L.emptyLife(),twig,0,'d1');assert.equal(l.basket.wood,6);assert.equal(l.found['wild:twiglet'],1);assert.equal(L.hello(l,twig,0,'d1'),l);assert.equal(L.hello(l,twig,0,'d2').basket.wood,9)
+ for(const i of [0,1,2])l=L.plant(l,i,'pumpkin',0);l=L.hello(l,moss,0,'d1');assert.equal(l.plots.filter(p=>p&&p.watered.length).length,2)
+})
+test('a sprinkler waters the beds near it once a day',()=>{
+ let l=L.plant(L.plant(L.emptyLife(),0,'pumpkin',0),L.VEG,'bell-red',0);l={...l,built:[{id:'s',item:'sprinkler',x:L.GARDEN.x-2.2,z:L.GARDEN.z,turn:0}]};l=L.sprinkle(l,0,'d1');same(l.plots[0].watered,['d1']);same(l.plots[L.VEG].watered,[]);same(L.sprinkle(l,0,'d1'),JSON.parse(JSON.stringify(l)))
+})
+test('a garden kept before the flower bed was dug still opens, with room for flowers',()=>{const r=L.readLife({v:1,plots:[{crop:'radish',base:0,watered:[]},null,null,null,null,null],basket:{},fish:{},found:{},built:[],day:'',gathered:[]});assert.equal(r.plots.length,L.PLOTS);assert.equal(r.plots[0].crop,'radish');assert.equal(r.plots[8],null)})
 console.log(n+'/'+n+' island life groups passed.')
