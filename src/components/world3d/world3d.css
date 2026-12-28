@@ -145,6 +145,7 @@ dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;
 .world3d .w3-derby small{font-weight:700;font-size:13.5px}
 .world3d .w3-drawer .w3-rope{display:grid;justify-items:center;gap:8px;width:100%;height:auto;padding:0 0 12px;border:2.5px solid var(--ink);border-radius:20px 22px 19px 23px;background:#cfeafa;color:#5a3226;font-family:inherit;font-weight:800;font-size:16px;overflow:hidden;cursor:pointer;touch-action:manipulation;user-select:none}
 .world3d .w3-rope svg{width:min(100%,440px);display:block;overflow:visible}
+.world3d .w3-rope>:not(svg){position:relative}
 .world3d .w3-guess{display:flex;align-items:center;justify-content:center;gap:12px}
 .world3d .w3-guess button{min-width:86px;min-height:74px}
 .world3d .w3-guess svg{flex:0 1 190px;min-width:0}
