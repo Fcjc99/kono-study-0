@@ -89,7 +89,7 @@ dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;
 /* The bag and its drawers */
 .world3d .w3-drawer-title{flex:1;min-width:0}
 .world3d .w3-hint{margin:0;font-weight:600;font-size:14.5px;line-height:1.4;text-wrap:pretty}
-.world3d .w3-pic{display:block;flex:none;pointer-events:none}
+.world3d .w3-pic{display:block;overflow:visible;flex:none;pointer-events:none}
 .world3d .w3-pic.is-dim{filter:brightness(0);opacity:.2}
 .world3d .w3-strip .w3-tall{width:122px;height:148px;align-content:start;gap:6px;padding-top:10px}
 .world3d .w3-strip .w3-tall em{font-style:normal;font-weight:600;font-size:12px;line-height:1.2}
