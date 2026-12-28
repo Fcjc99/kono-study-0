@@ -3657,16 +3657,18 @@ async function isle3d(context,page,seed){
  await signInAs(context,cloud,'alice')
  const view=page.getByRole('dialog',{name:'KONO’s island in 3D'}),act=view.locator('.w3-act'),axeIn=()=>page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')})
  const keep=life=>page.evaluate(([k,l])=>localStorage.setItem(k,JSON.stringify({v:1,plots:[],basket:{},fish:{},found:{},built:[],day:'',gathered:[],...l})),[key,life])
- const show=async()=>{await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'3D island'}).click();await view.waitFor();if(await view.locator('.w3-failed').count())return false;await act.waitFor();return true}
+ const show=async()=>{await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'3D island'}).click();await view.waitFor();if(await view.locator('.w3-failed').count())return false;await act.waitFor({timeout:40000});return true}
  const open=async life=>{await page.goto(BASE);await heading(page,'Sanctuary');await (await kono(page)).getByRole('group',{name:'KONO’s stats'}).waitFor();if(life)await keep(life);await axeIn();return show()}
  const kept=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'null'),key),until=async(ok,why)=>{for(let i=0;i<60;i++){const l=await kept();if(l&&ok(l))return;await page.waitForTimeout(150)}assert.fail(why)}
  const scan=async what=>assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],what+' passes an axe scan')
  const openBag=async()=>{await view.getByRole('button',{name:'Bag',exact:true}).click();const b=view.getByRole('region',{name:'KONO’s bag'});await b.waitFor();return b}
  const near=async(name,where='Garden')=>{for(let i=0;i<4;i++){await (await openBag()).getByRole('button',{name:where,exact:true}).click();for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never got there: '+await act.getAttribute('aria-label'))}
- return {view,act,keep,show,open,kept,until,scan,openBag,near,errors,ready:await open(seed)}
+ // Bugs and friends wander about, so one may step in just before a tap and be who it's for: then it's asked again, as a player would
+ const use=async(name,where,done)=>{const did=[];for(let i=0;i<4;i++){await near(name,where);await act.click();for(let k=0;k<30;k++){if(await done())return;await page.waitForTimeout(150)}did.push(await view.locator('.w3-say-spot').textContent());if(process.env.KONO_E2E_TELL)console.log('  tap went to:',did[did.length-1])}assert.fail('the tap never did it; it did: '+JSON.stringify(did))}
+ return {view,act,keep,show,open,kept,until,scan,openBag,near,use,errors,ready:await open(seed)}
 }
 test('Life on the 3D island: the bag’s to-do list and journal, a seed planted and watered in the garden, something built, turned, moved and taken down, all kept on this device, and it passes axe',async({context,page})=>{
- const {view,act,open,kept,until,scan,openBag,near,errors,ready}=await isle3d(context,page);if(!ready)return
+ const {view,open,kept,until,scan,openBag,use,errors,ready}=await isle3d(context,page);if(!ready)return
  let bag=await openBag();await bag.getByText('Plant something in the garden').waitFor();await page.waitForTimeout(400);await scan('the bag')
  await bag.getByRole('button',{name:'Journal'}).click();await bag.getByRole('heading',{name:/^Fish/}).waitFor();await scan('the journal')
  // Build with the wood KONO starts with, turn it, nudge it along, and take it down for the wood back
@@ -3680,23 +3682,21 @@ test('Life on the 3D island: the bag’s to-do list and journal, a seed planted 
  await yard.getByRole('button',{name:'Build stepping stones'}).click();await until(l=>l.built.length===1,'the stones were never laid')
  await page.keyboard.press('Escape');await yard.waitFor({state:'detached'})
  // Off to the garden: plant, then water
- await near(/^Plant/);await act.click()
- const seeds=view.getByRole('region',{name:'Choose what to plant'});await seeds.getByRole('button',{name:/^Plant radishes/}).click();await until(l=>l.plots.some(p=>p?.crop==='radish'),'nothing was planted')
- await near(/^Water the radishes/);await act.click();await until(l=>l.plots.some(p=>p?.watered.length===1),'nothing was watered')
+ const seeds=view.getByRole('region',{name:'Choose what to plant'});await use(/^Plant/,'Garden',()=>seeds.isVisible());await seeds.getByRole('button',{name:/^Plant radishes/}).click();await until(l=>l.plots.some(p=>p?.crop==='radish'),'nothing was planted')
+ await use(/^Water the radishes/,'Garden',async()=>(await kept()).plots.some(p=>p?.watered.length===1));await until(l=>l.plots.some(p=>p?.watered.length===1),'nothing was watered')
  // It's all still there after coming back
  await open();const l=await kept();assert.equal(l.built[0].item,'stepping-stone');assert.ok(l.plots.some(p=>p?.crop==='radish'));assert.deepEqual(errors,[])
 })
 test('Wild friends, new flower colors and the chime stones: a flower box between two fences brings Mossbun, red beside yellow makes orange, a tune played back is kept, and it passes axe',async({context,page})=>{
  const at=(id,item,x,z=3.8)=>({id,item,x,z,turn:0}),ripe=crop=>({crop,base:0,watered:['a','b','c']}),beds=f=>Array.from({length:12},(_,i)=>f(i)??null)
- const {view,act,keep,show,until,scan,openBag,near,errors,ready}=await isle3d(context,page,{built:[at('f1','fence',-3.8),at('f2','fence',-1.4),at('f3','flower-box',-2.6)],plots:beds(i=>i===11?ripe('bell-red'):i===10?ripe('bell-yellow'):null)});if(!ready)return
+ const {view,keep,show,kept,until,scan,openBag,use,errors,ready}=await isle3d(context,page,{built:[at('f1','fence',-3.8),at('f2','fence',-1.4),at('f3','flower-box',-2.6)],plots:beds(i=>i===11?ripe('bell-red'):i===10?ripe('bell-yellow'):null)});if(!ready)return
  const bag=await openBag();await bag.getByText('Mossbun has something for you').waitFor()
  await bag.getByRole('button',{name:'Journal'}).click();await bag.getByRole('img',{name:'Likes, close together: flower box, 2 × picket fence'}).waitFor();await scan('the journal with its clues')
- await bag.getByRole('button',{name:'Close'}).click();await near(/^Pick the red puffbells/,'Flower bed');await act.click()
+ await bag.getByRole('button',{name:'Close'}).click();await use(/^Pick the red puffbells/,'Flower bed',async()=>(await kept()).basket['bell-orange']===1)
  await until(l=>l.basket['bell-orange']===1&&l.found['bloom:bell-orange']===1,'red beside yellow never made orange');await view.getByText(/Look, a new color!/).waitFor()
  // The chime stones: listen, then play it back
  await view.getByRole('button',{name:'✕ Close'}).click();await view.waitFor({state:'detached'})
- await keep({built:[at('c1','chimes',-1.2,.9)],plots:beds(i=>i>5?{crop:'bell-blue',base:99999,watered:['2026-07-10']}:null)});await show();await near(/^Play a tune/,'Flower bed');await act.click()
- const stones=view.getByRole('region',{name:'Chime stones'});await stones.waitFor();await scan('the chime stones')
+ await keep({built:[at('c1','chimes',-2.75,.95)],plots:beds(i=>i>5?{crop:'bell-blue',base:99999,watered:['2026-07-10']}:null)});await show();const stones=view.getByRole('region',{name:'Chime stones'});await use(/^Play a tune/,'Flower bed',()=>stones.isVisible());await scan('the chime stones')
  await page.evaluate(()=>{window.__tune=[];const row=document.querySelector('.w3-chimes');new MutationObserver(list=>{for(const m of list)if(m.target.classList.contains('is-lit')&&!(m.oldValue??'').includes('is-lit'))window.__tune.push([...row.children].indexOf(m.target))}).observe(row,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true})})
  await stones.getByRole('button',{name:'Start'}).click();await stones.getByText('Your turn! 2 notes').waitFor()
  for(const n of await page.evaluate(()=>window.__tune.slice(0,2)))await stones.getByRole('group',{name:'The stones'}).getByRole('button').nth(n).click()

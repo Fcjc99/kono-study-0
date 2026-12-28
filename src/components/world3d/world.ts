@@ -146,8 +146,10 @@ export class World extends Studio{
  private idle=0
  private zoom=1
  private intro=1
- private pace={n:0,sum:0,level:0,frame:0}
+ private pace={gaps:[] as number[],sum:0,level:0,frame:0}
  private rest=0
+ /** The sharpness to go back to after the small first picture */
+ private full=0
  private trees:Tree[]=[]
  private items:Pickup[]=[]
  private pocket:Record<string,number>={}
@@ -776,8 +778,9 @@ export class World extends Studio{
   const p=this.pace;p.frame++;this.sun.shadow.needsUpdate=p.frame%[1,1,2,2,5,8][p.level]===0
   if(!gap)return
   // Fifty frames, or a second and a half's worth when they're slow: the slower the phone, the sooner it gets help
-  p.n++;p.sum+=gap;if(p.n<50&&(p.n<4||p.sum<1500))return
-  const mean=p.sum/p.n,to=mean>200?p.level+2:mean>(p.level<3?25:60)?p.level+1:p.level;p.n=p.sum=0
+  p.gaps.push(gap);p.sum+=gap;if(p.gaps.length<50&&(p.gaps.length<5||p.sum<1500))return
+  // The usual frame, not the average: one long hitch while things load says nothing about the phone
+  const usual=p.gaps.sort((a,b)=>a-b)[p.gaps.length>>1],to=usual>200?p.level+2:usual>(p.level<3?25:60)?p.level+1:p.level;p.gaps=[];p.sum=0
   if(to>p.level&&p.level<5){p.level=Math.min(5,to);this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[1.75,1.35,1.1,.85,.65,.5][p.level]));this.resize()}
  }
  private tick=(now:number)=>{
@@ -793,6 +796,8 @@ export class World extends Studio{
   if(this.room){this.room.frame(now,dt,steps);return}
   for(let i=0;i<steps&&!this.room;i++)this.advance(now-(steps-1-i)*dt*1000,dt,first)
   if(this.room)return
+  // The first picture is behind the loading screen, so it's drawn small: getting the paints ready is slow enough
+  if(!this.shown){this.full=this.renderer.getPixelRatio();this.renderer.setPixelRatio(.3)}else if(this.full){this.renderer.setPixelRatio(this.full);this.full=0}
   this.renderer.render(this.scene,this.camera)
   if(!this.shown){this.shown=true;if(!this.o.still)this.gait.arrive(performance.now()+260);this.o.onReady()}
  }

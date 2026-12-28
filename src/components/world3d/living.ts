@@ -66,9 +66,9 @@ export class Living{
  /** The flower bed: rounded soil in a ring of stones, with a little painted sign. */
  private flowerFrame(soil:number){
   const {kit,scene}=this.h,g=new THREE.Group()
-  for(let i=VEG;i<PLOTS;i++){const p=plotAt(i),m=kit.mesh(new RoundedBoxGeometry(1,.12,.96,3,.055),soil,{paint:'plaster',ink:.014});m.position.set(p.x-FLOWERBED.x,.05,p.z-FLOWERBED.z);g.add(m)}
-  const n=30,w=1.78,d=1.16;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),q=Math.pow(Math.pow(Math.abs(c),4)+Math.pow(Math.abs(s),4),-.25),r=.13+.035*Math.sin(i*2.3),m=kit.mesh(new THREE.SphereGeometry(r,10,8),[0xe0d4c6,0xcfc0b2,0xe8dccb][i%3],{ink:.015,paint:'plaster'});m.scale.y=.75;m.position.set(c*q*w,.06,s*q*d);g.add(m)}
-  const post=kit.mesh(new THREE.CylinderGeometry(.03,.035,.55,8),0xa9682f,{ink:.012,paint:'wood'});post.position.set(1.62,.3,-1.28);g.add(post);const sign=kit.mesh(new RoundedBoxGeometry(.5,.32,.05,2,.03),0xfff1da,{ink:.016,paint:'wood'});sign.position.set(1.62,.62,-1.24);sign.rotation.z=-.06;g.add(sign)
+  for(let i=VEG;i<PLOTS;i++){const p=plotAt(i),m=kit.mesh(new RoundedBoxGeometry(.98,.12,.94,2,.05),soil,{paint:'plaster',ink:.014});m.position.set(p.x-FLOWERBED.x,.05,p.z-FLOWERBED.z);g.add(m)}
+  const n=30,w=1.78,d=1.16;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),q=Math.pow(Math.pow(Math.abs(c),4)+Math.pow(Math.abs(s),4),-.25),r=.13+.035*Math.sin(i*2.3),m=kit.mesh(new THREE.SphereGeometry(r,9,6),[0xe0d4c6,0xcfc0b2,0xe8dccb][i%3],{ink:.015});m.scale.y=.75;m.position.set(c*q*w,.06,s*q*d);g.add(m)}
+  const post=kit.mesh(new THREE.CylinderGeometry(.03,.035,.55,8),0xa9682f,{ink:.012,paint:'wood'});post.position.set(1.62,.3,-1.28);g.add(post);const sign=kit.mesh(new RoundedBoxGeometry(.5,.32,.05,2,.03),0xfff1da,{ink:.016});sign.position.set(1.62,.62,-1.24);sign.rotation.z=-.06;g.add(sign)
   for(let i=0;i<5;i++){const a=i/5*Math.PI*2,m=kit.mesh(new THREE.SphereGeometry(.045,8,6),0xf9a3bd,{ink:false,shadow:false});m.scale.z=.4;m.position.set(1.62+Math.cos(a)*.055,.63+Math.sin(a)*.055,-1.205);g.add(m)}
   const c=kit.mesh(new THREE.SphereGeometry(.035,8,6),0xffd152,{ink:false,shadow:false});c.scale.z=.5;c.position.set(1.62,.63,-1.195);g.add(c)
   batch(g,new Set(),this.h.pool);g.position.set(FLOWERBED.x,0,FLOWERBED.z);scene.add(g)
@@ -127,7 +127,7 @@ export class Living{
   v.plots.forEach((p,i)=>{const b=this.beds[i],d=Math.hypot(b.at.x-at.x,b.at.z-at.z);if(d<1.02&&(!p||p.ready||p.thirsty))offer(d,{kind:'plot',i},!p?'Plant something':p.ready?'Pick the '+CROPS.find(c=>c.id===p.crop)!.many:'Water the '+CROPS.find(c=>c.id===p.crop)!.many)})
   this.digs.forEach((g,i)=>{const d=Math.hypot(g.at.x-at.x,g.at.z-at.z);if(d<.9&&!v.done.has('dig-'+i))offer(d,{kind:'dig',i},'Dig here')})
   for(const f of this.friends){const d=Math.hypot(f.x-at.x,f.z-at.z);if(d<1.15&&!v.done.has('wild-'+f.wild.id))offer(d*.6,{kind:'wild',wild:f.wild},'Say hello to '+f.wild.name)}
-  for(const b of this.built){const say=USES[b.item as BuildId],d=Math.hypot(b.x-at.x,b.z-at.z);if(say&&d<b.r+(b.r?.6:.8))offer(d+.45,{kind:'use',id:b.id,item:b.item as BuildId},say)}
+  for(const b of this.built){const say=USES[b.item as BuildId],d=Math.hypot(b.x-at.x,b.z-at.z);if(say&&d<b.r+(b.r?.75:.9))offer(d+.45,{kind:'use',id:b.id,item:b.item as BuildId},say)}
   for(const r of this.h.rocks){const d=Math.hypot(r.x-at.x,r.z-at.z)-r.r;if(d<.6&&!v.done.has(r.id))offer(d+.3,{kind:'gather',source:r.id,item:'stone'},'Chip off some stone')}
   {const d=Math.hypot(this.h.mailbox.x-at.x,this.h.mailbox.z-at.z);if(d<1.250&&!v.done.has('letter'))offer(d*.3,{kind:'letter'},'Read the letter')}
   return best
