@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {friendFigure} from './friends'
 import {batch} from './batch'
+import {Gait} from './gait'
 import {around,blade,ground,skyPainting,tone,type Season} from './paint'
 import {Room,type RoomOptions} from './room'
 import {bend,bendUniform,Studio,TOON,type Blinker,type KonoFigure,type Vec} from './studio'
@@ -46,7 +47,6 @@ export type WorldOptions={
 type Obstacle={x:number;z:number;r:number}
 type Tree={x:number;z:number;r:number;o:THREE.Group;fruit:THREE.Group[];kind:string;shake:number}
 type Pickup={o:THREE.Object3D;x:number;z:number;kind:string;y:number;floor:number;vy:number;gone:number;favor?:boolean;drift?:number}
-type Puff={o:THREE.Mesh;life:number}
 type Walker={id:string;name:string;at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number;mark:THREE.Mesh;joy:number;hiding:boolean;gifted:boolean;guest?:boolean;side:number;trip:number;eyes:Blinker|null;plan?:'pond';pastime?:{kind:'nap'|'pond';from:number;until:number;edge:Vec;next:number}|null}
 type Thing={kind:'item';item:Pickup}|{kind:'tree';tree:Tree}|{kind:'found';w:Walker}|{kind:'gift';w:Walker;fruit:string}|{kind:'talk';w:Walker}|{kind:'cast'}|{kind:'sail'}|{kind:'home'}|{kind:'rest'}|{kind:'reel'}
 /** How each friend gets about (pace, how high it bounces, how quickly it steps, how far it rocks) and what it does
@@ -128,8 +128,10 @@ export class World extends Studio{
  private trees:Tree[]=[]
  private items:Pickup[]=[]
  private pocket:Record<string,number>={}
- private puffs:Puff[]=[]
- private puffAt=0
+ private gait=new Gait()
+ private prints!:THREE.InstancedMesh
+ private trail:{x:number;y:number;z:number;yaw:number;at:number}[]=[]
+ private mould=new THREE.Object3D()
  private o:WorldOptions
  private ro:ResizeObserver
  private stopped=false
@@ -164,7 +166,7 @@ export class World extends Studio{
   this.goal=null;this.steer={x:0,y:0};this.room=new Room(this.renderer,{...o,phase:this.o.phase,look:this.o.look,outfit:this.o.outfit,still:this.o.still});this.resize()
  }
  /** Back out on the step. */
- leave(){this.room?.dispose();this.room=null;this.kono.at={x:DOOR.x-.4,z:DOOR.z+.75};this.kono.yaw=-.35;this.nearLabel='';this.resize()}
+ leave(){this.room?.dispose();this.room=null;this.kono.at={x:DOOR.x-.4,z:DOOR.z+.75};this.kono.yaw=-.35;this.gait.stop();this.goal={at:{x:DOOR.x-1,z:DOOR.z+1.900},want:null,reach:.15,left:3,side:1};this.nearLabel='';this.resize()}
  setSteer(x:number,y:number){if(this.room){this.room.setSteer(x,y);return}this.steer={x,y};if(x||y)this.goal=null}
  /** A tap on the picture (0 to 1 across and down): KONO walks there, or up to what was tapped and does what the
   * button would. */
@@ -587,6 +589,16 @@ export class World extends Studio{
   // ── KONO
   const kono=this.kono=this.buildKono(this.o.look,this.o.outfit,night),{group:k,body:kb,paws,feet}=kono;k.position.set(0,0,1.5)
 
+  // Its footprints, in snow and on the sand
+  this.prints=new THREE.InstancedMesh(new THREE.CircleGeometry(.125,12).rotateX(-Math.PI/2).scale(.85,1,1.35),bend(new THREE.MeshBasicMaterial({color:winter?(night?0x8090c4:0xaebadf):0xd9b684,transparent:true,opacity:.8,depthWrite:false})),34);this.prints.frustumCulled=false;this.prints.count=0;this.prints.renderOrder=1;s.add(this.prints)
+  const dust=winter?0xd6e0f8:0xfff4dc
+  this.gait.onStep=(foot,pace)=>{
+   const {at,yaw}=kono,h=heightAt(at),side=foot?1:-1,x=at.x+Math.cos(yaw)*side*.2,z=at.z-Math.sin(yaw)*side*.2
+   if(pace>.6&&foot)this.puff(new THREE.Vector3(x-Math.sin(yaw)*.2,h+.06,z-Math.cos(yaw)*.2),dust,-Math.sin(yaw)*.5,-Math.cos(yaw)*.5)
+   if(!onSteps(at)&&!onJetty(at)&&(winter||h<-.12)){this.trail.push({x,y:h+.022,z,yaw,at:performance.now()});if(this.trail.length>34)this.trail.shift()}
+  }
+  this.gait.onLand=()=>{for(let i=0;i<9;i++){const a=i/9*Math.PI*2;this.puff(new THREE.Vector3(kono.at.x+Math.sin(a)*.45,heightAt(kono.at)+.08,kono.at.z+Math.cos(a)*.45),dust,Math.sin(a)*1.900,Math.cos(a)*1.900)}this.o.onMoment('cast')}
+
   // ── Friends
   const spots=[{x:-4,z:-1},{x:3,z:1.5},{x:-1.5,z:4.5}]
   this.inkW=.024
@@ -694,24 +706,26 @@ export class World extends Studio{
     if(turn===undefined)this.goal=null
     else{const v=Math.min(1,Math.max(.35,d/.5));pull={x:Math.sin(turn)*v,y:Math.cos(turn)*v}}}
   }
-  const len=Math.hypot(pull.x,pull.y)
-  if(len>.15){
-   const sx=pull.x/Math.max(1,len),sz=pull.y/Math.max(1,len),step=Math.min(4*dt,go?Math.hypot(go.at.x-k.at.x,go.at.z-k.at.z):9)
-   const tryAt=(p:Vec)=>this.open(p)&&(k.at=p,true)
-   void(tryAt({x:k.at.x+sx*step,z:k.at.z+sz*step})||tryAt({x:k.at.x+sx*step,z:k.at.z})||tryAt({x:k.at.x,z:k.at.z+sz*step}))
-   const want=Math.atan2(sx,sz);let d=want-k.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));k.yaw+=still?d:d*Math.min(1,dt*12)
-   k.step+=dt*10;this.idle=0;if(this.resting){this.resting=false;for(const w of this.walkers){w.guest=false;w.rest=1+Math.random()*3}};if(this.line){this.line=null;this.o.onSay('','KONO wound the line back in.')}
-  }else{k.step=0;this.idle+=dt}
-  const hop=still||!k.step?0:Math.abs(Math.sin(k.step))*.12
+  const gait=this.gait
+  if(gait.falling(now))pull={x:0,y:0}
+  const len=Math.hypot(pull.x,pull.y),asked=len>.15,top=Math.max(1,len)
+  gait.push(dt,asked?pull.x/top:0,asked?pull.y/top:0,still)
+  if(gait.speed>0){
+   const x=gait.vx*dt,z=gait.vz*dt,tryAt=(p:Vec)=>this.open(p)&&(k.at=p,true)
+   if(!(tryAt({x:k.at.x+x,z:k.at.z+z})||tryAt({x:k.at.x+x,z:k.at.z})||tryAt({x:k.at.x,z:k.at.z+z})))gait.stop()
+  }
+  if(asked){
+   gait.face(k,Math.atan2(pull.x,pull.y),dt,still)
+   this.idle=0;if(this.resting){this.resting=false;for(const w of this.walkers){w.guest=false;w.rest=1+Math.random()*3}};if(this.line){this.line=null;this.o.onSay('','KONO wound the line back in.')}
+  }else this.idle+=dt
   const lift=heightAt(k.at);k.y+=(lift-k.y)*(still||first?1:Math.min(1,dt*14))
   // A happy double hop with paws in the air when something goes well; looking about when nothing's happening
-  const cheer=(now-this.joy)/1000,glad=this.joy>0&&cheer<.9,jump=glad&&!still?Math.abs(Math.sin(cheer/.9*Math.PI*2))*.42:0
-  const look=still||this.idle<4||this.line||this.resting?0:Math.sin((this.idle-4)*.9)*Math.min(1,this.idle-4)*.45,swing=still?0:Math.sin(k.step)
-  k.group.position.set(k.at.x,k.y+hop+jump,k.at.z);k.group.rotation.y=k.yaw+look
-  k.body.scale.set(1+hop*.4-jump*.12,1-hop*.5+jump*.16,1+hop*.4-jump*.12);k.body.rotation.z=k.step?swing*.07:0
-  k.paws.forEach((p,i)=>{const sd=i?1:-1;p.position.set(sd*(.5+(glad?.03:0)),glad?.74:.4+(k.step?Math.abs(swing)*.04:0),.2+(k.step?swing*sd*.16:0))})
-  this.kono.cup.visible=this.resting;if(this.resting){k.group.position.y-=.05;k.paws.forEach((p,i)=>p.position.set((i?1:-1)*.17,.33+(still?0:Math.max(0,Math.sin(now/1500)-.6)*.25),.55));this.kono.cup.position.y=k.paws[0].position.y+.01}
-  k.feet.forEach((f,i)=>{const sd=i?1:-1;f.position.z=(this.resting?.42:.14)-(k.step?swing*sd*.16:0);f.position.y=.06+(k.step?Math.max(0,swing*-sd)*.08:0)})
+  const cheer=(now-this.joy)/1000,glad=this.joy>0&&cheer<.9
+  gait.pose(k,{now,dt,still,ground:k.y-(this.resting?.05:0),jump:glad&&!still?Math.abs(Math.sin(cheer/.9*Math.PI*2))*.42:0,glad,seated:this.resting,holds:this.resting?'cup':null,
+   look:still||this.idle<4||this.line||this.resting?0:Math.sin((this.idle-4)*.9)*Math.min(1,this.idle-4)*.45})
+  // Footprints fade by shrinking away
+  this.trail=this.trail.filter(f=>now-f.at<6000);this.prints.count=this.trail.length
+  this.trail.forEach((f,i)=>{const q=Math.min(1,(6000-(now-f.at))/1400),o=this.mould;o.position.set(f.x,f.y,f.z);o.rotation.set(0,f.yaw,0);o.scale.setScalar(q);o.updateMatrix();this.prints.setMatrixAt(i,o.matrix)});if(this.trail.length)this.prints.instanceMatrix.needsUpdate=true
   // Fishing: the float bobs, dips when something bites, and waits a moment for you
   this.rod.visible=this.bob.visible=!!this.line
   if(this.line){const l=this.line,out=R*jr+5.6,wait=now-l.bite;if(l.state==='wait'&&wait>0){l.state='bite';this.o.onMoment('bite');this.o.onSay('','A bite! Reel it in!')}
@@ -721,11 +735,7 @@ export class World extends Studio{
    ring.scale.setScalar(still?1:1+(now/(bit?260:900)%1)*(bit?2.4:1.4));this.rod.rotation.x=bit&&!still?Math.sin(now/50)*.05:0}
   // Friends amble about, stop now and then, and turn to whoever's talking to them
   let near:Walker|null=null,nearD=1.9
-  // Walking kicks up little puffs of dust (or snow)
-  if(k.step&&!still&&now-this.puffAt>170){this.puffAt=now
-   const p=this.puffs.find(f=>f.life>=1)??(()=>{const o=new THREE.Mesh(new THREE.IcosahedronGeometry(.12,1),bend(new THREE.MeshBasicMaterial({color:this.o.season==='winter'?0xffffff:0xfff4dc,transparent:true,depthWrite:false})));this.scene.add(o);const f={o,life:1};this.puffs.push(f);return f})()
-   p.life=0;p.o.position.set(k.at.x-Math.sin(k.yaw)*.3+(Math.random()-.5)*.2,lift+.08,k.at.z-Math.cos(k.yaw)*.3)}
-  for(const p of this.puffs){if(p.life>=1){p.o.visible=false;continue}p.life=Math.min(1,p.life+dt*2.4);p.o.visible=true;p.o.scale.setScalar(.6+p.life*1.2);p.o.position.y+=dt*.25;(p.o.material as THREE.MeshBasicMaterial).opacity=.75*(1-p.life)}
+  this.tickPuffs(dt)
   this.tickFloats(dt,this.camera)
   // A tree between the camera and KONO turns see-through, so KONO is never lost behind it
   for(const w of this.sway){const o=w.o,dz=o.position.z-k.at.z,hide=dz>-.2&&dz<4&&o.position.y>=lift-.1&&Math.abs(o.position.x-k.at.x)<1.5
@@ -814,7 +824,6 @@ export class World extends Studio{
    for(const f of this.koi){const a=t*.35+f.p;f.o.position.x=POND.x+Math.cos(a)*POND.rx*.58;f.o.position.z=POND.z+Math.sin(a)*POND.rz*.55;f.o.rotation.y=Math.atan2(-Math.sin(a)*POND.rx,Math.cos(a)*POND.rz)+Math.sin(t*6+f.p)*.15}
    for(const f of this.flutter){const a=t*.5+f.p;f.o.position.set(f.c.x+Math.cos(a)*f.r,f.y+.5+Math.sin(t*2.3+f.p)*.18,f.c.z+Math.sin(a*1.3)*f.r);f.o.rotation.y=-a;const flap=Math.sin(t*16+f.p)*.9;f.wings[0].rotation.z=-flap;f.wings[1].rotation.z=flap}
    for(const w of this.walkers)if(!w.step){const nap=w.pastime?.kind==='nap';w.body.scale.set(nap?1.17:1.12,(nap?.96:1.12)+Math.sin(t*(nap?1.4:2.2)+w.side)*(nap?.035:.02),1.12)}else w.body.scale.set(1.12,1.12,1.12)
-   if(!k.step&&!glad)k.body.scale.set(1,1+Math.sin(t*2)*.02,1)
    if(this.fireflies){const p=this.fireflies.geometry.attributes.position as THREE.BufferAttribute,a=p.array as Float32Array,base=this.fireflies.geometry.userData.base as Float32Array
     for(let i=0;i<a.length;i+=3){a[i]=base[i]+Math.sin(t*.7+i)*.5;a[i+1]=base[i+1]+Math.sin(t*1.3+i*.7)*.25;a[i+2]=base[i+2]+Math.cos(t*.6+i*1.3)*.5}
     p.needsUpdate=true;(this.fireflies.material as THREE.PointsMaterial).opacity=.75+Math.sin(t*3)*.25}
@@ -823,6 +832,6 @@ export class World extends Studio{
    for(let i=0;i<a.length;i+=3){a[i+1]-=dt*((this.o.season==='winter'?1.1:.7)+(i%7)*.08);a[i]+=Math.sin(now/900+i)*dt*(this.o.season==='winter'?.2:.9);if(a[i+1]<-.4){a[i+1]=14+Math.random()*2;a[i]=this.focus.x+(Math.random()-.5)*44;a[i+2]=this.focus.z+(Math.random()-.5)*44}}
    p.needsUpdate=true}
   this.renderer.render(this.scene,this.camera)
-  if(!this.shown){this.shown=true;this.o.onReady()}
+  if(!this.shown){this.shown=true;if(!still)this.gait.arrive(performance.now()+260);this.o.onReady()}
  }
 }

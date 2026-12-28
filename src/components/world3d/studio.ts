@@ -120,6 +120,15 @@ export class Studio{
    this.heartTex=new THREE.CanvasTexture(c);this.heartTex.colorSpace=THREE.SRGBColorSpace}
   this.float(this.heartTex,x,y,z,.5,wait)
  }
+ private puffs:{o:THREE.Mesh;life:number;x:number;z:number}[]=[]
+ /** A little puff of dust (or snow), drifting `x`, `z`. */
+ protected puff(at:THREE.Vector3,color:number,x=0,z=0){
+  const p=this.puffs.find(f=>f.life>=1)??(()=>{const o=new THREE.Mesh(new THREE.IcosahedronGeometry(.12,1),bend(new THREE.MeshBasicMaterial({color,transparent:true,depthWrite:false})));this.scene.add(o);const f={o,life:1,x:0,z:0};this.puffs.push(f);return f})()
+  p.life=0;p.x=x;p.z=z;p.o.position.copy(at)
+ }
+ protected tickPuffs(dt:number){
+  for(const p of this.puffs){if(p.life>=1){p.o.visible=false;continue}p.life=Math.min(1,p.life+dt*2.4);p.o.visible=true;p.o.scale.setScalar(.6+p.life*1.2);p.o.position.x+=p.x*dt*(1-p.life);p.o.position.z+=p.z*dt*(1-p.life);p.o.position.y+=dt*.25;(p.o.material as THREE.MeshBasicMaterial).opacity=.75*(1-p.life)}
+ }
  /** Hearts and z's float up and fade. */
  protected tickFloats(dt:number,camera:THREE.Camera){
   for(const h of this.hearts){h.life+=dt;if(h.life<0)continue;h.o.position.y+=dt*.5;h.o.scale.setScalar(Math.min(1,h.life*5));(h.o.material as THREE.MeshBasicMaterial).opacity=Math.max(0,1-Math.max(0,h.life-1)*1.5);h.o.quaternion.copy(camera.quaternion)}
@@ -146,7 +155,7 @@ export class Studio{
   const worn=outfit??'',under=(d:THREE.Vector3)=>worn==='ghost'?d.y>-.45:worn==='frankenstein'?d.y>.5:/beanie|chef|gradcap|crown|partyhat|sunhat|wizard|witch/.test(worn)?d.y>(worn==='partyhat'?.72:.48):/band|ears|muffs/.test(worn)?d.y>-.1&&Math.abs(d.z)<.26:false
   // Each tuft takes its colour from the coat where it grows
   const dyed=(b:THREE.BufferGeometry,d:THREE.Vector3)=>{const uv=b.attributes.uv,u=(Math.atan2(d.z,-d.x)/(Math.PI*2)+1)%1,h=1-Math.acos(Math.max(-1,Math.min(1,d.y)))/Math.PI;for(let i=0;i<uv.count;i++)uv.setXY(i,u+(uv.getX(i)-.5)*.02,h+(uv.getY(i)-.5)*.03);return b}
-  for(const d of around(150)){if(under(d)||d.y<-.7||d.z>.45&&Math.abs(d.x)<.8&&d.y<.78)continue
+  for(const d of around(150)){if(under(d)||d.y<-.52||d.z>.45&&Math.abs(d.x)<.8&&d.y<.78)continue
    tufts.push(dyed(blade(mid.clone().add(new THREE.Vector3(d.x*.5,d.y*.44,d.z*.48)),d.clone().add(new THREE.Vector3((rnd()-.5)*.3,d.y>.8?.1:-.55,0)),d,.15+rnd()*.05,.06,.8),d))}
   const bare=!worn||/^(bow|flowers)$/.test(worn)
   if(bare)for(const [x,l] of [[-.055,.17],[.01,.25],[.07,.16]] as const)tufts.push(dyed(blade(new THREE.Vector3(x,.96,0),new THREE.Vector3(x*4+.1,1,.1),new THREE.Vector3(0,1,.4),l,.06,.9),new THREE.Vector3(x*.3,.95,.05).normalize()))

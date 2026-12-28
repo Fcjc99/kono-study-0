@@ -35,16 +35,8 @@ dialog.world3d::backdrop{background:#a9cfe6}
 /* A phone on its side: little height, so the words sit between the controls */
 @media (max-height:480px){.world3d .w3-say-spot{bottom:14px;width:min(400px,calc(100vw - 440px))}.world3d .w3-say{font-size:14.5px;padding:11px 14px}}
 @media (prefers-reduced-motion:reduce){.world3d .w3-knob{transition:none}.world3d :is(.w3-say,.w3-pocket,.w3-favor){animation:none}}
-.world3d .w3-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#fbeed2}
-.world3d .w3-loading img{width:132px;height:132px;object-fit:contain;image-rendering:pixelated;animation:w3-hop .7s ease-in-out infinite alternate}
-.world3d .w3-loading p{margin:0;font-weight:800;font-size:19px;color:#5a3226}
-@keyframes w3-hop{from{transform:none}to{transform:translateY(-14px)}}
-@media (prefers-reduced-motion:reduce){.world3d .w3-loading img{animation:none}}
 /* The photo sheet over the island: a tall phone picture leaves room for Save */
 dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;max-height:52dvh;margin-inline:auto}
-/* In at the cottage door: the picture fades through paper */
-.world3d .w3-curtain{position:absolute;inset:0;background:#fbeed2;pointer-events:none;opacity:0;animation:w3-curtain .6s ease-out}
-@keyframes w3-curtain{0%,35%{opacity:1}to{opacity:0}}
 .world3d .w3-decorate{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 17px 0 12px;border:2.5px solid var(--ink);border-radius:22px 20px 23px 19px;background:var(--paper);box-shadow:0 4px 0 rgb(122 65 48/.45);color:#5a3226;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
 /* The decorating drawer: paper, like the rest */
 .world3d .w3-drawer{position:absolute;inset:auto 0 0;display:grid;gap:12px;padding:14px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border-top:2.5px solid var(--ink);border-radius:26px 26px 0 0;background:var(--paper);color:#5a3226;animation:w3-in .25s ease-out both}
@@ -70,4 +62,27 @@ dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;
 .world3d .w3-styles{display:flex;flex-wrap:wrap;gap:7px}
 .world3d .w3-styles button[aria-pressed=true]{background:#ffeab4;box-shadow:inset 0 0 0 2px var(--honey)}
 @media (min-width:900px){.world3d .w3-drawer{inset:auto auto 18px 50%;width:min(860px,calc(100vw - 40px));transform:translateX(-50%);border:2.5px solid var(--ink);border-radius:26px;box-shadow:0 4px 0 rgb(122 65 48/.45);animation:none}}
-@media (prefers-reduced-motion:reduce){.world3d .w3-curtain{animation-duration:.01s}.world3d .w3-drawer{animation:none}}
+@media (prefers-reduced-motion:reduce){.world3d .w3-drawer{animation:none}}
+/* While the island is drawn: KONO walks along a painted strip. Everything here moves by transform and opacity only,
+   so it keeps going while the page is busy building the island. */
+.world3d .w3-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:26px;background:#fbeed2;overflow:hidden}
+.world3d .w3-loading p{margin:0;font-weight:800;font-size:20px;color:#5a3226}
+.world3d .w3-road{position:relative;width:min(560px,100vw);height:230px;overflow:hidden}
+.world3d .w3-road::before,.world3d .w3-road::after{content:"";position:absolute;z-index:3;top:0;bottom:0;width:76px}
+.world3d .w3-road::before{left:0;background:linear-gradient(90deg,#fbeed2,rgb(251 238 210/0))}
+.world3d .w3-road::after{right:0;background:linear-gradient(-90deg,#fbeed2,rgb(251 238 210/0))}
+.world3d .w3-strip-art{position:absolute;left:0;bottom:0;display:flex;width:1600px;will-change:transform;animation:w3-pass 9s linear infinite}
+.world3d .w3-strip-art svg{flex:none;width:800px;height:230px}
+.world3d .w3-stroll{position:absolute;z-index:2;left:50%;bottom:26px;width:118px;height:118px;margin-left:-59px;will-change:transform;animation:w3-bob .24s ease-in-out infinite alternate}
+.world3d .w3-stroll img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.world3d .w3-stroll img+img{animation:w3-foot .48s steps(1,end) infinite}
+.world3d .w3-stroll img:first-child{animation:w3-foot .48s steps(1,end) -.24s infinite}
+@keyframes w3-pass{to{transform:translateX(-800px)}}
+@keyframes w3-bob{from{transform:translateY(0) rotate(-2.5deg) scaleY(.97)}to{transform:translateY(-6px) rotate(2.5deg) scaleY(1.02)}}
+@keyframes w3-foot{0%{opacity:1}50%,100%{opacity:0}}
+/* The picture opens from a drawn circle around KONO */
+@property --w3-hole{syntax:"<length>";inherits:false;initial-value:200vmax}
+.world3d .w3-iris{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% var(--w3-at,57%),transparent var(--w3-hole),#7a4130 var(--w3-hole) calc(var(--w3-hole) + 4px),#fbeed2 calc(var(--w3-hole) + 5px));animation:w3-iris 1.15s cubic-bezier(.6,0,.75,.5) both}
+@media (max-width:560px){.world3d .w3-iris{--w3-at:66%}}
+@keyframes w3-iris{0%,12%{--w3-hole:0px}42%{--w3-hole:92px}70%{--w3-hole:84px}to{--w3-hole:110vmax}}
+@media (prefers-reduced-motion:reduce){.world3d :is(.w3-iris,.w3-strip-art,.w3-stroll,.w3-stroll img){animation:none}.world3d .w3-iris{display:none}.world3d .w3-stroll img:first-child{opacity:0}}

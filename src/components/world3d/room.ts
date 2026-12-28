@@ -3,6 +3,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import type {HouseItem} from '../../store/konoCare'
 import {clampSpot,FURNITURE,type Furniture} from '../../store/konoFurniture'
 import {batch} from './batch'
+import {Gait} from './gait'
 import {furnitureFigure} from './furniture'
 import {blade,surface,tone} from './paint'
 import {bend,bendUniform,Studio,type KonoFigure,type Vec} from './studio'
@@ -52,6 +53,9 @@ export class Room extends Studio{
  private label:string|null=''
  private using:{p:Piece;since:number;next:number}|null=null
  private joy=0
+ private gait=new Gait()
+ /** Just in at the door: once KONO has walked in, it turns round and waves */
+ private hello=true
  private focus=new THREE.Vector3(0,0,.6)
  private far=30
  private zoom=1
@@ -70,7 +74,8 @@ export class Room extends Studio{
   s.add(new THREE.HemisphereLight(night?0xb9c4ff:0xfff3df,night?0x6a5a7a:0xd9ab7a,night?1.05:this.dark?1.25:1.7))
   const sun=new THREE.DirectionalLight(night?0xaebcff:o.phase==='evening'?0xffd2ac:0xfff2d8,night?.7:this.dark?1.35:2);sun.position.set(-4,11,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:26});sun.shadow.bias=-.001;sun.shadow.normalBias=.04;sun.shadow.radius=2.500;s.add(sun)
   s.add(this.shell);this.buildShell()
-  this.kono=this.buildKono(o.look,o.outfit,this.dark);this.kono.at={x:0,z:1.5}
+  this.kono=this.buildKono(o.look,o.outfit,this.dark);this.kono.at={x:0,z:B-.12};this.kono.yaw=Math.PI;if(o.still)this.kono.at.z=1.5;else this.goal={at:{x:0,z:1.45},want:null,left:3,side:1}
+  this.gait.onStep=(foot,pace)=>{if(pace>.75&&foot)this.puff(new THREE.Vector3(this.kono.at.x,this.kono.y+.06,this.kono.at.z),0xfff4dc)}
   {const was=this.inkW;this.inkW=.014;for(const sx of [-1,1]){const page=this.mesh(new RoundedBoxGeometry(.25,.3,.035,2,.012),0x4f7d4a);page.position.set(sx*.115,0,0);page.rotation.y=sx*.4;this.book.add(page);const leaf=this.mesh(new THREE.BoxGeometry(.21,.26,.02),0xfff6e2,{ink:false,shadow:false});leaf.position.set(sx*.11,0,-.022);leaf.rotation.y=sx*.4;this.book.add(leaf)}this.inkW=was;this.book.position.set(0,.34,.66);this.book.rotation.x=.5;this.book.visible=false;this.kono.body.add(this.book)}
   this.ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.04,48).rotateX(-Math.PI/2),bend(new THREE.MeshBasicMaterial({color:0xffb52e,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide})));this.ring.renderOrder=2;this.ring.visible=false;s.add(this.ring)
   this.sync(o.house)
@@ -172,7 +177,7 @@ export class Room extends Studio{
  setStyle(style:RoomLook){if(style===this.o.style)return;this.o.style=style;this.buildShell();this.lightUp()}
 
  // ── Decorating ───────────────────────────────────────────────────────────────────────────────
- setDecorating(on:boolean){this.decorating=on;this.goal=null;this.hold=null;if(on){this.using=null;this.kono.at={x:0,z:B-.7};this.kono.yaw=0;this.kono.step=0;this.steer={x:0,y:0}}else this.select(null)}
+ setDecorating(on:boolean){this.decorating=on;this.goal=null;this.hold=null;if(on){this.using=null;this.kono.at={x:0,z:B-.7};this.kono.yaw=0;this.hello=false;this.gait.stop();this.steer={x:0,y:0}}else this.select(null)}
  select(id:string|null){this.picked=id}
  private aim(u:number,v:number){this.camera.updateMatrixWorld();this.ray.setFromCamera(new THREE.Vector2(u*2-1,1-v*2),this.camera);return this.ray.ray}
  private floorAt(u:number,v:number){const r=this.aim(u,v),t=-r.origin.y/r.direction.y;return t>0?{x:r.origin.x+r.direction.x*t,z:r.origin.z+r.direction.z*t}:null}
@@ -215,6 +220,7 @@ export class Room extends Studio{
  }
  act(){
   const t=this.todo,k=this.kono;if(!t)return
+  this.hello=false;this.gait.stop()
   this.label='';this.goal=null
   if(t.kind==='leave'){this.o.onMoment('gift');this.o.onLeave();return}
   const p=t.p,u=p.f.use!,now=performance.now();this.using={p,since:now,next:now+600}
@@ -235,20 +241,24 @@ export class Room extends Studio{
   const len=Math.hypot(pull.x,pull.y)
   if(len>.15){
    if(this.using){const u=this.using;this.using=null;if(u.p.f.use!.on){const r=u.p.o.rotation.y,out=u.p.r*.8+.42;k.at={x:u.p.at.x+Math.sin(r)*out,z:u.p.at.z+Math.cos(r)*out};const q=Math.hypot(k.at.x/(A-.62),k.at.z/(B-.6));if(q>1){k.at.x/=q;k.at.z/=q}}}
-   const sx=pull.x/Math.max(1,len),sz=pull.y/Math.max(1,len),st=3.2*dt,tryAt=(p:Vec)=>this.open(p)&&(k.at=p,true)
-   void(tryAt({x:k.at.x+sx*st,z:k.at.z+sz*st})||tryAt({x:k.at.x+sx*st,z:k.at.z})||tryAt({x:k.at.x,z:k.at.z+sz*st}))
-   let d=Math.atan2(sx,sz)-k.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));k.yaw+=still?d:d*Math.min(1,dt*12);k.step+=dt*10
-  }else k.step=0
+  }
+  const gait=this.gait,asked=len>.15,top=Math.max(1,len)
+  gait.push(dt,asked?pull.x/top:0,asked?pull.y/top:0,still,3.2)
+  if(gait.speed>0){
+   const x=gait.vx*dt,z=gait.vz*dt,tryAt=(p:Vec)=>this.open(p)&&(k.at=p,true)
+   if(!(tryAt({x:k.at.x+x,z:k.at.z+z})||tryAt({x:k.at.x+x,z:k.at.z})||tryAt({x:k.at.x,z:k.at.z+z})))gait.stop()
+  }
+  if(asked)gait.face(k,Math.atan2(pull.x,pull.y),dt,still)
+  if(this.hello&&!this.goal&&!asked){if(this.using||this.steer.x||this.steer.y)this.hello=false;else{gait.face(k,0,dt*.6,still);if(Math.abs(Math.sin(k.yaw/2))<.06){this.hello=false;gait.wave(now)}}}
   // What KONO is up to with a piece: resting on it, reading, a warm drink, a dance
   const u=this.using,use=u?.p.f.use,on=!!use?.on,asleep=use?.pose==='sleep',glad=(this.joy>0&&now-this.joy<900)||use?.pose==='excited'&&!still
   if(u&&now>u.next){u.next=now+(asleep?1500:2600);if(asleep&&!still)this.zed(k.at.x+.3,k.y+1.1,k.at.z);if(use?.pose==='excited')this.joy=now}
   this.blinkers[0].asleep=asleep
-  const hop=still||!k.step?0:Math.abs(Math.sin(k.step))*.1,jump=glad&&!still?Math.abs(Math.sin((now-this.joy)/900*Math.PI*2))*.3:0,swing=still?0:Math.sin(k.step),lift=u&&on?(u.p.o.userData.seat as number??.5)*u.p.scale-.02:0
-  k.y+=(lift-k.y)*(still?1:Math.min(1,dt*12));k.group.position.set(k.at.x,k.y+hop+jump,k.at.z);k.group.rotation.set(0,k.yaw,u&&on&&u.p.item.item==='quilt-rocker'&&!still?Math.sin(now/600)*.05:0)
-  k.body.scale.set(asleep?1.06:1,(asleep?.9:1)+(still?0:Math.sin(now/(asleep?900:500))*.02),1);k.body.rotation.z=k.step?swing*.07:0
-  const tea=use?.pose==='tea',read=use?.pose==='read';k.cup.visible=tea;this.book.visible=!!read
-  k.paws.forEach((p,i)=>{const sd=i?1:-1;if(tea||read)p.position.set(sd*(read?.24:.17),read?.32:.33,read?.6:.55);else p.position.set(sd*.5,glad?.74:.4,.2+(k.step?swing*sd*.16:0))})
-  k.feet.forEach((f,i)=>{const sd=i?1:-1;f.position.z=(on?.42:.14)-(k.step?swing*sd*.16:0);f.position.y=.06+(k.step?Math.max(0,swing*-sd)*.08:0)})
+  const lift=u&&on?(u.p.o.userData.seat as number??.5)*u.p.scale-.02:0,jump=glad&&!still?Math.abs(Math.sin((now-this.joy)/900*Math.PI*2))*.3:0,read=use?.pose==='read'
+  k.y+=(lift-k.y)*(still?1:Math.min(1,dt*12));this.book.visible=read
+  gait.pose(k,{now,dt,still,ground:k.y,jump,glad,seated:on,asleep,holds:use?.pose==='tea'?'cup':read?'book':null})
+  k.group.rotation.z=u&&on&&u.p.item.item==='quilt-rocker'&&!still?Math.sin(now/600)*.05:0
+  this.tickPuffs(dt)
   this.tickBlinks(now,glad);this.tickFloats(dt,this.camera)
   // The button
   let todo:Todo|null=null,best=.62

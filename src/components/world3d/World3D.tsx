@@ -14,6 +14,7 @@ import type {CareEvent,HouseItem} from '../../store/konoCare'
 import {christmasTime,clampSpot,FURNITURE,SIZES} from '../../store/konoFurniture'
 import {uid} from '../../store/model'
 import Decorator from './Decorator'
+import Loading from './Loading'
 import type {RoomLook} from './room'
 import {World,type Moment,type Phase} from './world'
 import './world3d.css'
@@ -177,8 +178,8 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   <canvas ref={canvas} className="w3-canvas" tabIndex={-1} aria-label="KONO’s island. Tap where KONO should go, or walk with the arrow keys or the stick; press A or Space to do what the button says." role="img" onWheel={e=>world.current?.zoomBy(Math.exp(e.deltaY*.0012))}
    onPointerDown={e=>{if(decorating){const [u,v]=share(e);if(world.current?.room?.grab(u,v))e.currentTarget.setPointerCapture(e.pointerId);return}pinch.current.set(e.pointerId,{x:e.clientX,y:e.clientY});press.current=pinch.current.size===1?{id:e.pointerId,x:e.clientX,y:e.clientY,at:e.timeStamp}:null}} onPointerMove={e=>{if(decorating)world.current?.room?.drag(...share(e));else spread(e)}} onPointerUp={e=>{if(decorating)world.current?.room?.drop();else{tapped(e);lift(e)}}} onPointerCancel={lift} onPointerLeave={lift}/>
   {failed&&<p className="w3-failed">This device can’t show the 3D island. The island on the KONO page is still all yours.</p>}
-  {!ready&&!failed&&<div className="w3-loading" role="status"><img src="/garden/kono/excited.webp" alt=""/><p>Drawing the island…</p></div>}
-  {ready&&<div key={inside?'in':'out'} className="w3-curtain" aria-hidden="true"/>}
+  {!ready&&!failed&&<Loading look={paint} season={seasonAt(now.getMonth())}/>}
+  {ready&&<div key={inside?'in':'out'} className="w3-iris" aria-hidden="true"/>}
   <div className="w3-left">
   <button type="button" className="w3-close" onClick={inside?goOut:close}>{inside?'← Outside':'✕ Close'}</button>
   {ready&&!failed&&<button type="button" className="w3-camera" aria-label="Take a photo" title="Take a photo" onClick={()=>{const c=world.current?.photo();if(!c)return;const box=document.createElement('div');box.append(c);gameSound('place',sound);setPhoto(box)}}>
