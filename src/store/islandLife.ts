@@ -7,17 +7,40 @@
 
 // ── The garden ──────────────────────────────────────────────────────────────────────────────────
 /** A crop is ready after `need` growths. A growth is a watering (once a day) or a thing finished in the planner. */
-export type CropId='radish'|'strawberry'|'tomato'|'sunflower'|'pumpkin'|'moonmelon'
-export type Crop={id:CropId;name:string;many:string;need:number;gives:number;note:string}
+export type FlowerId='bell-red'|'bell-yellow'|'bell-blue'|'bell-white'|'bell-orange'|'bell-green'|'bell-purple'|'bell-pink'|'bell-sky'|'bell-starlit'
+export type CropId='radish'|'carrot'|'strawberry'|'tomato'|'blueberry'|'corn'|'sunflower'|'pumpkin'|'moonmelon'|FlowerId
+export type Crop={id:CropId;name:string;many:string;need:number;gives:number;note:string;/** Puffbells: they grow in the flower bed */color?:number;/** The two colours that make it */from?:[FlowerId,FlowerId]}
 export const CROPS:Crop[]=[
  {id:'radish',name:'radish',many:'radishes',need:2,gives:3,note:'Quick and crunchy'},
+ {id:'carrot',name:'carrot',many:'carrots',need:2,gives:3,note:'Waves before you pull'},
  {id:'strawberry',name:'strawberry',many:'strawberries',need:3,gives:4,note:'A friend’s favorite'},
  {id:'tomato',name:'tomato',many:'tomatoes',need:3,gives:3,note:'Climbs its little stake'},
+ {id:'blueberry',name:'blueberry',many:'blueberries',need:3,gives:5,note:'One for KONO, one for you'},
+ {id:'corn',name:'corn cob',many:'corn',need:4,gives:3,note:'Rustles when it’s happy'},
  {id:'sunflower',name:'sunflower',many:'sunflowers',need:4,gives:2,note:'Turns to look at you'},
  {id:'pumpkin',name:'pumpkin',many:'pumpkins',need:5,gives:1,note:'Slow, round and proud'},
  {id:'moonmelon',name:'moonmelon',many:'moonmelons',need:7,gives:1,note:'Glows after dark'},
+ {id:'bell-red',name:'red puffbell',many:'red puffbells',need:2,gives:2,note:'Rings when nobody is looking',color:0xf0605a},
+ {id:'bell-yellow',name:'yellow puffbell',many:'yellow puffbells',need:2,gives:2,note:'Always faces breakfast',color:0xffd152},
+ {id:'bell-blue',name:'blue puffbell',many:'blue puffbells',need:2,gives:2,note:'Smells like after the rain',color:0x5b8fe0},
+ {id:'bell-white',name:'white puffbell',many:'white puffbells',need:2,gives:2,note:'Soft as a yawn',color:0xfffaf0},
+ {id:'bell-orange',name:'orange puffbell',many:'orange puffbells',need:3,gives:2,note:'Red and yellow got talking',color:0xf7944a,from:['bell-red','bell-yellow']},
+ {id:'bell-green',name:'green puffbell',many:'green puffbells',need:3,gives:2,note:'Hides in plain sight',color:0x8ccf6a,from:['bell-yellow','bell-blue']},
+ {id:'bell-purple',name:'purple puffbell',many:'purple puffbells',need:3,gives:2,note:'Thinks it is royalty',color:0xa57be0,from:['bell-red','bell-blue']},
+ {id:'bell-pink',name:'pink puffbell',many:'pink puffbells',need:3,gives:2,note:'Red, but shy',color:0xf9a3bd,from:['bell-red','bell-white']},
+ {id:'bell-sky',name:'sky-blue puffbell',many:'sky-blue puffbells',need:3,gives:2,note:'A little bit of up there',color:0xa9d8f5,from:['bell-blue','bell-white']},
+ {id:'bell-starlit',name:'starlit puffbell',many:'starlit puffbells',need:3,gives:2,note:'Twinkles after dark',color:0x6a5bc9,from:['bell-purple','bell-sky']},
 ]
-export const PLOTS=6
+/** Six beds for vegetables, then six for flowers. */
+export const VEG=6,PLOTS=12
+export const isFlower=(c:Crop)=>c.color!==undefined
+export const GARDEN={x:-4.7,z:6.85},FLOWERBED={x:-3.1,z:-.5}
+/** Where each bed is on the island: three across, two deep. */
+export const plotAt=(i:number)=>{const g=i<VEG?GARDEN:FLOWERBED,k=i%VEG;return {x:g.x+(k%3-1)*1.08,z:g.z+(k<3?-.52:.52)}}
+/** The beds right beside this one, in the same garden. */
+export const besides=(i:number)=>{const a=plotAt(i);return Array.from({length:PLOTS},(_,j)=>j).filter(j=>{const b=plotAt(j);return j!==i&&(j<VEG)===(i<VEG)&&Math.hypot(a.x-b.x,a.z-b.z)<1.1})}
+/** The colour two different flowers make between them, if they do. */
+export const blend=(a:string,b:string)=>CROPS.find(c=>c.from&&(c.from[0]===a&&c.from[1]===b||c.from[0]===b&&c.from[1]===a))
 /** `base` is how many things had been finished in the planner when it was planted; `watered` the days it was watered. */
 export type Plot={crop:CropId;base:number;watered:string[]}
 
@@ -85,6 +108,7 @@ export const DISHES:Dish[]=[
  {id:'radish-toast',name:'Radish toast',uses:{radish:2},says:'Crunch. Crunch. Crunch.'},{id:'berry-shortcake',name:'Berry shortcake',uses:{strawberry:3},says:'There were four slices. There are now none.'},
  {id:'tomato-soup',name:'Tomato soup',uses:{tomato:2},says:'Warm all the way down to the feet.'},{id:'sunny-salad',name:'Sunny salad',uses:{sunflower:1,radish:1,tomato:1},says:'Tastes like the middle of the day.'},
  {id:'pumpkin-pie',name:'Pumpkin pie',uses:{pumpkin:1},says:'KONO saved you the biggest piece.'},{id:'harvest-stew',name:'Harvest stew',uses:{pumpkin:1,tomato:1,radish:1},says:'Everything the garden had to say, in one pot.'},
+ {id:'carrot-cake',name:'Carrot cake',uses:{carrot:3},says:'Technically a vegetable. KONO checked.'},{id:'blueberry-muffins',name:'Blueberry muffins',uses:{blueberry:4},says:'Best while they’re still too hot.'},{id:'corn-chowder',name:'Corn chowder',uses:{corn:2,carrot:1},says:'A blanket you can eat.'},
  {id:'moon-sorbet',name:'Moonmelon sorbet',uses:{moonmelon:1,strawberry:1},says:'It glows a little. So does KONO.'},
 ]
 export const canCook=(l:IslandLife,d:Dish)=>Object.entries(d.uses).every(([k,n])=>(l.basket[k]??0)>=n)
@@ -97,20 +121,68 @@ export const letterFor=(today:string,from:string)=>{let h=0;for(const c of today
 
 // ── Building ────────────────────────────────────────────────────────────────────────────────────
 export type BuildId='stepping-stone'|'fence'|'flower-box'|'bench'|'lantern'|'signpost'|'birdhouse'|'arch'|'swing'|'beehive'|'well'|'windmill'|'star-lamp'
+ |'sprinkler'|'toadstool'|'chimes'|'bird-bath'|'telescope'|'hammock'|'flower-cart'|'tent'|'lighthouse'|'gazebo'
 export type Buildable={id:BuildId;name:string;wood:number;stone:number;stardust?:number;/** How much room it needs (0: walk over it) */r:number}
 export const BUILDS:Buildable[]=[
  {id:'stepping-stone',name:'Stepping stones',wood:0,stone:1,r:0},{id:'fence',name:'Picket fence',wood:1,stone:0,r:.45},{id:'flower-box',name:'Flower box',wood:2,stone:0,r:.45},
  {id:'signpost',name:'Signpost',wood:2,stone:0,r:.3},{id:'lantern',name:'Stone lantern',wood:0,stone:3,r:.35},{id:'birdhouse',name:'Birdhouse',wood:3,stone:0,r:.3},
  {id:'bench',name:'Log bench',wood:3,stone:0,r:.6},{id:'beehive',name:'Beehive',wood:4,stone:1,r:.45},{id:'arch',name:'Rose arch',wood:5,stone:0,r:0},
  {id:'swing',name:'Rope swing',wood:6,stone:0,r:.8},{id:'well',name:'Wishing well',wood:4,stone:6,r:.75},{id:'windmill',name:'Little windmill',wood:8,stone:5,r:.8},{id:'star-lamp',name:'Star lamp',wood:2,stone:2,stardust:3,r:.35},
+ {id:'sprinkler',name:'Sprinkler',wood:1,stone:2,r:.25},{id:'toadstool',name:'Toadstool seat',wood:1,stone:1,r:.35},{id:'chimes',name:'Chime stones',wood:3,stone:1,r:.5},
+ {id:'bird-bath',name:'Bird bath',wood:0,stone:4,r:.4},{id:'telescope',name:'Telescope',wood:3,stone:2,r:.4},{id:'hammock',name:'Hammock',wood:5,stone:0,r:.75},
+ {id:'flower-cart',name:'Flower cart',wood:6,stone:0,r:.65},{id:'tent',name:'Little tent',wood:6,stone:1,r:.85},{id:'lighthouse',name:'Little lighthouse',wood:3,stone:9,r:.65},{id:'gazebo',name:'Garden gazebo',wood:10,stone:4,r:0},
 ]
 export const BUILT_MAX=60
 export type Built={id:string;item:BuildId;x:number;z:number;turn:number}
 
+// ── Wild friends ───────────────────────────────────────────────────────────────────────
+/** Shy creatures that move in when they like what's been built: every piece they want, close together. Each has a
+ * small thing for KONO once a day; `water` is beds watered. */
+export type WildId='mossbun'|'twiglet'|'pebblo'|'dripple'|'honeypuff'|'gustling'|'blushwing'|'sporeling'|'dozebat'|'twinklemouse'
+export type Wild={id:WildId;name:string;wants:Partial<Record<BuildId,number>>;when?:'night';gives:{item:string;n:number}|{water:number};says:string}
+export const WILD:Wild[]=[
+ {id:'mossbun',name:'Mossbun',wants:{'flower-box':1,fence:2},gives:{water:2},says:'A bit of lawn that hopped off to see the world.'},
+ {id:'twiglet',name:'Twiglet',wants:{birdhouse:1,signpost:1},gives:{item:'wood',n:3},says:'Collects sticks. Is mostly sticks.'},
+ {id:'pebblo',name:'Pebblo',wants:{lantern:1,'stepping-stone':2},gives:{item:'stone',n:2},says:'Been here since Tuesday. Or since the ice age.'},
+ {id:'dripple',name:'Dripple',wants:{well:1,'bird-bath':1},gives:{water:3},says:'Half puddle, half good intentions.'},
+ {id:'honeypuff',name:'Honeypuff',wants:{beehive:1,'flower-box':2},gives:{item:'blueberry',n:2},says:'Always a little bit sticky.'},
+ {id:'gustling',name:'Gustling',wants:{windmill:1,signpost:1},gives:{item:'wood',n:4},says:'The breeze, on its day off.'},
+ {id:'blushwing',name:'Blushwing',wants:{arch:1,bench:1},gives:{item:'bell-white',n:1},says:'Sings very quietly, then hides.'},
+ {id:'sporeling',name:'Sporeling',wants:{toadstool:3},gives:{item:'carrot',n:2},says:'Was a hat once. Prefers this.'},
+ {id:'dozebat',name:'Dozebat',wants:{hammock:1,tent:1},when:'night',gives:{item:'stone',n:3},says:'Hangs the right way up. It’s comfier.'},
+ {id:'twinklemouse',name:'Twinklemouse',wants:{'star-lamp':1,telescope:1},when:'night',gives:{item:'stardust',n:1},says:'Keeps a star behind each ear.'},
+]
+/** How close together counts as together. */
+export const NOOK=3
+/** Who has moved in, and where: beside the middle of what drew them. */
+export function wildHere(built:Built[],night:boolean):{wild:Wild;x:number;z:number}[]{
+ return WILD.flatMap(w=>{
+  if(w.when==='night'&&!night)return []
+  const [lead]=Object.keys(w.wants)
+  for(const a of built){
+   if(a.item!==lead)continue
+   const got=Object.entries(w.wants).map(([k,n])=>built.filter(b=>b.item===k&&Math.hypot(b.x-a.x,b.z-a.z)<=NOOK).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z)).slice(0,n))
+   if(got.every((g,i)=>g.length===Object.values(w.wants)[i])){const all=got.flat();return [{wild:w,x:all.reduce((t,b)=>t+b.x,0)/all.length,z:all.reduce((t,b)=>t+b.z,0)/all.length}]}
+  }
+  return []
+ })
+}
+/** Saying hello: the first time each day it has something for KONO. */
+export function hello(l:IslandLife,w:Wild,finished:number,today:string):IslandLife{
+ if(gatheredFrom(l,today).has('wild-'+w.id))return l
+ let n=note(doneToday(l,'wild-'+w.id,today),'wild:'+w.id)
+ if('item' in w.gives)return {...n,basket:add(n.basket,w.gives.item,w.gives.n)}
+ let left=w.gives.water;for(let i=0;i<PLOTS&&left;i++){const q=water(n,i,finished,today);if(q!==n){n=q;left--}}
+ return n
+}
+/** Sprinklers water the beds around them, once a day like anyone. */
+export const SPRAY=2.4
+export const sprinkle=(l:IslandLife,finished:number,today:string):IslandLife=>l.plots.reduce((a,_,i)=>{const p=plotAt(i);return l.built.some(b=>b.item==='sprinkler'&&Math.hypot(b.x-p.x,b.z-p.z)<=SPRAY)?water(a,i,finished,today):a},l)
+
 // ── All of it ───────────────────────────────────────────────────────────────────────────────────
 export type Caught={n:number;best:number}
 /** `basket` is what was picked (crops) and gathered (wood, stone); `gathered` which trees and rocks gave something `day`. */
-/** `found` counts what KONO has caught, dug up and cooked, for the journal: 'bug:…', 'relic:…', 'dish:…'. */
+/** `found` counts what KONO has caught, dug up and cooked, grown and befriended, for the journal: 'bug:…', 'relic:…', 'dish:…', 'bloom:…', 'wild:…'. */
 export type IslandLife={v:1;plots:(Plot|null)[];basket:Record<string,number>;fish:Record<string,Caught>;found:Record<string,number>;built:Built[];day:string;gathered:string[]}
 export const emptyLife=():IslandLife=>({v:1,plots:Array.from({length:PLOTS},()=>null),basket:{wood:3,stone:2},fish:{},found:{},built:[],day:'',gathered:[]})
 const crop=(id:string)=>CROPS.find(c=>c.id===id)
@@ -123,9 +195,18 @@ export function plotState(p:Plot|null,finished:number,today:string):{grown:numbe
 }
 const withPlot=(l:IslandLife,i:number,p:Plot|null):IslandLife=>({...l,plots:l.plots.map((q,j)=>j===i?p:q)})
 const add=(b:Record<string,number>,k:string,n:number)=>{const next={...b,[k]:(b[k]??0)+n};if(next[k]<=0)delete next[k];return next}
-export const plant=(l:IslandLife,i:number,id:CropId,finished:number)=>l.plots[i]!==null||i<0||i>=PLOTS?l:withPlot(l,i,{crop:id,base:finished,watered:[]})
+/** Flowers go in the flower bed, everything else in the vegetable garden; a mixed colour has to be found first. */
+export const canPlant=(l:IslandLife,i:number,c:Crop)=>isFlower(c)===i>=VEG&&(!c.from||!!l.found['bloom:'+c.id])
+export const plant=(l:IslandLife,i:number,id:CropId,finished:number)=>l.plots[i]!==null||i<0||i>=PLOTS||!canPlant(l,i,crop(id)!)?l:withPlot(l,i,{crop:id,base:finished,watered:[]})
 export const water=(l:IslandLife,i:number,finished:number,today:string)=>{const p=l.plots[i],s=plotState(p??null,finished,today);return p&&s?.thirsty?withPlot(l,i,{...p,watered:[...p.watered,today]}):l}
-export const pick=(l:IslandLife,i:number,finished:number,today:string)=>{const p=l.plots[i],s=plotState(p??null,finished,today);return p&&s?.ready?{...withPlot(l,i,null),basket:add(l.basket,p.crop,cropOf(p).gives)}:l}
+/** The new colour picking this flower would turn up, from one growing right beside it. */
+export const mixAt=(l:IslandLife,i:number)=>{const p=l.plots[i];return p?besides(i).map(j=>l.plots[j]&&blend(p.crop,l.plots[j].crop)).find(c=>!!c)||null:null}
+export const pick=(l:IslandLife,i:number,finished:number,today:string):IslandLife=>{
+ const p=l.plots[i],s=plotState(p??null,finished,today);if(!p||!s?.ready)return l
+ const c=cropOf(p),mix=isFlower(c)?mixAt(l,i):null,out={...withPlot(l,i,null),basket:add(l.basket,p.crop,c.gives)}
+ if(!isFlower(c))return out
+ const seen=note(out,'bloom:'+c.id);return mix?note({...seen,basket:add(seen.basket,mix.id,1)},'bloom:'+mix.id):seen
+}
 export const take=(l:IslandLife,item:string,n=1):IslandLife=>(l.basket[item]??0)>=n?{...l,basket:add(l.basket,item,-n)}:l
 /** Each tree and each rock gives a little once a day. */
 export const gatheredFrom=(l:IslandLife,today:string)=>new Set(l.day===today?l.gathered:[])
@@ -133,6 +214,9 @@ export function gather(l:IslandLife,source:string,item:'wood'|'stone',n:number,t
 export const note=(l:IslandLife,id:string):IslandLife=>({...l,found:{...l.found,[id]:(l.found[id]??0)+1}})
 /** Marks something as done for today (a dug patch, the letter). */
 export const doneToday=(l:IslandLife,source:string,today:string):IslandLife=>{const d=gatheredFrom(l,today);return d.has(source)?l:{...l,day:today,gathered:[...d,source]}}
+/** A tune played back on the chime stones: the longest is kept, and five notes earns some stardust once a day. */
+export const TUNE_PRIZE=5
+export const playTune=(l:IslandLife,n:number,today:string):IslandLife=>{const kept=n>(l.found.tune??0)?{...l,found:{...l.found,tune:n}}:l;return n>=TUNE_PRIZE&&!gatheredFrom(l,today).has('tune')?wish(doneToday(kept,'tune',today)):kept}
 export const wish=(l:IslandLife):IslandLife=>({...l,basket:add(l.basket,'stardust',1)})
 export const meet=(l:IslandLife,id:string,cm:number):IslandLife=>{const was=l.fish[id];return {...l,fish:{...l.fish,[id]:{n:(was?.n??0)+1,best:Math.max(was?.best??0,cm)}}}}
 const pay=(k:Record<string,number>,b:Buildable,sign:number)=>add(add(add(k,'wood',sign*b.wood),'stone',sign*b.stone),'stardust',sign*(b.stardust??0))
@@ -140,6 +224,8 @@ export const canBuild=(l:IslandLife,b:Buildable)=>(l.basket.wood??0)>=b.wood&&(l
 export function build(l:IslandLife,id:string,item:BuildId,x:number,z:number):IslandLife{const b=BUILDS.find(q=>q.id===item);return !b||!canBuild(l,b)?l:{...l,basket:pay(l.basket,b,-1),built:[...l.built,{id,item,x,z,turn:0}]}}
 /** Taking something down gives back all it was made of. */
 export function unbuild(l:IslandLife,id:string):IslandLife{const it=l.built.find(b=>b.id===id),b=it&&BUILDS.find(q=>q.id===it.item);return !b?l:{...l,basket:pay(l.basket,b,1),built:l.built.filter(q=>q.id!==id)}}
+/** 'an orange puffbell', 'a radish' */
+export const aItem=(id:string)=>{const n=itemName(id);return (/^[aeiou]/.test(n)?'an ':'a ')+n}
 export const itemName=(id:string,n=1)=>{const c=crop(id);return c?(n===1?c.name:c.many):id}
 
 const KEY='kono-isle:'
@@ -152,7 +238,7 @@ export function readLife(raw:unknown):IslandLife{
   plots:e.plots.map((_,i)=>{const p=Array.isArray(o.plots)?o.plots[i]:null;return p&&crop(p.crop)&&num(p.base)&&Array.isArray(p.watered)?{crop:p.crop,base:p.base,watered:p.watered.filter(d=>typeof d==='string').slice(-20)}:null}),
   basket:Object.fromEntries(Object.entries(o.basket??{}).filter(([k,n])=>known.has(k)&&count(n)).map(([k,n])=>[k,count(n)])),
   fish:Object.fromEntries(Object.entries(o.fish??{}).filter(([k,c])=>FISH.some(f=>f.id===k)&&count(c?.n)).map(([k,c])=>[k,{n:count(c.n),best:count(c.best)}])),
-  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k))).map(([k,n])=>[k,count(n)])),
+  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||k==='tune'||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
   built:(Array.isArray(o.built)?o.built:[]).filter(b=>b&&typeof b.id==='string'&&BUILDS.some(q=>q.id===b.item)&&num(b.x)&&num(b.z)).slice(0,BUILT_MAX).map(b=>({id:b.id,item:b.item,x:b.x,z:b.z,turn:num(b.turn)?b.turn:0})),
   day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,60):[]}
 }
