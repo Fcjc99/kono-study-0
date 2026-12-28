@@ -4,7 +4,8 @@
  * Kept with the account (store/isle), and on this device for each plan ('kono-isle:<plan>') so it opens at once and
  * works offline; components/world3d/useIsle keeps the two together. In keeping with KONO's promises, nothing wilts,
  * breaks or runs out for being away, and none of it costs or earns coins. */
-import {readIsle,type Isle} from './isle'
+import {BESTS,readIsle,type Isle,type IslePost} from './isle'
+export {leavePresent as leave} from './isle'
 
 
 // ── The garden ──────────────────────────────────────────────────────────────────────────────────
@@ -137,6 +138,46 @@ export const BUILDS:Buildable[]=[
 export const BUILT_MAX=60
 export type Built={id:string;item:BuildId;x:number;z:number;turn:number}
 
+// ── Presents between family ─────────────────────────────────────────────────────────
+export const openPost=(l:IslandLife):IslandLife=>!l.post?.length?l:{...l,post:undefined,basket:l.post.reduce((k,p)=>add(k,p.item,p.n),l.basket)}
+
+// ── Special days ───────────────────────────────────────────────────────────────────────
+export type DayId='derby'|'bugs'|'lanterns'|'harvest'|'fireworks'
+export type IslandDay={id:DayId;name:string;says:string;/** Only once it's dark */dark?:boolean}
+const DAYS:Record<DayId,IslandDay>={
+ derby:{id:'derby',name:'Fishing afternoon',says:'Everyone’s fishing today! See how long a line of fish KONO can meet before the sand runs out.'},
+ bugs:{id:'bugs',name:'Flutter day',says:'The air is full of wings today. There are far more bugs about than usual.'},
+ lanterns:{id:'lanterns',name:'Lantern night',says:'Tonight everyone lets a paper lantern go over the sea. Go down to the jetty when it’s dark.',dark:true},
+ harvest:{id:'harvest',name:'Harvest picnic',says:'A big shared picnic! The first thing KONO cooks today leaves some stardust on the plates.'},
+ fireworks:{id:'fireworks',name:'New Year’s fireworks',says:'Out with the old, in with the sparkly. Look up when it’s dark!',dark:true},
+}
+/** What's on, if anything. They come round every month (New Year aside), so one missed is never one lost. */
+export function dayOn(d:Date):IslandDay|null{
+ const m=d.getMonth(),n=d.getDate(),w=d.getDay(),nth=Math.ceil(n/7)
+ if(m===11&&n===31||m===0&&n===1)return DAYS.fireworks
+ if(w===6)return nth===1?DAYS.derby:nth===2&&m>=3&&m<=8?DAYS.bugs:nth===2?DAYS.derby:nth===3?DAYS.lanterns:nth===4?DAYS.harvest:null
+ return m===10&&w===4&&nth===4?DAYS.harvest:null
+}
+/** The next one after today, and how many days away. */
+export function nextDay(d:Date):{day:IslandDay;inDays:number}{for(let i=1;;i++){const day=dayOn(new Date(d.getFullYear(),d.getMonth(),d.getDate()+i));if(day)return {day,inDays:i}}}
+export const DERBY_SECONDS=120,DERBY_PRIZE=60,ROPE_PRIZE=10
+
+// ── The beach and the sky ──────────────────────────────────────────────────────────────
+/** A bottle washes up every day, and a present drifts over on a balloon. */
+const BOTTLES=['Dear whoever finds this: the sea is very big, isn’t it? That’s all. Bye!','If you’re reading this, it worked! We threw it off a boat called Pudding.','Today I was brave. I’m telling you because the sea is good at secrets.','Is it raining where you are? Here it rained upwards. Twice.','This bottle was full of soup. You’re welcome.','A map used to be in here. The treasure is having a nice day.','To my friend on the other side: I waved. Did you see?','P.S. I forgot the letter. This is just the P.S.']
+export const bottleFor=(today:string)=>{let h=7;for(const c of today)h=(h*31+c.charCodeAt(0))>>>0;return {text:BOTTLES[h%BOTTLES.length],item:(['stardust','wood','stone','bell-white','stardust'] as const)[(h>>>5)%5],n:1}}
+export const balloonFor=(today:string)=>{let h=11;for(const c of today)h=(h*33+c.charCodeAt(0))>>>0;return ([{item:'wood',n:4},{item:'stone',n:3},{item:'blueberry',n:3},{item:'strawberry',n:3},{item:'stardust',n:1}] as const)[(h>>>4)%5]}
+export const receive=(l:IslandLife,source:string,item:string,n:number,today:string):IslandLife=>gatheredFrom(l,today).has(source)?l:(q=>({...q,basket:add(q.basket,item,n)}))(doneToday(l,source,today))
+
+// ── The museum ─────────────────────────────────────────────────────────────────────────
+/** Something nobody has met yet and where to look, for the curator to mention. */
+export function hintFor(l:IslandLife,roll:number):string{
+ const fish=FISH.filter(f=>!l.fish[f.id]).map(f=>'There’s an empty place in the '+(f.where==='sea'?'sea tank':'pond tank')+'. I’d try the '+(f.where==='sea'?'jetty':'pond')+(f.when==='night'?' after dark':'')+(f.season==='cold'?' in winter':f.season==='warm'?' when it’s warm':'')+(f.rare?', and be very patient':'')+'.')
+ const bugs=BUGS.filter(b=>!l.found['bug:'+b.id]).map(b=>'I’ve kept a leaf warm for somebody small who’s about '+(b.when==='night'?'at night':'in the daytime')+(b.season==='cold'?', in winter':b.season==='warm'?', when it’s warm':'')+'.')
+ const finds=RELICS.some(r=>!l.found['relic:'+r.id])?['Some of my shelves are bare. Dig where the ground sparkles, would you?']:[]
+ const all=[...fish,...bugs,...finds];return all.length?all[Math.min(all.length-1,Math.floor(roll*all.length))]:'Every place is full. I come in early, just to look at it. Thank you.'
+}
+
 // ── Wild friends ───────────────────────────────────────────────────────────────────────
 /** Shy creatures that move in when they like what's been built: every piece they want, close together. Each has a
  * small thing for KONO once a day; `water` is beds watered. */
@@ -185,7 +226,7 @@ export const sprinkle=(l:IslandLife,finished:number,today:string):IslandLife=>l.
 export type Caught={n:number;best:number}
 /** `basket` is what was picked (crops) and gathered (wood, stone); `gathered` which trees and rocks gave something `day`. */
 /** `found` counts what KONO has caught, dug up and cooked, grown and befriended, for the journal: 'bug:…', 'relic:…', 'dish:…', 'bloom:…', 'wild:…'. */
-export type IslandLife={v:1;plots:(Plot|null)[];basket:Record<string,number>;fish:Record<string,Caught>;found:Record<string,number>;built:Built[];day:string;gathered:string[]}
+export type IslandLife={v:1;plots:(Plot|null)[];basket:Record<string,number>;fish:Record<string,Caught>;found:Record<string,number>;built:Built[];day:string;gathered:string[];post?:IslePost[]}
 export const emptyLife=():IslandLife=>({v:1,plots:Array.from({length:PLOTS},()=>null),basket:{wood:3,stone:2},fish:{},found:{},built:[],day:'',gathered:[]})
 const crop=(id:string)=>CROPS.find(c=>c.id===id)
 export const cropOf=(p:Plot)=>crop(p.crop)!
@@ -219,6 +260,8 @@ export const doneToday=(l:IslandLife,source:string,today:string):IslandLife=>{co
 /** A tune played back on the chime stones: the longest is kept, and five notes earns some stardust once a day. */
 export const TUNE_PRIZE=5
 export const playTune=(l:IslandLife,n:number,today:string):IslandLife=>{const kept=n>(l.found.tune??0)?{...l,found:{...l.found,tune:n}}:l;return n>=TUNE_PRIZE&&!gatheredFrom(l,today).has('tune')?wish(doneToday(kept,'tune',today)):kept}
+/** A best kept, and a little stardust the first time each day it's at least `prize`. */
+export const score=(l:IslandLife,k:'rope'|'derby',n:number,prize:number,today:string):IslandLife=>{const kept=n>(l.found[k]??0)?{...l,found:{...l.found,[k]:n}}:l;return n>=prize&&!gatheredFrom(l,today).has(k)?wish(doneToday(kept,k,today)):kept}
 export const wish=(l:IslandLife):IslandLife=>({...l,basket:add(l.basket,'stardust',1)})
 export const meet=(l:IslandLife,id:string,cm:number):IslandLife=>{const was=l.fish[id];return {...l,fish:{...l.fish,[id]:{n:(was?.n??0)+1,best:Math.max(was?.best??0,cm)}}}}
 const pay=(k:Record<string,number>,b:Buildable,sign:number)=>add(add(add(k,'wood',sign*b.wood),'stone',sign*b.stone),'stardust',sign*(b.stardust??0))
@@ -240,9 +283,10 @@ export function readLife(raw:unknown):IslandLife{
   plots:e.plots.map((_,i)=>{const p=Array.isArray(o.plots)?o.plots[i]:null;return p&&crop(p.crop)&&num(p.base)&&Array.isArray(p.watered)?{crop:p.crop,base:p.base,watered:p.watered.filter(d=>typeof d==='string').slice(-20)}:null}),
   basket:Object.fromEntries(Object.entries(o.basket??{}).filter(([k,n])=>known.has(k)&&count(n)).map(([k,n])=>[k,count(n)])),
   fish:Object.fromEntries(Object.entries(o.fish??{}).filter(([k,c])=>FISH.some(f=>f.id===k)&&count(c?.n)).map(([k,c])=>[k,{n:count(c.n),best:count(c.best)}])),
-  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||k==='tune'||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
+  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||BESTS.includes(k)||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
   built:(Array.isArray(o.built)?o.built:[]).filter(b=>b&&typeof b.id==='string'&&BUILDS.some(q=>q.id===b.item)&&num(b.x)&&num(b.z)).slice(0,BUILT_MAX*2).map(b=>({id:b.id,item:b.item,x:b.x,z:b.z,turn:num(b.turn)?b.turn:0})),
-  day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,60):[]}
+  day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,60):[],
+  ...(o.post?.length?{post:o.post.filter(p=>known.has(p.item)&&count(p.n))}:{})}
 }
 export function loadLife(plan:string):IslandLife{try{return readLife(JSON.parse(localStorage.getItem(KEY+plan)??'null'))}catch{return emptyLife()}}
 /** What this device and the account last agreed the island was (nothing yet: it has never been with the account). */

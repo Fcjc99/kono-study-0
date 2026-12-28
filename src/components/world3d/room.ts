@@ -14,7 +14,7 @@ import type {Moment,Phase} from './world'
  * keeps it (store/konoCare HouseItem: x and y as shares of the picture), so both always match. */
 export type RoomLook='classic'|'mint'|'christmas'
 export type RoomOptions={
- phase:Phase;style:RoomLook;look:string|null;outfit:string|null;still:boolean;house:HouseItem[]
+ phase:Phase;style:RoomLook;look:string|null;outfit:string|null;still:boolean;calm:boolean;house:HouseItem[]
  onNear:(label:string|null,ready:boolean)=>void
  onSay:(who:string,line:string)=>void
  onMoment:(what:Moment)=>void
@@ -260,7 +260,7 @@ export class Room extends Studio{
   this.blinkers[0].asleep=asleep
   const lift=u&&on?(u.p.o.userData.seat as number??.5)*u.p.scale-.02:0,jump=glad&&!still?Math.abs(Math.sin((now-this.joy)/900*Math.PI*2))*.3:0,read=use?.pose==='read'
   k.y+=(lift-k.y)*(still?1:Math.min(1,dt*12));this.book.visible=read
-  gait.pose(k,{now,dt,still,ground:k.y,jump,glad,seated:on,asleep,holds:use?.pose==='tea'?'cup':read?'book':null})
+  gait.pose(k,{now,dt,still,calm:this.o.calm,ground:k.y,jump,glad,seated:on,asleep,holds:use?.pose==='tea'?'cup':read?'book':null})
   k.group.rotation.z=u&&on&&u.p.item.item==='quilt-rocker'&&!still?Math.sin(now/600)*.05:0
   this.tickPuffs(dt)
   this.tickBlinks(now,glad);this.tickFloats(dt,this.camera)

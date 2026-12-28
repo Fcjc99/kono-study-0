@@ -3,20 +3,22 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {BUILDS,bugsOut,CROPS,DIGS,FLOWERBED,GARDEN,plotAt,VEG,PLOTS,wildHere,type Bug,type BuildId,type Built,type CropId,type Wild} from '../../store/islandLife'
 import {batch,type Pooled} from './batch'
 import type {Kit} from './friends'
-import {bugFigure,buildFigure,cropFigure,wildFigure} from './lifeFigures'
+import {balloonFigure,bottleFigure,bugFigure,buildFigure,cropFigure,wildFigure} from './lifeFigures'
 import {bend,type Vec} from './studio'
 
 /** The part of the 3D island that changes with what you do (store/islandLife): the vegetable garden, patches to dig,
  * small creatures to catch, fish shadows by the jetty, and what's been built. The page keeps the rules and the
  * saving; this shows them and says what's in reach. */
 export type PlotView={crop:CropId;grown:number;need:number;ready:boolean;thirsty:boolean}|null
-export type LifeView={plots:PlotView[];done:Set<string>;built:Built[];/** Something from the garden to give a friend */gift:string|null}
-export type LifeThing={kind:'plot';i:number}|{kind:'gather';source:string;item:'wood'|'stone'}|{kind:'dig';i:number}|{kind:'bug';bug:Bug}|{kind:'letter'}|{kind:'cook'}|{kind:'wild';wild:Wild}|{kind:'use';id:string;item:BuildId}
+export type LifeView={plots:PlotView[];done:Set<string>;built:Built[];/** Something from the garden to give a friend */gift:string|null;/** Someone else's island: look, sit and say hello, but leave the garden be */guest?:boolean}
+export type LifeThing={kind:'plot';i:number}|{kind:'gather';source:string;item:'wood'|'stone'}|{kind:'dig';i:number}|{kind:'bug';bug:Bug}|{kind:'letter'}|{kind:'cook'}|{kind:'bottle'}|{kind:'balloon'}|{kind:'wild';wild:Wild}|{kind:'use';id:string;item:BuildId}
 type Host={
  scene:THREE.Scene;kit:Kit;pool:(m:THREE.Material)=>Pooled|null;night:boolean;dark:boolean;winter:boolean;still:boolean;today:string
  open:(p:Vec,margin?:number)=>boolean;heightAt:(p:Vec)=>number;rocks:{id:string;x:number;z:number;r:number}[];mailbox:Vec
  /** Kept clear of patches to dig and buildings: the doorstep, the picnic and the mailbox */
  quiet:Vec[]
+ /** Where the bottle washes up, and whether there are extra bugs about today */
+ beach:Vec;flutter:boolean
  sea:Vec;puff:(at:THREE.Vector3,x:number,z:number)=>void
 }
 type Critter={bug:Bug;o:THREE.Group;x:number;z:number;to:Vec;p:number;shy:number;gone:number}
@@ -36,6 +38,9 @@ export class Living{
  private digs:{o:THREE.Group;at:Vec;y:number}[]=[]
  private critters:Critter[]=[]
  private friends:Friend[]=[]
+ private bottle!:THREE.Group
+ private balloon!:THREE.Group
+ private popped=0
  private nextBug=0
  private built:Shown[]=[]
  private shadows:{o:THREE.Mesh;p:number}[]=[]
@@ -63,6 +68,7 @@ export class Living{
   }
   // Fish shadows off the end of the jetty
   const dim=bend(new THREE.MeshBasicMaterial({color:h.night?0x0d1a40:0x1f5f92,transparent:true,opacity:.42,depthWrite:false}))
+  this.gifts()
   for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.CircleGeometry(.2+.05*(i%3),18).rotateX(-Math.PI/2).scale(.6,1,1.700),dim);m.position.set(h.sea.x,-.47,h.sea.z);scene.add(m);this.shadows.push({o:m,p:i*1.700})}
  }
  /** The flower bed: rounded soil in a ring of stones, with a little painted sign. */
@@ -79,12 +85,20 @@ export class Living{
   const s=new THREE.Shape();s.moveTo(0,.17);s.bezierCurveTo(.05,.08,.12,0,.12,-.06);s.bezierCurveTo(.12,-.16,-.12,-.16,-.12,-.06);s.bezierCurveTo(-.12,0,-.05,.08,0,.17)
   const m=this.h.kit.mesh(new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:true,bevelSize:.015,bevelThickness:.015,bevelSegments:2,curveSegments:8}),0x6fb8ea,{glow:.3,ink:.016,shadow:false});m.visible=false;this.h.scene.add(m);return m
  }
+ /** What the sea and the sky bring, once a day each. */
+ private gifts(){
+  const {kit,scene,beach}=this.h;this.bottle=bottleFigure(kit);batch(this.bottle,new Set(),this.h.pool);this.bottle.scale.setScalar(1.25);this.bottle.position.set(beach.x,this.h.heightAt(beach),beach.z);scene.add(this.bottle)
+  this.balloon=balloonFigure(kit,this.h.night?0xb9a4e0:0xf0605a);batch(this.balloon,new Set(),this.h.pool);this.balloon.visible=false;scene.add(this.balloon)
+ }
+ where(kind:'bottle'|'balloon'):Vec|null{const o=kind==='bottle'?this.bottle:this.balloon;return o.visible&&!(kind==='balloon'&&this.popped)?{x:o.position.x,z:o.position.z}:null}
+ /** The string's let go: the present drops and the balloon's away. */
+ catchBalloon(now:number){this.popped=now}
  private clear(o:THREE.Object3D){o.traverse(m=>(m as THREE.Mesh).geometry?.dispose());o.clear()}
  /** The garden, today's patches and what's built, as they stand now. */
  sync(v:LifeView){
   this.view=v
   v.plots.forEach((p,i)=>{const b=this.beds[i],step=p?Math.min(1,p.grown/p.need):0,key=p?p.crop+Math.round(step*20)+(p.ready?'!':''):'';if(b.key!==key){this.clear(b.o);if(p){const f=cropFigure(p.crop,p.ready?1:Math.min(.95,step),this.h.kit,this.h.dark);batch(f,new Set(),this.h.pool);f.scale.setScalar(1.28);b.o.add(f)}if(b.key||key)b.grow=0;b.key=key}})
-  this.digs.forEach((d,i)=>{d.o.visible=!v.done.has('dig-'+i)});this.post.visible=!v.done.has('letter')
+  this.digs.forEach((d,i)=>{d.o.visible=!v.done.has('dig-'+i)});this.post.visible=!v.done.has('letter');this.bottle.visible=!v.done.has('bottle')
   const ids=new Set(v.built.map(b=>b.id));for(const b of this.built)if(!ids.has(b.id)){this.h.scene.remove(b.o);this.clear(b.o)}this.built=this.built.filter(b=>ids.has(b.id))
   for(const b of v.built){
    let q=this.built.find(x=>x.id===b.id)
@@ -127,8 +141,9 @@ export class Living{
  near(at:Vec):{t:LifeThing;d:number;label:string}|null{
   let best:{t:LifeThing;d:number;label:string}|null=null
   const offer=(d:number,t:LifeThing,label:string)=>{if(!best||d<best.d)best={t,d,label}},v=this.view
-  for(const c of this.critters){if(c.gone)continue;const d=Math.hypot(c.x-at.x,c.z-at.z);if(d<1.250)offer(d*.5,{kind:'bug',bug:c.bug},'Catch the '+c.bug.name.toLowerCase())}
-  v.plots.forEach((p,i)=>{const b=this.beds[i],d=Math.hypot(b.at.x-at.x,b.at.z-at.z);if(d<1.02&&(!p||p.ready||p.thirsty))offer(d,{kind:'plot',i},!p?'Plant something':p.ready?'Pick the '+CROPS.find(c=>c.id===p.crop)!.many:'Water the '+CROPS.find(c=>c.id===p.crop)!.many)})
+  if(!v.guest){const b=this.where('bottle'),f=this.where('balloon');if(b){const d=Math.hypot(b.x-at.x,b.z-at.z);if(d<1.15)offer(d*.5,{kind:'bottle'},'Open the bottle')}if(f&&!v.done.has('balloon')){const d=Math.hypot(f.x-at.x,f.z-at.z);if(d<1.35)offer(d*.4,{kind:'balloon'},'Catch the present')}}
+  for(const c of this.critters){if(c.gone||v.guest)continue;const d=Math.hypot(c.x-at.x,c.z-at.z);if(d<1.250)offer(d*.5,{kind:'bug',bug:c.bug},'Catch the '+c.bug.name.toLowerCase())}
+  v.plots.forEach((p,i)=>{const b=this.beds[i],d=Math.hypot(b.at.x-at.x,b.at.z-at.z);if(!v.guest&&d<1.02&&(!p||p.ready||p.thirsty))offer(d,{kind:'plot',i},!p?'Plant something':p.ready?'Pick the '+CROPS.find(c=>c.id===p.crop)!.many:'Water the '+CROPS.find(c=>c.id===p.crop)!.many)})
   this.digs.forEach((g,i)=>{const d=Math.hypot(g.at.x-at.x,g.at.z-at.z);if(d<.9&&!v.done.has('dig-'+i))offer(d,{kind:'dig',i},'Dig here')})
   for(const f of this.friends){const d=Math.hypot(f.x-at.x,f.z-at.z);if(d<1.15&&!v.done.has('wild-'+f.wild.id))offer(d*.6,{kind:'wild',wild:f.wild},'Say hello to '+f.wild.name)}
   for(const b of this.built){const say=USES[b.item as BuildId],d=Math.hypot(b.x-at.x,b.z-at.z);if(say&&d<b.r+(b.r?.75:.9))offer(d+.45,{kind:'use',id:b.id,item:b.item as BuildId},say)}
@@ -154,8 +169,12 @@ export class Living{
    // (never so far round that its face is out of sight)
    const want=near?Math.max(-1.05,Math.min(1.05,Math.atan2(kono.x-f.x,kono.z-f.z))):Math.sin(t*.25+f.p)*.5,turn=Math.atan2(Math.sin(want-f.o.rotation.y),Math.cos(want-f.o.rotation.y));f.o.rotation.y+=still?turn:turn*Math.min(1,dt*3)
   }
+  // The balloon drifts over the island on the wind, low enough to reach, and round again
+  {const o=this.balloon,e=t%80/80,gone=this.popped?(now-this.popped)/1000:0;o.visible=!this.view.guest&&(!this.view.done.has('balloon')||gone>0&&gone<3)&&(e>.04||gone>0)
+   if(gone>0){o.position.y+=dt*2.6;o.rotation.z=Math.sin(t*7)*.12;if(gone>3)o.visible=false}
+   else if(o.visible){const x=-13+e*26,z=1.6+Math.sin(e*Math.PI*3)*3.4;o.position.set(x,Math.max(0,this.h.heightAt({x,z}))+.35+(still?0:Math.sin(t*1.1)*.14),z);if(!still){o.rotation.z=Math.sin(t*.9)*.09;o.rotation.x=Math.sin(t*.7+1)*.07}}}
   // Creatures come and go, up to three about at once; a rushing KONO makes one hop away (once), a gentle one doesn't
-  if(this.critters.filter(c=>!c.gone).length<3&&now>this.nextBug){this.nextBug=now+(this.critters.length<3?0:6000);const pool=bugsOut(this.h.night,this.h.winter).filter(b=>!this.critters.some(c=>c.bug===b&&!c.gone)),bug=pool[Math.floor(Math.random()*pool.length)],at=bug&&this.spot(kono,3.500);if(bug&&at){const f=bugFigure(bug,this.h.kit),wings=new Set<THREE.Object3D>();f.traverse(c=>{if(c.userData.wing)wings.add(c)});batch(f,wings,this.h.pool);for(const w of wings)batch(w,new Set(),this.h.pool);const o=new THREE.Group();o.add(f);o.scale.setScalar(1.150);this.h.scene.add(o);this.critters.push({bug,o,x:at.x,z:at.z,to:at,p:Math.random()*9,shy:0,gone:0})}}
+  const most=this.h.flutter?8:3;if(this.critters.filter(c=>!c.gone).length<most&&now>this.nextBug){this.nextBug=now+(this.critters.length<most?0:6000);const pool=bugsOut(this.h.night,this.h.winter).filter(b=>!this.critters.some(c=>c.bug===b&&!c.gone)),bug=pool[Math.floor(Math.random()*pool.length)],at=bug&&this.spot(kono,3.500);if(bug&&at){const f=bugFigure(bug,this.h.kit),wings=new Set<THREE.Object3D>();f.traverse(c=>{if(c.userData.wing)wings.add(c)});batch(f,wings,this.h.pool);for(const w of wings)batch(w,new Set(),this.h.pool);const o=new THREE.Group();o.add(f);o.scale.setScalar(1.150);this.h.scene.add(o);this.critters.push({bug,o,x:at.x,z:at.z,to:at,p:Math.random()*9,shy:0,gone:0})}}
   for(const c of this.critters){
    if(c.gone){const q=(now-c.gone)/260;c.o.scale.setScalar(Math.max(.01,1.150*(1+q*.5-q*q*1.500)));if(q>1){this.h.scene.remove(c.o);this.clear(c.o)}continue}
    const d=Math.hypot(c.x-kono.x,c.z-kono.z),air=c.bug.kind!=='beetle'

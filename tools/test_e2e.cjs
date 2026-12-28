@@ -3652,9 +3652,9 @@ test('KONO’s house in 3D: in at the cottage door, Decorate moves, resizes, tur
  await page.keyboard.press('Escape');await view.waitFor({state:'detached'})
 })
 /** Alice's 3D island: opens it, reads and seeds what this device keeps for it, and walks KONO about from the bag. */
-async function isle3d(context,page,seed,cloud=fakeCloud()){
+async function isle3d(context,page,seed,cloud=fakeCloud(),when='2026-07-10T11:00:00'){
  const errors=[],key='kono-isle:'+cloud.users.alice.plan.data.activeProfileId;page.on('pageerror',e=>errors.push(e.message))
- await page.clock.setFixedTime(new Date('2026-07-10T11:00:00'))
+ await page.clock.setFixedTime(new Date(when))
  await signInAs(context,cloud,'alice')
  const view=page.getByRole('dialog',{name:'KONO’s island in 3D'}),act=view.locator('.w3-act'),axeIn=()=>page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')})
  const keep=life=>page.evaluate(([k,l])=>localStorage.setItem(k,JSON.stringify({v:1,plots:[],basket:{},fish:{},found:{},built:[],day:'',gathered:[],...l})),[key,life])
@@ -3717,6 +3717,36 @@ test('One island on two devices: what this device had before goes to the account
   await waitFor(()=>isle().built.length===3,'something built was lost on the way');assert.deepEqual(isle().built.map(b=>b.item).sort(),['fence','lantern','signpost']);assert.equal(isle().basket.wood,3,'6 wood, less 1 and 2');assert.equal(isle().found['bug:polka'],1)
   assert.equal(await page.getByText('Two copies need your attention').count(),0);assert.deepEqual([...phone.errors,...desk.errors],[])
  }finally{await other.close()}
+})
+test('The island museum and special days: KONO visits the museum, whose tanks and shelves say what is there, Thimble hints at what is missing, the fishing afternoon runs by the clock, and it passes axe',async({context,page})=>{
+ const {view,act,scan,openBag,near,use,errors,ready}=await isle3d(context,page,{fish:{butterbean:{n:2,best:11},'peach-koi':{n:1,best:40}},found:{'relic:key':1,'bug:polka':1}},undefined,'2026-07-04T11:00:00');if(!ready)return
+ let bag=await openBag();await bag.getByText('Today: Fishing afternoon').waitFor();await scan('the bag on a special day')
+ await bag.getByRole('button',{name:'Start fishing'}).click();await view.getByRole('timer',{name:'Fishing afternoon'}).getByText(/^1:/).waitFor()
+ const out=view.getByRole('button',{name:'← Outside'});await use(/^Visit the museum/,'Museum',()=>out.isVisible());if(process.env.KONO_SHOTS){await page.waitForTimeout(3500);await page.screenshot({path:process.env.KONO_SHOTS+'/museum.png'})}
+ assert.equal(await view.getByRole('button',{name:'Bag',exact:true}).count(),0)
+ // Up to Thimble with the keys
+ await page.evaluate(()=>document.activeElement?.blur());for(let i=0;i<12&&!/Thimble/.test(await act.getAttribute('aria-label')??'');i++){await page.keyboard.down('ArrowUp');await page.waitForTimeout(260);await page.keyboard.up('ArrowUp')}
+ await act.click();await view.locator('.w3-say').getByText('Thimble').waitFor();await scan('the museum')
+ await page.keyboard.press('Escape');await out.waitFor({state:'detached'});await view.getByRole('button',{name:'✕ Close'}).waitFor();void near;assert.deepEqual(errors,[])
+})
+test('Family and friends on the island: you visit someone’s island, meet their KONO, leave a gift from your basket that waits in their mailbox, and play jump rope and which-way with friends, and it passes axe',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,me=d.activeProfileId,log=['cat','duck'].map(f=>({id:'errand-2026-07-10-'+f,kind:'find',at:'2026-07-10T09:00:00.000Z',item:'acorn'}))
+ d.profiles.push({...d.profiles.find(p=>p.id===me),id:'p-sam',name:'Sam'});d.konoCare={...(d.konoCare??{}),[me]:{profileId:me,log,isle:{v:1,plots:[],basket:{radish:2,'bell-pink':1},fish:{},found:{},built:[],day:'',gathered:[]}},'p-sam':{profileId:'p-sam',log:[],isle:{v:1,plots:[],basket:{},fish:{},found:{},built:[{id:'s1',item:'bench',x:-2.6,z:4.2,turn:0}],day:'',gathered:[]}}}
+ const {view,scan,openBag,until,errors,ready}=await isle3d(context,page,undefined,cloud);if(!ready)return
+ // Both friends would like to play; one has a rope and the other a riddle
+ const seen=new Set();for(const friend of ['Mochi','Puddle']){
+  const bag=await openBag();await bag.getByRole('button',{name:'Play with '+friend}).click();const rope=view.getByRole('region',{name:/^Jump rope with/}),guess=view.getByRole('region',{name:/^Which way, with/})
+  await rope.or(guess).waitFor();seen.add(await rope.count()?'rope':'guess');await scan('a game with a friend')
+  if(await rope.count()){const b=rope.getByRole('button',{name:/Start jumping|^Jump$/});await b.click();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/rope.png'});await rope.getByText(/Oops, tangled|You jumped/).waitFor({timeout:20000});await rope.getByRole('button',{name:'Done'}).click()}
+  else{await guess.getByRole('button',{name:'Start'}).click();if(process.env.KONO_SHOTS){await page.waitForTimeout(900);await page.screenshot({path:process.env.KONO_SHOTS+'/guess.png'})}for(let k=0;k<5;k++){await guess.getByText('Which way?',{exact:true}).waitFor();await guess.getByRole('button',{name:'← Left'}).click();await guess.getByText(k<4?/^Round/:/of 5/).first().waitFor()}await guess.getByText(/ of 5\./).waitFor();await until(l=>l.gathered.some(g=>g.startsWith('play-')),'the game was never counted');await guess.getByRole('button',{name:'Done'}).click()}
+ }
+ assert.equal(seen.size,2,'one game each')
+ // Over to Sam's
+ await (await openBag()).getByRole('button',{name:'Visit Sam'}).click();await view.getByRole('button',{name:'← Home'}).waitFor();await view.locator('.w3-act').waitFor({timeout:40000});if(process.env.KONO_SHOTS){await page.waitForTimeout(3500);await page.screenshot({path:process.env.KONO_SHOTS+'/visit.png'})}
+ assert.equal(await view.getByRole('button',{name:'Bag',exact:true}).count(),0,'their garden is theirs')
+ await view.getByRole('button',{name:'Leave a gift'}).click();const gift=view.getByRole('region',{name:'Leave a gift for Sam'});await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});await scan('choosing a gift');await gift.getByRole('button',{name:/^Leave one radish/}).click()
+ const care=()=>cloud.users.alice.plan.data.konoCare;await waitFor(()=>care()['p-sam'].isle?.post?.[0]?.item==='radish'&&care()[me].isle.basket.radish===1,'the gift never reached Sam');assert.equal(care()['p-sam'].isle.built.length,1,'nothing else of Sam’s changed')
+ await page.keyboard.press('Escape');await view.getByRole('button',{name:'✕ Close'}).waitFor();await until(l=>l.basket.radish===1,'the basket at home never caught up');assert.deepEqual(errors,[])
 })
 test('Walk mode: you steer KONO round the island with the arrow keys, the camera follows it, the action button names what is in reach, and at night KONO is asleep',async({context,page})=>{
  const cloud=fakeCloud()

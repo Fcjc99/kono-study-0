@@ -118,4 +118,22 @@ test('the plan as a whole: the island never holds up syncing, and comes back as 
  const l=L.build(L.plant(L.emptyLife(),2,'pumpkin',4),'x','fence',1,1);same(isle(base,l).konoCare[pid].isle,copy(l));same(care.addCareEvent({profileId:pid,log:[],isle:copy(l)},pid,{id:'f',kind:'feed',at:'2026-09-27T12:00:00.000Z',taskId:'x'},new Date('2026-09-27T12:00:00Z')).isle,copy(l),'feeding KONO keeps the island')
  assert.equal(care.readCareState({log:[],isle:{v:9}},pid).isle,undefined);const odd=care.readCareState({log:[],isle:{v:1,plots:'x',basket:{'':4,wood:-2,'new-thing':3},built:[null,{id:'a',item:'b'}],fish:3}},pid).isle;same(odd.basket,{'new-thing':3},'something from a newer KONO is kept');same(odd.built,[{id:'a',item:'b',x:0,z:0,turn:0}])
 })
+test('presents between family: it leaves one basket, waits in the other’s mailbox, survives two devices, and opens once',()=>{
+ const me={...copy(L.emptyLife()),basket:{radish:1}},r=copy(L.leave(me,undefined,'g1','Sam','radish'));same(r.mine.basket,{});assert.equal(r.theirs.post[0].from,'Sam');assert.equal(L.leave(r.mine,r.theirs,'g2','Sam','radish'),null,'nothing left to give')
+ const them=copy(I.readIsle(r.theirs));same(them.post,r.theirs.post);const base=copy(L.emptyLife()),busy={...copy(base),basket:{wood:9,stone:2}},m=both(base,busy,them);assert.equal(m.post.length,1);assert.equal(m.basket.wood,9)
+ const open=copy(L.openPost(L.readLife(m)));assert.equal(open.basket.radish,1);assert.equal(open.post,undefined);const after=both(m,open,m);assert.equal(after.post,undefined);assert.equal(both(m,open,{...copy(m),basket:{...m.basket,stone:3}}).post,undefined,'opened on one, gone on both');assert.equal(both(m,open,{...copy(m),post:[...m.post,{id:'g9',from:'Al',item:'corn',n:1}]}).post[0].id,'g9')
+})
+test('special days come round every month; the bottle, the balloon and scores give something once a day',()=>{
+ for(let y=2026;y<2029;y++)for(let m=0;m<12;m++){const ids=new Set();for(let d=1;d<=28;d++){const e=L.dayOn(new Date(y,m,d));if(e)ids.add(e.id)}for(const id of ['derby','lanterns','harvest'])assert.ok(ids.has(id),y+'-'+m+' '+id)}
+ assert.equal(L.dayOn(new Date(2026,11,31)).id,'fireworks');assert.equal(L.dayOn(new Date(2026,6,11)).id,'bugs');assert.equal(L.dayOn(new Date(2026,10,26)).id,'harvest');assert.ok(L.nextDay(new Date(2026,6,1)).inDays<=31)
+ const b=L.bottleFor('d1');let l=L.receive(L.emptyLife(),'bottle',b.item,b.n,'d1');assert.equal(L.receive(l,'bottle',b.item,b.n,'d1'),l);for(let i=0;i<40;i++)for(const g of [L.bottleFor('x'+i),L.balloonFor('x'+i)])assert.ok(['wood','stone','stardust'].includes(g.item)||L.CROPS.some(c=>c.id===g.item))
+ l=L.score(L.emptyLife(),'rope',12,10,'d1');assert.equal(l.found.rope,12);assert.equal(l.basket.stardust,1);l=L.score(l,'rope',11,10,'d1');assert.equal(l.found.rope,12);assert.equal(l.basket.stardust,1);assert.equal(both(L.emptyLife(),copy(l),{...copy(L.emptyLife()),found:{rope:30}}).found.rope,30)
+ let all=L.emptyLife();assert.ok(L.hintFor(all,.99).length>10);for(const f of L.FISH)all=L.meet(all,f.id,5);for(const x of L.BUGS)all=L.note(all,'bug:'+x.id);for(const x of L.RELICS)all=L.note(all,'relic:'+x.id);assert.match(L.hintFor(all,.5),/full/)
+})
+test('KONO is never a statue: standing or walking it moves, with gentle motion too; only Still holds it still',()=>{
+ const {Gait}=load('src/components/world3d/gait.ts'),V=()=>({x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z})}}),part=()=>({position:V(),rotation:V(),scale:V(),visible:false})
+ const spread=(o,walk)=>{const g=new Gait(),k={group:part(),body:part(),paws:[part(),part()],feet:[part(),part()],cup:part(),at:{x:0,z:0},yaw:0},seen={};for(let i=0,now=9000;i<600;i++,now+=33){g.push(.033,walk?1:0,0,o.still);g.pose(k,{now,dt:.033,ground:0,jump:0,glad:false,...o});if(i>30)for(const [n,v] of Object.entries({tilt:k.body.rotation.z,tall:k.body.scale.y,foot:k.feet[0].position.z,paw:k.paws[0].position.y}))(seen[n]??=[]).push(v)}return Object.fromEntries(Object.entries(seen).map(([n,v])=>[n,Math.max(...v)-Math.min(...v)]))}
+ for(const calm of [false,true]){const idle=spread({still:false,calm},false),walk=spread({still:false,calm},true);assert.ok(idle.tilt>.1&&idle.tall>.04&&idle.paw>.02,'idle '+JSON.stringify(idle));assert.ok(walk.foot>.3&&walk.tilt>.1,'walking '+JSON.stringify(walk))}
+ const held=spread({still:true},false);assert.ok(Object.values(held).every(v=>v<1e-9))
+})
 console.log(n+'/'+n+' island life groups passed.')
