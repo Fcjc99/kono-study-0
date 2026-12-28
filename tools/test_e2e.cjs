@@ -9,7 +9,8 @@ const ARTIFACTS=path.join(ROOT,'test-results','e2e')
 
 function startServer(){
  if(!fs.existsSync(path.join(ROOT,'dist','client','index.html')))throw new Error('No production build found. Run `npm run build` first.')
- const proc=spawn(process.execPath,[path.join(ROOT,'node_modules','vite','bin','vite.js'),'preview','--port',String(PORT),'--strictPort'],{cwd:ROOT,stdio:'pipe'})
+ // Shards each preview the same finished build on a port of their own, which Vite otherwise takes for a mistake
+ const proc=spawn(process.execPath,[path.join(ROOT,'node_modules','vite','bin','vite.js'),'preview','--port',String(PORT),'--strictPort','--bypass-lock'],{cwd:ROOT,stdio:'pipe'})
  let output='',exited=null
  proc.stdout.on('data',data=>{output+=data});proc.stderr.on('data',data=>{output+=data})
  proc.on('exit',code=>{exited=code})

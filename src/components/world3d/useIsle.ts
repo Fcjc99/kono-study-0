@@ -15,22 +15,25 @@ export function useIsle(plan:string,account:Isle|undefined,send:SendIsle){
  // Agreed is kept as this version of KONO understands it, so things a newer one added are left alone, not "used up"
  const known=useCallback((a:Isle|undefined)=>a&&readLife(a),[])
  useEffect(()=>{sender.current=send},[send])
- const keep=useCallback(()=>{saveLife(plan,newest.current);saveAgreed(plan,agreed.current)},[plan])
+ const keep=useCallback(()=>{saveLife(plan,newest.current)},[plan])
+ // What was agreed is only written down once the account really has it: closing KONO halfway through a save must
+ // leave this device's copy looking newer, never the account's
+ const settle=useCallback((a:Isle|undefined)=>{keep();saveAgreed(plan,a)},[keep,plan])
  const change=useCallback((f:(l:IslandLife)=>IslandLife)=>{const next=f(newest.current);if(next!==newest.current){newest.current=next;setLife(next);keep()}return next},[keep])
  const push=useCallback(()=>{
   const mine=newest.current,was=agreed.current;if(sameIsle(mine,was??NEW_ISLE)&&(there.current||!was))return
-  agreed.current=mine;there.current=true;keep()
-  void sender.current(now=>mergeIsle(was,mine,now)??mine).then(ok=>{if(!ok&&agreed.current===mine){agreed.current=was;there.current=false;keep()}})
- },[keep])
+  agreed.current=mine;there.current=true
+  void sender.current(now=>mergeIsle(was,mine,now)??mine).then(ok=>{if(agreed.current!==mine)return;if(ok)settle(mine);else{agreed.current=was;there.current=false}})
+ },[settle])
  // It opens as the two put together, so that is where they start from (or, with no account copy, where they last were)
- useEffect(()=>{agreed.current=known(opened.current)??loadAgreed(plan);keep()},[keep,known,plan])
+ useEffect(()=>{agreed.current=known(opened.current)??loadAgreed(plan);settle(agreed.current)},[known,plan,settle])
  // What came from another device while the island is open
  useEffect(()=>{
   there.current=!!account
   const theirs=known(account);if(!theirs||sameIsle(theirs,agreed.current))return
-  const t=window.setTimeout(()=>{const next=one(agreed.current,newest.current,theirs);agreed.current=theirs;if(!sameIsle(next,newest.current)){newest.current=next;setLife(next)}keep()},0)
+  const t=window.setTimeout(()=>{const next=one(agreed.current,newest.current,theirs);agreed.current=theirs;if(!sameIsle(next,newest.current)){newest.current=next;setLife(next)}settle(theirs)},0)
   return ()=>window.clearTimeout(t)
- },[account,keep,known])
+ },[account,known,settle])
  useEffect(()=>{const t=window.setTimeout(push,SEND_AFTER);return ()=>window.clearTimeout(t)},[life,push])
  useEffect(()=>{const away=()=>{if(document.hidden)push()};document.addEventListener('visibilitychange',away);return ()=>{document.removeEventListener('visibilitychange',away);push()}},[push])
  return {life,newest,change}
