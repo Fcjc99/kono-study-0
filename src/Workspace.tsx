@@ -42,7 +42,6 @@ import {useNativeApp} from './hooks/useNativeApp'
 import {starsAfterTick,starsOf} from './store/choreStars'
 import {isNativeApp,nativeStatusBar} from './native'
 import {useLiveSanctuaryWeather} from './hooks/useLiveSanctuaryWeather'
-import ClassOccurrenceCard from './components/ClassOccurrenceCard'
 import {classOccurrences,classTime,type ClassOccurrence} from './store/classSchedule'
 // Styles of the on-demand panels below stay in the startup CSS, in their original cascade position:
 // several of them also style shared classes (.wb-toolbar, .wb-calendar, .school-day-label, …).
@@ -207,8 +206,10 @@ const QuickDayAdd=lazyPanel(()=>import('./components/QuickDayAdd'))
 type Store=ReturnType<typeof usePlannerRepository>
 // Every page but Home loads on demand, so its code stays out of the startup download. The page being
 // opened is fetched right away (below); the others load quietly once Home has settled (see warm-up).
-const PlannerPage=lazyPage(()=>import('./pages/PlannerPage'))
-const SubjectsPage=lazyPage(()=>import('./pages/SubjectsPage'))
+// Class cards are only on these two pages; they arrive together, so the cards are there on the first render.
+const ClassOccurrenceCard=lazyPage(()=>import('./components/ClassOccurrenceCard'))
+const PlannerPage=lazyPage(async()=>{const card=ClassOccurrenceCard.preload(),page=await import('./pages/PlannerPage');await card;return page})
+const SubjectsPage=lazyPage(async()=>{const card=ClassOccurrenceCard.preload(),page=await import('./pages/SubjectsPage');await card;return page})
 const NotesPage=lazyPage(()=>import('./pages/NotesPage'))
 const KQuizPage=lazyPage(()=>import('./pages/KQuizPage'))
 const StudyPage=lazyPage(()=>import('./pages/StudyPage'))
