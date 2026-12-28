@@ -144,6 +144,7 @@ export class World extends Studio{
  private zoom=1
  private intro=1
  private pace={n:0,sum:0,level:0,frame:0}
+ private rest=0
  private trees:Tree[]=[]
  private items:Pickup[]=[]
  private pocket:Record<string,number>={}
@@ -350,7 +351,7 @@ export class World extends Studio{
  private heart(x:number,z:number,wait=0){this.heartAt(x,1.5+heightAt({x,z}),z,wait)}
  dispose(){
   this.room?.dispose()
-  this.stopped=true;cancelAnimationFrame(this.raf);this.ro.disconnect()
+  this.stopped=true;cancelAnimationFrame(this.raf);window.clearTimeout(this.rest);this.ro.disconnect()
   this.clearAway(this.scene)
   this.renderer.dispose()
  }
@@ -750,19 +751,30 @@ export class World extends Studio{
 
  /** Keeps the picture moving on slower phones: if frames take too long it draws a little softer, step by step. */
  private keepPace(gap:number){
-  const p=this.pace;p.frame++;this.sun.shadow.needsUpdate=p.level<2||p.frame%2===0
-  if(!gap||gap>1000)return
-  p.n++;p.sum+=gap;if(p.n<50)return
-  const mean=p.sum/p.n;p.n=p.sum=0
-  if(mean>25&&p.level<3){p.level++;this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[1.75,1.35,1.1,.85][p.level]));this.resize()}
+  const p=this.pace;p.frame++;this.sun.shadow.needsUpdate=p.frame%[1,1,2,2,5,8][p.level]===0
+  if(!gap)return
+  // Fifty frames, or a second and a half's worth when they're slow: the slower the phone, the sooner it gets help
+  p.n++;p.sum+=gap;if(p.n<50&&(p.n<4||p.sum<1500))return
+  const mean=p.sum/p.n,to=mean>200?p.level+2:mean>(p.level<3?25:60)?p.level+1:p.level;p.n=p.sum=0
+  if(to>p.level&&p.level<5){p.level=Math.min(5,to);this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[1.75,1.35,1.1,.85,.65,.5][p.level]));this.resize()}
  }
  private tick=(now:number)=>{
   if(this.stopped)return
-  this.raf=requestAnimationFrame(this.tick)
+  const gap=this.last?now-this.last:0
+  // When drawing takes this long, leave a gap after it, so taps and buttons get their turn
+  if(gap>200)this.rest=window.setTimeout(()=>{this.raf=requestAnimationFrame(this.tick)},Math.min(160,gap*.35));else this.raf=requestAnimationFrame(this.tick)
   if(document.hidden||this.paused){this.last=now;return}
-  const gap=this.last?now-this.last:0,dt=Math.min(.1,gap/1000),first=!this.last;this.last=now
+  const first=!this.last;this.last=now
   this.keepPace(gap)
-  if(this.room){this.room.frame(now,dt);return}
+  // Slow frames are caught up in small steps, so KONO covers the same ground however often the picture changes
+  const steps=Math.max(1,Math.min(6,Math.ceil(gap/100))),dt=Math.min(.1,gap/1000/steps)
+  if(this.room){this.room.frame(now,dt,steps);return}
+  for(let i=0;i<steps&&!this.room;i++)this.advance(now-(steps-1-i)*dt*1000,dt,first)
+  if(this.room)return
+  this.renderer.render(this.scene,this.camera)
+  if(!this.shown){this.shown=true;if(!this.o.still)this.gait.arrive(performance.now()+260);this.o.onReady()}
+ }
+ private advance(now:number,dt:number,first:boolean){
   const k=this.kono,still=this.o.still
   // KONO walks where the stick points, turning to face the way it goes, with a little hop in its step
   const go=this.goal;let pull=this.steer
@@ -912,7 +924,5 @@ export class World extends Studio{
   if(this.snow){const p=this.snow.geometry.attributes.position as THREE.BufferAttribute,a=p.array as Float32Array
    for(let i=0;i<a.length;i+=3){a[i+1]-=dt*((this.o.season==='winter'?1.1:.7)+(i%7)*.08);a[i]+=Math.sin(now/900+i)*dt*(this.o.season==='winter'?.2:.9);if(a[i+1]<-.4){a[i+1]=14+Math.random()*2;a[i]=this.focus.x+(Math.random()-.5)*44;a[i+2]=this.focus.z+(Math.random()-.5)*44}}
    p.needsUpdate=true}
-  this.renderer.render(this.scene,this.camera)
-  if(!this.shown){this.shown=true;if(!still)this.gait.arrive(performance.now()+260);this.o.onReady()}
  }
 }

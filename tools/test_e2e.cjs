@@ -2636,12 +2636,13 @@ test('Halloween island: all of October the island is the Halloween island, with 
  await islandMenu(page);await page.getByLabel('Sanctuary time').selectOption('night')
  await waitFor(()=>maps.some(([p,st])=>p==='/garden/terrace-23.0/halloween-v2/night.webp'&&st===200),'the Halloween night island never loaded: '+JSON.stringify(maps))
  if(process.env.KONO_SHOTS){await page.waitForTimeout(6000);await (await kono(page)).locator('.sanctuary-viewport').screenshot({path:process.env.KONO_SHOTS+'/halloween-island-night.png'})}
- maps.length=0
+ // Counted from the new page's own request, so a picture still on its way to October's page isn't taken for November's
+ page.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===page.mainFrame())maps.length=0})
  await page.clock.setFixedTime(new Date('2026-11-02T21:30:00'))
  await page.reload();await heading(page,'Sanctuary')
  await islandLoaded(page)
  assert.ok(maps.some(([p,st])=>p==='/garden/terrace-23.0/night.webp'&&st===200),'in November the regular island is back: '+JSON.stringify(maps))
- assert.ok(!maps.some(([p])=>p.includes('/halloween')))
+ assert.ok(!maps.some(([p])=>p.includes('/halloween')),'and the Halloween one is gone: '+JSON.stringify(maps))
 })
 
 test('Winter island: from December 1 the island is under snow (with its own quick picture), Valentine’s week keeps the snow and brings its own stickers, and KONO’s winter earmuffs and heart headband show in the wardrobe',async({context,page})=>{

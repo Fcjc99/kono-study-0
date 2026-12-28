@@ -229,7 +229,11 @@ export class Room extends Studio{
   if(u.pose==='excited'||u.pose==='happy')this.joy=now
   this.o.onMoment('gift');this.o.onSay('',u.line)
  }
- frame(now:number,dt:number){
+ frame(now:number,dt:number,steps=1){
+  for(let i=0;i<steps;i++)this.advance(now-(steps-1-i)*dt*1000,dt)
+  bendUniform.value.set(0,0,0);this.renderer.render(this.scene,this.camera)
+ }
+ private advance(now:number,dt:number){
   const k=this.kono,still=this.o.still,go=this.goal;let pull=this.steer
   if(this.decorating)pull={x:0,y:0}
   else if(go){
@@ -273,7 +277,6 @@ export class Room extends Studio{
   const far=this.decorating?(slim?26:mid?22:20.500):(slim?23:mid?17:15.500)*this.zoom,want=this.decorating?new THREE.Vector3(0,.6,slim?3.4:mid?2.6:2.7):new THREE.Vector3(k.at.x*(slim?.5:.25),.7,k.at.z*.25+(slim?.4:-.25))
   this.far+=(far-this.far)*ease;this.focus.lerp(want,ease)
   this.camera.position.set(this.focus.x,this.focus.y+this.far*.72,this.focus.z+this.far*.694);this.camera.lookAt(this.focus)
-  bendUniform.value.set(0,0,0);this.renderer.render(this.scene,this.camera)
  }
  resize(aspect:number){this.camera.aspect=aspect;this.camera.fov=aspect<.8?44:32;this.camera.updateProjectionMatrix()}
  /** For a photo: KONO looks out, without the ring. */
