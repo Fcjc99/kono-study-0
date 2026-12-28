@@ -3704,6 +3704,13 @@ test('Wild friends, new flower colors and the chime stones: a flower box between
  await until(l=>l.found.tune===2,'the tune was never kept')
  assert.deepEqual(errors,[])
 })
+test('Across the bigger island: KONO finds its own way over the bridge to the lighthouse, looks out to sea, and has a go on the oak swing',async({context,page})=>{
+ const {view,act,near,scan,openBag,errors,ready}=await isle3d(context,page);if(!ready)return
+ await openBag();await scan('the bag with every place in it');await view.getByRole('region',{name:'KONO’s bag'}).getByRole('button',{name:'Close'}).click()
+ await near(/^Look out to sea/,'Lighthouse');await act.click();await view.getByText(/KONO looks through the telescope/).waitFor();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/lookout.png'})
+ await near(/^Have a swing/,'Oak swing');await act.click();await view.getByRole('button',{name:/^Get up/}).waitFor()
+ assert.deepEqual(errors,[])
+})
 test('One island on two devices: what this device had before goes to the account, a second device opens the same island, both build at once and both keep everything, and syncing never stops to ask',async({context,page})=>{
  const cloud=fakeCloud(),me=cloud.users.alice.plan.data.activeProfileId,isle=()=>cloud.users.alice.plan.data.konoCare?.[me]?.isle,at=(id,item,x,z)=>({id,item,x,z,turn:0})
  const phone=await isle3d(context,page,{basket:{wood:6,stone:4},found:{'bug:polka':1},built:[at('p1','lantern',-1.5,4.2)]},cloud);if(!phone.ready)return

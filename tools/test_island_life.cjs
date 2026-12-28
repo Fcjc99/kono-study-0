@@ -136,4 +136,19 @@ test('KONO is never a statue: standing or walking it moves, with gentle motion t
  for(const calm of [false,true]){const idle=spread({still:false,calm},false),walk=spread({still:false,calm},true);assert.ok(idle.tilt>.1&&idle.tall>.04&&idle.paw>.02,'idle '+JSON.stringify(idle));assert.ok(walk.foot>.3&&walk.tilt>.1,'walking '+JSON.stringify(walk))}
  const held=spread({still:true},false);assert.ok(Object.values(held).every(v=>v<1e-9))
 })
+test('the bigger island: every place can be walked to from every other, and what was dry land before still is',()=>{
+ const G=load('src/components/world3d/land.ts'),places={home:{x:0,z:1.5},door:{x:G.DOOR.x-.35,z:G.DOOR.z+.7},museum:G.HALL_DOOR,picnic:{x:G.REST.x+1.2,z:G.REST.z},wood:{x:G.WOOD.x+.2,z:G.WOOD.z+.5},oak:{x:G.OAK.x+.7,z:G.OAK.z+2.65},orchard:G.ORCHARD,beach:{x:G.SUN.x,z:G.SUN.z-1.3},lookout:{x:G.LOOKOUT.x,z:G.LOOKOUT.z+.75},back:{x:0,z:-11},jetty:{x:G.jx*(G.R*G.jr+3),z:G.jz*(G.R*G.jr+3)}}
+ for(const [n,p] of Object.entries(places))assert.ok(G.dry(p),n+' is on dry land')
+ // The pond is in the way, as it is in the world
+ const open=(p,m)=>G.dry(p)&&Math.hypot(p.x-G.POND.x,p.z-G.POND.z)>1.7+m
+ for(const [a,from] of Object.entries(places))for(const [b,to] of Object.entries(places)){if(a===b)continue
+  const way=G.route(from,to,open);assert.ok(Math.hypot(way.at(-1).x-to.x,way.at(-1).z-to.z)<.01,a+' to '+b);let at=from
+  for(const p of way){const n=Math.ceil(Math.hypot(p.x-at.x,p.z-at.z)/.15);for(let i=1;i<n;i++){const q={x:at.x+(p.x-at.x)*i/n,z:at.z+(p.z-at.z)*i/n};/* (brushing past a corner is fine: KONO slides along it) */assert.ok([[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]].some(([x,z])=>open({x:q.x+x,z:q.z+z},0)),a+' to '+b+' goes through something')};at=p}}
+ // Somewhere that can't be reached (out at sea): as near as can be, never nowhere
+ const sea=G.route(places.home,{x:-24,z:0},open);assert.ok(sea.length&&sea.length<20)
+ // The first island was 11 across from its middle, with 1.35 of beach to stand on: all of that is still land, bar the hill's own bank
+ for(let i=0;i<400;i++){const a=i/400*Math.PI*2,r=G.islandR(a,1)*(12.35*((i*7)%100)/100),p={x:Math.cos(a)*r,z:Math.sin(a)*r};assert.ok(G.ashore(p),'still land');assert.ok(G.heightAt(p)>=0,'still grass')}
+ // The bridge joins up with the ground at both ends
+ for(const d of [G.BRIDGE.from+.05,G.BRIDGE.to-.05])assert.ok(Math.abs(G.bridgeY({x:Math.cos(G.BRIDGE.a)*d,z:Math.sin(G.BRIDGE.a)*d}))<.15)
+})
 console.log(n+'/'+n+' island life groups passed.')
