@@ -16,8 +16,10 @@ import {uid} from '../../store/model'
 import Decorator from './Decorator'
 import {BagPic,BugPic,DishPic,FishPic,ItemPic,RelicPic,WildPic} from './drawings'
 import ChimeGame from './ChimeGame'
+import {useIsle,type SendIsle} from './useIsle'
+import type {Isle} from '../../store/isle'
 import {BagDrawer,BuildDrawer,CookDrawer,SeedDrawer} from './IslandPanels'
-import {biteOf,build,cook,cropOf,digUp,doneToday,gather,gatheredFrom,letterFor,loadLife,meet,note,pick as pickCrop,plant,plotState,saveLife,take,unbuild,water,wish,CROPS,hello,isFlower,playTune,TUNE_PRIZE,mixAt,sprinkle,wildHere,itemName,type IslandLife,type WildId} from '../../store/islandLife'
+import {biteOf,build,cook,cropOf,digUp,doneToday,gather,gatheredFrom,letterFor,meet,note,pick as pickCrop,plant,plotState,take,unbuild,water,wish,CROPS,hello,isFlower,playTune,TUNE_PRIZE,mixAt,sprinkle,wildHere,itemName,type WildId} from '../../store/islandLife'
 import Loading from './Loading'
 import type {RoomLook} from './room'
 import {World,type LifeEvent,type Moment,type Phase} from './world'
@@ -42,7 +44,7 @@ const SOUND:Record<Moment,Parameters<typeof gameSound>[0]>={pick:'score',shake:'
  * (store/islandFriends): doing one here saves the same keepsake. There's fruit to shake down, shells on the
  * beach and fish off the jetty, just for the visit. Fills the screen; Escape or Close goes back. Loaded (with
  * three.js) only when it's opened. */
-export default function World3D({close,log,today,visitor,paint,now,phase,outfit,sound,onEvent,onSail,house:savedHouse,owned,room,rooms,onRoom,onHouse,onShop,plan,finished}:{
+export default function World3D({close,log,today,visitor,paint,now,phase,outfit,sound,onEvent,onSail,house:savedHouse,owned,room,rooms,onRoom,onHouse,onShop,plan,finished,isle,onIsle}:{
  close:()=>void;log:CareEvent[];today:string;visitor:string|null;paint:LookId|null;now:Date;phase:Phase;outfit:string|null;sound:boolean;onEvent:(e:CareEvent)=>void
  /** Off to the Lantern Isles in the boat */
  onSail:()=>void
@@ -51,6 +53,8 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
  onRoom:(id:string)=>void;onHouse:(items:HouseItem[])=>void;onShop:()=>void
  /** Whose island this is, and how many things they've ever finished (crops grow with it) */
  plan:string;finished:number
+ /** The island as the account has it, and sending it there */
+ isle:Isle|undefined;onIsle:SendIsle
 }){
  const ref=useRef<HTMLDialogElement>(null),canvas=useRef<HTMLCanvasElement>(null),world=useRef<World|null>(null),stick=useRef<HTMLDivElement>(null)
  const [near,setNear]=useState<{label:string;ready:boolean}|null>(null),[say,setSay]=useState<{who:string;line:string;pic?:ReactNode}|null>(null),[knob,setKnob]=useState({x:0,y:0}),[pocket,setPocket]=useState<Record<string,number>>({})
@@ -95,12 +99,11 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
  const decorate=(on:boolean)=>{setDecorating(on);setPicked(null);setSay(null);world.current?.room?.setDecorating(on)}
  const goOut=()=>{decorate(false);setInside(false)}
  // ── Life on the island (store/islandLife): garden, fish, bugs, digging, cooking, letters, building ──
- const [life,setLife]=useState<IslandLife>(()=>loadLife(plan)),newestLife=useRef(life)
+ const {life,newest:newestLife,change:live3}=useIsle(plan,isle,onIsle)
  const [sheet,setSheet]=useState<'bag'|'seeds'|'cook'|'build'|'chimes'|null>(null),[bed,setBed]=useState(0),[picked3,setPicked3]=useState<string|null>(null),[star,setStar]=useState(false)
- const live3=useCallback((f:(l:IslandLife)=>IslandLife)=>{const next=f(newestLife.current);if(next!==newestLife.current){newestLife.current=next;setLife(next);saveLife(plan,next)}return next},[plan])
  const night=phase==='night',winter=seasonAt(now.getMonth())==='winter'
  const views=life.plots.map(p=>{const v=plotState(p,finished,today);return p&&v?{...v,crop:p.crop}:null}),tell=(line:string,pic?:ReactNode)=>setSay({who:'',line,pic})
- const fishFor=useCallback((where:'sea'|'pond')=>biteOf(where,night,winter,newestLife.current.fish,Math.random(),Math.random()),[night,winter])
+ const fishFor=useCallback((where:'sea'|'pond')=>biteOf(where,night,winter,newestLife.current.fish,Math.random(),Math.random()),[newestLife,night,winter])
  const onLife=useCallback((e:LifeEvent)=>{
   const w=world.current,l=newestLife.current,ok=(kind:Parameters<typeof gameSound>[0]='score')=>{haptic('tap');gameSound(kind,sound)}
   if(e.kind==='plot'){
@@ -127,7 +130,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
    else if(e.item==='well')setSay({who:'',line:['The well said “hello” back.','Drip. Drop. Drip. Very good advice.','KONO’s reflection waved first.'][Math.floor(Math.random()*3)]})
    else{ok('place');setSay(null)}
   }else live3(q=>take(q,e.item))
- },[finished,friends,live3,night,sound,today])
+ },[finished,friends,live3,newestLife,night,sound,today])
  const lifeKey=JSON.stringify([life.plots,life.built,life.gathered,life.day,life.basket,finished,today])
  useEffect(()=>{world.current?.setLife({plots:views,done:gatheredFrom(life,today),built:life.built,gift:CROPS.find(c=>life.basket[c.id])?.id??null})
   // eslint-disable-next-line react-hooks/exhaustive-deps -- lifeKey stands for all of it
@@ -137,7 +140,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
  useEffect(()=>{if(!ready||!sprinklers)return;const t=window.setTimeout(()=>live3(q=>sprinkle(q,finished,today)),600);return ()=>window.clearTimeout(t)},[finished,live3,ready,sprinklers,today])
  // Someone new has moved in
  const wild=wildHere(life.built,night).map(h=>h.wild),wildKey=wild.map(w=>w.id).join(','),known3=useRef<string|null>(null)
- useEffect(()=>{if(!ready)return;const had=known3.current;known3.current=wildKey;if(had===null)return;const now_=wildKey.split(',').filter(Boolean),came=now_.find(id=>!had.split(',').includes(id));if(!came)return;haptic('success');gameSound('win',sound);const t=window.setTimeout(()=>setSay({who:'',line:newestLife.current.found['wild:'+came]?'An old friend has come back to live here!':'Someone shy has moved in! Go and say hello.',pic:<WildPic id={came as WildId}/>}),350);return ()=>window.clearTimeout(t)},[ready,sound,wildKey])
+ useEffect(()=>{if(!ready)return;const had=known3.current;known3.current=wildKey;if(had===null)return;const now_=wildKey.split(',').filter(Boolean),came=now_.find(id=>!had.split(',').includes(id));if(!came)return;haptic('success');gameSound('win',sound);const t=window.setTimeout(()=>setSay({who:'',line:newestLife.current.found['wild:'+came]?'An old friend has come back to live here!':'Someone shy has moved in! Go and say hello.',pic:<WildPic id={came as WildId}/>}),350);return ()=>window.clearTimeout(t)},[newestLife,ready,sound,wildKey])
  const openSheet=(s:typeof sheet)=>{setTrees(world.current?.treeCount??0);setSheet(s);setSay(null);setPicked3(null);world.current?.setBuilding(s==='build')}
  const pick3=(id:string|null)=>{setPicked3(id);world.current?.pickBuild(id)}
  // While building, the arrow keys move what's picked

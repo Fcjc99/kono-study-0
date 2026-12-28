@@ -1,5 +1,6 @@
 import { applyTaskCompletionChange, syncCurrentTaskCompletion } from '../game/progression/progressionEngine'
 import { normalizeData, type AppData } from './model'
+import { mergeIsle } from './isle'
 
 type Json=undefined|null|string|number|boolean|Json[]|{[key:string]:Json}
 export type MergeConflict={path:string;base:unknown;local:unknown;remote:unknown}
@@ -63,10 +64,13 @@ export function mergeData(base:AppData,local:AppData,remote:AppData):{data:AppDa
  // Navigation never travels between devices. Progress needs ledger-aware merging.
  delete b.activeProfileId;delete l.activeProfileId;delete r.activeProfileId
  delete b.sanctuaryProgress;delete l.sanctuaryProgress;delete r.sanctuaryProgress
+ // The 3D island has its own way of becoming one, which never ends in a conflict (store/isle).
+ for(const side of [b,l,r])if(record(side.konoCare))for(const care of Object.values(side.konoCare))if(record(care))delete care.isle
  const merged=merge(b,l,r,'');people(merged,false)
  const raw=merged as unknown as AppData
  raw.activeProfileId=local.activeProfileId
  raw.sanctuaryProgress={}
+ for(const [pid,care] of Object.entries(raw.konoCare??{})){const isle=mergeIsle(base.konoCare?.[pid]?.isle,local.konoCare?.[pid]?.isle,remote.konoCare?.[pid]?.isle);if(isle)care.isle=isle}
  const profileSlice=(doc:AppData,pid:string)=>({profile:doc.profiles.find(p=>p.id===pid),tasks:doc.tasks.filter(t=>t.profileId===pid),progress:doc.sanctuaryProgress[pid]})
  for(const profile of raw.profiles){
   const pid=profile.id,bp=base.profiles.find(p=>p.id===pid),lp=local.profiles.find(p=>p.id===pid),rp=remote.profiles.find(p=>p.id===pid)

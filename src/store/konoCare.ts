@@ -1,3 +1,4 @@
+import {readIsle,type Isle} from './isle'
 /** Taking care of KONO (Sanctuary › "KONO today"): three gentle meters (full, rested, happy) and snacks
  * earned by finishing work. Kind by design: meters drift slowly and never reach zero, nothing is lost
  * for being away (KONO "goes on a little trip" and comes back happy), and snacks are only ever earned,
@@ -27,9 +28,9 @@ const KINDS:CareKind[]=['feed','pet','sleep','wake','wish','wear','find','exam',
 export type HouseItem={id:string;item:string;x:number;y:number;size?:number;flip?:boolean}
 /** `home` is the house on the island (a Decorate placement's ID) that KONO lives in and goes into; `room` is
  * the style KONO's house is in (store/konoFurniture › ROOM_STYLES). */
-export type KonoCareState={profileId:string;log:CareEvent[];house?:HouseItem[];home?:string;room?:string}
+export type KonoCareState={profileId:string;log:CareEvent[];house?:HouseItem[];home?:string;room?:string;/** Life on the 3D island (store/isle) */isle?:Isle}
 /** What a care state keeps besides its log (KONO's house and which island house is its home). */
-const extras=(state:KonoCareState|undefined)=>({...(state?.house?{house:state.house}:{}),...(state?.home?{home:state.home}:{}),...(state?.room?{room:state.room}:{})})
+const extras=(state:KonoCareState|undefined)=>({...(state?.house?{house:state.house}:{}),...(state?.home?{home:state.home}:{}),...(state?.room?{room:state.room}:{}),...(state?.isle?{isle:state.isle}:{})})
 export type KonoMeters={full:number;rested:number;happy:number;asleep:boolean;away:boolean}
 export type Treat={id:string;emoji:string;name:string}
 export type PantryItem={taskId:string;treat:Treat}
@@ -250,7 +251,8 @@ export function readCareState(raw:unknown,profileId:string):KonoCareState{
  }).slice(0,80)
  const home=typeof value.home==='string'&&value.home&&value.home.length<=150?value.home:undefined
  const room=typeof value.room==='string'&&/^[a-z]{1,30}$/.test(value.room)?value.room:undefined
- return {profileId,log,...(Array.isArray(value.house)?{house}:{}),...(home?{home}:{}),...(room?{room}:{})}
+ const isle=readIsle(value.isle)
+ return {profileId,log,...(Array.isArray(value.house)?{house}:{}),...(home?{home}:{}),...(room?{room}:{}),...(isle?{isle}:{})}
 }
 
 /** What KONO says after being fed or patted, shown in place of the day's line for a moment. */
