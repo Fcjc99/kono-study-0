@@ -3,10 +3,12 @@
 dialog.world3d{--ink:#7a4130;--paper:#fff8e8;--honey:#ffcb57;position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#a9cfe6;color:#5a3226;overflow:hidden;font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 dialog.world3d::backdrop{background:#a9cfe6}
 .world3d .w3-canvas{display:block;outline:0;width:100%;height:100%;touch-action:none}
-.world3d :is(.w3-close,.w3-pocket,.w3-favor,.w3-say,.w3-act,.w3-failed){border:2.5px solid var(--ink);background:var(--paper);color:#5a3226;box-shadow:0 4px 0 rgb(122 65 48/.45)}
+.world3d :is(.w3-close,.w3-camera,.w3-pocket,.w3-favor,.w3-say,.w3-act,.w3-failed){border:2.5px solid var(--ink);background:var(--paper);color:#5a3226;box-shadow:0 4px 0 rgb(122 65 48/.45)}
 .world3d .w3-failed{position:absolute;inset:auto 20px 50% 20px;margin:0;padding:16px;border-radius:20px;text-align:center;font-weight:700;font-size:16px;line-height:1.45}
-.world3d .w3-close{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;min-height:44px;padding:0 17px;border-radius:22px 20px 23px 19px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
-.world3d .w3-top{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:grid;justify-items:end;gap:10px;max-width:calc(100vw - 150px)}
+.world3d .w3-left{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;display:flex;gap:10px}
+.world3d .w3-close{min-height:44px;padding:0 17px;border-radius:22px 20px 23px 19px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.world3d .w3-camera{display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:20px 23px 19px 22px;cursor:pointer}
+.world3d .w3-top{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:grid;justify-items:end;gap:10px;max-width:calc(100vw - 196px)}
 .world3d .w3-pocket{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;padding:0 15px 0 11px;border-radius:20px 23px 19px 22px;font-weight:800;font-size:17px;animation:w3-in .3s ease-out both}
 .world3d .w3-pocket span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
 .world3d .w3-favor{display:flex;align-items:center;gap:4px;padding:5px 5px 5px 16px;border-radius:22px 19px 23px 20px;background:#fff0c4;animation:w3-in .3s ease-out both}
@@ -26,15 +28,104 @@ dialog.world3d::backdrop{background:#a9cfe6}
 .world3d .w3-act:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 rgb(122 65 48/.45)}
 .world3d .w3-act:disabled{cursor:default;opacity:1;background:rgb(255 248 232/.88);color:#765244}
 .world3d .w3-act:disabled .w3-act-key{background:#efe0c8;box-shadow:none;color:#765244}
-.world3d :is(.w3-act,.w3-close,.w3-favor button):focus-visible{outline:3px solid #2f6fd0;outline-offset:3px}
+.world3d :is(.w3-act,.w3-close,.w3-camera,.w3-favor button):focus-visible{outline:3px solid #2f6fd0;outline-offset:3px}
 /* Room for the words above the stick and the button when the screen is narrow */
 @media (max-width:1000px){.world3d .w3-say-spot{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 140px);width:min(470px,calc(100vw - 32px))}}
 @media (max-width:560px){.world3d .w3-stick{left:14px;width:106px;height:106px}.world3d .w3-act{right:14px;font-size:14.5px;min-height:66px}.world3d .w3-act-key{width:52px;height:52px;font-size:22px}.world3d .w3-say-spot{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 122px)}.world3d .w3-say{font-size:16px}}
 /* A phone on its side: little height, so the words sit between the controls */
 @media (max-height:480px){.world3d .w3-say-spot{bottom:14px;width:min(400px,calc(100vw - 440px))}.world3d .w3-say{font-size:14.5px;padding:11px 14px}}
 @media (prefers-reduced-motion:reduce){.world3d .w3-knob{transition:none}.world3d :is(.w3-say,.w3-pocket,.w3-favor){animation:none}}
-.world3d .w3-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#fbeed2}
-.world3d .w3-loading img{width:132px;height:132px;object-fit:contain;image-rendering:pixelated;animation:w3-hop .7s ease-in-out infinite alternate}
-.world3d .w3-loading p{margin:0;font-weight:800;font-size:19px;color:#5a3226}
-@keyframes w3-hop{from{transform:none}to{transform:translateY(-14px)}}
-@media (prefers-reduced-motion:reduce){.world3d .w3-loading img{animation:none}}
+/* The photo sheet over the island: a tall phone picture leaves room for Save */
+dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;max-height:52dvh;margin-inline:auto}
+.world3d .w3-decorate{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 17px 0 12px;border:2.5px solid var(--ink);border-radius:22px 20px 23px 19px;background:var(--paper);box-shadow:0 4px 0 rgb(122 65 48/.45);color:#5a3226;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+/* The decorating drawer: paper, like the rest */
+.world3d .w3-drawer{position:absolute;inset:auto 0 0;display:grid;gap:12px;padding:14px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border-top:2.5px solid var(--ink);border-radius:26px 26px 0 0;background:var(--paper);color:#5a3226;animation:w3-in .25s ease-out both}
+.world3d .w3-drawer button{min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:17px 15px 18px 14px;background:#fff;box-shadow:none;color:#5a3226;font-family:inherit;font-weight:800;font-size:14.5px;line-height:1.1;cursor:pointer}
+.world3d .w3-drawer button:disabled{opacity:.45;cursor:default}
+.world3d .w3-drawer button:focus-visible,.world3d .w3-decorate:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+.world3d .w3-drawer-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px}
+.world3d .w3-drawer-top p{margin:0;font-weight:700;font-size:15.5px;line-height:1.35;text-wrap:pretty}
+.world3d .w3-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}
+.world3d .w3-tools b{flex-basis:100%;font-size:16px;line-height:1.2}
+.world3d .w3-tools button[aria-label]{width:46px;padding:0;font-size:22px}
+.world3d .w3-drawer .w3-done{flex:none;align-self:flex-start;background:var(--honey)}
+.world3d .w3-strip{display:flex;gap:9px;margin:0 -16px;padding:3px 16px 5px;list-style:none;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.world3d .w3-strip::-webkit-scrollbar{display:none}
+.world3d .w3-strip li{flex:none}
+.world3d .w3-strip .w3-gap{width:2px;margin:10px 4px;border-radius:2px;background:rgb(122 65 48/.3)}
+.world3d .w3-strip button{position:relative;display:grid;justify-items:center;align-content:space-between;gap:5px;width:94px;height:102px;padding:8px 5px 7px}
+.world3d .w3-strip button[aria-pressed=true]{background:#ffeab4;box-shadow:inset 0 0 0 2px var(--honey)}
+.world3d .w3-strip img{width:100%;height:56px;object-fit:contain;pointer-events:none}
+.world3d .w3-strip small{font-weight:700;font-size:12px;line-height:1.12;text-align:center}
+.world3d .w3-strip i{position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:25px;height:25px;padding:0 5px;border:2px solid var(--ink);border-radius:13px;background:var(--honey);font-style:normal;font-weight:800;font-size:13px;line-height:1}
+.world3d .w3-drawer-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.world3d .w3-styles{display:flex;flex-wrap:wrap;gap:7px}
+.world3d .w3-styles button[aria-pressed=true]{background:#ffeab4;box-shadow:inset 0 0 0 2px var(--honey)}
+@media (min-width:900px){.world3d .w3-drawer{inset:auto auto 18px 50%;width:min(860px,calc(100vw - 40px));transform:translateX(-50%);border:2.5px solid var(--ink);border-radius:26px;box-shadow:0 4px 0 rgb(122 65 48/.45);animation:none}}
+@media (prefers-reduced-motion:reduce){.world3d .w3-drawer{animation:none}}
+/* While the island is drawn: KONO walks along a painted strip. Everything here moves by transform and opacity only,
+   so it keeps going while the page is busy building the island. */
+.world3d .w3-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:26px;background:#fbeed2;overflow:hidden}
+.world3d .w3-loading p{margin:0;font-weight:800;font-size:20px;color:#5a3226}
+.world3d .w3-road{position:relative;width:min(560px,100vw);height:230px;overflow:hidden}
+.world3d .w3-road::before,.world3d .w3-road::after{content:"";position:absolute;z-index:3;top:0;bottom:0;width:76px}
+.world3d .w3-road::before{left:0;background:linear-gradient(90deg,#fbeed2,rgb(251 238 210/0))}
+.world3d .w3-road::after{right:0;background:linear-gradient(-90deg,#fbeed2,rgb(251 238 210/0))}
+.world3d .w3-strip-art{position:absolute;left:0;bottom:0;display:flex;width:1600px;will-change:transform;animation:w3-pass 9s linear infinite}
+.world3d .w3-strip-art svg{flex:none;width:800px;height:230px}
+.world3d .w3-stroll{position:absolute;z-index:2;left:50%;bottom:26px;width:118px;height:118px;margin-left:-59px;will-change:transform;animation:w3-bob .24s ease-in-out infinite alternate}
+.world3d .w3-stroll img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.world3d .w3-stroll img+img{animation:w3-foot .48s steps(1,end) infinite}
+.world3d .w3-stroll img:first-child{animation:w3-foot .48s steps(1,end) -.24s infinite}
+@keyframes w3-pass{to{transform:translateX(-800px)}}
+@keyframes w3-bob{from{transform:translateY(0) rotate(-2.5deg) scaleY(.97)}to{transform:translateY(-6px) rotate(2.5deg) scaleY(1.02)}}
+@keyframes w3-foot{0%{opacity:1}50%,100%{opacity:0}}
+/* The picture opens from a drawn circle around KONO */
+@property --w3-hole{syntax:"<length>";inherits:false;initial-value:200vmax}
+.world3d .w3-iris{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% var(--w3-at,57%),transparent var(--w3-hole),#7a4130 var(--w3-hole) calc(var(--w3-hole) + 4px),#fbeed2 calc(var(--w3-hole) + 5px));animation:w3-iris 1.15s cubic-bezier(.6,0,.75,.5) both}
+@media (max-width:560px){.world3d .w3-iris{--w3-at:66%}}
+@keyframes w3-iris{0%,12%{--w3-hole:0px}42%{--w3-hole:92px}70%{--w3-hole:84px}to{--w3-hole:110vmax}}
+@media (prefers-reduced-motion:reduce){.world3d :is(.w3-iris,.w3-strip-art,.w3-stroll,.w3-stroll img){animation:none}.world3d .w3-iris{display:none}.world3d .w3-stroll img:first-child{opacity:0}}
+/* The bag and its drawers */
+.world3d .w3-drawer-title{flex:1;min-width:0}
+.world3d .w3-hint{margin:0;font-weight:600;font-size:14.5px;line-height:1.4;text-wrap:pretty}
+.world3d .w3-pic{display:block;overflow:visible;flex:none;pointer-events:none}
+.world3d .w3-pic.is-dim{filter:brightness(0);opacity:.2}
+.world3d .w3-strip .w3-tall{width:122px;height:148px;align-content:start;gap:6px;padding-top:10px}
+.world3d .w3-strip .w3-tall em{font-style:normal;font-weight:600;font-size:12px;line-height:1.2}
+.world3d .w3-strip .w3-tall .w3-dots{margin-top:auto}
+.world3d .w3-strip .w3-tall .w3-dots i{width:10px;height:10px}
+.world3d .w3-strip .w3-dots i,.world3d .w3-strip small~.w3-dots i{position:static;min-width:0;padding:0;border-width:2px;background:var(--paper)}
+.world3d .w3-needs{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 7px;margin-top:auto}
+.world3d .w3-need{display:inline-flex;align-items:center;gap:2px;font-weight:800;font-size:14px}
+.world3d .w3-need.is-short{color:#a63427}
+.world3d .w3-tabs,.world3d .w3-places{display:flex;flex-wrap:wrap;gap:8px}
+.world3d .w3-tabs button{flex:1}
+.world3d .w3-tabs button[aria-pressed=true]{background:#ffeab4;box-shadow:inset 0 0 0 2px var(--honey)}
+.world3d .w3-drawer .w3-build-go{background:var(--honey)}
+.world3d .w3-page{display:grid;gap:14px;align-content:start;max-height:min(54dvh,470px);overflow-y:auto;overscroll-behavior:contain;outline-offset:3px}
+.world3d .w3-page ul{margin:0;padding:0;list-style:none}
+.world3d .w3-jobs{display:grid;gap:4px}
+.world3d .w3-jobs li{display:flex;align-items:center;gap:11px;min-height:46px;font-weight:700;font-size:15.5px;line-height:1.3}
+.world3d .w3-jobs li span{flex:1}
+.world3d .w3-jobs li>b{padding:3px 11px 4px;border-radius:11px;background:#dcebbd;color:#3f5a22;font-size:13.5px}
+.world3d .w3-say-with{display:flex;align-items:center;gap:14px}
+.world3d .w3-say-with .w3-pic{margin:-5px 0 -5px -5px}
+.world3d .w3-jobs li.is-done{color:#765244}
+.world3d .w3-basket{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 8px}
+.world3d .w3-basket li{display:grid;justify-items:center;gap:1px;text-align:center}
+.world3d .w3-basket b{font-size:18px;line-height:1.1}
+.world3d .w3-basket small{font-weight:600;font-size:13.5px}
+.world3d .w3-journal{display:grid;gap:22px}
+.world3d .w3-journal h3{display:flex;justify-content:space-between;margin:0 0 10px;padding-bottom:6px;border-bottom:2px dashed rgb(122 65 48/.45);font-size:17px;color:#5a3226}
+.world3d .w3-journal h3 span{font-weight:700;font-size:14.5px}
+.world3d .w3-journal ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
+.world3d .w3-journal li{display:grid;justify-items:center;align-content:start;gap:3px;text-align:center}
+.world3d .w3-journal li b{font-size:15px;line-height:1.2}
+.world3d .w3-journal li small{font-weight:600;font-size:13px;line-height:1.35;text-wrap:balance}
+.world3d .w3-journal .is-unmet b{font-weight:600;font-size:13.5px;color:#765244}
+.world3d .w3-wish{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 66px);left:50%;transform:translateX(-50%);min-height:48px;padding:0 20px;border:2.5px solid var(--ink);border-radius:23px 25px 22px 26px;background:var(--honey);box-shadow:0 4px 0 rgb(122 65 48/.45);color:#5a3226;font-family:inherit;font-weight:800;font-size:16px;white-space:nowrap;cursor:pointer;animation:w3-fade .3s ease-out both}
+.world3d .w3-star{position:absolute;top:9%;left:86%;width:150px;height:4px;border-radius:4px;background:linear-gradient(90deg,#fffbe0,rgb(255 251 224/0));transform:rotate(-22deg);animation:w3-streak 1.5s ease-in 2 both;pointer-events:none}
+@keyframes w3-fade{from{opacity:0}to{opacity:1}}
+@keyframes w3-streak{0%{opacity:0;transform:translate(0,0) rotate(-22deg)}15%{opacity:1}100%{opacity:0;transform:translate(-88vw,34vw) rotate(-22deg)}}
+@media (prefers-reduced-motion:reduce){.world3d .w3-star{display:none}.world3d .w3-wish{animation:none}}

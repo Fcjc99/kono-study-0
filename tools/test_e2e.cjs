@@ -2636,12 +2636,13 @@ test('Halloween island: all of October the island is the Halloween island, with 
  await islandMenu(page);await page.getByLabel('Sanctuary time').selectOption('night')
  await waitFor(()=>maps.some(([p,st])=>p==='/garden/terrace-23.0/halloween-v2/night.webp'&&st===200),'the Halloween night island never loaded: '+JSON.stringify(maps))
  if(process.env.KONO_SHOTS){await page.waitForTimeout(6000);await (await kono(page)).locator('.sanctuary-viewport').screenshot({path:process.env.KONO_SHOTS+'/halloween-island-night.png'})}
- maps.length=0
+ // Counted from the new page's own request, so a picture still on its way to October's page isn't taken for November's
+ page.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===page.mainFrame())maps.length=0})
  await page.clock.setFixedTime(new Date('2026-11-02T21:30:00'))
  await page.reload();await heading(page,'Sanctuary')
  await islandLoaded(page)
  assert.ok(maps.some(([p,st])=>p==='/garden/terrace-23.0/night.webp'&&st===200),'in November the regular island is back: '+JSON.stringify(maps))
- assert.ok(!maps.some(([p])=>p.includes('/halloween')))
+ assert.ok(!maps.some(([p])=>p.includes('/halloween')),'and the Halloween one is gone: '+JSON.stringify(maps))
 })
 
 test('Winter island: from December 1 the island is under snow (with its own quick picture), Valentine’s week keeps the snow and brings its own stickers, and KONO’s winter earmuffs and heart headband show in the wardrobe',async({context,page})=>{
@@ -3598,6 +3599,10 @@ test('The 3D island opens full screen from KONO, has the walk controls (or says 
  await view.locator('.w3-canvas, .w3-failed').first().waitFor()
  if(!(await view.locator('.w3-failed').count())){
   await view.getByRole('button',{name:/Nothing in reach|Talk to /}).waitFor()
+  // A photo opens over the island, ready to save, and closing it goes back to the island
+  await view.getByRole('button',{name:'Take a photo'}).click()
+  const sheet=page.getByRole('dialog',{name:'Island photo'});await sheet.getByRole('link',{name:/Save picture/}).waitFor()
+  await sheet.getByRole('button',{name:'Close dialog'}).click();await sheet.waitFor({state:'detached'});assert.equal(await view.count(),1,'back on the island')
   // A tap on the ground sends KONO there and leaves the island open
   await view.locator('.w3-canvas').click({position:{x:760,y:560}})
   // The island has the focus, so Space is the action button and never presses Close
@@ -3606,6 +3611,75 @@ test('The 3D island opens full screen from KONO, has the walk controls (or says 
  }
  await page.keyboard.press('Escape');await view.waitFor({state:'detached'})
  await heading(page,'Sanctuary')
+})
+test('KONO’s house in 3D: in at the cottage door, Decorate moves, resizes, turns, puts away and places furniture and changes the walls, all saved to the same house',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,me=d.activeProfileId
+ await page.clock.setFixedTime(new Date('2026-09-30T11:00:00'))
+ const buy=(id,item)=>({id,kind:'buy',at:'2026-09-01T12:00:00.000Z',item,n:0}),care=()=>cloud.users.alice.plan.data.konoCare[me]
+ d.konoCare={...(d.konoCare??{}),[me]:{profileId:me,log:[buy('b1','furn:desk'),buy('b2','furn:beanbag'),buy('b3','room:mint')],house:[{id:'h-desk',item:'desk',x:.5,y:.5}]}}
+ await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('group',{name:'KONO’s stats'}).waitFor()
+ await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'3D island'}).click()
+ const view=page.getByRole('dialog',{name:'KONO’s island in 3D'});await view.waitFor()
+ if(await view.locator('.w3-failed').count())return
+ await view.locator('.w3-act').waitFor();await page.waitForTimeout(2500)
+ // Tap the cottage door: KONO walks over and goes in
+ const start=view.getByRole('button',{name:'Decorate'})
+ for(let i=0;i<5&&!(await start.count());i++){await view.locator('.w3-canvas').click({position:{x:997,y:351}});await start.waitFor({timeout:9000}).catch(()=>{})}
+ await start.click()
+ const drawer=view.getByRole('region',{name:'Decorate KONO’s house'});await drawer.waitFor();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/house3d-decorate.png'})
+ await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')})
+ assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],'the drawer passes an axe scan')
+ // Drag the desk across the floor: it stays where it's let go
+ await page.waitForTimeout(1500);const spot=await page.evaluate(()=>{const c=document.querySelector('.w3-canvas').getBoundingClientRect();return {w:c.width,h:c.height}})
+ await page.mouse.move(spot.w*.5,spot.h*.275);await page.mouse.down();await page.mouse.move(spot.w*.45,spot.h*.32,{steps:4});await page.mouse.move(spot.w*.41,spot.h*.36,{steps:4});await page.mouse.up()
+ await drawer.getByRole('group',{name:'Change the study desk'}).waitFor();await waitFor(()=>{const h=care().house.find(x=>x.item==='desk');return h&&h.x<.44&&h.y>.52},'the dragged desk never reached the account')
+ // Storage: the beanbag comes out, is picked, and can be changed
+ await drawer.getByRole('button',{name:'Place the beanbag'}).click()
+ const tools=drawer.getByRole('group',{name:'Change the beanbag'});await tools.getByRole('button',{name:'Bigger'}).click();await tools.getByRole('button',{name:'Turn'}).click()
+ await page.keyboard.press('ArrowLeft')
+ if(process.env.KONO_SHOTS){await page.setViewportSize({width:412,height:915});await page.waitForTimeout(4000);await page.screenshot({path:process.env.KONO_SHOTS+'/house3d-phone.png'});await page.setViewportSize({width:1280,height:900})}
+ await waitFor(()=>{const b=care().house.find(h=>h.item==='beanbag');return b&&b.size===1.2&&b.flip===true&&Math.abs(b.x-.48)<.001},'the beanbag’s place, size and turn never reached the account')
+ // Pick the desk from the strip and put it away: it's back in storage
+ await drawer.getByRole('button',{name:'Study desk, in the room'}).click();await drawer.getByRole('button',{name:'Put away'}).click()
+ await drawer.getByRole('button',{name:'Place the study desk'}).waitFor();await waitFor(()=>!care().house.some(h=>h.item==='desk'),'the desk was never put away')
+ await drawer.getByRole('button',{name:'Mint cottage'}).click();await waitFor(()=>care().room==='mint','the walls never changed')
+ // Escape steps back: decorating, the house, then the island
+ await page.keyboard.press('Escape');await drawer.waitFor({state:'detached'})
+ await page.keyboard.press('Escape');await start.waitFor({state:'detached'});await view.getByRole('button',{name:'✕ Close'}).waitFor()
+ await page.keyboard.press('Escape');await view.waitFor({state:'detached'})
+})
+test('Life on the 3D island: the bag’s to-do list and journal, a seed planted and watered in the garden, something built, turned, moved and taken down, all kept on this device, and it passes axe',async({context,page})=>{
+ const cloud=fakeCloud(),errors=[];page.on('pageerror',e=>errors.push(e.message))
+ await page.clock.setFixedTime(new Date('2026-07-10T11:00:00'))
+ await signInAs(context,cloud,'alice')
+ const open=async()=>{await page.goto(BASE);await heading(page,'Sanctuary');await (await kono(page)).getByRole('group',{name:'KONO’s stats'}).waitFor();await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'3D island'}).click();const v=page.getByRole('dialog',{name:'KONO’s island in 3D'});await v.waitFor();return v}
+ let view=await open();if(await view.locator('.w3-failed').count())return
+ await view.locator('.w3-act').waitFor()
+ const kept=()=>page.evaluate(()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('kono-isle:'))??'')??'null')),until=async(ok,why)=>{for(let i=0;i<60;i++){const l=await kept();if(l&&ok(l))return;await page.waitForTimeout(150)}assert.fail(why)}
+ const scan=async what=>assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],what+' passes an axe scan')
+ await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')})
+ const openBag=async()=>{await view.getByRole('button',{name:'Bag',exact:true}).click();const b=view.getByRole('region',{name:'KONO’s bag'});await b.waitFor();return b}
+ let bag=await openBag();await bag.getByText('Plant something in the garden').waitFor();await page.waitForTimeout(400);await scan('the bag')
+ await bag.getByRole('button',{name:'Journal'}).click();await bag.getByRole('heading',{name:/^Fish/}).waitFor();await scan('the journal')
+ // Build with the wood KONO starts with, turn it, nudge it along, and take it down for the wood back
+ await bag.getByRole('button',{name:'Today'}).click();await bag.getByRole('button',{name:'Build',exact:true}).click()
+ const yard=view.getByRole('region',{name:'Build on the island'});await yard.getByRole('button',{name:'Build picket fence: 1 wood'}).click()
+ await until(l=>l.built.length===1&&l.basket.wood===2,'the fence was never built');const from=(await kept()).built[0]
+ await yard.getByRole('button',{name:'Turn'}).click();await until(l=>l.built[0].turn>.7,'the fence never turned')
+ await page.evaluate(()=>document.activeElement?.blur());for(const k of ['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'])await page.keyboard.press(k)
+ await until(l=>Math.hypot(l.built[0].x-from.x,l.built[0].z-from.z)<.7,'the fence went missing');await scan('the building drawer')
+ await yard.getByRole('button',{name:'Take down'}).click();await until(l=>!l.built.length&&l.basket.wood===3,'the wood never came back')
+ await yard.getByRole('button',{name:'Build stepping stones'}).click();await until(l=>l.built.length===1,'the stones were never laid')
+ await page.keyboard.press('Escape');await yard.waitFor({state:'detached'})
+ // Off to the garden: plant, then water
+ const act=view.locator('.w3-act'),near=async name=>{for(let i=0;i<4;i++){bag=await openBag();await bag.getByRole('button',{name:'Garden',exact:true}).click();for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never reached the garden: '+await act.getAttribute('aria-label'))}
+ await near(/^Plant/);await act.click()
+ const seeds=view.getByRole('region',{name:'Choose what to plant'});await seeds.getByRole('button',{name:/^Plant radishes/}).click();await until(l=>l.plots.some(p=>p?.crop==='radish'),'nothing was planted')
+ await near(/^Water the radishes/);await act.click();await until(l=>l.plots.some(p=>p?.watered.length===1),'nothing was watered')
+ // It's all still there after coming back
+ await page.reload();view=await open();await view.locator('.w3-act').waitFor();const l=await kept();assert.equal(l.built[0].item,'stepping-stone');assert.ok(l.plots.some(p=>p?.crop==='radish'));assert.deepEqual(errors,[])
 })
 test('Walk mode: you steer KONO round the island with the arrow keys, the camera follows it, the action button names what is in reach, and at night KONO is asleep',async({context,page})=>{
  const cloud=fakeCloud()
