@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {friendFigure} from './friends'
 import type {Fish} from '../../store/islandLife'
@@ -7,6 +6,7 @@ import {FISH,BUGS} from '../../store/islandLife'
 import {batch} from './batch'
 import {bugFigure,cropFigure,fishFigure} from './lifeFigures'
 import {FLOWERBED,GARDEN,aItem} from '../../store/islandLife'
+import {Ball,Birds,blow,gustAt,meadow} from './alive'
 import {inGarden,Living,SEATS,USES,type LifeThing,type LifeView} from './living'
 import {Gait} from './gait'
 import {around,blade,ground,skyPainting,tone,type Season} from './paint'
@@ -23,12 +23,12 @@ export type Phase='morning'|'afternoon'|'evening'|'night'
 export type WorldFriend={id:string;name:string}
 /** A favor under way (store/islandFriends): things to pick up, things to catch, or hide-and-seek */
 export type WorldFavor={friend:string;kind:'gather'|'catch'|'seek';thing:string;n:number}
-export type Moment='pick'|'shake'|'cast'|'bite'|'catch'|'miss'|'gift'
+export type Moment='pick'|'shake'|'cast'|'bite'|'catch'|'miss'|'gift'|'kick'|'thud'|'pat'
 /** Doing something with island life; a fish met; something built was moved, or picked while building */
 export type LifeEvent=LifeThing|{kind:'met';fish:Fish;cm:number}|{kind:'moved';id:string;x:number;z:number}|{kind:'picked';id:string|null}|{kind:'gave';item:string}
 export type Place='flowers'|'garden'|'jetty'|'pond'|'picnic'|'mailbox'|'house'
 export type WorldOptions={
- canvas:HTMLCanvasElement;phase:Phase;season:Season;still:boolean;friends:WorldFriend[]
+ canvas:HTMLCanvasElement;phase:Phase;season:Season;still:boolean;/** Gentle motion: things move, but nothing big sweeps or bounces */calm:boolean;friends:WorldFriend[]
  /** KONO's look (store/konoLooks): a colour from the paint shop, or the form it has grown into */
  look:string|null
  /** What KONO is wearing (store/konoWardrobe), or null */
@@ -137,6 +137,10 @@ export class World extends Studio{
  private ring!:THREE.Mesh
  private flag!:THREE.Mesh
  private shown=false
+ private ball!:Ball
+ private birds!:Birds
+ private bumped=0
+ private plants:THREE.Group|null=null
  private resting=false
  /** What KONO is sitting on, and where it stood before */
  private seat:{id:string;item:string;back:Vec}|null=null
@@ -187,8 +191,8 @@ export class World extends Studio{
  }
 
  /** In at the door: the same screen and controls, now in KONO's room. */
- enter(o:Omit<RoomOptions,'phase'|'look'|'outfit'|'still'>){
-  this.goal=null;this.steer={x:0,y:0};this.room=new Room(this.renderer,{...o,phase:this.o.phase,look:this.o.look,outfit:this.o.outfit,still:this.o.still});this.resize()
+ enter(o:Omit<RoomOptions,'phase'|'look'|'outfit'|'still'|'calm'>){
+  this.goal=null;this.steer={x:0,y:0};this.room=new Room(this.renderer,{...o,phase:this.o.phase,look:this.o.look,outfit:this.o.outfit,still:this.o.still,calm:this.o.calm});this.resize()
  }
  /** Back out on the step. */
  leave(){this.room?.dispose();this.room=null;this.kono.at={x:DOOR.x-.4,z:DOOR.z+.75};this.kono.yaw=-.35;this.gait.stop();this.goal={at:{x:DOOR.x-1,z:DOOR.z+1.900},want:null,reach:.15,left:3,side:1};this.nearLabel='';this.resize()}
@@ -247,6 +251,8 @@ export class World extends Studio{
   let best:{d:number;at:Vec;want:object|string;reach:number}|null=null
   const offer=(d:number,at:Vec,want:object|string,reach:number)=>{if(d<52&&(!best||d<best.d))best={d,at,want,reach}}
   for(const f of this.walkers)if(!f.hiding)offer(on(f.at.x,heightAt(f.at)+.7,f.at.z)*.85,f.at,f,1)
+  if(on(this.kono.at.x,this.kono.y+.5,this.kono.at.z)<46&&!this.line){this.gait.poke();this.joy=this.o.calm?0:performance.now();this.heart(this.kono.at.x,this.kono.at.z);this.o.onMoment('pat');return}
+  offer(on(this.ball.at.x,this.ball.at.y,this.ball.at.z)*.9,{x:this.ball.at.x,z:this.ball.at.z},'ball',.1)
   for(const i of this.items)if(!i.gone)offer(on(i.x,i.y+.1,i.z),i,i,.5)
   for(const [i,t] of this.trees.entries())if(t.fruit.length||!this.lifeView?.done.has('tree-'+i))offer(on(t.x,t.o.position.y+1.4,t.z)*.8,t,t,t.r+.5)
   for(const b of this.living.bugs())offer(on(b.x,.8,b.z)*.8,b,b.bug,.6)
@@ -296,6 +302,25 @@ export class World extends Studio{
  /** Closer or further away; 1 is the usual view. */
  zoomBy(f:number){if(this.room){this.room.zoomBy(f);return}this.zoom=Math.min(1.3,Math.max(.55,this.zoom*f))}
  /** Whatever a friend was up to by itself, it stops: awake, and back on dry land. */
+ /** The ball, the birds, the wind, and everything that brushes past the plants. */
+ private play(now:number,dt:number,first:boolean){
+  const k=this.kono,g=this.gait,b=this.ball,still=this.o.still
+  if(!first&&dt>0){
+   const hard=g.speed
+   if(!this.seat&&!this.resting&&b.kick('kono',k.at,k.y,g.vx,g.vz,now)){this.o.onMoment('kick');if(hard>2)g.poke(.35)}
+   for(const w of this.walkers){const was=this.pace_.get(w.id)??w.at;if(!w.pastime&&!w.hiding&&b.kick(w.id,w.at,heightAt(w.at),(w.at.x-was.x)/dt,(w.at.z-was.z)/dt,now,.42)){w.joy=now;this.heart(w.at.x,w.at.z)}this.pace_.set(w.id,{...w.at})}
+   b.step(dt,{floor:heightAt,sea:p=>!onJetty(p)&&!inside(p,SHORE),solid:(p,r)=>this.solid(p,r)},now)
+   if(b.thump>2.2&&now-this.bumped>160){this.bumped=now;this.puff(new THREE.Vector3(b.at.x,b.at.y-b.r*.7,b.at.z),this.o.season==='winter'?0xf4f8ff:0xe9dcc0,b.v.x*.1,b.v.z*.1);if(b.thump>3.4&&Math.hypot(b.at.x-k.at.x,b.at.z-k.at.z)<7)this.o.onMoment('thud')}
+  }
+  this.birds.frame(now,[{...k.at,fast:g.speed>2.6},...this.walkers.filter(w=>!w.pastime).map(w=>({...w.at,fast:false})),{x:b.at.x,z:b.at.z,fast:Math.hypot(b.v.x,b.v.z)>1.5}],still||this.o.calm)
+  blow(now,still?0:this.o.calm?.35:1,[{x:k.at.x,z:k.at.z,r:.85},{x:b.at.x,z:b.at.z,r:b.at.y<1.3+b.r*2?.55:0},...this.walkers.filter(w=>!w.hiding).slice(0,5).map(w=>({x:w.at.x,z:w.at.z,r:.7}))])
+ }
+ private pace_=new Map<string,Vec>()
+ /** What a rolling ball would bump into: how far in it is, and which way is out. */
+ private solid(p:Vec,r:number){
+  for(const o of [...this.obstacles,...this.living.pieces().filter(q=>q.r>0)]){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||.01,into=o.r*.92+r-d;if(into>0)return {x:dx/d,z:dz/d,d:into}}
+  return null
+ }
  private taken(id:string){return this.seat?.id===id||this.walkers.some(w=>w.pastime?.seat===id)}
  /** Off to sit on something nearby that's been built, if there's anything free. */
  private toSeat(w:Walker){
@@ -659,8 +684,9 @@ export class World extends Studio{
     hearts.push(new THREE.SphereGeometry(.055,10,8).translate(x,.32,z))}
    for(let i=0;i<(small?150:230);i++){const a=rnd()*Math.PI*2,r=1+rnd()*(R-1.6),x=Math.cos(a)*r,z=Math.sin(a)*r;if(onPath(x,z)||onSteps({x,z})||!this.open({x,z}))continue
     const y=heightAt({x,z});for(const lean of [-.5,-.15,.2,.55])tufts.push(blade(new THREE.Vector3(x+lean*.16,y,z+rnd()*.04),new THREE.Vector3(lean,1,.1),new THREE.Vector3(lean*.4,1,.5),.2+rnd()*.12,.03))}
-   const merged=(list:THREE.BufferGeometry[],color:number,ink:number|false=.025)=>{if(!list.length)return;const m=this.mesh(mergeGeometries(list),color,{ink});m.castShadow=false;s.add(m);for(const g of list)g.dispose()}
-   petals.forEach((c,i)=>merged(byColour[i],c));merged(hearts,0xffc23d);merged(stems,turf[0],false);merged(tufts,tone(turf[0],.08).getHex(),.01)
+   // All of it leans in the wind and parts round whoever walks through
+   const part=(list:THREE.BufferGeometry[],color:number,ink=.025)=>list.map(geo=>({geo,color,ink}))
+   this.plants=meadow([...petals.flatMap((c,i)=>part(byColour[i],c)),...part(hearts,0xffc23d),...part(stems,turf[0],0),...part(tufts,tone(turf[0],.08).getHex(),.01)],heightAt);s.add(this.plants)
    for(const [x,z] of [[-4.2,-2.6],[1.9,-3.1],[7.4,1.6]] as const){const b=new THREE.Group(),puffs=[[0,.36,0,.46],[.44,.28,.1,.35],[-.4,.27,.12,.33]] as const;for(const [dx,dy,dz,r] of puffs){const m=this.mesh(new THREE.IcosahedronGeometry(r*.96,3),tone(green,-.2).getHex(),{paint:'leaf'});m.position.set(dx,dy,dz);b.add(m)}foliage(b,puffs,1,autumn?0xb9a648:green);this.add(b,x,0,z);this.obstacles.push({x,z,r:.7})}
   }else{
    for(let i=0;i<16;i++){const a=rnd()*Math.PI*2,r=2+rnd()*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z},.3)||heightAt({x,z})||onPath(x,z))continue;const m=this.mesh(new THREE.SphereGeometry(.3+rnd()*.3,16,10,0,Math.PI*2,0,Math.PI/2),0xfbfcff,{ink:.022});m.scale.y=.42;this.add(m,x,0,z)}
@@ -743,7 +769,10 @@ export class World extends Studio{
   for(const f of fruit)batch(f,eyes,this.pool)
   for(const w of this.sway)batch(w.o,new Set(fruit),this.pool)
   batch(kb,new Set([...eyes,...paws,...feet,kono.cup]),this.pool);for(const o of [...eyes,...paws,...feet,...this.items.map(i=>i.o),...this.koi.map(f=>f.o),this.boat,kono.cup])batch(o,new Set(),this.pool);for(const w of this.walkers)batch(w.body,eyes,this.pool)
-  batch(s,new Set<THREE.Object3D>([k,this.arrow,this.bob,sea,this.boat,...this.flames,...this.gulls.map(g=>g.o),...this.sway.map(w=>w.o),...this.walkers.flatMap(w=>[w.body,w.tag,w.mark]),...this.items.map(i=>i.o),...this.flutter.map(f=>f.o),...this.smoke,...this.koi.map(f=>f.o)]),this.pool,12)
+  this.ball=new Ball(this.kit,1.7,-.35,heightAt({x:1.7,z:-.35}));batch(this.ball.o,new Set(),this.pool);s.add(this.ball.o)
+  this.birds=new Birds(this.kit,s,()=>{for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2,r=2+Math.random()*7,p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(this.open(p,.5)&&!onSteps(p)&&!onJetty(p)&&!inGarden(p.x,p.z)&&Math.hypot(p.x-this.kono.at.x,p.z-this.kono.at.z)>2.5)return p}return null},heightAt,winter)
+  for(const b of this.birds.all)batch(b.o,new Set(b.o.children.filter(c=>c.userData.wing!==undefined)),this.pool)
+  batch(s,new Set<THREE.Object3D>([k,this.ball.o,...this.birds.all.map(b=>b.o),...(this.plants?[this.plants]:[]),this.arrow,this.bob,sea,this.boat,...this.flames,...this.gulls.map(g=>g.o),...this.sway.map(w=>w.o),...this.walkers.flatMap(w=>[w.body,w.tag,w.mark]),...this.items.map(i=>i.o),...this.flutter.map(f=>f.o),...this.smoke,...this.koi.map(f=>f.o)]),this.pool,12)
   const note=this.bang('letter');this.living=new Living({scene:s,kit:this.kit,pool:this.pool,night,dark:!!glow,winter,still:this.o.still,today:this.o.today,open:(p,m)=>this.open(p,m),heightAt,mailbox:{x:8,z:-1.2},quiet:[{x:DOOR.x-.35,z:DOOR.z+.7},{x:REST.x+1.2,z:REST.z},{x:7.2,z:-.6}],rocks:[[-6.2,1.4,.85],[4.9,1.6,.72],[-2.4,7,.68]].map(([x,z,r],i)=>({id:'rock-'+i,x,z,r})),sea:{x:jx*(R*jr+5.6),z:jz*(R*jr+5.6)},puff:(at,x,z)=>this.puff(at,winter?0xd6e0f8:0xd9b684,x,z)},note)
   this.ring=new THREE.Mesh(new THREE.RingGeometry(.88,1.04,44).rotateX(-Math.PI/2),bend(new THREE.MeshBasicMaterial({color:0xffb52e,transparent:true,opacity:.95,depthWrite:false})));this.ring.visible=false;this.ring.renderOrder=2;s.add(this.ring)
  }
@@ -807,7 +836,7 @@ export class World extends Studio{
   // The first picture is behind the loading screen, so it's drawn small: getting the paints ready is slow enough
   if(!this.shown){this.full=this.renderer.getPixelRatio();this.renderer.setPixelRatio(.3)}else if(this.full){this.renderer.setPixelRatio(this.full);this.full=0}
   this.renderer.render(this.scene,this.camera)
-  if(!this.shown){this.shown=true;if(!this.o.still)this.gait.arrive(performance.now()+260);this.o.onReady()}
+  if(!this.shown){this.shown=true;if(!this.o.still&&!this.o.calm)this.gait.arrive(performance.now()+260);this.o.onReady()}
  }
  private advance(now:number,dt:number,first:boolean){
   const k=this.kono,still=this.o.still
@@ -838,8 +867,9 @@ export class World extends Studio{
   const lift=heightAt(k.at);k.y+=(lift-k.y)*(still||first?1:Math.min(1,dt*14))
   // A happy double hop with paws in the air when something goes well; looking about when nothing's happening
   const cheer=(now-this.joy)/1000,glad=this.joy>0&&cheer<.9
-  gait.pose(k,{now,dt,still,ground:k.y-(this.resting?.05:0)+this.perch(k,now),jump:glad&&!still?Math.abs(Math.sin(cheer/.9*Math.PI*2))*.42:0,glad:glad||!!this.trophy,seated:this.resting||!!this.seat,holds:this.resting?'cup':null,
+  gait.pose(k,{now,dt,still,calm:this.o.calm,ground:k.y-(this.resting?.05:0)+this.perch(k,now),jump:glad&&!still?Math.abs(Math.sin(cheer/.9*Math.PI*2))*.42:0,glad:glad||!!this.trophy,seated:this.resting||!!this.seat,holds:this.resting?'cup':null,
    look:still||this.idle<4||this.line||this.resting?0:Math.sin((this.idle-4)*.9)*Math.min(1,this.idle-4)*.45})
+  this.play(now,dt,first)
   // Footprints fade by shrinking away
   this.trail=this.trail.filter(f=>now-f.at<6000);this.prints.count=this.trail.length
   this.trail.forEach((f,i)=>{const q=Math.min(1,(6000-(now-f.at))/1400),o=this.mould;o.position.set(f.x,f.y,f.z);o.rotation.set(0,f.yaw,0);o.scale.setScalar(q);o.updateMatrix();this.prints.setMatrixAt(i,o.matrix)});if(this.trail.length)this.prints.instanceMatrix.needsUpdate=true
@@ -935,7 +965,7 @@ export class World extends Studio{
   if(still||first)this.focus.copy(want);else this.focus.lerp(want,1-Math.pow(.02,dt))
   const narrow=this.camera.aspect<.8
   // The visit opens close on KONO and eases back; pinch, wheel or +/- brings you nearer
-  this.intro=still?0:Math.max(0,this.intro-dt/1.6);const near_=(this.building?Math.max(1.12,this.zoom):this.zoom)*(1-.42*this.intro*this.intro)
+  this.intro=still||this.o.calm?0:Math.max(0,this.intro-dt/1.6);const near_=(this.building?Math.max(1.12,this.zoom):this.zoom)*(1-.42*this.intro*this.intro)
   this.camera.position.set(this.focus.x,this.focus.y+(narrow?15:11.5)*near_,this.focus.z+(narrow?15:14.5)*near_)
   this.camera.lookAt(this.focus.x,this.focus.y+.4,this.focus.z-(narrow?5.5:1.6)*near_)
   // While the building drawer is up, the view slides up so KONO isn't behind it
@@ -948,7 +978,7 @@ export class World extends Studio{
   this.tickBlinks(now,glad)
   if(!still){
    const t=now/1000
-   for(const w of this.sway)w.o.rotation.z=Math.sin(t*.9+w.p)*.022
+   const gale=gustAt(t)*(this.o.calm?.35:1);for(const w of this.sway){w.o.rotation.z=(Math.sin(t*.9+w.p)*.026+Math.sin(t*2.3+w.p*2)*.01-.02)*(.5+gale*1.7);w.o.rotation.x=Math.sin(t*1.1+w.p)*.014*(.4+gale)}
    this.sky.offset.x=(this.sky.userData.x as number)+t*.0025
    for(const p of this.smoke){const u=(t*.16+(p.userData.p as number))%1;p.position.set(5.6+.65+Math.sin(u*4+t*.3)*.18+u*.5,3.45+u*1.9,-3.5);p.scale.setScalar(Math.sin(Math.min(1,u*1.08)*Math.PI)*1.5+.01);(p.material as THREE.MeshBasicMaterial).opacity=.92}
    this.boat.position.y=-.5+Math.sin(t*1.1)*.05;this.boat.rotation.z=Math.sin(t*.8)*.05

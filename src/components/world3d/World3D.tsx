@@ -37,7 +37,7 @@ const DRAWN:Record<string,ReactNode>={
  fish:<><path d="M3 12c3-5.500 9.500-6.500 14-1l4-3.500v9L17 13c-4.500 5.500-11 4.500-14-1z" fill="#7fb0e0"/><circle cx="7.500" cy="11.300" r="1" fill="#7a4130" stroke="none"/><path d="M11.500 9c1 2 1 4 0 6" fill="none"/></>,
 }
 const Drawn=({kind}:{kind:string})=><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="#7a4130" strokeWidth="1.700" strokeLinejoin="round" strokeLinecap="round">{DRAWN[kind]}</svg>
-const SOUND:Record<Moment,Parameters<typeof gameSound>[0]>={pick:'score',shake:'place',cast:'place',bite:'coin',catch:'win',miss:'nope',gift:'start'}
+const SOUND:Record<Moment,Parameters<typeof gameSound>[0]>={pick:'score',shake:'place',cast:'place',bite:'coin',catch:'win',miss:'nope',gift:'start',kick:'place',thud:'nope',pat:'score'}
 
 /** KONO's island in 3D (KONO › 3D island): walk KONO round a storybook version of the island with the stick or
  * the arrow keys. The friends who are out today are the same ones as on the KONO page, with the same favors
@@ -176,11 +176,12 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
 
  useEffect(()=>{
   const opener=document.activeElement as HTMLElement|null;ref.current?.showModal();canvas.current?.focus()
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='reduced'
+  // KONO's own motion setting, which follows the phone's unless it's been changed
+  const html=document.documentElement.dataset,still=html.still!==undefined,calm=html.motion==='reduced'
   // One frame first, so the "drawing" card is up while the island is painted
   let soon=0
   const start=()=>{if(!failed)try{
-   world.current=new World({canvas:canvas.current!,look:paint,phase,season:seasonAt(now.getMonth()),still,friends:friends.map(f=>({id:f.id,name:first(f)})),
+   world.current=new World({canvas:canvas.current!,look:paint,phase,season:seasonAt(now.getMonth()),still,calm,friends:friends.map(f=>({id:f.id,name:first(f)})),
     onNear:(label,ready)=>setNear(label?{label,ready}:null),onSay:(who,line)=>setSay({who,line}),onTalk:id=>live.current.talk(id),onGot:n=>live.current.count(n),onPocket:setPocket,onSail:()=>live.current.onSail(),onHome:()=>setInside(true),today,fishFor:w=>live.current.fishFor(w),onLife:e=>live.current.onLife(e),onReady:()=>setReady(true),outfit,onMoment:m=>live.current.moment(m)})
    if(import.meta.env.DEV)Object.assign(window,{__world3d:world.current})
   }catch{setFailed(true)}}

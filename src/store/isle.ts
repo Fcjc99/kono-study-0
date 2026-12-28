@@ -4,7 +4,10 @@
 export type IslePlot={crop:string;base:number;watered:string[]}
 export type IsleBuilt={id:string;item:string;x:number;z:number;turn:number}
 export type IsleCatch={n:number;best:number}
-export type Isle={v:1;plots:(IslePlot|null)[];basket:Record<string,number>;fish:Record<string,IsleCatch>;found:Record<string,number>;built:IsleBuilt[];day:string;gathered:string[]}
+export type Isle={v:1;plots:(IslePlot|null)[];basket:Record<string,number>;fish:Record<string,IsleCatch>;found:Record<string,number>;built:IsleBuilt[];day:string;gathered:string[];/** Presents family left, waiting in the mailbox */post?:IslePost[]}
+export type IslePost={id:string;from:string;item:string;n:number}
+/** Kept in `found` as a best rather than a count. */
+export const BESTS=['tune','rope','derby']
 /** How many beds each garden has: vegetables first, then flowers. */
 export const HALF=6
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
@@ -21,7 +24,8 @@ export function readIsle(raw:unknown):Isle|undefined{
   basket:counts(raw.basket),found:counts(raw.found),
   fish:Object.fromEntries(Object.entries(record(raw.fish)?raw.fish:{}).flatMap(([k,c])=>text(k)&&record(c)&&whole(c.n)?[[k,{n:whole(c.n),best:whole(c.best)}]]:[]).slice(0,200)),
   built:list(raw.built,200).flatMap(b=>record(b)&&text(b.id)&&text(b.item)?[{id:b.id,item:b.item,x:spot(b.x),z:spot(b.z),turn:spot(b.turn)}]:[]),
-  day:text(raw.day)?raw.day:'',gathered:list(raw.gathered,80).filter(text)}
+  day:text(raw.day)?raw.day:'',gathered:list(raw.gathered,80).filter(text),
+  ...(Array.isArray(raw.post)&&raw.post.length?{post:list(raw.post,40).flatMap(p=>record(p)&&text(p.id)&&text(p.item)&&whole(p.n)?[{id:p.id,from:text(p.from)?p.from:'Family',item:p.item,n:whole(p.n)}]:[])}:{})}
 }
 /** The same whatever order things were written in. */
 const flat=(v:unknown):string=>JSON.stringify(v,(_,x)=>record(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x)
@@ -39,8 +43,7 @@ export function mergeIsle(base:Isle|undefined,mine:Isle|undefined,theirs:Isle|un
  const keys=(...all:object[])=>[...new Set(all.flatMap(o=>Object.keys(o)))]
  const sum=(was:Record<string,number>,l:Record<string,number>,r:Record<string,number>)=>Object.fromEntries(keys(was,l,r).map(k=>[k,Math.max(0,(l[k]??0)+(r[k]??0)-(was[k]??0))]).filter(([,n])=>n)) as Record<string,number>
  const basket=sum(b.basket,mine.basket,theirs.basket),found=sum(b.found,mine.found,theirs.found)
- // The longest tune is a best, not a count
- const tune=Math.max(mine.found.tune??0,theirs.found.tune??0);if(tune)found.tune=tune
+ for(const k of BESTS){const best=Math.max(mine.found[k]??0,theirs.found[k]??0);if(best)found[k]=best}
  const fish=Object.fromEntries(keys(mine.fish,theirs.fish).map(k=>{const l=mine.fish[k],r=theirs.fish[k];return [k,{n:Math.max(l?.n??0,r?.n??0,(l?.n??0)+(r?.n??0)-(b.fish[k]?.n??0)),best:Math.max(l?.best??0,r?.best??0)}]}))
  const same=(x?:IslePlot|null,y?:IslePlot|null)=>!!x&&!!y&&x.crop===y.crop&&x.base===y.base,moved:{p:IslePlot;i:number}[]=[]
  const plots=Array.from({length:Math.max(mine.plots.length,theirs.plots.length)},(_,i):IslePlot|null=>{
@@ -55,8 +58,10 @@ export function mergeIsle(base:Isle|undefined,mine:Isle|undefined,theirs:Isle|un
  })
  // Both planted the same bed: the other plant goes to a free one in the same garden, or straight to the basket
  for(const {p,i} of moved){const free=plots.findIndex((q,j)=>!q&&(j<HALF)===(i<HALF));if(free>=0)plots[free]=p;else basket[p.crop]=(basket[p.crop]??0)+1}
+ // Presents: new ones from either side; one opened on either is gone
+ const had=new Set((b.post??[]).map(p=>p.id)),here=(l:Isle,id:string)=>!!l.post?.some(p=>p.id===id),post=[...(mine.post??[]),...(theirs.post??[]).filter(p=>!here(mine,p.id))].filter(p=>!had.has(p.id)||here(mine,p.id)&&here(theirs,p.id))
  const at=(l:Isle)=>new Map(l.built.map(q=>[q.id,q])),wb=at(b),lb=at(mine),rb=at(theirs)
  const built=[...new Set([...lb.keys(),...rb.keys()])].flatMap(id=>{const was=wb.get(id),l=lb.get(id),r=rb.get(id);if(was&&(!l||!r))return [];if(!l||!r)return [(l??r)!];return [sameIsle(l,was)?r:l]})
  const [late,early]=mine.day>=theirs.day?[mine,theirs]:[theirs,mine]
- return {v:1,plots,basket,fish,found,built,day:late.day,gathered:late.day===early.day?[...new Set([...late.gathered,...early.gathered])]:late.gathered}
+ return {v:1,plots,basket,fish,found,built,day:late.day,gathered:late.day===early.day?[...new Set([...late.gathered,...early.gathered])]:late.gathered,...(post.length?{post}:{})}
 }
