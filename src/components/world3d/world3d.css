@@ -86,3 +86,46 @@ dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;
 @media (max-width:560px){.world3d .w3-iris{--w3-at:66%}}
 @keyframes w3-iris{0%,12%{--w3-hole:0px}42%{--w3-hole:92px}70%{--w3-hole:84px}to{--w3-hole:110vmax}}
 @media (prefers-reduced-motion:reduce){.world3d :is(.w3-iris,.w3-strip-art,.w3-stroll,.w3-stroll img){animation:none}.world3d .w3-iris{display:none}.world3d .w3-stroll img:first-child{opacity:0}}
+/* The bag and its drawers */
+.world3d .w3-drawer-title{flex:1;min-width:0}
+.world3d .w3-hint{margin:0;font-weight:600;font-size:14.5px;line-height:1.4;text-wrap:pretty}
+.world3d .w3-pic{display:block;flex:none;pointer-events:none}
+.world3d .w3-pic.is-dim{filter:brightness(0);opacity:.2}
+.world3d .w3-strip .w3-tall{width:122px;height:148px;align-content:start;gap:6px;padding-top:10px}
+.world3d .w3-strip .w3-tall em{font-style:normal;font-weight:600;font-size:12px;line-height:1.2}
+.world3d .w3-strip .w3-tall .w3-dots{margin-top:auto}
+.world3d .w3-strip .w3-tall .w3-dots i{width:10px;height:10px}
+.world3d .w3-strip .w3-dots i,.world3d .w3-strip small~.w3-dots i{position:static;min-width:0;padding:0;border-width:2px;background:var(--paper)}
+.world3d .w3-needs{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 7px;margin-top:auto}
+.world3d .w3-need{display:inline-flex;align-items:center;gap:2px;font-weight:800;font-size:14px}
+.world3d .w3-need.is-short{color:#a63427}
+.world3d .w3-tabs,.world3d .w3-places{display:flex;flex-wrap:wrap;gap:8px}
+.world3d .w3-tabs button{flex:1}
+.world3d .w3-tabs button[aria-pressed=true]{background:#ffeab4;box-shadow:inset 0 0 0 2px var(--honey)}
+.world3d .w3-drawer .w3-build-go{background:var(--honey)}
+.world3d .w3-page{display:grid;gap:14px;align-content:start;max-height:min(54dvh,470px);overflow-y:auto;overscroll-behavior:contain;outline-offset:3px}
+.world3d .w3-page ul{margin:0;padding:0;list-style:none}
+.world3d .w3-jobs{display:grid;gap:4px}
+.world3d .w3-jobs li{display:flex;align-items:center;gap:11px;min-height:46px;font-weight:700;font-size:15.5px;line-height:1.3}
+.world3d .w3-jobs li span{flex:1}
+.world3d .w3-jobs li>b{padding:3px 11px 4px;border-radius:11px;background:#dcebbd;color:#3f5a22;font-size:13.5px}
+.world3d .w3-say-with{display:flex;align-items:center;gap:14px}
+.world3d .w3-say-with .w3-pic{margin:-5px 0 -5px -5px}
+.world3d .w3-jobs li.is-done{color:#765244}
+.world3d .w3-basket{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 8px}
+.world3d .w3-basket li{display:grid;justify-items:center;gap:1px;text-align:center}
+.world3d .w3-basket b{font-size:18px;line-height:1.1}
+.world3d .w3-basket small{font-weight:600;font-size:13.5px}
+.world3d .w3-journal{display:grid;gap:22px}
+.world3d .w3-journal h3{display:flex;justify-content:space-between;margin:0 0 10px;padding-bottom:6px;border-bottom:2px dashed rgb(122 65 48/.45);font-size:17px;color:#5a3226}
+.world3d .w3-journal h3 span{font-weight:700;font-size:14.5px}
+.world3d .w3-journal ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
+.world3d .w3-journal li{display:grid;justify-items:center;align-content:start;gap:3px;text-align:center}
+.world3d .w3-journal li b{font-size:15px;line-height:1.2}
+.world3d .w3-journal li small{font-weight:600;font-size:13px;line-height:1.35;text-wrap:balance}
+.world3d .w3-journal .is-unmet b{font-weight:600;font-size:13.5px;color:#765244}
+.world3d .w3-wish{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 66px);left:50%;transform:translateX(-50%);min-height:48px;padding:0 20px;border:2.5px solid var(--ink);border-radius:23px 25px 22px 26px;background:var(--honey);box-shadow:0 4px 0 rgb(122 65 48/.45);color:#5a3226;font-family:inherit;font-weight:800;font-size:16px;white-space:nowrap;cursor:pointer;animation:w3-fade .3s ease-out both}
+.world3d .w3-star{position:absolute;top:9%;left:86%;width:150px;height:4px;border-radius:4px;background:linear-gradient(90deg,#fffbe0,rgb(255 251 224/0));transform:rotate(-22deg);animation:w3-streak 1.5s ease-in 2 both;pointer-events:none}
+@keyframes w3-fade{from{opacity:0}to{opacity:1}}
+@keyframes w3-streak{0%{opacity:0;transform:translate(0,0) rotate(-22deg)}15%{opacity:1}100%{opacity:0;transform:translate(-88vw,34vw) rotate(-22deg)}}
+@media (prefers-reduced-motion:reduce){.world3d .w3-star{display:none}.world3d .w3-wish{animation:none}}
