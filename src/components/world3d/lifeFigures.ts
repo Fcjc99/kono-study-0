@@ -120,3 +120,46 @@ export function wildFigure(id:WildId,kit:Kit,dark:boolean){
  else{body(0xf2e6c8,.27,.3,[1,.96,1.02]);ball(.17,0xfffaf0,[0,.25,.15],[1,.9,.7],{ink:false});for(const s of [-1,1]){ball(.14,0xf2e6c8,[s*.21,.58,-.02],[1,1,.5],{ink:.016});ball(.09,0xffd95e,[s*.21,.58,.04],[1,1,.4],{ink:false,glow:dark?.9:.3})}for(const [x,y,z] of [[.36,.86,.05],[-.38,.78,-.05],[0,1,-.1]] as const){const st=new THREE.OctahedronGeometry(.06,0);put(st,0xffd95e,[x,y,z],{ink:.01,glow:1,shadow:false},undefined,[.6,1.3,.6])}put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,.14,-.24],[.12,.1,-.42],[.05,.24,-.56],[.16,.4,-.58]].map(p=>new THREE.Vector3(...p))),14,.022,7),0xe5b98a,[0,0,0],{ink:.01});ball(.05,0xffd95e,[.16,.43,-.58],undefined,{ink:.01,glow:dark?1:.4});ball(.028,0xef7f6d,[0,.32,.29],undefined,{ink:false});feet(0xe5b98a,.1,.06);kit.face(g,.37,.25,.09,.034,true);g.userData.lamp=.6}
  return g
 }
+
+/** What KONO digs up, small enough for a shelf. They stand on y 0. */
+export function relicFigure(id:string,kit:Kit){
+ const {g,put,box,rod,ball}=tools(kit),cyl=(a:number,b:number,h:number,c:number,p:P,o:O={},r?:P,s?:P)=>put(new THREE.CylinderGeometry(a,b,h,20),c,p,{ink:.012,...o},r,s),ringy=(r:number,w:number,c:number,p:P,rot?:P)=>put(new THREE.TorusGeometry(r,w,8,24),c,p,{ink:.01},rot),B=(r:number,c:number,p:P,s?:P,o:O={})=>ball(r,c,p,s,{ink:.012,...o})
+ if(id==='teacup'){cyl(.17,.1,.2,0xfffaf0,[0,.13,0]);cyl(.155,.155,.01,0xa9682f,[0,.225,0],{ink:false});ringy(.065,.018,0xfffaf0,[.2,.14,0]);cyl(.2,.17,.025,0x9cc7d8,[0,.015,0]);for(let i=0;i<5;i++)B(.022,0x5b8fe0,[Math.cos(i*1.26)*.15,.13,Math.sin(i*1.26)*.15],undefined,{ink:false})}
+ else if(id==='button'){cyl(.19,.19,.05,0xe9b04a,[0,.2,0],{},[1.25,0,0]);ringy(.13,.018,0xc98842,[0,.21,.025],[-.32,0,0]);for(const [x,y] of [[-.045,.045],[.045,.045],[-.045,-.045],[.045,-.045]] as const)B(.02,0x7a4a2c,[x,.2+y,.045-y*.3],undefined,{ink:false})}
+ else if(id==='bell'){put(new THREE.SphereGeometry(.14,20,12,0,Math.PI*2,0,Math.PI/2),0xf2c14e,[0,.22,0],{ink:.012});cyl(.14,.19,.15,0xf2c14e,[0,.15,0]);B(.045,0xc98842,[0,.06,0]);ringy(.04,.014,0xc98842,[0,.39,0])}
+ else if(id==='key'){ringy(.085,.028,0xe0a83a,[-.13,.2,0]);const s=rod(.022,.3,0xe0a83a,[.07,.2,0],{paint:undefined,ink:.01},[0,0,Math.PI/2]);s.scale.z=1;for(const x of [.14,.2])box(.03,.08,.025,0xe0a83a,[x,.155,0],{paint:undefined,ink:.008})}
+ else if(id==='marble'){B(.16,0x9fd0ee,[0,.17,0],undefined,{glow:.15});for(const a of [.3,1.4]){ringy(.125,.018,a<1?0x4f7fc0:0xf59aa8,[0,.17,0],[a,a,0])}B(.035,0xffffff,[-.06,.24,.125],undefined,{ink:false,glow:.6})}
+ else if(id==='swirl'){for(let i=0;i<22;i++){const a=i*.42,r=.035+i*.0068;B(.022+i*.0024,i%2?0xd3c4b4:0xc2b09c,[Math.cos(a)*r,.2+Math.sin(a)*r,0],[1,1,.8],{ink:.008})}}
+ else if(id==='spoon'){B(.085,0xc9ced6,[-.02,.32,0],[.8,1.1,.35]);rod(.017,.17,0xc9ced6,[.005,.17,0],{paint:undefined,ink:.009},[0,0,-.25]);rod(.017,.12,0xc9ced6,[.05,.06,0],{paint:undefined,ink:.009},[0,0,.55])}
+ else if(id==='horse'){B(.1,0xc98842,[0,.2,0],[1.5,.9,.8],{paint:'wood'});for(const x of [-.09,.09])for(const z of [-.04,.04])rod(.02,.14,0xa9682f,[x,.08,z],{ink:.008});rod(.045,.14,0xc98842,[.13,.29,0],{ink:.01},[0,0,-.45]);B(.055,0xc98842,[.2,.36,0],[1.35,.9,.8],{paint:'wood'});put(new THREE.ConeGeometry(.02,.05,6),0xa9682f,[.16,.42,.02],{ink:false});B(.012,0x2a2030,[.22,.375,.045],undefined,{ink:false});for(let i=0;i<3;i++)B(.024,0xe2574c,[.1-i*.02,.38-i*.045,0],undefined,{ink:.006})}
+ else if(id==='map'){const m=box(.36,.3,.02,0x35457e,[0,.19,0],{paint:undefined,ink:.012},[-.22,0,0]);for(const [x,y,r] of [[-.1,.06,.013],[.02,.09,.016],[.11,.02,.013],[-.03,-.05,.012],[.08,-.09,.016]] as const)B(r,0xffe28a,[x,.19+y,.02-y*.22],undefined,{ink:false,glow:.8});ringy(.035,.006,0xff9a7a,[.11,.21,.018]);void m}
+ else if(id==='snail'){B(.12,0xe0a83a,[-.02,.18,0],[1,1,.6]);ringy(.07,.014,0xa9682f,[-.02,.18,.065]);ringy(.03,.012,0xa9682f,[-.02,.18,.07]);B(.06,0xe9c48a,[.02,.05,0],[2.6,.7,1]);B(.05,0xe9c48a,[.17,.1,0]);for(const z of [-.02,.02]){rod(.007,.08,0x7a5238,[.19,.17,z],{paint:undefined,ink:false},[0,0,-.25]);B(.014,0x7a5238,[.2,.21,z],undefined,{ink:false})}ringy(.03,.01,0xc9ced6,[-.17,.2,0],[0,Math.PI/2,0])}
+ else if(id==='egg'){B(.145,0xf7cdd8,[0,.19,0],[1,1.28,1]);for(const [y,r,c] of [[.12,.13,0x7fa3d2],[.2,.145,0xfff4d8],[.28,.115,0x8ccf6a]] as const)ringy(r,.012,c,[0,y,0],[Math.PI/2,0,0]);cyl(.07,.09,.04,0xc98842,[0,.02,0],{paint:'wood'})}
+ else{box(.32,.15,.22,0xb8443a,[0,.085,0],{ink:.012});const lid=box(.32,.03,.22,0xd9695a,[0,.24,-.09],{ink:.01},[-1.1,0,0]);void lid;cyl(.045,.045,.02,0xffe28a,[-.05,.17,.02],{ink:false});B(.03,0xfff4e2,[-.05,.23,.02]);B(.022,0xf59aa8,[-.05,.27,.02]);rod(.008,.07,0xc9ced6,[.19,.09,0],{paint:undefined,ink:false},[0,0,Math.PI/2]);B(.018,0xffc93c,[.225,.11,0],undefined,{ink:.005})}
+ return g
+}
+
+/** The museum from outside: warm stone, four columns, a round green roof, and a fish over the door. */
+export function museumFigure(kit:Kit,dark:boolean,winter:boolean){
+ const {g,put,box,rod,ball}=tools(kit),wall=0xf6e6cc,trim=0xb87a42,roof=winter?0xfbfcff:0x6fa594
+ for(const [w,h,d,y] of [[2.75,.14,2,.07],[2.55,.13,1.8,.2]] as const)box(w,h,d,STONE,[0,y,.08],{paint:'plaster'})
+ box(2.2,1.25,1.25,wall,[0,.88,-.12],{paint:'plaster'});box(2.5,.17,1.75,trim,[0,1.55,.06]);box(2.3,.1,1.6,wall,[0,1.68,.03],{paint:'plaster'})
+ for(const x of [-.98,-.42,.42,.98]){put(new THREE.CylinderGeometry(.085,.1,1.2,14),0xfffaf0,[x,.86,.74],{paint:'plaster'});box(.26,.08,.26,0xfffaf0,[x,1.45,.74],{paint:'plaster'});box(.26,.07,.26,0xfffaf0,[x,.29,.74],{paint:'plaster'})}
+ put(new THREE.SphereGeometry(.92,30,14,0,Math.PI*2,0,Math.PI/2),roof,[0,1.7,0],{paint:winter?undefined:'plaster',ink:.024},undefined,[1.05,.72,.85]);ball(.09,0xffc93c,[0,2.43,0]);for(let i=0;i<7;i++){const a=i/7*Math.PI;put(new THREE.TorusGeometry(.93,.018,6,26,Math.PI),winter?0xe3ecfa:0x588a7a,[0,1.7,0],{ink:false},[0,a,0],[1.05,.73,.85])}
+ box(.52,.86,.07,0x5b78b8,[0,.7,.53]);put(new THREE.CylinderGeometry(.26,.26,.07,22,1,false,0,Math.PI),0x5b78b8,[0,1.12,.53],{paint:'wood'},[Math.PI/2,Math.PI/2,0]);ball(.03,0xffc93c,[.16,.72,.58],undefined,{ink:.007})
+ for(const x of [-.72,.72])put(new THREE.CylinderGeometry(.16,.16,.05,22),dark?0xffd98a:0xbfe2f4,[x,.95,.515],{glow:dark?.9:.1,ink:.016},[Math.PI/2,0,0])
+ // The fish on the sign
+ put(new THREE.CylinderGeometry(.24,.24,.06,26),0xfffaf0,[0,1.62,.92],{ink:.018},[Math.PI/2,0,0]);ball(.13,0x5b8fe0,[-.025,1.62,.965],[1,.68,.3],{ink:.01});put(new THREE.ConeGeometry(.075,.11,3),0x5b8fe0,[.135,1.62,.965],{ink:.008},[0,0,Math.PI/2],[1,1,.35]);ball(.018,0x2a2030,[-.09,1.645,1.005],undefined,{ink:false})
+ for(const x of [-1.2,1.2]){rod(.025,.75,DEEP,[x,.6,.98]);box(.2,.42,.03,0xef7f6d,[x+(x<0?.11:-.11),.76,.98],{paint:undefined,ink:.012})}
+ g.userData.lamp=1.1;return g
+}
+
+/** A bottle with a note in it, lying in the sand. */
+export function bottleFigure(kit:Kit){
+ const {g,put,ball}=tools(kit);put(new THREE.CapsuleGeometry(.12,.26,8,16),0xa8dcd2,[0,.12,0],{ink:.016,glow:.12},[0,.4,Math.PI/2]);put(new THREE.CylinderGeometry(.045,.055,.13,12),0xa8dcd2,[.28,.13,-.12],{ink:.012},[0,.4,Math.PI/2]);put(new THREE.CylinderGeometry(.05,.045,.07,10),0xb98a5c,[.36,.13,-.155],{ink:.01},[0,.4,Math.PI/2]);put(new THREE.CylinderGeometry(.05,.05,.24,12),0xfff4dc,[0,.13,.02],{ink:.008},[0,.4,Math.PI/2]);ball(.03,0xef7f6d,[.02,.13,.075],[1,1,.5],{ink:false});return g
+}
+/** A present under a balloon. */
+export function balloonFigure(kit:Kit,color:number){
+ const {g,put,box,ball}=tools(kit);ball(.34,color,[0,1.55,0],[1,1.15,1],{ink:.022});ball(.06,0xffffff,[-.13,1.72,.24],[1,1.5,.5],{ink:false,shadow:false,glow:.5});put(new THREE.ConeGeometry(.05,.07,8),color,[0,1.14,0],{ink:.01});put(new THREE.CylinderGeometry(.009,.009,.75,5),0xfff4dc,[0,.78,0],{ink:false,shadow:false})
+ box(.36,.3,.36,0xfffaf0,[0,.28,0],{paint:undefined});box(.37,.31,.08,0xef7f6d,[0,.28,0],{paint:undefined,ink:false});box(.08,.31,.37,0xef7f6d,[0,.28,0],{paint:undefined,ink:false});for(const s of [-1,1])ball(.07,0xef7f6d,[s*.07,.47,0],[1.2,.75,.7],{ink:.01});return g
+}

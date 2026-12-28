@@ -4,7 +4,8 @@
  * Kept with the account (store/isle), and on this device for each plan ('kono-isle:<plan>') so it opens at once and
  * works offline; components/world3d/useIsle keeps the two together. In keeping with KONO's promises, nothing wilts,
  * breaks or runs out for being away, and none of it costs or earns coins. */
-import {BESTS,NEW_ISLE,readIsle,type Isle,type IslePost} from './isle'
+import {BESTS,readIsle,type Isle,type IslePost} from './isle'
+export {leavePresent as leave} from './isle'
 
 
 // ── The garden ──────────────────────────────────────────────────────────────────────────────────
@@ -138,11 +139,6 @@ export const BUILT_MAX=60
 export type Built={id:string;item:BuildId;x:number;z:number;turn:number}
 
 // ── Presents between family ─────────────────────────────────────────────────────────
-/** Leaving something you grew in someone's mailbox: yours has one less, theirs has a present waiting. */
-export function leave(mine:Isle|undefined,theirs:Isle|undefined,id:string,from:string,item:string):{mine:Isle;theirs:Isle}|null{
- const a=mine??NEW_ISLE,b=theirs??NEW_ISLE;if((a.basket[item]??0)<1||(b.post?.length??0)>=20)return null
- return {mine:{...a,basket:add(a.basket,item,-1)},theirs:{...b,post:[...(b.post??[]),{id,from:from.slice(0,40),item,n:1}]}}
-}
 export const openPost=(l:IslandLife):IslandLife=>!l.post?.length?l:{...l,post:undefined,basket:l.post.reduce((k,p)=>add(k,p.item,p.n),l.basket)}
 
 // ── Special days ───────────────────────────────────────────────────────────────────────
@@ -152,7 +148,7 @@ const DAYS:Record<DayId,IslandDay>={
  derby:{id:'derby',name:'Fishing afternoon',says:'Everyone’s fishing today! See how long a line of fish KONO can meet before the sand runs out.'},
  bugs:{id:'bugs',name:'Flutter day',says:'The air is full of wings today. There are far more bugs about than usual.'},
  lanterns:{id:'lanterns',name:'Lantern night',says:'Tonight everyone lets a paper lantern go over the sea. Go down to the jetty when it’s dark.',dark:true},
- harvest:{id:'harvest',name:'Harvest picnic',says:'A big shared picnic! Anything KONO cooks today makes something extra to give away.'},
+ harvest:{id:'harvest',name:'Harvest picnic',says:'A big shared picnic! The first thing KONO cooks today leaves some stardust on the plates.'},
  fireworks:{id:'fireworks',name:'New Year’s fireworks',says:'Out with the old, in with the sparkly. Look up when it’s dark!',dark:true},
 }
 /** What's on, if anything. They come round every month (New Year aside), so one missed is never one lost. */

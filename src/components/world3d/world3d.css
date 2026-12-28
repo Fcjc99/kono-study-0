@@ -136,3 +136,16 @@ dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;
 .world3d .w3-chimes .is-lit{transform:translateY(-9px);filter:brightness(1.18);box-shadow:0 13px 0 rgb(122 65 48/.3),inset 0 0 0 5px #fff}
 .world3d .w3-chimes-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
 @media (prefers-reduced-motion:reduce){.world3d .w3-chimes .is-lit{transform:none}.world3d .w3-chimes button{transition:none}}
+.world3d .w3-day{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 15px;border:2.5px solid var(--ink);border-radius:18px 20px 17px 21px;background:#ffeab4}
+.world3d .w3-day p{flex:1 1 210px;margin:0;font-weight:600;font-size:14.5px;line-height:1.4;text-wrap:pretty}
+.world3d .w3-day b{display:block;font-size:16.5px}
+.world3d .w3-day small{font-weight:700;font-size:13.5px}
+.world3d .w3-derby span{display:grid;gap:1px;text-align:center}
+.world3d .w3-derby b{font-size:23px;line-height:1.05;font-variant-numeric:tabular-nums}
+.world3d .w3-derby small{font-weight:700;font-size:13.5px}
+.world3d .w3-drawer .w3-rope{display:grid;justify-items:center;gap:8px;width:100%;height:auto;padding:0 0 12px;border:2.5px solid var(--ink);border-radius:20px 22px 19px 23px;background:#cfeafa;color:#5a3226;font-family:inherit;font-weight:800;font-size:16px;overflow:hidden;cursor:pointer;touch-action:manipulation;user-select:none}
+.world3d .w3-rope svg{width:min(100%,440px);display:block;overflow:visible}
+.world3d .w3-guess{display:flex;align-items:center;justify-content:center;gap:12px}
+.world3d .w3-guess button{min-width:86px;min-height:74px}
+.world3d .w3-guess svg{flex:0 1 190px;min-width:0}
+.world3d .w3-guess button:disabled{opacity:.55}

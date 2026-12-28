@@ -65,3 +65,8 @@ export function mergeIsle(base:Isle|undefined,mine:Isle|undefined,theirs:Isle|un
  const [late,early]=mine.day>=theirs.day?[mine,theirs]:[theirs,mine]
  return {v:1,plots,basket,fish,found,built,day:late.day,gathered:late.day===early.day?[...new Set([...late.gathered,...early.gathered])]:late.gathered,...(post.length?{post}:{})}
 }
+/** Leaving something you grew in someone's mailbox: yours has one less, theirs has a present waiting. */
+export function leavePresent(mine:Isle|undefined,theirs:Isle|undefined,id:string,from:string,item:string):{mine:Isle;theirs:Isle}|null{
+ const a=mine??NEW_ISLE,b=theirs??NEW_ISLE;if((a.basket[item]??0)<1||(b.post?.length??0)>=20)return null
+ return {mine:{...a,basket:Object.fromEntries(Object.entries(a.basket).map(([k,n]):[string,number]=>[k,k===item?n-1:n]).filter(([,n])=>n>0))},theirs:{...b,post:[...(b.post??[]),{id,from:from.slice(0,40),item,n:1}]}}
+}
