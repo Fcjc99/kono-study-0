@@ -689,7 +689,7 @@ export class World extends Studio{
   this.gait.onLand=()=>{for(let i=0;i<9;i++){const a=i/9*Math.PI*2;this.puff(new THREE.Vector3(kono.at.x+Math.sin(a)*.45,heightAt(kono.at)+.08,kono.at.z+Math.cos(a)*.45),dust,Math.sin(a)*1.900,Math.cos(a)*1.900)}this.o.onMoment('cast')}
 
   // ── Friends
-  const spots=[{x:-4,z:-1},{x:3,z:1.5},{x:-1.5,z:4.5}]
+  const spots=[{x:-5.7,z:-1},{x:3,z:1.5},{x:-1.5,z:4.5}]
   this.inkW=.024
   this.o.friends.forEach((f,i)=>{
    const at=spots[i%spots.length],fig=this.figure(f.id)
@@ -878,7 +878,7 @@ export class World extends Studio{
      else if(w.rest<=0&&!busy&&!still&&!this.resting&&Math.random()<.4){w.rest=2+Math.random()*3
       if(way_.likes==='nap'){w.pastime={kind:'nap',from:now,until:now+9000+Math.random()*7000,edge:{...w.at},next:now+900};if(w.eyes)w.eyes.asleep=true}
       else{const edge={x:POND.x-2.35,z:POND.z-.5};if(this.open(edge)){w.to=edge;w.trip=16;w.plan='pond';w.rest=0}}
-     }else if(w.rest<=0){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=Math.random()*(R-3),p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(this.open(p,.4)&&Math.hypot(p.x-w.at.x,p.z-w.at.z)<6){w.to=p;w.trip=9;break}}w.rest=2+Math.random()*4}}
+     }else if(w.rest<=0){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=Math.random()*(R-3),p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(this.open(p,.4)&&!inGarden(p.x,p.z)&&Math.hypot(p.x-w.at.x,p.z-w.at.z)<6){w.to=p;w.trip=9;break}}w.rest=2+Math.random()*4}}
     else if(!still){const st=Math.min(d,way_.pace*dt),way=Math.atan2(dx,dz)
      // Straight there, or round whatever is in the way (always the same way round, so it gets past)
      const turn=[0,.5,1,1.5,2].map(a=>way+a*w.side).find(a=>this.open({x:w.at.x+Math.sin(a)*Math.max(st,.12),z:w.at.z+Math.cos(a)*Math.max(st,.12)}))

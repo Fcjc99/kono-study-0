@@ -147,7 +147,8 @@ export class Living{
    const born=Math.min(1,(now-f.at)/500),pop=still?1:born<1?1+Math.sin(born*Math.PI*1.5)*(1-born)*.4-(1-born)*(1-born):1,e=(now-f.hop)/900,near=Math.hypot(kono.x-f.x,kono.z-f.z)<3.2
    const idle=Math.max(0,Math.sin(t*.7+f.p)-.93)*4,up=still?0:e<1&&f.hop?Math.abs(Math.sin(e*Math.PI*2))*.32:idle*.3+(f.wild.id==='gustling'||f.wild.id==='dozebat'?.16+Math.sin(t*1.6+f.p)*.05:0)
    f.o.position.set(f.x,this.h.heightAt(f)+up,f.z);const breath=still?0:Math.sin(t*2.1+f.p)*.018;f.o.scale.set(Math.max(.01,pop)*1.12*(1+breath),Math.max(.01,pop)*1.12*(1-breath),Math.max(.01,pop)*1.12*(1+breath))
-   const want=near?Math.atan2(kono.x-f.x,kono.z-f.z):Math.sin(t*.25+f.p)*.5,turn=Math.atan2(Math.sin(want-f.o.rotation.y),Math.cos(want-f.o.rotation.y));f.o.rotation.y+=still?turn:turn*Math.min(1,dt*3)
+   // (never so far round that its face is out of sight)
+   const want=near?Math.max(-1.05,Math.min(1.05,Math.atan2(kono.x-f.x,kono.z-f.z))):Math.sin(t*.25+f.p)*.5,turn=Math.atan2(Math.sin(want-f.o.rotation.y),Math.cos(want-f.o.rotation.y));f.o.rotation.y+=still?turn:turn*Math.min(1,dt*3)
   }
   // Creatures come and go, up to three about at once; a rushing KONO makes one hop away (once), a gentle one doesn't
   if(this.critters.filter(c=>!c.gone).length<3&&now>this.nextBug){this.nextBug=now+(this.critters.length<3?0:6000);const pool=bugsOut(this.h.night,this.h.winter).filter(b=>!this.critters.some(c=>c.bug===b&&!c.gone)),bug=pool[Math.floor(Math.random()*pool.length)],at=bug&&this.spot(kono,3.500);if(bug&&at){const f=bugFigure(bug,this.h.kit),wings=new Set<THREE.Object3D>();f.traverse(c=>{if(c.userData.wing)wings.add(c)});batch(f,wings,this.h.pool);for(const w of wings)batch(w,new Set(),this.h.pool);const o=new THREE.Group();o.add(f);o.scale.setScalar(1.150);this.h.scene.add(o);this.critters.push({bug,o,x:at.x,z:at.z,to:at,p:Math.random()*9,shy:0,gone:0})}}

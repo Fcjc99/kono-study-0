@@ -3650,7 +3650,7 @@ test('KONO’s house in 3D: in at the cottage door, Decorate moves, resizes, tur
  await page.keyboard.press('Escape');await start.waitFor({state:'detached'});await view.getByRole('button',{name:'✕ Close'}).waitFor()
  await page.keyboard.press('Escape');await view.waitFor({state:'detached'})
 })
-test('Life on the 3D island: the bag’s to-do list and journal, a seed planted and watered in the garden, something built, turned, moved and taken down, all kept on this device, and it passes axe',async({context,page})=>{
+test('Life on the 3D island: the bag’s to-do list and journal, a seed planted and watered in the garden, something built, turned, moved and taken down, a wild friend drawn by what’s built and a new flower color, all kept on this device, and it passes axe',async({context,page})=>{
  const cloud=fakeCloud(),errors=[];page.on('pageerror',e=>errors.push(e.message))
  await page.clock.setFixedTime(new Date('2026-07-10T11:00:00'))
  await signInAs(context,cloud,'alice')
@@ -3674,12 +3674,20 @@ test('Life on the 3D island: the bag’s to-do list and journal, a seed planted 
  await yard.getByRole('button',{name:'Build stepping stones'}).click();await until(l=>l.built.length===1,'the stones were never laid')
  await page.keyboard.press('Escape');await yard.waitFor({state:'detached'})
  // Off to the garden: plant, then water
- const act=view.locator('.w3-act'),near=async name=>{for(let i=0;i<4;i++){bag=await openBag();await bag.getByRole('button',{name:'Garden',exact:true}).click();for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never reached the garden: '+await act.getAttribute('aria-label'))}
+ const act=view.locator('.w3-act'),near=async(name,where='Garden')=>{for(let i=0;i<4;i++){bag=await openBag();await bag.getByRole('button',{name:where,exact:true}).click();for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never reached the garden: '+await act.getAttribute('aria-label'))}
  await near(/^Plant/);await act.click()
  const seeds=view.getByRole('region',{name:'Choose what to plant'});await seeds.getByRole('button',{name:/^Plant radishes/}).click();await until(l=>l.plots.some(p=>p?.crop==='radish'),'nothing was planted')
  await near(/^Water the radishes/);await act.click();await until(l=>l.plots.some(p=>p?.watered.length===1),'nothing was watered')
  // It's all still there after coming back
- await page.reload();view=await open();await view.locator('.w3-act').waitFor();const l=await kept();assert.equal(l.built[0].item,'stepping-stone');assert.ok(l.plots.some(p=>p?.crop==='radish'));assert.deepEqual(errors,[])
+ await page.reload();view=await open();await view.locator('.w3-act').waitFor();const l=await kept();assert.equal(l.built[0].item,'stepping-stone');assert.ok(l.plots.some(p=>p?.crop==='radish'))
+ // A flower box between two fences brings a wild friend, and two colors side by side make a third
+ await page.evaluate(()=>{const k=Object.keys(localStorage).find(q=>q.startsWith('kono-isle:')),l=JSON.parse(localStorage.getItem(k)),at=(id,item,x)=>({id,item,x,z:3.8,turn:0}),ripe=crop=>({crop,base:0,watered:['a','b','c']});l.built=[at('f1','fence',-3.8),at('f2','fence',-1.4),at('f3','flower-box',-2.6)];l.plots[11]=ripe('bell-red');l.plots[10]=ripe('bell-yellow');localStorage.setItem(k,JSON.stringify(l))})
+ await page.reload();view=await open();await act.waitFor()
+ bag=await openBag();await bag.getByText('Mossbun has something for you').waitFor()
+ await bag.getByRole('button',{name:'Journal'}).click();await bag.getByRole('img',{name:'Likes, close together: flower box, 2 × picket fence'}).waitFor();await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});await scan('the journal with its clues')
+ await bag.getByRole('button',{name:'Close'}).click();await near(/^Pick the red puffbells/,'Flower bed');await act.click()
+ await until(l=>l.basket['bell-orange']===1&&l.found['bloom:bell-orange']===1,'red beside yellow never made orange');await view.getByText(/Look, a new color!/).waitFor()
+ assert.deepEqual(errors,[])
 })
 test('Walk mode: you steer KONO round the island with the arrow keys, the camera follows it, the action button names what is in reach, and at night KONO is asleep',async({context,page})=>{
  const cloud=fakeCloud()
