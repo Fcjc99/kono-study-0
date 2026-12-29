@@ -136,4 +136,54 @@ test('KONO is never a statue: standing or walking it moves, with gentle motion t
  for(const calm of [false,true]){const idle=spread({still:false,calm},false),walk=spread({still:false,calm},true);assert.ok(idle.tilt>.1&&idle.tall>.04&&idle.paw>.02,'idle '+JSON.stringify(idle));assert.ok(walk.foot>.3&&walk.tilt>.1,'walking '+JSON.stringify(walk))}
  const held=spread({still:true},false);assert.ok(Object.values(held).every(v=>v<1e-9))
 })
+test('the bigger island: every place can be walked to from every other, and what was dry land before still is',()=>{
+ const G=load('src/components/world3d/land.ts'),places={home:{x:0,z:1.5},door:{x:G.DOOR.x-.35,z:G.DOOR.z+.7},museum:G.HALL_DOOR,picnic:{x:G.REST.x+1.2,z:G.REST.z},wood:{x:G.WOOD.x+.2,z:G.WOOD.z+.5},oak:{x:G.OAK.x+.7,z:G.OAK.z+2.65},orchard:G.ORCHARD,beach:{x:G.SUN.x,z:G.SUN.z-1.3},lookout:{x:G.LOOKOUT.x,z:G.LOOKOUT.z+.75},back:{x:0,z:-11},jetty:{x:G.jx*(G.R*G.jr+3),z:G.jz*(G.R*G.jr+3)}}
+ for(const [n,p] of Object.entries(places))assert.ok(G.dry(p),n+' is on dry land')
+ // The pond is in the way, as it is in the world
+ const open=(p,m)=>G.dry(p)&&Math.hypot(p.x-G.POND.x,p.z-G.POND.z)>1.7+m
+ for(const [a,from] of Object.entries(places))for(const [b,to] of Object.entries(places)){if(a===b)continue
+  const way=G.route(from,to,open);assert.ok(Math.hypot(way.at(-1).x-to.x,way.at(-1).z-to.z)<.01,a+' to '+b);let at=from
+  for(const p of way){const n=Math.ceil(Math.hypot(p.x-at.x,p.z-at.z)/.15);for(let i=1;i<n;i++){const q={x:at.x+(p.x-at.x)*i/n,z:at.z+(p.z-at.z)*i/n};/* (brushing past a corner is fine: KONO slides along it) */assert.ok([[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]].some(([x,z])=>open({x:q.x+x,z:q.z+z},0)),a+' to '+b+' goes through something')};at=p}}
+ // Somewhere that can't be reached (out at sea): as near as can be, never nowhere
+ const sea=G.route(places.home,{x:-24,z:0},open);assert.ok(sea.length&&sea.length<20)
+ // The first island was 11 across from its middle, with 1.35 of beach to stand on: all of that is still land, bar the hill's own bank
+ for(let i=0;i<400;i++){const a=i/400*Math.PI*2,r=G.islandR(a,1)*(12.35*((i*7)%100)/100),p={x:Math.cos(a)*r,z:Math.sin(a)*r};assert.ok(G.ashore(p),'still land');assert.ok(G.heightAt(p)>=0,'still grass')}
+ // The bridge joins up with the ground at both ends
+ for(const d of [G.BRIDGE.from+.05,G.BRIDGE.to-.05])assert.ok(Math.abs(G.bridgeY({x:Math.cos(G.BRIDGE.a)*d,z:Math.sin(G.BRIDGE.a)*d}))<.15)
+})
+test('glimmers: each is found once, every fifth brings stardust, two devices keep both, and all of them can be reached',()=>{
+ const G=load('src/components/world3d/land.ts');assert.equal(G.GLIMS.length,L.GLIMMERS);let l=L.emptyLife();const dust=()=>l.basket.stardust??0
+ for(let i=0;i<L.GLIMMERS;i++){l=L.glimpse(l,i);assert.equal(L.glimmers(l).length,i+1);assert.equal(dust(),Math.floor((i+1)/5));assert.equal(L.glimpse(l,i),l,'only once')}
+ assert.equal(L.glimpse(l,99),l);const a=L.glimpse(L.emptyLife(),2),b=L.glimpse(L.glimpse(L.emptyLife(),2),7);same(L.glimmers(L.readLife(I.mergeIsle(undefined,a,b))),[2,7])
+ for(const [i,g] of G.GLIMS.entries()){assert.ok(G.dry(g),'glimmer '+i+' is on dry land');const end=G.route({x:0,z:1.5},g,p=>G.dry(p)).at(-1);assert.ok(Math.hypot(end.x-g.x,end.z-g.z)<.01);if(g.up>2)assert.ok(G.PADS.some(p=>Math.hypot(p.x-g.x,p.z-g.z)<.5),'a high one has a toadstool under it')}
+ const r=L.score(L.emptyLife(),'run',L.RUN_PRIZE,L.RUN_PRIZE,'d1');assert.equal(r.found.run,L.RUN_PRIZE);assert.equal(r.basket.stardust,1);assert.equal(L.score(r,'run',3,L.RUN_PRIZE,'d1'),r,'a slower one changes nothing')
+})
+test('travellers: a different one most days, each asks for something possible, and is thanked once',()=>{
+ const G=load('src/components/world3d/land.ts'),seen=new Set(),camps=new Set();let none=0
+ for(let i=0;i<60;i++){const day=new Date(Date.UTC(2026,6,1+i)).toISOString().slice(0,10),t=L.travellerFor(day);same(t,JSON.parse(JSON.stringify(L.travellerFor(day))));if(!t){none++;assert.equal(L.helpTraveller(L.emptyLife(),day).found['guest:pip'],undefined);continue}
+  seen.add(t.who.id);camps.add(t.camp);assert.ok(G.CAMPS[t.camp]&&G.dry(G.CAMPS[t.camp]));assert.ok(!L.isFlower(t.want));let l=L.emptyLife()
+  if(t.who.does==='trade'){assert.equal(L.helpTraveller(l,day),l,'nothing to swap yet');l={...l,basket:{...l.basket,[t.want.id]:3}}}
+  const h=L.helpTraveller(l,day);assert.equal(h.basket[t.who.gives.item],t.who.gives.n);assert.equal(h.found['guest:'+t.who.id],1);if(t.who.does==='trade')assert.equal(h.basket[t.want.id],1);assert.equal(L.helpTraveller(h,day),h,'once a day');same(L.readLife(JSON.parse(JSON.stringify(h))).found,JSON.parse(JSON.stringify(h.found)),'remembered')}
+ assert.equal(seen.size,L.TRAVELLERS.length);assert.equal(camps.size,3);assert.ok(none>5&&none<25)
+})
+test('swimming: there is water off every shore and none on land, and somebody to meet down there at any time of year',()=>{
+ const G=load('src/components/world3d/land.ts');for(let i=0;i<72;i++){const a=i/72*Math.PI*2,at=d=>({x:Math.cos(a)*(G.islandR(a)+d),z:Math.sin(a)*(G.islandR(a)+d)});assert.ok(!G.afloat(at(-2)));if(!G.onJetty(at(3))&&!G.onBridge(at(3))&&!G.dry(at(3)))assert.ok(G.afloat(at(3)))}
+ assert.ok(!G.afloat(G.ISLET));assert.ok(!G.afloat({x:-60,z:0}),'not out of sight');for(let i=0;i<900;i++){const p={x:-30+(i%30)*2.1,z:-28+Math.floor(i/30)*2};assert.ok(!(G.afloat(p)&&G.dry(p)),'never both')}
+ for(const night of [true,false])for(const winter of [true,false])assert.ok(L.canMeet('deep',night,winter).length>=5)
+})
+test('the stamp book: everything counts, each stamp is collected once, every few raise the level, and all of it is within reach',()=>{
+ let l=L.emptyLife();assert.equal(L.islandLevel(l),1);assert.equal(L.stampsReady(l),0,'nothing given for nothing');assert.equal(L.collect(l,'fish'),l,'not earned yet')
+ for(const f of L.FISH.filter(q=>q.where!=='deep').slice(0,3))l=L.meet(l,f.id,9);assert.equal(L.stampsReady(l),1);const one=L.collect(l,'fish');assert.equal(L.stampCount(one),1);assert.equal(one.basket.stardust,1);assert.equal(L.collect(one,'fish'),one,'once');assert.equal(L.stampCount(L.readLife(JSON.parse(JSON.stringify(one)))),1,'remembered')
+ // The same stamp collected on two devices is one stamp
+ assert.equal(L.stampCount(L.readLife(I.mergeIsle(l,one,L.collect(l,'fish')))),1)
+ // An island where everything's been done
+ let all=L.emptyLife();for(const f of L.FISH)all=L.meet(all,f.id,9);for(const [p,list] of [['bug:',L.BUGS],['relic:',L.RELICS],['dish:',L.DISHES],['wild:',L.WILD]])for(const q of list)all=L.note(all,p+q.id)
+ for(let i=0;i<L.GLIMMERS;i++)all=L.glimpse(all,i);for(const c of L.CROPS)all=L.note(all,'bloom:'+c.id);all={...all,found:{...all.found,'guest:pip':20,'pal:cat':50,'pal:fox':50,'pal:duck':50,'pal:owl':50,run:30,sneak:12,rope:50},built:Array.from({length:30},(_,i)=>({id:'b'+i,item:'fence',x:0,z:0,turn:0}))}
+ for(let k=0;k<3;k++)for(const s of L.STAMPS)all=L.collect(all,s.id);assert.equal(L.stampCount(all),L.STAMPS.length*3,'every stamp can be earned');assert.equal(L.islandLevel(all),L.LEVELS.length);assert.ok(L.STAMPS.every(s=>s.at[0]<s.at[1]&&s.at[1]<s.at[2]))
+ const ride=L.BUILDS.find(b=>b.id==='carousel');assert.equal(L.canBuild({...L.emptyLife(),basket:{wood:99,stone:99,stardust:99}},ride),false,'only at its level');assert.equal(L.canBuild({...all,basket:{wood:99,stone:99,stardust:99}},ride),true)
+})
+test('friends grow closer a little each day, and a new heart brings stardust',()=>{
+ let l=L.befriend(L.emptyLife(),'cat','hi','d1');assert.equal(l.found['pal:cat'],1);assert.equal(L.befriend(l,'cat','hi','d1'),l,'once a day');assert.equal(L.heartsOf(l,'cat'),1);l=L.befriend(l,'cat','gift','d1');assert.equal(L.heartsOf(l,'cat'),1);l=L.befriend(l,'cat','play','d1')
+ assert.equal(L.heartsOf(l,'cat'),2);assert.equal(l.basket.stardust,1);for(let d=2;d<20;d++)l=L.befriend(L.befriend(l,'cat','hi','d'+d),'cat','play','d'+d);assert.equal(L.heartsOf(l,'cat'),5);assert.equal(L.heartsOf(l,'fox'),1);assert.equal(L.readLife(JSON.parse(JSON.stringify(l))).found['pal:cat'],l.found['pal:cat'])
+})
 console.log(n+'/'+n+' island life groups passed.')

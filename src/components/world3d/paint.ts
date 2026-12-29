@@ -58,15 +58,15 @@ const GRASS:Record<Season,{base:number;shades:string[];rim:string}>={
  winter:{base:0xf3f5fc,shades:['#ffffff','#dfe6f6','#e9edfa','#d3dcf1'],rim:'#c9cfe6'},
 }
 export function ground(span:number,season:Season,paths:Pt[][],small:boolean){
- const S=small?1024:2048,k=S/span,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d')!,r=dice(41)
+ const S=small?1536:2560,wide=(span/28)**2,k=S/span,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d')!,r=dice(41)
  const at=(v:number)=>(v+span/2)*k
  const winter=season==='winter',{base,shades,rim}=GRASS[season]
  g.fillStyle='#'+new THREE.Color(base).getHexString();g.fillRect(0,0,S,S);g.lineCap='round'
- for(let i=0;i<420;i++){g.globalAlpha=.2;g.fillStyle=shades[i%4];g.beginPath();g.ellipse(r()*S,r()*S,(.4+r()*1.3)*k,(.2+r()*.5)*k,(r()-.5)*.8,0,7);g.fill()}
+ for(let i=0;i<420*wide;i++){g.globalAlpha=.2;g.fillStyle=shades[i%4];g.beginPath();g.ellipse(r()*S,r()*S,(.4+r()*1.3)*k,(.2+r()*.5)*k,(r()-.5)*.8,0,7);g.fill()}
  // Tufts, dabbed on a few blades at a time
  const tufts=(n:number,a:number)=>{for(let i=0;i<n;i++){const x=r()*S,y=r()*S,h=(.07+r()*.1)*k;g.globalAlpha=a*(.5+r()*.5);g.strokeStyle=shades[Math.floor(r()*4)];g.lineWidth=(.02+r()*.025)*k
   g.beginPath();if(winter){g.moveTo(x,y);g.quadraticCurveTo(x+h,y-h*.35,x+h*2.2,y)}else for(const lean of [-.6,0,.6]){g.moveTo(x+lean*h*.3,y);g.lineTo(x+lean*h,y-h)}g.stroke()}}
- tufts(winter?1500:8500,.75)
+ tufts((winter?1500:8500)*wide,.75)
  // Paths: worn in with uneven edges, a darker rim, footworn strokes and pebbles
  const walk=(draw:(x:number,y:number)=>void,step:number)=>{for(const p of paths){const curve=new THREE.CatmullRomCurve3(p.map(([x,z])=>new THREE.Vector3(x,0,z))),n=Math.ceil(curve.getLength()/step);for(let i=0;i<=n;i++){const v=curve.getPoint(i/n);draw(at(v.x),at(v.z))}}}
  const [sand,pale,mark]=winter?['#e3dfe6','#f1edf0','#c4c2d6']:['#ecc98d','#f8dfae','#cf9f68']
@@ -76,7 +76,7 @@ export function ground(span:number,season:Season,paths:Pt[][],small:boolean){
  walk((x,y)=>{if(r()<.55)return;const side=r()<.5?-1:1,px=x+side*(.5+r()*.16)*k,py=y+(r()-.5)*.4*k,s=(.05+r()*.06)*k;g.globalAlpha=1;g.fillStyle=winter?'#a9abc4':'#a98a68';g.beginPath();g.ellipse(px,py+s*.25,s*1.15,s*.8,0,0,7);g.fill();g.fillStyle=winter?'#eceaf2':'#efe0c4';g.beginPath();g.ellipse(px-s*.1,py-s*.1,s*.95,s*.6,0,0,7);g.fill()},.3)
  // What the season drops: blossom petals, or a scatter of leaves
  const litter=season==='spring'?['#ffd9e2','#fbeef0','#f7b9c8']:season==='autumn'?['#d9713f','#e6a53f','#c2553a','#efc45a']:[]
- if(litter.length)for(let i=0;i<620;i++){const x=r()*S,y=r()*S,l=(.05+r()*.05)*k;g.save();g.translate(x,y);g.rotate(r()*6);g.globalAlpha=.9;g.fillStyle=litter[i%litter.length];g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-l*.8,l,0);g.quadraticCurveTo(0,l*.8,-l,0);g.fill();g.restore()}
+ if(litter.length)for(let i=0;i<620*wide;i++){const x=r()*S,y=r()*S,l=(.05+r()*.05)*k;g.save();g.translate(x,y);g.rotate(r()*6);g.globalAlpha=.9;g.fillStyle=litter[i%litter.length];g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-l*.8,l,0);g.quadraticCurveTo(0,l*.8,-l,0);g.fill();g.restore()}
  g.globalAlpha=1;const t=finish(c);t.anisotropy=8;t.repeat.set(1/span,1/span);t.offset.set(.5,.5);return t
 }
 

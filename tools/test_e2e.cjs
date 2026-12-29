@@ -3599,7 +3599,7 @@ test('The 3D island opens full screen from KONO, has the walk controls (or says 
  const view=page.getByRole('dialog',{name:'KONO’s island in 3D'});await view.waitFor()
  await view.locator('.w3-canvas, .w3-failed').first().waitFor()
  if(!(await view.locator('.w3-failed').count())){
-  await view.getByRole('button',{name:/Nothing in reach|Talk to /}).waitFor()
+  await view.getByRole('button',{name:/^Hop|Nothing in reach|Talk to /}).waitFor()
   // A photo opens over the island, ready to save, and closing it goes back to the island
   await view.getByRole('button',{name:'Take a photo'}).click()
   const sheet=page.getByRole('dialog',{name:'Island photo'});await sheet.getByRole('link',{name:/Save picture/}).waitFor()
@@ -3662,8 +3662,8 @@ async function isle3d(context,page,seed,cloud=fakeCloud(),when='2026-07-10T11:00
  const open=async life=>{await page.goto(BASE);await heading(page,'Sanctuary');await (await kono(page)).getByRole('group',{name:'KONO’s stats'}).waitFor();if(life)await keep(life);await axeIn();return show()}
  const kept=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'null'),key),until=async(ok,why)=>{for(let i=0;i<60;i++){const l=await kept();if(l&&ok(l))return;await page.waitForTimeout(150)}assert.fail(why)}
  const scan=async what=>assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],what+' passes an axe scan')
- const openBag=async()=>{await view.getByRole('button',{name:'Bag',exact:true}).click();const b=view.getByRole('region',{name:'KONO’s bag'});await b.waitFor();return b}
- const near=async(name,where='Garden')=>{for(let i=0;i<4;i++){await (await openBag()).getByRole('button',{name:where,exact:true}).click();for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never got there: '+await act.getAttribute('aria-label'))}
+ const openBag=async()=>{await view.getByRole('button',{name:/^Bag(, \d+ stamps? ready)?$/}).click();const b=view.getByRole('region',{name:'KONO’s bag'});await b.waitFor();return b}
+ const near=async(name,where='Garden')=>{for(let i=0;i<4;i++){{const b=await openBag();await b.getByRole('button',{name:'Map',exact:true}).click();await b.getByRole('button',{name:where,exact:true}).click()}for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never got there: '+await act.getAttribute('aria-label'))}
  // Bugs and friends wander about, so one may step in just before a tap and be who it's for: then it's asked again, as a player would
  const use=async(name,where,done)=>{const did=[];for(let i=0;i<4;i++){await near(name,where);await act.click();for(let k=0;k<30;k++){if(await done())return;await page.waitForTimeout(150)}did.push(await view.locator('.w3-say-spot').textContent());if(process.env.KONO_E2E_TELL)console.log('  tap went to:',did[did.length-1])}assert.fail('the tap never did it; it did: '+JSON.stringify(did))}
  return {view,act,keep,show,open,kept,until,scan,openBag,near,use,errors,ready:await open(seed)}
@@ -3704,6 +3704,50 @@ test('Wild friends, new flower colors and the chime stones: a flower box between
  await until(l=>l.found.tune===2,'the tune was never kept')
  assert.deepEqual(errors,[])
 })
+test('Across the bigger island: KONO finds its own way over the bridge to the lighthouse, looks out to sea, and has a go on the oak swing',async({context,page})=>{
+ const {view,act,near,scan,openBag,errors,ready}=await isle3d(context,page);if(!ready)return
+ await openBag();await view.getByRole('region',{name:'KONO’s bag'}).getByRole('button',{name:'Map',exact:true}).click();await page.waitForTimeout(400);await scan('the map');await view.getByRole('region',{name:'KONO’s bag'}).getByRole('button',{name:'Close'}).click()
+ await near(/^Look out to sea/,'Lighthouse');await act.click();await view.getByText(/KONO looks through the telescope/).waitFor();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/lookout.png'})
+ await near(/^Have a swing/,'Oak swing');await act.click();await view.getByRole('button',{name:/^Get up/}).waitFor()
+ assert.deepEqual(errors,[])
+})
+test('Just for fun: KONO hops, a toadstool flings it up to a glimmer that is kept, the map sends it off, and a sparkle run counts and keeps the best',async({context,page})=>{
+ const {view,act,kept,until,openBag,scan,errors,ready}=await isle3d(context,page,{found:{'glim:0':1,'glim:1':1}});if(!ready)return
+ const bag=await openBag();await bag.getByRole('button',{name:'Map',exact:true}).click();await bag.getByText('2 of 15 glimmers found.').waitFor()
+ // The orange toadstool on the front lawn, tapped on the map: up KONO goes, into the glimmer above it
+ const map=bag.locator('.w3-map');await map.scrollIntoViewIfNeeded();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/map.png'})
+ const box=await map.boundingBox();await page.mouse.click(box.x+box.width*(-8.4+19)/51.5,box.y+box.height*(11.2+18.5)/38)
+ await until(l=>l.found['glim:10']===1,'the toadstool never reached the glimmer');await view.getByText(/A glimmer! 3 of 15 found/).waitFor()
+ // A sparkle run, from the bag: it counts down, and what it came to is said at the end
+ const again=await openBag();await again.getByRole('button',{name:'Start running'}).click();const clock=view.getByRole('timer',{name:'Sparkle run'});await clock.waitFor();await act.and(view.getByRole('button',{name:'Hop',exact:true})).click();await scan('a sparkle run')
+ await page.keyboard.down('ArrowUp');await clock.waitFor({state:'detached',timeout:90000});await page.keyboard.up('ArrowUp');await view.getByText(/^Time! \d+ sparkles?\./).waitFor()
+ assert.ok((await kept()).found['glim:10'],'still kept');assert.deepEqual(errors,[])
+})
+test('Out and about: a traveller’s letters are found and handed back, KONO dances, wades in, swims and dives, and sneaks a bun',async({context,page})=>{
+ const {view,act,until,near,openBag,scan,errors,ready}=await isle3d(context,page);if(!ready)return
+ // Pinch the post crab is here on this day, and has lost five letters. Go leads to Pinch, then to each letter, then back
+ const go=async done=>{for(let i=0;i<4;i++){await (await openBag()).getByRole('button',{name:'Go: Pinch is passing through'}).click();for(let k=0;k<60;k++){if(await done())return;await page.waitForTimeout(150)}}assert.fail('KONO never got there: '+await act.getAttribute('aria-label'))},beside=async()=>/Pinch/.test(await act.getAttribute('aria-label')??'')
+ await go(beside);await act.click();await view.getByText(/five letters straight out of my teapot/).waitFor()
+ for(let n=1;n<=5;n++)await go(async()=>await view.getByText(n<5?n+' of 5 letters found.':/That’s all 5/).count()>0)
+ await go(beside);await act.click();await until(l=>l.found['guest:pinch']===1&&l.basket.stardust===2,'Pinch never said thank you')
+ await view.getByRole('button',{name:'Dance'}).click();await view.getByText(/KONO has the whole dance floor|dancing too!/).waitFor()
+ // The map takes KONO into the sea off the west shore; it swims, and dives
+ const bag=await openBag();await bag.getByRole('button',{name:'Map',exact:true}).click();const map=bag.locator('.w3-map');await map.scrollIntoViewIfNeeded();const box=await map.boundingBox();await page.mouse.click(box.x+box.width*(-18.2+19)/51.5,box.y+box.height*(3+18.5)/38)
+ const dive=view.getByRole('button',{name:'Dive',exact:true});await dive.waitFor({timeout:40000});if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/swim.png'});await dive.click();await view.getByText(/Only bubbles here|You met /).waitFor()
+ // Back on land, a sneak: KONO can be a bush, and stop being one
+ await near(/^Have a swing/,'Oak swing');await (await openBag()).getByRole('button',{name:'Start sneaking'}).click();await view.getByRole('timer',{name:'Bun sneak'}).waitFor();await view.getByRole('button',{name:'Be a bush'}).click();await view.getByRole('button',{name:'Stop being a bush'}).waitFor();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/bush.png'});await scan('sneaking about')
+ await (await openBag()).getByRole('button',{name:'Journal'}).click();await view.getByText('Carries the sea post, and lives in the teapot it goes in.').waitFor()
+ assert.deepEqual(errors,[])
+})
+test('The stamp book: a stamp that has been earned is collected, the island goes up a level, what that unlocks can be built, and friends have hearts',async({context,page})=>{
+ const found={'bug:polka':1,'bug:humbug':1,'relic:key':1,'relic:spoon':1,'dish:radish-toast':1,'stamp:bugs:1':1,'stamp:finds:1':1,'stamp:cook:1':1}
+ const {view,kept,until,openBag,scan,errors,ready}=await isle3d(context,page,{found,basket:{wood:9,stone:9,stardust:2},fish:{'peach-koi':{n:1,best:30},butterbean:{n:1,best:9},pinstripe:{n:2,best:20}}});if(!ready)return
+ await view.getByRole('button',{name:'Bag, 1 stamp ready'}).click();const bag=view.getByRole('region',{name:'KONO’s bag'});await bag.getByRole('button',{name:'Goals, 1 ready to collect'}).click()
+ await bag.getByText('1 more stamp to level 2.',{exact:false}).waitFor();await page.waitForTimeout(300);await scan('the goals');if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/goals.png'})
+ await bag.getByRole('button',{name:'Collect the stamp: Something fishy'}).click();await until(l=>l.found['stamp:fish:1']===1&&l.basket.stardust===3,'the stamp was never kept');await bag.getByText('Level 2: Friendly shore').waitFor();assert.ok(await bag.getByRole('img',{name:/^1 of 5 hearts with /}).count()>0)
+ await bag.getByRole('button',{name:'Today'}).click();await bag.getByRole('button',{name:'Build',exact:true}).click();const yard=view.getByRole('region',{name:'Build on the island'});assert.ok(await yard.getByRole('button',{name:/^Build carousel: .*at island level 5$/}).isDisabled())
+ await yard.getByRole('button',{name:/^Build fairy lights/}).click();await until(l=>l.built.some(b=>b.item==='fairy-lights'),'the lights never went up');assert.equal((await kept()).basket.wood,5);assert.deepEqual(errors,[])
+})
 test('One island on two devices: what this device had before goes to the account, a second device opens the same island, both build at once and both keep everything, and syncing never stops to ask',async({context,page})=>{
  const cloud=fakeCloud(),me=cloud.users.alice.plan.data.activeProfileId,isle=()=>cloud.users.alice.plan.data.konoCare?.[me]?.isle,at=(id,item,x,z)=>({id,item,x,z,turn:0})
  const phone=await isle3d(context,page,{basket:{wood:6,stone:4},found:{'bug:polka':1},built:[at('p1','lantern',-1.5,4.2)]},cloud);if(!phone.ready)return
@@ -3723,7 +3767,7 @@ test('The island museum and special days: KONO visits the museum, whose tanks an
  let bag=await openBag();await bag.getByText('Today: Fishing afternoon').waitFor();await scan('the bag on a special day')
  await bag.getByRole('button',{name:'Start fishing'}).click();await view.getByRole('timer',{name:'Fishing afternoon'}).getByText(/^1:/).waitFor()
  const out=view.getByRole('button',{name:'← Outside'});await use(/^Visit the museum/,'Museum',()=>out.isVisible());if(process.env.KONO_SHOTS){await page.waitForTimeout(3500);await page.screenshot({path:process.env.KONO_SHOTS+'/museum.png'})}
- assert.equal(await view.getByRole('button',{name:'Bag',exact:true}).count(),0)
+ assert.equal(await view.getByRole('button',{name:/^Bag(, \d+ stamps? ready)?$/}).count(),0)
  // Up to Thimble with the keys
  await page.evaluate(()=>document.activeElement?.blur());for(let i=0;i<12&&!/Thimble/.test(await act.getAttribute('aria-label')??'');i++){await page.keyboard.down('ArrowUp');await page.waitForTimeout(260);await page.keyboard.up('ArrowUp')}
  await act.click();await view.locator('.w3-say').getByText('Thimble').waitFor();await scan('the museum')
@@ -3743,7 +3787,7 @@ test('Family and friends on the island: you visit someone’s island, meet their
  assert.equal(seen.size,2,'one game each')
  // Over to Sam's
  await (await openBag()).getByRole('button',{name:'Visit Sam'}).click();await view.getByRole('button',{name:'← Home'}).waitFor();await view.locator('.w3-act').waitFor({timeout:40000});if(process.env.KONO_SHOTS){await page.waitForTimeout(3500);await page.screenshot({path:process.env.KONO_SHOTS+'/visit.png'})}
- assert.equal(await view.getByRole('button',{name:'Bag',exact:true}).count(),0,'their garden is theirs')
+ assert.equal(await view.getByRole('button',{name:/^Bag(, \d+ stamps? ready)?$/}).count(),0,'their garden is theirs')
  await view.getByRole('button',{name:'Leave a gift'}).click();const gift=view.getByRole('region',{name:'Leave a gift for Sam'});await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});await scan('choosing a gift');await gift.getByRole('button',{name:/^Leave one radish/}).click()
  const care=()=>cloud.users.alice.plan.data.konoCare;await waitFor(()=>care()['p-sam'].isle?.post?.[0]?.item==='radish'&&care()[me].isle.basket.radish===1,'the gift never reached Sam');assert.equal(care()['p-sam'].isle.built.length,1,'nothing else of Sam’s changed')
  await page.keyboard.press('Escape');await view.getByRole('button',{name:'✕ Close'}).waitFor();await until(l=>l.basket.radish===1,'the basket at home never caught up');assert.deepEqual(errors,[])

@@ -80,6 +80,15 @@ export const DishPic=({id,dim}:{id:string;dim?:boolean})=><Pic dim={dim} size={5
 export const BagPic=()=><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" stroke={INK} strokeWidth="2" strokeLinejoin="round"><path d="M9 8V6c0-4 8-4 8 0v2" fill="none"/><path d="M5 10c0-2 1-3 3-3h10c2 0 3 1 3 3v9c0 2-1 4-4 4H9c-3 0-4-2-4-4z" fill="#ef7f6d"/><path d="M5 12c4 4 12 4 16 0" fill="none"/><rect x="11" y="13" width="4" height="4" rx="1" fill="#ffcb57"/></svg>
 /** The to-do list's own pictures */
 const JOB:Record<string,ReactNode>={
+ fish:<><path d="M35 24l9-8v16z" fill="#e9964a"/><path d="M4 25c6-12 23-13 32-1-9 12-26 12-32 1z" fill="#f7cf62"/><path d="M13 22h.1" strokeWidth="4"/></>,
+ bubbles:<><circle cx="18" cy="30" r="11" fill="#c9ecf8"/><circle cx="34" cy="17" r="7" fill="#c9ecf8"/><circle cx="33" cy="37" r="4" fill="#c9ecf8"/><path d="M12 27c1-3 3-4 5-4M31 15c1-1 2-2 3-2" stroke="#fff"/></>,
+ bug:<><path d="M18 11c-2-4-5-5-8-5M30 11c2-4 5-5 8-5"/><circle cx="24" cy="15" r="6" fill="#3a2a2e"/><path d="M24 14c-11 0-15 9-13 18 2 7 8 10 13 10s11-3 13-10c2-9-2-18-13-18z" fill="#e2574c"/><path d="M24 15v27"/><path d="M17 25h.1M31 25h.1M18 34h.1M30 34h.1" strokeWidth="5"/></>,
+ pot:<><path d="M8 20h32v12c0 7-5 11-16 11S8 39 8 32z" fill="#8fc4cf"/><path d="M5 20h38M4 25h4M40 25h4" strokeWidth="4"/><path d="M17 14c-3-4 3-5 0-9M27 14c-3-4 3-5 0-9" stroke="#c9a070"/></>,
+ glim:<><path d="M13 21c-9-6-10 6-2 7M35 21c9-6 10 6 2 7" fill="#fffaf0"/><circle cx="24" cy="26" r="13" fill="#ffe27a"/><path d="M24 13c0-5 6-5 5-1" stroke="#8fb551"/><path d="M20 26h.1M28 26h.1" strokeWidth="3.600"/></>,
+ star:<path d="M24 5l6 12 13 2-9.500 9.500L36 42l-12-6.500L12 42l2.500-13.500L5 19l13-2z" fill="#ffd152"/>,
+ bun:<><path d="M6 31c0-14 8-20 18-20s18 6 18 20c0 7-7 10-18 10S6 38 6 31z" fill="#e9b46a"/><path d="M11 22c3-8 23-8 26 0-3 5-6 1-9 4s-6-3-9 0-6 0-8-4z" fill="#fffaf0"/><circle cx="24" cy="10" r="4.500" fill="#e2574c"/></>,
+ rope:<><path d="M9 14c0 34 30 34 30 0" stroke="#e2675a" strokeWidth="4"/><path d="M9 5v10M39 5v10" strokeWidth="6.500"/><path d="M9 5v10M39 5v10" stroke="#ffd152" strokeWidth="2.800"/></>,
+ snow:<><circle cx="24" cy="32" r="12" fill="#fff"/><circle cx="24" cy="14" r="8" fill="#fff"/><path d="M16.500 20.500c5 3 10 3 15 0" stroke="#e2574c" strokeWidth="4"/><path d="M24 14.500l7 1.500-7 1z" fill="#f2893a"/><path d="M21 12h.1M27 12h.1" strokeWidth="2.800"/></>,
  letter:<><path d="M6 13h36v24H6z" fill="#fff8ee"/><path d="m6 13 18 14 18-14" /><path d="M24 24c-3-4-8 0-4 4l4 3 4-3c4-4-1-8-4-4z" fill="#f27a94"/></>,
  dig:<><path d="M27 21 39 9M35 6l7 7" stroke={INK} strokeWidth="6"/><path d="M27 21 39 9M35 6l7 7" stroke="#dba262" strokeWidth="2.5"/><path d="M8 40c-2-9 3-17 11-21l10 10c-4 8-12 13-21 11z" fill="#c9ced6"/><path d="M13 35c0-4 2-7 5-9" stroke="#fff"/></>,
  heart:<><path d="M24 41C10 32 5 25 7 17c2-9 14-10 17-1 3-9 15-8 17 1 2 8-3 15-17 24z" fill="#8fbf56"/><path d="M14 17c1-2 2-3 4-3" stroke="#fff"/></>,
@@ -88,6 +97,9 @@ const JOB:Record<string,ReactNode>={
 export const JobPic=({id}:{id:string})=>JOB[id]?<Pic size={34}>{JOB[id]}</Pic>:<ItemPic id={id} size={34}/>
 /** What can be built, small. */
 const BUILD_PIC:Record<string,ReactNode>={
+ 'fairy-lights':<><path d="M8 44V9M40 44V9" stroke="#a9682f" strokeWidth="4"/><path d="M8 11c8 13 24 13 32 0" />{[[13,17,'#ffe08a'],[21,21,'#ffb3c4'],[29,21,'#bfe8c4'],[36,16,'#bcd8ff']].map(([x,y,c])=><ellipse key={x} cx={x} cy={+y+3} rx="3.400" ry="4.200" fill={c as string}/>)}</>,
+ fountain:<><path d="M5 34h38l-4 9H9z" fill="#d3c4b4"/><path d="M8 34c5-3 27-3 32 0" fill="#7cc3e0"/><path d="M21 34V20h6v14z" fill="#e0d4c6"/><path d="M13 17h22c-1 5-5 6-11 6s-10-1-11-6z" fill="#d3c4b4"/><path d="M24 6v10M24 9c-6-3-13 1-14 14M24 9c6-3 13 1 14 14" stroke="#5fb0d6" strokeWidth="2.600"/><circle cx="24" cy="7" r="3" fill="#ffc93c"/></>,
+ carousel:<><path d="M5 40h38v4H5z" fill="#f2dcb8"/><path d="M12 40V19M36 40V19M24 40V19" stroke="#e0a63c" strokeWidth="2.600"/><path d="M24 4 44 19H4z" fill="#e2675a"/><path d="M24 4l-7 15h14z" fill="#fff6e4"/><circle cx="24" cy="5" r="2.600" fill="#ffc93c"/><ellipse cx="12" cy="30" rx="6" ry="4" fill="#f59aa8"/><ellipse cx="36" cy="27" rx="6" ry="4" fill="#8fc4e8"/><circle cx="17" cy="26" r="3" fill="#f59aa8"/><circle cx="41" cy="23" r="3" fill="#8fc4e8"/></>,
  'stepping-stone':<><ellipse cx="16" cy="29" rx="12" ry="7" fill="#d3c4b4"/><ellipse cx="33" cy="20" rx="11" ry="6.5" fill="#e0d4c6"/></>,
  fence:<><path d="M4 21h40M4 33h40" stroke={INK} strokeWidth="6"/><path d="M4 21h40M4 33h40" stroke="#f2dcb8" strokeWidth="2.5"/>{[9,20,31,42].map(x=><path key={x} d={`M${x-4} 42V15l4-6 4 6v27z`} fill="#fff8ea"/>)}</>,
  'flower-box':<><path d="M6 27h36v13H6z" fill="#c98842"/><path d="M13 27V17M24 27V12M35 27V17" stroke="#7f9f45" strokeWidth="3"/><circle cx="13" cy="15" r="5.5" fill="#f59aa8"/><circle cx="24" cy="10" r="5.5" fill="#ffd972"/><circle cx="35" cy="15" r="5.5" fill="#b9a4e0"/></>,
@@ -130,3 +142,14 @@ const WILDS:Record<WildId,ReactNode>={
 }
 export const WildPic=({id,dim}:{id:WildId;dim?:boolean})=><Pic size={56} dim={dim}>{WILDS[id]}</Pic>
 export const BuildPic=({id,size=52}:{id:string;size?:number})=><Pic size={size}>{BUILD_PIC[id]??MORE[id]}</Pic>
+
+/** Those who pass through, drawn small for the journal */
+export function TravellerPic({id,dim}:{id:'fluffle'|'pinch'|'dawdle'|'pip';dim?:boolean}){
+ const eyes=(x:number,y:number,g=6)=><path d={`M${x} ${y}h.1M${x+g} ${y}h.1`} strokeWidth="3.4" stroke="#2a2030"/>
+ return <Pic dim={dim} size={52}>{{
+  fluffle:<><path d="M10 34c-6-1-7-10-1-12-1-8 9-11 13-6 5-6 15-2 14 6 6 1 7 10 1 12-6 4-21 4-27 0z" fill="#f7f5ff"/><ellipse cx="24" cy="27" rx="8" ry="7.500" fill="#c9b8e6"/>{eyes(21,26)}<path d="M15 20c-3-1-4-4-2-6M33 20c3-1 4-4 2-6" stroke="#d9a23c" strokeWidth="3"/><path d="M17 41v2M24 42v2M31 41v2" stroke="#6fa8d8" strokeWidth="2.600"/></>,
+  pinch:<><path d="M37 20l7-5M9 17c-6 0-6 10 1 10" strokeWidth="4" stroke="#5897b0"/><ellipse cx="24" cy="22" rx="15" ry="12" fill="#6fb0c8"/><path d="M18 10h12" strokeWidth="3"/><circle cx="24" cy="7" r="2" fill="#f2c14e"/><ellipse cx="24" cy="33" rx="10" ry="7" fill="#ef7a5c"/>{eyes(21,32)}<circle cx="10" cy="34" r="4" fill="#ef7a5c"/><circle cx="38" cy="34" r="4" fill="#ef7a5c"/></>,
+  dawdle:<><path d="M6 41h33c4 0 5-3 5-7v-9" stroke="#7a4130" strokeWidth="9"/><path d="M6 41h33c4 0 5-3 5-7v-9" stroke="#e8c48a" strokeWidth="5.600"/><circle cx="20" cy="27" r="12" fill="#b9764a"/><path d="M20 27c0-3 5-2 5 1s-8 5-9-1 9-9 12-2" stroke="#e7bd88"/><path d="M7 13h26l3 5H4z" fill="#e2675a"/><path d="M14 13l-1 5M20 13v5M27 13l1 5" stroke="#fff6e4"/>{eyes(42,24,4)}</>,
+  pip:<><path d="M20 13c-2-5-6-8-11-8M28 13c2-5 6-8 11-8" stroke="#5f8a3c"/><ellipse cx="24" cy="33" rx="8" ry="11" fill="#8fc062"/><circle cx="24" cy="18" r="9" fill="#9fd070"/>{eyes(21,18)}<path d="M19 27l5 2 5-2v5l-5-2-5 2z" fill="#e2574c"/><ellipse cx="35" cy="31" rx="5" ry="6.500" fill="#b9682f"/><path d="M28 23l15 14" stroke="#fff1da"/></>,
+ }[id]}</Pic>
+}

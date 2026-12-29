@@ -66,7 +66,7 @@ export class Museum extends Studio{
    this.solids.push({x,z,hx:w/2+.2,hz:dz/2+.2});return {x,y,z,w,h}
   }
   const sea=tank(-5.65,4.3,0x3f86c4,0xf0dcae,0x6fc2f0),pond=tank(-2,2.1,0x4f9a86,0xb99a6a,0x9fdcb8)
-  const swim=(where:'sea'|'pond',t:typeof sea)=>FISH.filter(f=>f.where===where&&l.fish[f.id]).forEach((f,i,all)=>{
+  const swim=(where:'sea'|'pond',t:typeof sea)=>FISH.filter(f=>(where==='sea'?f.where!=='pond':f.where===where)&&l.fish[f.id]).forEach((f,i,all)=>{
    const o=new THREE.Group(),b=fishFigure(f,this.kit,night),low=f.shape==='crab',size=(f.shape==='long'?.62:low?.8:.72);batch(b,new Set(),this.pool);b.traverse(m=>{m.receiveShadow=m.castShadow=false});b.scale.setScalar(size);b.position.y=-.3*size;o.add(b);s.add(o)
    this.fish.push({o,p:i*1.9,y:low?t.y+.36:f.shape==='flat'?t.y+.4:t.y+.55+((i*.618)%1)*(t.h-.85),z:t.z+.3-((i*.47)%1)*.55,from:t.x-t.w/2+.5,to:t.x+t.w/2-.5,pace:(low?.12:.3)+((i*7)%4)*.06*(all.length>4?1:.7),kind:f.shape})})
   swim('sea',sea);swim('pond',pond)
@@ -91,12 +91,12 @@ export class Museum extends Studio{
   this.kono=this.buildKono(o.look,o.outfit,dusk);this.kono.at={x:0,z:D-.1};this.kono.yaw=Math.PI;if(!o.still)this.goal={at:{x:0,z:1.3},act:false,left:3,side:1}
   this.blinkers.unshift(this.blinkers.pop()!)
   this.gait.onStep=(foot,pace)=>{if(pace>.75&&foot)this.puff(new THREE.Vector3(this.kono.at.x,.06,this.kono.at.z),0xfff4dc)}
-  const count=(n:number,of:number)=>n+' of '+of,sf=FISH.filter(f=>f.where==='sea'),pf=FISH.filter(f=>f.where==='pond'),got=sf.filter(f=>l.fish[f.id]),gotP=pf.filter(f=>l.fish[f.id]),gb=BUGS.filter(b=>l.found['bug:'+b.id]),gr=RELICS.filter(r=>l.found['relic:'+r.id])
+  const count=(n:number,of:number)=>n+' of '+of,sf=FISH.filter(f=>f.where!=='pond'),pf=FISH.filter(f=>f.where==='pond'),got=sf.filter(f=>l.fish[f.id]),gotP=pf.filter(f=>l.fish[f.id]),gb=BUGS.filter(b=>l.found['bug:'+b.id]),gr=RELICS.filter(r=>l.found['relic:'+r.id])
   // Every look tells you about the next one along
   const tour=<T extends {name:string;says:string}>(list:T[],none:string,head:string)=>{let i=Math.floor(Math.random()*9);return ():[string,string]=>{if(!list.length)return ['',none];const x=list[i++%list.length];return [x.name,x.says+' '+head]}}
   const best=(f:{id:string})=>l.fish[f.id]?.best
   this.stops=[
-   {at:{x:-5.65,z:-.85},label:'Look at the sea tank',say:tour(got.map(f=>({name:f.name,says:f.says+' The biggest KONO met was '+best(f)+' cm.'})),'Just bubbles so far. Fish off the jetty, and whoever KONO meets will come to live here.','('+count(got.length,sf.length)+')')},
+   {at:{x:-5.65,z:-.85},label:'Look at the sea tank',say:tour(got.map(f=>({name:f.name,says:f.says+' The biggest KONO met was '+best(f)+' cm.'})),'Just bubbles so far. Fish off the jetty or go for a dive, and whoever KONO meets will come to live here.','('+count(got.length,sf.length)+')')},
    {at:{x:-2,z:-.85},label:'Look at the pond tank',say:tour(gotP.map(f=>({name:f.name,says:f.says+' The biggest KONO met was '+best(f)+' cm.'})),'Nobody’s in yet. Try fishing in the pond.','('+count(gotP.length,pf.length)+')')},
    {at:{x:.2,z:-.2},label:'Talk to Thimble',say:()=>{this.hello=performance.now();return ['Thimble',hintFor(l,Math.random())]}},
    {at:{x:2.35,z:-1.35},label:'Look at the shelves',say:tour(gr,'All dusted and ready. Dig where the ground sparkles to fill them.','('+count(gr.length,RELICS.length)+')')},

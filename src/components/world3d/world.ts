@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {friendFigure} from './friends'
 import type {Fish} from '../../store/islandLife'
-import {FISH,BUGS} from '../../store/islandLife'
+import {FISH,BUGS,travellerFor} from '../../store/islandLife'
 import {batch} from './batch'
 import {bugFigure,cropFigure,fishFigure} from './lifeFigures'
 import {FLOWERBED,GARDEN,aItem,type DayId} from '../../store/islandLife'
@@ -12,6 +12,12 @@ import {Sky} from './sky'
 import {Ball,Birds,blow,gustAt,meadow} from './alive'
 import {inGarden,Living,SEATS,USES,type LifeThing,type LifeView} from './living'
 import {Gait} from './gait'
+import {Play} from './play'
+import {Deep,DIVE_MS,ringFigure} from './deep'
+import {Snow} from './snow'
+import {Visitor} from './traveller'
+import {afloat,ashore,CAMPS,alongJetty,BEACH,BRIDGE,DOOR,dry,GLIMS,HALL,HALL_DOOR,heightAt,ISLET,islandR,JETTY,jr,jx,jz,LIGHTHOUSE,LOOKOUT,OAK,onBridge,onJetty,onSteps,ORCHARD,PADS,PATHS,PLATEAU,PLATEAU_C,PLATEAU_TOP,POND,R,REST,ring,ROCKS,route,SNOWBALLS,START,STEPS,SUN,WOOD} from './land'
+import {beachFigure,beamFigure,bridgeFigure,crateFigure,lighthouseFigure,logFigure,padFigure,startFigure,telescopeFigure,toadstoolFigure,whaleFigure} from './places'
 import {around,blade,ground,skyPainting,tone,type Season} from './paint'
 import {Room,type RoomOptions} from './room'
 import {bend,bendUniform,Studio,TOON,type Blinker,type KonoFigure,type Vec} from './studio'
@@ -28,8 +34,8 @@ export type WorldFriend={id:string;name:string}
 export type WorldFavor={friend:string;kind:'gather'|'catch'|'seek';thing:string;n:number}
 export type Moment='pick'|'shake'|'cast'|'bite'|'catch'|'miss'|'gift'|'kick'|'thud'|'pat'
 /** Doing something with island life; a fish met; something built was moved, or picked while building */
-export type LifeEvent=LifeThing|{kind:'met';fish:Fish;cm:number}|{kind:'moved';id:string;x:number;z:number}|{kind:'picked';id:string|null}|{kind:'gave';item:string}
-export type Place='museum'|'flowers'|'garden'|'jetty'|'pond'|'picnic'|'mailbox'|'house'
+export type LifeEvent=LifeThing|{kind:'met';fish:Fish;cm:number}|{kind:'moved';id:string;x:number;z:number}|{kind:'picked';id:string|null}|{kind:'gave';item:string}|/** A friend was given something */{kind:'gifted';friend:string}|/** A glimmer found; the sparkle run: begun, a sparkle more, or done */{kind:'glim';i:number}|{kind:'run';n:number;state:'go'|'on'|'done'}|{kind:'sneak';n:number;state:'go'|'on'|'done'}|/** Today's traveller: one more thing brought back (of five), or time to settle up; a snowman made */{kind:'fetched';n:number}|{kind:'helped'}|{kind:'snowman';perfect:boolean}
+export type Place='museum'|'flowers'|'garden'|'jetty'|'pond'|'picnic'|'mailbox'|'house'|'lighthouse'|'orchard'|'wood'|'oak'|'beach'|'traveller'|'snow'
 export type WorldOptions={
  canvas:HTMLCanvasElement;phase:Phase;season:Season;still:boolean;/** Gentle motion: things move, but nothing big sweeps or bounces */calm:boolean;friends:WorldFriend[]
  /** KONO's look (store/konoLooks): a colour from the paint shop, or the form it has grown into */
@@ -57,7 +63,7 @@ export type WorldOptions={
  host:{name:string;look:string|null;outfit:string|null}|null;onHost:()=>void
  /** The day (the patches to dig move with it), who bites next, and something done that the page keeps count of */
  today:string
- fishFor:(where:'sea'|'pond')=>{fish:Fish;cm:number}
+ fishFor:(where:'sea'|'pond'|'deep')=>{fish:Fish;cm:number}
  onLife:(e:LifeEvent)=>void
  /** The first picture is on the screen */
  onReady:()=>void
@@ -67,8 +73,8 @@ export type WorldOptions={
 type Obstacle={x:number;z:number;r:number}
 type Tree={x:number;z:number;r:number;o:THREE.Group;fruit:THREE.Group[];kind:string;shake:number}
 type Pickup={o:THREE.Object3D;x:number;z:number;kind:string;y:number;floor:number;vy:number;gone:number;favor?:boolean;drift?:number}
-type Walker={id:string;name:string;at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number;mark:THREE.Mesh;joy:number;hiding:boolean;gifted:boolean;guest?:boolean;side:number;trip:number;eyes:Blinker|null;plan?:'pond'|'seat';/** The built thing it's off to sit on */seat?:string;pastime?:{kind:'nap'|'pond'|'sit'|'hum'|'stretch';seat?:string;from:number;until:number;edge:Vec;next:number}|null}
-type Thing={kind:'item';item:Pickup}|{kind:'tree';tree:Tree}|{kind:'found';w:Walker}|{kind:'gift';w:Walker;fruit:string}|{kind:'talk';w:Walker}|{kind:'cast';where:'sea'|'pond'}|{kind:'life';t:LifeThing}|{kind:'sail'}|{kind:'home'}|{kind:'museum'}|{kind:'host'}|{kind:'rest'}|{kind:'reel'}|{kind:'stand'}
+type Walker={id:string;name:string;at:Vec;to:Vec;rest:number;body:THREE.Group;tag:THREE.Mesh;talkUntil:number;step:number;mark:THREE.Mesh;joy:number;hiding:boolean;gifted:boolean;guest?:boolean;side:number;trip:number;eyes:Blinker|null;/** Tagging along with KONO until then */follow?:number;plan?:'pond'|'seat';/** The built thing it's off to sit on */seat?:string;pastime?:{kind:'nap'|'pond'|'sit'|'hum'|'stretch';seat?:string;from:number;until:number;edge:Vec;next:number}|null}
+type Thing={kind:'item';item:Pickup}|{kind:'tree';tree:Tree}|{kind:'found';w:Walker}|{kind:'gift';w:Walker;fruit:string}|{kind:'talk';w:Walker}|{kind:'cast';where:'sea'|'pond'}|{kind:'life';t:LifeThing}|{kind:'sail'}|{kind:'home'}|{kind:'museum'}|{kind:'host'}|{kind:'rest'}|{kind:'reel'}|{kind:'stand'}|{kind:'lookout'}|{kind:'run'}|{kind:'dive'}|{kind:'disguise'}|{kind:'guest'}
 /** How each friend gets about (pace, how high it bounces, how quickly it steps, how far it rocks) and what it does
  * when it has time to itself: a nap where it stands, or a while on the pond */
 const HABIT:Record<string,{pace:number;hop:number;beat:number;rock:number;likes:'nap'|'pond'}>={
@@ -80,28 +86,7 @@ const HABIT:Record<string,{pace:number;hop:number;beat:number;rock:number;likes:
 type Goal={at:Vec;want:object|string|null;reach:number;left:number;side:number;then?:Goal}
 type Line={at:number;bite:number;state:'wait'|'bite';to:THREE.Vector3;where:'sea'|'pond';nibble:number}
 
-const R=11,BEACH=1.7,CURVE=0.0058
-const islandR=(a:number,r=R)=>r*(1+.06*Math.sin(3*a+.6)+.04*Math.sin(5*a+2.1)+.02*Math.sin(9*a+.3))
-const ring=(r:number,n=96)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2,rr=islandR(a,r);return {x:Math.cos(a)*rr,z:Math.sin(a)*rr}})
-const PLATEAU_C={x:-0.5,z:-6.4}
-const PLATEAU=Array.from({length:64},(_,i)=>{const a=i/64*Math.PI*2,r=4.3*(1+.07*Math.sin(2*a+1)+.04*Math.sin(4*a+.4));return {x:PLATEAU_C.x+Math.cos(a)*r*1.4,z:PLATEAU_C.z+Math.sin(a)*r*.6}})
-const PLATEAU_TOP=1.3
-const inside=(p:Vec,poly:Vec[])=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.z>p.z)!==(b.z>p.z)&&p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x)hit=!hit}return hit}
-const SHORE=ring(R+BEACH-.35),SAND=-.42
-/** The jetty: out from the front shore along this angle */
-const JETTY={a:1.2,from:R-1.4,to:R+4.1,half:.6},jx=Math.cos(JETTY.a),jz=Math.sin(JETTY.a),jr=islandR(JETTY.a,1)
-const alongJetty=(p:Vec)=>p.x*jx+p.z*jz,onJetty=(p:Vec)=>{const d=alongJetty(p);return Math.abs(p.x*jz-p.z*jx)<JETTY.half&&d>JETTY.from*jr&&d<R*jr+3.55}
-const aboutTerrace=(kx:number,kz:number)=>PLATEAU.map(p=>({x:PLATEAU_C.x+(p.x-PLATEAU_C.x)*kx,z:PLATEAU_C.z+(p.z-PLATEAU_C.z)*kz}))
-/** Where KONO can stand up on the terrace, the bank it can't walk through, and the steps that join the two */
-const TERRACE=aboutTerrace(.9,.88),BANK=aboutTerrace(1.12,1.3),STEPS={x:-.4,half:.8,low:-1.9,high:-3.6}
-const onSteps=(p:Vec)=>Math.abs(p.x-STEPS.x)<STEPS.half-.12&&p.z<STEPS.low&&p.z>STEPS.high-.9
-const heightAt=(p:Vec)=>onSteps(p)?PLATEAU_TOP*Math.min(1,(STEPS.low-p.z)/(STEPS.low-STEPS.high)):inside(p,TERRACE)?PLATEAU_TOP:onJetty(p)?0:SAND*Math.min(1,Math.max(0,(Math.hypot(p.x,p.z)/islandR(Math.atan2(p.z,p.x),1)-R-.05)/.6))
-const DOOR={x:4.75,z:-2.18}
-const REST={x:-5.75,z:3.35}
-/** The museum, up on the terrace; and the way in */
-const HALL={x:-3.2,z:-6.05},HALL_DOOR={x:-3.2,z:-4.75}
-const POND={x:4.3,z:4.8,rx:1.75,rz:1.25}
-const PATHS=[[[-.2,9.6],[-.5,6.4],[.1,3.6],[-.4,.6],[-.4,-2.2]],[[-.3,-.1],[2.4,.3],[5.1,-1.7]],[[-.3,6.6],[1.6,7.7],[3.9,10.1]],[[0,2.9],[-2.2,2.3],[-4.3,2.9]],[[-.4,5.6],[-1.6,5.2],[-3.2,5.4]]] as const
+const CURVE=0.0058
 
 const SKY:Record<Phase,{top:string;low:string;sun:number;sunI:number;hemi:number;fog:string;glow:number}>={
  morning:{top:'#9fd0ff',low:'#fff0dc',sun:0xfff1dc,sunI:2.4,hemi:1.5,fog:'#f9e8d8',glow:0},
@@ -159,6 +144,25 @@ export class World extends Studio{
  private flames:THREE.Object3D[]=[]
  private idle=0
  private zoom=1
+ /** When KONO last put its eye to the telescope, and how far the view has gone out to sea with it */
+ private caps:THREE.Object3D[]=[]
+ private gaze=0
+ private fun!:Play
+ private deep!:Deep
+ private snowballs:Snow|null=null
+ private visitor:Visitor|null=null
+ private floatie!:THREE.Group
+ /** In the water; when it last ducked under; how long it's been pushing at the water's edge */
+ private swimming=false
+ private diving=0
+ private dove=false
+ private edge=0
+ private dancing=0
+ private danceStep=0
+ private sunAt=new THREE.Vector3()
+ private out=0
+ private whale!:THREE.Group
+ private beam:THREE.Group|null=null
  private intro=1
  private pace={gaps:[] as number[],sum:0,level:0,frame:0}
  private rest=0
@@ -224,7 +228,7 @@ export class World extends Studio{
  /** How far (in pixels) a spot on the island is drawn from the finger, curve of the world included. */
  private offBy(u:number,v:number,x:number,y:number,z:number){const el=this.renderer.domElement,w=el.clientWidth,h=el.clientHeight,f=this.focus,dz=z-f.z,dx=(x-f.x)*.35,p=new THREE.Vector3(x,y-(dz*dz+dx*dx)*CURVE,z).project(this.camera);return Math.hypot((p.x+1)/2*w-u*w,(1-p.y)/2*h-v*h)}
  // ── Island life ──
- setLife(v:LifeView){this.lifeView=v;this.living.sync(v)}
+ setLife(v:LifeView){this.lifeView=v;this.fun.sync(v.glims??[]);this.greetTraveller(v.done.has('guest'));this.living.sync(v)}
  /** KONO holds something up for a moment. */
  show(kind:'fish'|'bug'|'crop'|'relic',id:string){
   if(this.trophy)this.scene.remove(this.trophy.o)
@@ -235,10 +239,38 @@ export class World extends Studio{
  get treeCount(){return this.trees.length}
  /** Off to somewhere on the island (from the bag). */
  goTo(place:Place){
-  const to:Record<Place,Vec>={museum:{x:HALL_DOOR.x+.25,z:HALL_DOOR.z+.1},flowers:{x:FLOWERBED.x+1.08,z:FLOWERBED.z+.75},garden:{x:GARDEN.x+1.08,z:GARDEN.z-.6},jetty:{x:jx*(R*jr+3),z:jz*(R*jr+3)},pond:{x:POND.x-2.3,z:POND.z},picnic:{x:REST.x+1.2,z:REST.z},mailbox:{x:7.2,z:-.6},house:{x:DOOR.x-.35,z:DOOR.z+.7}}
-  // Long walks go by the middle of the island, so nothing is in the way
-  const at=to[place],k=this.kono.at,far=Math.hypot(at.x-k.x,at.z-k.z)>5,by=place==='jetty'?{x:1.6,z:7.6}:place==='garden'?{x:-1.6,z:5.2}:{x:.1,z:2.6}
-  this.goal={at:far?by:at,want:null,reach:far?.5:.2,left:14,side:1,then:far?{at,want:null,reach:.2,left:14,side:-1}:undefined}
+  const to:Record<Place,Vec>={museum:{x:HALL_DOOR.x+.25,z:HALL_DOOR.z+.1},flowers:{x:FLOWERBED.x+1.08,z:FLOWERBED.z+.75},garden:{x:GARDEN.x+1.08,z:GARDEN.z-.6},jetty:{x:jx*(R*jr+3),z:jz*(R*jr+3)},pond:{x:POND.x-2.3,z:POND.z},picnic:{x:REST.x+1.2,z:REST.z},mailbox:{x:7.2,z:-.6},house:{x:DOOR.x-.35,z:DOOR.z+.7},lighthouse:{x:LOOKOUT.x,z:LOOKOUT.z+.75},orchard:{x:ORCHARD.x,z:ORCHARD.z},wood:{x:WOOD.x+.2,z:WOOD.z+.5},oak:{x:OAK.x+.7,z:OAK.z+2.65},beach:{x:SUN.x+.2,z:SUN.z-1.3},traveller:this.visitor?(q=>q&&q!==this.visitor!.at?{x:q.x,z:q.z}:{x:this.visitor!.at.x,z:this.visitor!.at.z+1.25})(this.visitor.aim(this.kono.at)):{x:0,z:3},snow:{x:SNOWBALLS[0].x+.3,z:SNOWBALLS[0].z+1.4}}
+  this.goal=this.walk(to[place],null,.2)
+ }
+ /** Off to a spot on the map. */
+ goSpot(p:Vec){if(!this.room)this.goal=this.walk(p,null,.3)}
+ get where():Vec{return {...this.kono.at}}
+ /** Up it goes. Friends close by think that's a fine idea. */
+ hop(){
+  if(this.room||this.swimming||this.now_dancing()||this.line||this.resting||this.seat||this.building||this.gait.falling(performance.now())||!this.fun.hop())return
+  const now=performance.now(),k=this.kono.at;this.gait.poke(.35);this.gaze=0;this.o.onMoment('kick');for(const w of this.walkers)if(!w.hiding&&!w.pastime&&Math.hypot(w.at.x-k.x,w.at.z-k.z)<2.6)w.joy=now
+ }
+ startRun(mode:'run'|'sneak'='run'){if(this.room||this.swimming)return;this.dancing=0;this.goal=null;if(this.seat)this.stand();this.resting=false;this.line=null;this.fun.begin(performance.now(),{...this.kono.at},mode);if(mode==='sneak')for(const w of this.walkers.slice(0,2)){this.rouse(w);w.talkUntil=0;w.rest=0;w.to={...w.at};w.follow=0}this.o.onLife({kind:mode,n:0,state:'go'})}
+ stopRun(){this.fun.stop()}
+ startSneak(){if(this.room)return;this.startRun('sneak')}
+ /** KONO dances; friends close by can't help joining in, and a couple tag along afterwards. */
+ dance(quiet=false):boolean{
+  const now=performance.now(),k=this.kono.at;if(this.room||this.swimming||this.line||this.resting||this.building||this.fun.running||now<this.dancing)return false
+  this.goal=null;if(this.seat)this.stand();this.gait.stop();this.gaze=0;this.dancing=now+5600;this.danceStep=0;this.o.onMoment('gift')
+  const with_=this.walkers.filter(w=>!w.hiding&&this.favor?.friend!==w.id&&Math.hypot(w.at.x-k.x,w.at.z-k.z)<6.5);for(const w of with_){this.rouse(w);w.to={...w.at};w.rest=6.5;w.talkUntil=0}
+  const pals=with_.slice(0,2);for(const w of pals)w.follow=now+95000
+  if(!quiet)this.o.onSay('',pals.length?pals.map(w=>w.name).join(' and ')+(pals.length>1?' are':' is')+' dancing too! Now '+(pals.length>1?'they’ll':'they’d like to')+' come along for a bit.':'KONO has the whole dance floor to itself. Friends nearby would join in.');return true
+ }
+ /** What came of settling up with today's traveller. */
+ settle(ok:boolean){this.visitor?.finish(ok,performance.now());if(ok){this.joy=performance.now();if(this.visitor)this.heart(this.visitor.at.x,this.visitor.at.z)}}
+ /** Walking orders: straight there, or corner by corner round whatever is in between. */
+ private walk(at:Vec,want:object|string|null,reach:number,side=1):Goal{
+  // Into the water only when that's where it's going, or where it is
+  const wet=this.swimming||afloat(at),way=route(this.kono.at,at,(p,m)=>this.open(p,m)||wet&&this.deepEnough(p,m)),far=(p:Vec,q:Vec)=>2.5+Math.hypot(p.x-q.x,p.z-q.z)*.6
+  if(wet)this.edge=1
+  let goal:Goal={at,want,reach,left:far(way[way.length-2]??this.kono.at,at)+4,side}
+  for(let i=way.length-2;i>=0;i--)goal={at:way[i],want:null,reach:.3,left:far(way[i-1]??this.kono.at,way[i]),side,then:goal}
+  return goal
  }
  // ── Building ──
  setBuilding(on:boolean){this.building=on;this.goal=null;this.held=null;this.steer={x:0,y:0};if(!on)this.pickedBuild=null}
@@ -282,14 +314,15 @@ export class World extends Studio{
   offer(on(HALL.x,PLATEAU_TOP+1,HALL.z)*.6,{x:HALL_DOOR.x,z:HALL_DOOR.z+.05},'museum',.25);if(this.guestOf)offer(on(this.guestOf.k.at.x,.5,this.guestOf.k.at.z)*.8,{x:this.guestOf.k.at.x+.3,z:this.guestOf.k.at.z+1},'host',.3)
   for(const kind of ['bottle','balloon'] as const){const b=this.living.where(kind);if(b&&!this.lifeView?.guest)offer(on(b.x,kind==='bottle'?.1:1,b.z)*.7,b,kind,.5)}
   offer(on(DOOR.x,.6,DOOR.z)*.55,{x:DOOR.x-.35,z:DOOR.z+.7},'home',.3);offer(on(REST.x,.1,REST.z)*.8,{x:REST.x+1.2,z:REST.z},'rest',.4)
+  if(!this.guestOf)offer(on(START.x,1.2,START.z)*.8,{x:START.x,z:START.z+.7},'run',.25);offer(on(LOOKOUT.x,.8,LOOKOUT.z)*.8,{x:LOOKOUT.x,z:LOOKOUT.z+.75},'lookout',.25);{const o=this.living.oak;offer(on(o.x,.7,o.z)*.8,{x:o.x,z:o.z+.8},'use-'+o.id,.35)}
   offer(on(this.boat.position.x,.6,this.boat.position.z)*.8,{x:jx*(R*jr+1.6),z:jz*(R*jr+1.6)},'sail',.3)
   const hit=best as {at:Vec;want:object|string;reach:number}|null
   let at=hit?.at??null
   if(!at){
    at=this.groundAt(u,v)
-   if(!at||Math.hypot(at.x,at.z)>R+6)return
+   if(!at||Math.hypot(at.x,at.z)>R+10&&Math.hypot(at.x-ISLET.x,at.z-ISLET.z)>ISLET.r+8)return
   }
-  this.goal={at,want:hit?.want??null,reach:hit?.reach??.15,left:12,side:Math.random()<.5?-1:1}
+  this.goal=this.walk(at,hit?.want??null,hit?.reach??.15,Math.random()<.5?-1:1)
   if(this.line||this.resting)this.idle=0
   if(!hit){this.flag.position.set(at.x,heightAt(at)+.06,at.z);this.flag.userData.at=performance.now()}
  }
@@ -329,7 +362,7 @@ export class World extends Studio{
    const hard=g.speed
    if(!this.seat&&!this.resting&&b.kick('kono',k.at,k.y,g.vx,g.vz,now)){this.o.onMoment('kick');if(hard>2)g.poke(.35)}
    for(const w of this.walkers){const was=this.pace_.get(w.id)??w.at;if(!w.pastime&&!w.hiding&&b.kick(w.id,w.at,heightAt(w.at),(w.at.x-was.x)/dt,(w.at.z-was.z)/dt,now,.42)){w.joy=now;this.heart(w.at.x,w.at.z)}this.pace_.set(w.id,{...w.at})}
-   b.step(dt,{floor:heightAt,sea:p=>!onJetty(p)&&!inside(p,SHORE),solid:(p,r)=>this.solid(p,r)},now)
+   b.step(dt,{floor:heightAt,sea:p=>!onJetty(p)&&!onBridge(p)&&!ashore(p),solid:(p,r)=>this.solid(p,r)},now)
    if(b.thump>2.2&&now-this.bumped>160){this.bumped=now;this.puff(new THREE.Vector3(b.at.x,b.at.y-b.r*.7,b.at.z),this.o.season==='winter'?0xf4f8ff:0xe9dcc0,b.v.x*.1,b.v.z*.1);if(b.thump>3.4&&Math.hypot(b.at.x-k.at.x,b.at.z-k.at.z)<7)this.o.onMoment('thud')}
   }
   if(this.guestOf){const {k:h,gait}=this.guestOf,want=Math.hypot(k.at.x-h.at.x,k.at.z-h.at.z)<4?Math.atan2(k.at.x-h.at.x,k.at.z-h.at.z):.3;gait.push(dt,0,0,still);gait.face(h,Math.max(-1.1,Math.min(1.1,want)),dt*.5,still);gait.pose(h,{now,dt,still,calm:this.o.calm,ground:heightAt(h.at),jump:0,glad:false})}
@@ -369,14 +402,14 @@ export class World extends Studio{
  }
  private hide(w:Walker){
   this.rouse(w)
-  const behind=this.obstacles.filter(o=>o.r>=.45&&o.r<=.85).map(o=>({x:o.x,z:o.z-o.r-.4})).filter(p=>this.open(p)&&Math.hypot(p.x-w.at.x,p.z-w.at.z)>3&&Math.hypot(p.x-this.kono.at.x,p.z-this.kono.at.z)>3)
+  const behind=this.obstacles.filter(o=>o.r>=.45&&o.r<=.85).map(o=>({x:o.x,z:o.z-o.r-.4})).filter(p=>Math.hypot(p.x,p.z)<13&&this.open(p)&&Math.hypot(p.x-w.at.x,p.z-w.at.z)>3&&Math.hypot(p.x-this.kono.at.x,p.z-this.kono.at.z)>3)
   const p=behind[Math.floor(Math.random()*behind.length)]??{x:-w.at.x*.8,z:-w.at.z*.8}
   w.hiding=true;w.at={...p};w.to={...p};w.step=0;w.talkUntil=0;w.body.rotation.y=0
  }
  private found(n:number){this.got+=n;const f=this.favor,done=!!f&&this.got>=f.n,got=this.got;if(done){this.favor=null}this.o.onGot(got)}
  act(){
   if(this.room){this.room.act();return}
-  const th=this.thing,now=performance.now(),k=this.kono;if(!th)return
+  const th=this.thing,now=performance.now(),k=this.kono;if(!th){this.hop();return}
   if(th.kind==='tree'){const t=th.tree;t.shake=now
    // The fruit tumbles down round the foot of the tree, ready to pick up
    t.fruit.forEach((f,i)=>{const a=Math.atan2(k.at.x-t.x,k.at.z-t.z)+(i-1)*.9,d=t.r+.55;let x=t.x+Math.sin(a)*d,z=t.z+Math.cos(a)*d
@@ -389,9 +422,14 @@ export class World extends Studio{
    else{this.pocket[it.kind]=(this.pocket[it.kind]??0)+1;this.o.onPocket({...this.pocket});this.o.onSay('','KONO picked up '+(it.kind==='apple'?'an ':'a ')+it.kind+'!')}
   }else if(th.kind==='found'){const w=th.w;w.joy=now;this.heart(w.at.x,w.at.z);this.o.onMoment('pick');w.hiding=false
    this.found(1);if(this.favor)window.setTimeout(()=>{if(!this.stopped&&this.favor?.friend===w.id)this.hide(w)},1500)
-  }else if(th.kind==='gift'){const w=th.w,f=th.fruit;if(this.pocket[f]){this.pocket[f]--;if(!this.pocket[f])delete this.pocket[f]}else this.o.onLife({kind:'gave',item:f});w.gifted=true;w.talkUntil=now+4000;this.face2(w)
+  }else if(th.kind==='gift'){const w=th.w,f=th.fruit;if(this.pocket[f]){this.pocket[f]--;if(!this.pocket[f])delete this.pocket[f]}else this.o.onLife({kind:'gave',item:f});w.gifted=true;this.o.onLife({kind:'gifted',friend:w.id});w.talkUntil=now+4000;this.face2(w)
    this.o.onPocket({...this.pocket});this.o.onMoment('gift');this.cheer(w.id);this.o.onSay(w.name,GIFT[Math.floor(Math.random()*GIFT.length)].replace('$',((q:string)=>q[0].toUpperCase()+q.slice(1))(aItem(f))))
   }else if(th.kind==='life'){const t=th.t;if(t.kind==='balloon'){this.living.catchBalloon(now);this.joy=now}if(t.kind==='bottle')this.joy=now;if(t.kind==='wild'){this.living.greet(t.wild,now);this.joy=now;const f=this.living.wilds().find(q=>q.wild===t.wild);if(f){k.yaw=Math.atan2(f.x-k.at.x,f.z-k.at.z);this.heart(f.x,f.z)}}if(t.kind==='use')this.use(t.id,t.item);if(t.kind==='bug')this.living.caught(t.bug,now);if(t.kind==='dig'){const at=this.living.patches().find(d=>d.i===t.i);if(at)for(let i=0;i<7;i++)this.puff(new THREE.Vector3(at.x,heightAt(at)+.15,at.z),0xc9a070,Math.sin(i)*1.2,Math.cos(i)*1.2)}this.o.onLife(t)
+  }else if(th.kind==='run'){this.startRun()
+  }else if(th.kind==='disguise'){this.fun.disguise();this.gait.poke(.4);this.o.onMoment('shake')
+  }else if(th.kind==='guest'){const v=this.visitor!;this.goal=null;this.gait.stop();k.yaw=Math.atan2(v.at.x-k.at.x,v.at.z-k.at.z);this.o.onMoment('gift');v.talk(now)
+  }else if(th.kind==='dive'){if(now<this.diving)return;this.goal=null;this.gait.stop();this.diving=now+DIVE_MS;this.dove=false;this.o.onMoment('cast')
+  }else if(th.kind==='lookout'){this.goal=null;k.yaw=Math.PI;this.gait.stop();this.idle=0;this.gaze=now;this.o.onMoment('gift');this.o.onSay('',this.o.phase==='night'?'KONO looks through the telescope. So many stars… and is that a whale?':'KONO looks through the telescope. Far out, something big comes up for air…')
   }else if(th.kind==='stand'){this.stand()
   }else if(th.kind==='cast'){const pond=th.where==='pond',q=Math.hypot(k.at.x-POND.x,k.at.z-POND.z)||1,to=pond?new THREE.Vector3(POND.x+(k.at.x-POND.x)/q*POND.rx*.3,.08,POND.z+(k.at.z-POND.z)/q*POND.rz*.3):new THREE.Vector3(jx*(R*jr+5.6),-.5,jz*(R*jr+5.6));this.gait.stop();k.yaw=Math.atan2(to.x-k.at.x,to.z-k.at.z);const wait=this.eager?700+Math.random()*1500:2200+Math.random()*3400;this.line={at:now,bite:now+wait,state:'wait',to,where:th.where,nibble:now+wait*.55};this.o.onMoment('cast');this.o.onSay('','KONO cast a line. Wait for the float to dip…')
   }else if(th.kind==='museum'){this.o.onMoment('gift');this.o.onMuseum()
@@ -410,8 +448,8 @@ export class World extends Studio{
  }
  /** Something KONO built, put to use: seats are sat on until it walks off again. */
  private use(id:string,item:string){
-  const b=this.living.pieces().find(q=>q.id===id),k=this.kono;if(!b)return
-  this.gait.stop();this.idle=0
+  const b=this.living.thing(id),k=this.kono;if(!b)return
+  this.goal=null;this.gait.stop();this.idle=0
   if(SEATS[item]){
    // A friend already there hops down to make room
    for(const w of this.walkers)if(w.pastime?.seat===id)this.rouse(w)
@@ -465,12 +503,12 @@ export class World extends Studio{
   sun.position.set(phase==='morning'?-14:phase==='evening'?15:7,24,14);sun.castShadow=true
   const big=Math.min(window.innerWidth,window.innerHeight)>700
   sun.shadow.mapSize.set(big?2048:1024,big?2048:1024);Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});sun.shadow.bias=-.0012;sun.shadow.normalBias=.06;sun.shadow.radius=2
-  s.add(sun);sun.shadow.autoUpdate=false;this.sun=sun
+  s.add(sun);sun.shadow.autoUpdate=false;this.sun=sun;this.sunAt=sun.position.clone()
   const rnd=(()=>{let v=11;return ()=>{v=(v*16807)%2147483647;return v/2147483647}})()
 
   // ── The land: rounded cliffs, a beach, a raised terrace at the back, stepping stones up the middle
   const cliff=winter?0xc2a596:0xd2a176,sand=winter?0xefe9e4:0xf6dfae
-  const small=!big,grass=bend(new THREE.MeshToonMaterial({map:ground(28,season,PATHS.map(p=>p.map(q=>[q[0],q[1]] as const)),small),gradientMap:TOON}))
+  const small=!big,grass=bend(new THREE.MeshToonMaterial({map:ground(36,season,PATHS.map(p=>p.map(q=>[q[0],q[1]] as const)),small),gradientMap:TOON}))
   const shape=(pts:Vec[])=>new THREE.Shape(pts.map(p=>new THREE.Vector2(p.x,-p.z)))
   const slab=(pts:Vec[],depth:number,y:number,topMat:THREE.Material,side:THREE.Material,bevel:number,c:Vec,turns:number,tall:number)=>{
    const geo=new THREE.ExtrudeGeometry(shape(pts),{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:5,curveSegments:1})
@@ -490,9 +528,10 @@ export class World extends Studio{
    for(let i=0;i<n;i++)top.attributes.normal.setXYZ(i,0,1,0)
    const sheet=new THREE.Mesh(top,topMat);sheet.receiveShadow=true;s.add(sheet)
   }
-  const stoneWall=this.soft(cliff,{paint:'stone'}),beach=this.soft(sand,{paint:'plaster'}),O={x:0,z:0}
+  const stoneWall=this.soft(cliff,{paint:'stone'}),beach=this.soft(sand,{paint:'plaster'}),O={x:0,z:0},round=(q:number)=>Array.from({length:48},(_,i)=>{const a=i/48*Math.PI*2;return {x:ISLET.x+Math.cos(a)*q,z:ISLET.z+Math.sin(a)*q}})
   slab(ring(R+BEACH),.6,-.42,beach,beach,.5,O,14,3)
   slab(ring(R),2.0,0,grass,stoneWall,.55,O,12,1.7)
+  slab(round(ISLET.r+ISLET.beach),.6,-.42,beach,beach,.5,ISLET,5,3);slab(round(ISLET.r),2.0,0,grass,stoneWall,.55,ISLET,4,1.7)
   slab(PLATEAU,1.0,PLATEAU_TOP,grass,stoneWall,.38,PLATEAU_C,7,1.75)
   const turf=autumn?[0xa3913f,0xc3ae55,0xe0cd78]:spring?[0x82b358,0xa6d068,0xcbe585]:[0x86a84a,0xa9c65c,0xc9da74]
   // Grass (or a lip of snow) spills over every edge
@@ -505,7 +544,7 @@ export class World extends Studio{
       list.push(blade(new THREE.Vector3(x+o.x*back,y-(list===dark?.2:list===mid?.09:.0),z+o.z*back),o.clone().multiplyScalar(list===light?1.1:.7).add(new THREE.Vector3(0,list===light?.25:-1,0)).addScaledVector(side,(rnd()-.5)*.9),new THREE.Vector3(o.x*.4,1,o.z*.4),len*(.7+rnd()*.7),.075+rnd()*.04))}})
    this.clump(dark,turf[0],.02);this.clump(mid,turf[1],false);this.clump(light,winter?0xfbfcff:turf[2],winter?.03:false)
   }
-  spill(ring(R),O,.55,0,small?.2:.15);spill(PLATEAU.filter(p=>p.z<-4.4||Math.abs(p.x-STEPS.x)>.9),PLATEAU_C,.38,PLATEAU_TOP,small?.2:.14)
+  spill(ring(R),O,.55,0,small?.2:.15);spill(round(ISLET.r),ISLET,.55,0,small?.2:.15);spill(PLATEAU.filter(p=>p.z<-4.4||Math.abs(p.x-STEPS.x)>.9),PLATEAU_C,.38,PLATEAU_TOP,small?.2:.14)
   // Wooden steps up to the terrace
   for(let i=0;i<5;i++){const h=PLATEAU_TOP/5*(i+1),deep=(STEPS.low-STEPS.high)/5,st=this.mesh(new RoundedBoxGeometry(STEPS.half*2,h+.1,deep+.1,2,.05),i%2?0xc98f58:0xdba56c,{paint:'wood',ink:.03});this.add(st,STEPS.x,h/2-.06,STEPS.low-deep*(i+.5))
    const edge=this.mesh(new RoundedBoxGeometry(STEPS.half*2+.08,.07,.09,2,.03),0xf0c48a,{ink:.024});this.add(edge,STEPS.x,h-.01,STEPS.low-deep*i+.05)
@@ -514,17 +553,18 @@ export class World extends Studio{
 
   // ── The sea, with a soft shallows colour and a gentle surf line
   this.water=new THREE.ShaderMaterial({
-   uniforms:{uTime:{value:0},uBend:bendUniform,uDeep:{value:new THREE.Color(night?0x1d3a70:phase==='evening'?0x5f7fc0:0x4a9fdb)},uShallow:{value:new THREE.Color(night?0x35679a:phase==='evening'?0xb3bcd4:0x8fdce0)},uFog:{value:new THREE.Color(sky.fog)},uR:{value:R+BEACH}},
+   uniforms:{uTime:{value:0},uBend:bendUniform,uDeep:{value:new THREE.Color(night?0x1d3a70:phase==='evening'?0x5f7fc0:0x4a9fdb)},uShallow:{value:new THREE.Color(night?0x35679a:phase==='evening'?0xb3bcd4:0x8fdce0)},uFog:{value:new THREE.Color(sky.fog)},uR:{value:R+BEACH},uIslet:{value:new THREE.Vector3(ISLET.x,ISLET.z,ISLET.r+ISLET.beach)}},
    vertexShader:`uniform float uTime;uniform vec3 uBend;varying vec3 vW;
     void main(){vec4 wp=modelMatrix*vec4(position,1.);wp.y+=sin(wp.x*.3+uTime*.8)*.04+cos(wp.z*.35+uTime*.6)*.04;
      vW=wp.xyz;float dz=wp.z-uBend.y,dx=(wp.x-uBend.x)*.35;wp.y-=(dz*dz+dx*dx)*uBend.z;gl_Position=projectionMatrix*viewMatrix*wp;}`,
-   fragmentShader:`uniform float uTime,uR;uniform vec3 uDeep,uShallow,uFog,uBend;varying vec3 vW;
+   fragmentShader:`uniform float uTime,uR;uniform vec3 uDeep,uShallow,uFog,uBend,uIslet;varying vec3 vW;
     float isl(float a){return uR*(1.+.06*sin(3.*a+.6)+.04*sin(5.*a+2.1)+.02*sin(9.*a+.3));}
     void main(){float a=atan(vW.z,vW.x),d=length(vW.xz)-isl(a);
-     float band=smoothstep(2.4,2.6,d+.2*sin(a*6.+uTime*.5))*.5+smoothstep(6.4,6.7,d)*.5;
+     vec2 off=vW.xz-uIslet.xy;float d2=length(off)-uIslet.z,meet=smoothstep(.1,1.1,abs(d-d2)),sm=max(0.,1.-abs(d-d2)/5.);if(d2<d){d=d2;a=atan(off.y,off.x);}float ds=d-sm*sm*1.25;
+     float band=smoothstep(2.4,2.6,ds+.2*sin(vW.x*.5+vW.z*.4+uTime*.5))*.5+smoothstep(6.4,6.7,ds)*.5;
      vec3 col=mix(uShallow,uDeep,band);
      float r1=abs(d-.35-.16*sin(uTime*1.2+a*7.)),r2=abs(d-1.5-.22*sin(uTime*.9+a*5.));
-     float surf=(1.-smoothstep(.12,.17,r1))+(1.-smoothstep(.05,.09,r2))*.55;
+     float surf=(1.-smoothstep(.12,.17,r1))+(1.-smoothstep(.05,.09,r2))*.55*meet;
      // Brush-drawn ripples: a short curved stroke here and there, drifting and fading
      vec2 q=vW.xz*vec2(.42,.95)+vec2(uTime*.05,0.),cell=floor(q),f=fract(q)-.5;float h=fract(sin(dot(cell,vec2(12.98,78.23)))*43758.5);
      f+=vec2(h-.5,fract(h*7.)-.5)*.4;float glint=(1.-smoothstep(.03,.06,abs(f.y+f.x*f.x*1.1)))*(1.-smoothstep(.16,.26,abs(f.x)))*step(.45,h)*(.32+.25*sin(uTime+h*30.))*smoothstep(1.6,2.6,d);
@@ -591,6 +631,10 @@ export class World extends Studio{
   roundTree(-7.7,6.3,0,.9,autumn?pink:green);roundTree(6.4,6.9,0,.85,pink,'peach')
   roundTree(-3.6,-7.9,PLATEAU_TOP,1,pink,'peach');roundTree(2.6,-7.6,PLATEAU_TOP,.95,autumn?gold:green)
   pine(-.5,-6.6,PLATEAU_TOP,1.15);pine(-6.2,-4.8,0,1);pine(8.8,-.6,0,.9)
+  // Further out (added at the end: a tree is remembered by its place in line)
+  pine(-12.1,-4.9,0,1.1);pine(-10.9,-7.6,0,1.25);pine(-8.3,-9.4,0,1.05);pine(-11.9,-2.2,0,.9);pine(-5.4,-12.1,0,1.2);pine(-1.6,-12.7,0,1.05);pine(2.4,-12.2,0,1.25);pine(6.4,-10.6,0,1.1)
+  roundTree(OAK.x,OAK.z,0,1.9,autumn?0xd98a3c:green)
+  roundTree(10.7,4.4,0,.95,pink,'peach');roundTree(13,4.7,0,.9,gold);roundTree(9.3,10.2,0,.95,green);roundTree(12.5,8,0,.95,pink,'peach');roundTree(11.4,-5.8,0,1,green);roundTree(ISLET.x+1.7,ISLET.z+2.5,0,.8,gold)
 
   // ── The cottage: stone footing, timbered walls, an arched door and a deep thatched roof (snowed over in winter)
   const house=new THREE.Group(),glow=sky.glow,beam=0xa86f42,put=(m:THREE.Object3D,x:number,y:number,z:number,rz=0)=>{m.position.set(x,y,z);m.rotation.z=rz;house.add(m);return m}
@@ -654,22 +698,22 @@ export class World extends Studio{
    if(i<6){const a2=a+.13,x2=Math.cos(a2)*r,z2=Math.sin(a2)*r,len=Math.hypot(x2-x,z2-z)
     for(const y of [.28,.55]){const rail=this.mesh(new THREE.BoxGeometry(len,.06,.05),0xd9a56c,{paint:'wood',ink:.02});rail.position.set((x+x2)/2,y,(z+z2)/2);rail.rotation.y=-Math.atan2(z2-z,x2-x);s.add(rail)}}}
   // Lamp posts that light up after dusk
-  for(const [x,z] of [[-2.4,1.1],[1.3,4.6],[3.3,-1.3]] as const){
+  for(const [x,z] of [[-2.4,1.1],[1.3,4.6],[3.3,-1.3],[14.6,.6],[-8.1,2],[4.1,8]] as const){
    const lp=new THREE.Group(),pole=this.mesh(new THREE.CylinderGeometry(.06,.08,1.4,10),0x9a6540,{paint:'wood',ink:.026});pole.position.y=.7;lp.add(pole)
    const part=(g:THREE.BufferGeometry,c:number,y:number,o:{glow?:number;ink?:number}={})=>{const m=this.mesh(g,c,{ink:.022,...o});m.position.y=y;lp.add(m)}
    part(new THREE.CylinderGeometry(.19,.14,.07,12),0x8a5638,1.36);part(new THREE.CylinderGeometry(.15,.15,.3,12),0xffdf94,1.54,{glow:.25+glow*.9})
    for(let i=0;i<4;i++){const a=i*Math.PI/2+.78,m=this.mesh(new THREE.BoxGeometry(.03,.32,.03),0x8a5638,{ink:false});m.position.set(Math.cos(a)*.155,1.54,Math.sin(a)*.155);lp.add(m)}
    part(new THREE.ConeGeometry(.25,.17,12),winter?0xfbfcff:0xb06a44,1.78);part(new THREE.SphereGeometry(.045,8,6),0x8a5638,1.89)
    this.add(lp,x,0,z);this.obstacles.push({x,z,r:.25})
-   if(glow){const l=new THREE.PointLight(0xffd08a,1.1*glow,4.5,1.8);l.position.set(x,1.5,z);s.add(l)}
+   if(glow&&(x!==4.1||big)){const l=new THREE.PointLight(0xffd08a,1.1*glow,4.5,1.8);l.position.set(x,1.5,z);s.add(l)}
   }
   // Rocks, faceted, round the shore and a few inland
   const stone=winter?0xbdb4b8:0xc3a083
-  for(let i=0;i<20;i++){const a=rnd()*Math.PI*2,r=islandR(a,R+BEACH*.95),size=.3+rnd()*.42;if(Math.abs(a-JETTY.a)<.22)continue
+  for(let i=0;i<28;i++){const a=rnd()*Math.PI*2,r=islandR(a,R+BEACH*.95),size=.3+rnd()*.42;if(Math.abs(a-JETTY.a)<.22||Math.abs(Math.atan2(Math.sin(a-BRIDGE.a),Math.cos(a-BRIDGE.a)))<.12||Math.hypot(Math.cos(a)*r-SUN.x,Math.sin(a)*r-SUN.z)<3)continue
    const m=this.mesh(new THREE.IcosahedronGeometry(size,1),stone,{paint:'plaster',ink:.032});m.position.set(Math.cos(a)*r,-.3,Math.sin(a)*r);m.rotation.set(rnd()*3,rnd()*3,rnd()*3);m.scale.y=.8;s.add(m);this.obstacles.push({x:m.position.x,z:m.position.z,r:size+.25})}
-  for(const [x,z,size] of [[-6.2,1.4,.55],[4.9,1.6,.42],[-2.4,7.0,.38]] as const){const m=this.mesh(new THREE.IcosahedronGeometry(size,1),stone,{paint:'plaster',ink:.032});m.scale.set(1.05,.85,.9);m.rotation.y=x;this.add(m,x,size*.42,z);const pal=this.mesh(new THREE.IcosahedronGeometry(size*.5,1),stone,{paint:'plaster',ink:.028});this.add(pal,x+size*.95,size*.2,z+size*.45);if(!winter){const moss=this.mesh(new THREE.SphereGeometry(size*.6,12,8),0xa9c65c,{paint:'leaf',ink:.018});moss.scale.set(1,.35,.8);this.add(moss,x-size*.15,size*1.12,z-size*.1)};if(winter){const cap=snowCap(size*.85);cap.scale.y=.75;this.add(cap,x,size*.7,z)}this.obstacles.push({x,z,r:size+.3})}
+  for(const [x,z,size] of ROCKS){const m=this.mesh(new THREE.IcosahedronGeometry(size,1),stone,{paint:'plaster',ink:.032});m.scale.set(1.05,.85,.9);m.rotation.y=x;this.add(m,x,size*.42,z);const pal=this.mesh(new THREE.IcosahedronGeometry(size*.5,1),stone,{paint:'plaster',ink:.028});this.add(pal,x+size*.95,size*.2,z+size*.45);if(!winter){const moss=this.mesh(new THREE.SphereGeometry(size*.6,12,8),0xa9c65c,{paint:'leaf',ink:.018});moss.scale.set(1,.35,.8);this.add(moss,x-size*.15,size*1.12,z-size*.1)};if(winter){const cap=snowCap(size*.85);cap.scale.y=.75;this.add(cap,x,size*.7,z)}this.obstacles.push({x,z,r:size+.3})}
   // Shells along the shore to pick up, and a little wooden jetty out into the sea
-  for(let i=0;i<9;i++){const a=.05+i*.68+rnd()*.3,r=islandR(a,R+.95),p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(!this.open(p,.1))continue
+  for(let i=0;i<13;i++){const a=.3+i*.47+rnd()*.3,r=islandR(a,R+.95),p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(!this.open(p,.1))continue
    const o=this.shell([0xffc6d0,0xfff0dc,0xffd9a8][i%3]),y=heightAt(p)+.02;o.rotation.y=rnd()*6;o.position.set(p.x,y,p.z);s.add(o);this.items.push({o,x:p.x,z:p.z,kind:'shell',y,floor:y,vy:0,gone:0})}
   {const a=JETTY.a,jetty=new THREE.Group(),wood=winter?0xcaa58a:0xd9a877
    for(let i=0;i<8;i++){const plank=this.mesh(new THREE.BoxGeometry(1.5,.12,.42),i%2?wood:0xcf9c6c,{paint:'wood',ink:.025});plank.position.set(0,.05,i*.48);jetty.add(plank)}
@@ -705,7 +749,7 @@ export class World extends Studio{
    const flag=this.mesh(new THREE.ConeGeometry(.07,.24,4),0xe2574c,{ink:.014});flag.rotation.x=-Math.PI/2;flag.position.set(0,2.24,-.02);b.add(flag)
    const d=R*jr+2.1,off=1.55;b.position.set(jx*d+jz*off,-.5,jz*d-jx*off);b.rotation.y=Math.atan2(jx,jz);s.add(b)}
   // Other islands, small and pale on the horizon, and gulls
-  for(const [x,z,k] of [[-17,-33,.8],[15,-36,.95],[34,-25,.6]] as const){const isle=new THREE.Group(),far=(m:THREE.Mesh,px:number,py:number,pz=0)=>{m.position.set(px,py,pz);m.castShadow=m.receiveShadow=false;isle.add(m)}
+  for(const [x,z,k] of [[-19,-38,.8],[14,-41,.95],[42,-30,.65]] as const){const isle=new THREE.Group(),far=(m:THREE.Mesh,px:number,py:number,pz=0)=>{m.position.set(px,py,pz);m.castShadow=m.receiveShadow=false;isle.add(m)}
    const hill=this.mesh(new THREE.SphereGeometry(3.2,24,10,0,Math.PI*2,0,Math.PI/2),winter?0xe9eef8:turf[1],{ink:.05});hill.scale.y=.5;far(hill,0,0);const bump=this.mesh(new THREE.SphereGeometry(1.9,20,10,0,Math.PI*2,0,Math.PI/2),winter?0xf6f8fd:turf[2],{ink:.05});far(bump,-.8,.7)
    const shore=this.mesh(new THREE.CylinderGeometry(3.5,3.8,.5,26),sand,{ink:.05});far(shore,0,-.15)
    for(const [tx,ty,tz] of [[1.2,1.7,.6],[2,1.2,.9],[-1.4,2.8,.3]] as const){const tr=this.mesh(new THREE.ConeGeometry(.5,1.3,9),winter?0x9db9a8:0x6da06a,{ink:.045});far(tr,tx,ty+.4,tz)}
@@ -715,18 +759,18 @@ export class World extends Studio{
   const walks=PATHS.flatMap(p=>new THREE.CatmullRomCurve3(p.map(([x,z])=>new THREE.Vector3(x,0,z))).getSpacedPoints(24)),onPath=(x:number,z:number)=>inGarden(x,z)||walks.some(w=>Math.hypot(w.x-x,w.z-z)<.75)
   if(!winter){
    const petals=[0xfffaf0,0xffd972,0xf59aa8,0xb9a4e0],byColour=petals.map(()=>[] as THREE.BufferGeometry[]),hearts:THREE.BufferGeometry[]=[],stems:THREE.BufferGeometry[]=[],tufts:THREE.BufferGeometry[]=[]
-   for(let i=0;i<(spring?80:autumn?18:44);i++){const a=rnd()*Math.PI*2,r=2+rnd()*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z})||heightAt({x,z})||onPath(x,z))continue
+   for(let i=0;i<(spring?150:autumn?36:90);i++){const a=rnd()*Math.PI*2,r=2+Math.sqrt(rnd())*(R-3.2),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z})||heightAt({x,z})||onPath(x,z))continue
     stems.push(new THREE.CylinderGeometry(.025,.025,.28,5).translate(x,.14,z))
     for(let k=0;k<5;k++){const pa=k/5*Math.PI*2;byColour[i%4].push(new THREE.SphereGeometry(.075,10,8).scale(1,.55,1).translate(x+Math.cos(pa)*.085,.3,z+Math.sin(pa)*.085))}
     hearts.push(new THREE.SphereGeometry(.055,10,8).translate(x,.32,z))}
-   for(let i=0;i<(small?150:230);i++){const a=rnd()*Math.PI*2,r=1+rnd()*(R-1.6),x=Math.cos(a)*r,z=Math.sin(a)*r;if(onPath(x,z)||onSteps({x,z})||!this.open({x,z}))continue
+   for(let i=0;i<(small?260:400);i++){const a=rnd()*Math.PI*2,r=1+Math.sqrt(rnd())*(R-1.8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(onPath(x,z)||onSteps({x,z})||!this.open({x,z}))continue
     const y=heightAt({x,z});for(const lean of [-.5,-.15,.2,.55])tufts.push(blade(new THREE.Vector3(x+lean*.16,y,z+rnd()*.04),new THREE.Vector3(lean,1,.1),new THREE.Vector3(lean*.4,1,.5),.2+rnd()*.12,.03))}
    // All of it leans in the wind and parts round whoever walks through
    const part=(list:THREE.BufferGeometry[],color:number,ink=.025)=>list.map(geo=>({geo,color,ink}))
    this.plants=meadow([...petals.flatMap((c,i)=>part(byColour[i],c)),...part(hearts,0xffc23d),...part(stems,turf[0],0),...part(tufts,tone(turf[0],.08).getHex(),.01)],heightAt);s.add(this.plants)
-   for(const [x,z] of [[-4.2,-2.6],[1.9,-3.1],[7.4,1.6]] as const){const b=new THREE.Group(),puffs=[[0,.36,0,.46],[.44,.28,.1,.35],[-.4,.27,.12,.33]] as const;for(const [dx,dy,dz,r] of puffs){const m=this.mesh(new THREE.IcosahedronGeometry(r*.96,3),tone(green,-.2).getHex(),{paint:'leaf'});m.position.set(dx,dy,dz);b.add(m)}foliage(b,puffs,1,autumn?0xb9a648:green);this.add(b,x,0,z);this.obstacles.push({x,z,r:.7})}
+   for(const [x,z] of [[-4.2,-2.6],[1.9,-3.1],[7.4,2.1],[-9.2,8.4],[8.7,-6.6],[13.9,-.9],[ISLET.x+3,ISLET.z+.4]] as const){const b=new THREE.Group(),puffs=[[0,.36,0,.46],[.44,.28,.1,.35],[-.4,.27,.12,.33]] as const;for(const [dx,dy,dz,r] of puffs){const m=this.mesh(new THREE.IcosahedronGeometry(r*.96,3),tone(green,-.2).getHex(),{paint:'leaf'});m.position.set(dx,dy,dz);b.add(m)}foliage(b,puffs,1,autumn?0xb9a648:green);this.add(b,x,0,z);this.obstacles.push({x,z,r:.7})}
   }else{
-   for(let i=0;i<16;i++){const a=rnd()*Math.PI*2,r=2+rnd()*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z},.3)||heightAt({x,z})||onPath(x,z))continue;const m=this.mesh(new THREE.SphereGeometry(.3+rnd()*.3,16,10,0,Math.PI*2,0,Math.PI/2),0xfbfcff,{ink:.022});m.scale.y=.42;this.add(m,x,0,z)}
+   for(let i=0;i<30;i++){const a=rnd()*Math.PI*2,r=2+Math.sqrt(rnd())*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z},.3)||heightAt({x,z})||onPath(x,z))continue;const m=this.mesh(new THREE.SphereGeometry(.3+rnd()*.3,16,10,0,Math.PI*2,0,Math.PI/2),0xfbfcff,{ink:.022});m.scale.y=.42;this.add(m,x,0,z)}
    for(const [x,z,col,size] of [[.95,-5.6,0xd9574b,.32],[-2,-5.7,0x6f9fd0,.26],[1.75,-6,0xf2c14e,.24]] as const){const p=new THREE.Group(),b=this.mesh(new THREE.BoxGeometry(size*2,size*1.6,size*2),col);b.position.y=size*.8;p.add(b);const rib=this.mesh(new THREE.BoxGeometry(size*2.05,size*1.65,size*.4),0xffffff);rib.position.y=size*.8;p.add(rib);p.rotation.y=rnd()*2;this.add(p,x,PLATEAU_TOP,z);this.obstacles.push({x,z,r:size+.25})}
    const sm=new THREE.Group(),body=this.mesh(new THREE.SphereGeometry(.55,20,14),0xffffff);body.position.y=.5;sm.add(body)
    const head=this.mesh(new THREE.SphereGeometry(.38,20,14),0xffffff);head.position.y=1.25;sm.add(head)
@@ -741,7 +785,7 @@ export class World extends Studio{
   if(autumn){
    // Pumpkins by the cottage and toadstools in the grass
    for(const [x,z,q] of [[3.95,-2.75,.34],[3.55,-2.35,.24],[-6.6,-3.2,.3]] as const){const p=new THREE.Group();for(let i=0;i<7;i++){const a=i/7*Math.PI*2,m=this.mesh(new THREE.SphereGeometry(q*.62,12,10),0xe58a3a,{ink:.02});m.scale.y=1.15;m.position.set(Math.cos(a)*q*.5,q*.62,Math.sin(a)*q*.5);p.add(m)}const st=this.mesh(new THREE.CylinderGeometry(.03,.05,.18,7),0x7d8a45);st.position.y=q*1.4;st.rotation.z=.3;p.add(st);this.add(p,x,0,z);this.obstacles.push({x,z,r:q+.3})}
-   for(let i=0;i<14;i++){const a=rnd()*Math.PI*2,r=2+rnd()*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z})||heightAt({x,z})||onPath(x,z))continue
+   for(let i=0;i<24;i++){const a=rnd()*Math.PI*2,r=2+Math.sqrt(rnd())*(R-3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!this.open({x,z})||heightAt({x,z})||onPath(x,z))continue
     const q=.7+rnd()*.5,st=this.mesh(new THREE.CylinderGeometry(.045*q,.06*q,.2*q,8),0xfff1dc,{ink:.014}),cap=this.mesh(new THREE.SphereGeometry(.14*q,14,8,0,Math.PI*2,0,Math.PI/2),0xd0533f,{ink:.016});this.add(st,x,.1*q,z);this.add(cap,x,.18*q,z)
     for(const [dx,dy,dz] of [[0,.13,.03],[.07,.09,.06],[-.07,.09,.05]] as const){const d=this.mesh(new THREE.SphereGeometry(.022*q,6,5),0xfff6e6,{ink:false,shadow:false});this.add(d,x+dx*q,(.18+dy)*q,z+dz*q)}}
   }
@@ -755,9 +799,10 @@ export class World extends Studio{
   this.prints=new THREE.InstancedMesh(new THREE.CircleGeometry(.125,12).rotateX(-Math.PI/2).scale(.85,1,1.35),bend(new THREE.MeshBasicMaterial({color:winter?(night?0x8090c4:0xaebadf):0xd9b684,transparent:true,opacity:.8,depthWrite:false})),34);this.prints.frustumCulled=false;this.prints.count=0;this.prints.renderOrder=1;s.add(this.prints)
   const dust=winter?0xd6e0f8:0xfff4dc
   this.gait.onStep=(foot,pace)=>{
+   if(this.swimming){this.puff(new THREE.Vector3(kono.at.x-Math.sin(kono.yaw)*.5,-.4,kono.at.z-Math.cos(kono.yaw)*.5),0xeaf7ff,(foot?1:-1)*Math.cos(kono.yaw)*.7,-(foot?1:-1)*Math.sin(kono.yaw)*.7);return}
    const {at,yaw}=kono,h=heightAt(at),side=foot?1:-1,x=at.x+Math.cos(yaw)*side*.2,z=at.z-Math.sin(yaw)*side*.2
    if(pace>.6&&foot)this.puff(new THREE.Vector3(x-Math.sin(yaw)*.2,h+.06,z-Math.cos(yaw)*.2),dust,-Math.sin(yaw)*.5,-Math.cos(yaw)*.5)
-   if(!onSteps(at)&&!onJetty(at)&&(winter||h<-.12)){this.trail.push({x,y:h+.022,z,yaw,at:performance.now()});if(this.trail.length>34)this.trail.shift()}
+   if(!onSteps(at)&&!onJetty(at)&&!onBridge(at)&&(winter||h<-.12)){this.trail.push({x,y:h+.022,z,yaw,at:performance.now()});if(this.trail.length>34)this.trail.shift()}
   }
   this.gait.onLand=()=>{for(let i=0;i<9;i++){const a=i/9*Math.PI*2;this.puff(new THREE.Vector3(kono.at.x+Math.sin(a)*.45,heightAt(kono.at)+.08,kono.at.z+Math.cos(a)*.45),dust,Math.sin(a)*1.900,Math.cos(a)*1.900)}this.o.onMoment('cast')}
 
@@ -808,14 +853,46 @@ export class World extends Studio{
   batch(kb,new Set([...eyes,...paws,...feet,kono.cup]),this.pool);for(const o of [...eyes,...paws,...feet,...this.items.map(i=>i.o),...this.koi.map(f=>f.o),this.boat,kono.cup])batch(o,new Set(),this.pool);for(const w of this.walkers)batch(w.body,eyes,this.pool)
   {const m=museumFigure(this.kit,!!glow,winter);this.add(m,HALL.x,PLATEAU_TOP,HALL.z);this.obstacles.push({x:HALL.x-.55,z:HALL.z+.05,r:.78},{x:HALL.x+.55,z:HALL.z+.05,r:.78});if(glow){const l=new THREE.PointLight(0xffd08a,1,4.5,1.8);l.position.set(HALL.x,PLATEAU_TOP+1.1,HALL.z+1.3);s.add(l)}}
   if(this.o.day)this.bunting()
+  this.further(!!glow,winter,autumn)
   if(!this.o.still&&(this.o.day==='lanterns'||this.o.day==='fireworks')&&glow)this.sky_=new Sky(s,this.o.day,this.o.calm)
   if(this.o.host){const h=this.o.host,g=this.buildKono(h.look,h.outfit,night);g.at={x:-1.5,z:2.6};g.yaw=.3;this.guestOf={k:g,gait:new Gait()};this.obstacles.push({...g.at,r:.45});if(!this.o.still)this.guestOf.gait.wave(performance.now()+2600)}
   this.ball=new Ball(this.kit,1.7,-.35,heightAt({x:1.7,z:-.35}));batch(this.ball.o,new Set(),this.pool);s.add(this.ball.o)
-  this.birds=new Birds(this.kit,s,()=>{for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2,r=2+Math.random()*7,p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(this.open(p,.5)&&!onSteps(p)&&!onJetty(p)&&!inGarden(p.x,p.z)&&Math.hypot(p.x-this.kono.at.x,p.z-this.kono.at.z)>2.5)return p}return null},heightAt,winter)
+  this.birds=new Birds(this.kit,s,()=>{for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2,r=2+Math.random()*7,p={x:this.kono.at.x*.8+Math.cos(a)*r,z:this.kono.at.z*.8+Math.sin(a)*r};if(this.open(p,.5)&&!onBridge(p,.3)&&!onSteps(p)&&!onJetty(p)&&!inGarden(p.x,p.z)&&Math.hypot(p.x-this.kono.at.x,p.z-this.kono.at.z)>2.5)return p}return null},heightAt,winter)
   for(const b of this.birds.all)batch(b.o,new Set(b.o.children.filter(c=>c.userData.wing!==undefined)),this.pool)
-  batch(s,new Set<THREE.Object3D>([k,...(this.guestOf?[this.guestOf.k.group]:[]),this.ball.o,...(this.sky_?this.sky_.parts:[]),...this.birds.all.map(b=>b.o),...(this.plants?[this.plants]:[]),this.arrow,this.bob,sea,this.boat,...this.flames,...this.gulls.map(g=>g.o),...this.sway.map(w=>w.o),...this.walkers.flatMap(w=>[w.body,w.tag,w.mark]),...this.items.map(i=>i.o),...this.flutter.map(f=>f.o),...this.smoke,...this.koi.map(f=>f.o)]),this.pool,12)
-  const note=this.bang('letter');this.living=new Living({scene:s,kit:this.kit,pool:this.pool,night,dark:!!glow,winter,still:this.o.still,today:this.o.today,open:(p,m)=>this.open(p,m),heightAt,mailbox:{x:8,z:-1.2},beach:(()=>{let h=3;for(const c of this.o.today)h=(h*31+c.charCodeAt(0))>>>0;const a=[.35,2.05,2.5,.62,1.72][h%5],r=islandR(a,R+.75);return {x:Math.cos(a)*r,z:Math.sin(a)*r}})(),flutter:this.o.day==='bugs',quiet:[HALL_DOOR,{x:DOOR.x-.35,z:DOOR.z+.7},{x:REST.x+1.2,z:REST.z},{x:7.2,z:-.6}],rocks:[[-6.2,1.4,.85],[4.9,1.6,.72],[-2.4,7,.68]].map(([x,z,r],i)=>({id:'rock-'+i,x,z,r})),sea:{x:jx*(R*jr+5.6),z:jz*(R*jr+5.6)},puff:(at,x,z)=>this.puff(at,winter?0xd6e0f8:0xd9b684,x,z)},note)
+  batch(s,new Set<THREE.Object3D>([k,...(this.guestOf?[this.guestOf.k.group]:[]),this.ball.o,...(this.sky_?this.sky_.parts:[]),...this.birds.all.map(b=>b.o),...(this.plants?[this.plants]:[]),this.arrow,this.bob,sea,this.boat,this.whale,...this.caps,...(this.beam?[this.beam]:[]),...this.flames,...this.gulls.map(g=>g.o),...this.sway.map(w=>w.o),...this.walkers.flatMap(w=>[w.body,w.tag,w.mark]),...this.items.map(i=>i.o),...this.flutter.map(f=>f.o),...this.smoke,...this.koi.map(f=>f.o)]),this.pool,12)
+  this.fun=new Play({scene:s,kit:this.kit,pool:this.pool,still:this.o.still,calm:this.o.calm,open:(p,m)=>this.open(p,m)&&!inGarden(p.x,p.z)&&!onJetty(p)&&!onBridge(p),heightAt,puff:(at,c,x,z)=>this.puff(at,c,x,z),found:i=>{this.joy=performance.now();this.o.onLife({kind:'glim',i})},caught:n=>this.o.onLife({kind:this.fun.mode,n,state:'on'}),over:n=>this.o.onLife({kind:this.fun.mode,n,state:'done'}),leaf:winter?0xc9d8cc:autumn?0xb9a648:green,seen:(by,left)=>{const w=this.walkers[by];this.gait.poke(.9);if(w){w.joy=performance.now();w.rest=1.6;w.to={...w.at}}if(left)this.o.onSay(w?.name??'',['Is that… KONO? Hello!','I see you!','Bushes don’t have feet, KONO!'][left%3]+' ('+(left===1?'One chance':left+' chances')+' left)');this.o.onMoment('miss')},bounced:n=>{this.gait.poke(.8);this.o.onMoment('kick');if(n>=3)this.o.onSay('',n===3?'Boing! Three in a row!':'Boing! '+n+' in a row!')}},!!this.o.host);this.fun.caps=this.caps
+  this.deep=new Deep(s,night,(at,c,x,z)=>this.puff(at,c,x,z));this.floatie=ringFigure(this.kit);batch(this.floatie,new Set(),this.pool);this.floatie.position.y=.27;this.floatie.visible=false;k.add(this.floatie)
+  if(winter)this.snowballs=new Snow({scene:s,kit:this.kit,pool:this.pool,still:this.o.still,open:(p,m)=>this.open(p,m)&&!onJetty(p)&&!onBridge(p)&&!onSteps(p),ashore,heightAt,puff:(at,c,x,z)=>this.puff(at,c,x,z),touched:()=>this.o.onSay('','It rolls! The further it goes, the bigger it gets. Make two, then push them together.'),small:()=>this.o.onSay('','Still a bit small for a snowman. Give them a longer roll.'),built:perfect=>{this.joy=performance.now();for(const w of this.walkers)w.joy=performance.now();this.o.onLife({kind:'snowman',perfect})}})
+  {const t=this.o.host?null:travellerFor(this.o.today);if(t)this.guestTraveller=t}
+  const note=this.bang('letter');this.living=new Living({scene:s,kit:this.kit,pool:this.pool,night,dark:!!glow,winter,still:this.o.still,today:this.o.today,open:(p,m)=>this.open(p,m),heightAt,mailbox:{x:8,z:-1.2},beach:(()=>{let h=3;for(const c of this.o.today)h=(h*31+c.charCodeAt(0))>>>0;const a=[.35,2.05,2.5,.62,1.72][h%5],r=islandR(a,R+.75);return {x:Math.cos(a)*r,z:Math.sin(a)*r}})(),flutter:this.o.day==='bugs',noBuild:p=>onBridge(p,.4)||Math.hypot(p.x-OAK.x-.7,p.z-OAK.z-2.1)<1||[...PADS,...GLIMS].some(q=>Math.hypot(p.x-q.x,p.z-q.z)<.9)||CAMPS.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.3),quiet:[HALL_DOOR,{x:LOOKOUT.x,z:LOOKOUT.z+.75},{x:DOOR.x-.35,z:DOOR.z+.7},{x:REST.x+1.2,z:REST.z},{x:7.2,z:-.6}],rocks:ROCKS.map(([x,z,q],i)=>({id:'rock-'+i,x,z,r:q+.3})),sea:{x:jx*(R*jr+5.6),z:jz*(R*jr+5.6)},puff:(at,x,z)=>this.puff(at,winter?0xd6e0f8:0xd9b684,x,z)},note)
   this.ring=new THREE.Mesh(new THREE.RingGeometry(.88,1.04,44).rotateX(-Math.PI/2),bend(new THREE.MeshBasicMaterial({color:0xffb52e,transparent:true,opacity:.95,depthWrite:false})));this.ring.visible=false;this.ring.renderOrder=2;s.add(this.ring)
+ }
+
+ private guestTraveller:ReturnType<typeof travellerFor>=null
+ /** Whoever's passing through, once it's known whether they've been helped today. */
+ private greetTraveller(done:boolean){
+  const t=this.guestTraveller;if(!t||this.visitor)return;this.guestTraveller=null
+  this.visitor=new Visitor({scene:this.scene,kit:this.kit,pool:this.pool,dark:!!SKY[this.o.phase].glow,still:this.o.still,today:this.o.today,open:(p,m)=>this.open(p,m)&&!onJetty(p)&&!onBridge(p)&&!onSteps(p),heightAt,puff:(at,c,x,z)=>this.puff(at,c,x,z),tag:n=>this.nameTag(n),mark:()=>this.bang(),
+   say:(who,line)=>this.o.onSay(who,line),got:n=>{this.joy=performance.now();this.o.onLife({kind:'fetched',n})},help:()=>this.o.onLife({kind:'helped'}),dance:()=>{this.dancing=0;this.dance(true);window.setTimeout(()=>{if(!this.stopped)this.o.onLife({kind:'helped'})},5400)}},t.who,t.camp,t.want.many,done)
+  this.obstacles.push({...this.visitor.at,r:this.visitor.r})
+ }
+ /** The places further out: the bridge and the lighthouse, the pine wood's clearing, the orchard, the beach. */
+ private further(dark:boolean,winter:boolean,autumn:boolean){
+  const kit=this.kit,put=(o:THREE.Object3D,x:number,z:number,turn=0,y=heightAt({x,z}))=>{o.rotation.y=turn;this.add(o,x,y,z);return o},solid=(x:number,z:number,r:number)=>this.obstacles.push({x,z,r})
+  put(bridgeFigure(kit,winter),Math.cos(BRIDGE.a)*BRIDGE.from,Math.sin(BRIDGE.a)*BRIDGE.from,-BRIDGE.a,0)
+  put(lighthouseFigure(kit,dark,winter),LIGHTHOUSE.x,LIGHTHOUSE.z);solid(LIGHTHOUSE.x,LIGHTHOUSE.z,1.4)
+  if(dark){const l=new THREE.PointLight(0xffdf9a,2.2,11,1.4);l.position.set(LIGHTHOUSE.x-.6,3.2,LIGHTHOUSE.z+1.8);this.scene.add(l);this.beam=beamFigure();this.beam.position.set(LIGHTHOUSE.x,4.34,LIGHTHOUSE.z);this.scene.add(this.beam)}
+  put(telescopeFigure(kit),LOOKOUT.x,LOOKOUT.z);solid(LOOKOUT.x,LOOKOUT.z,.32)
+  put(logFigure(kit,winter),WOOD.x-.5,WOOD.z-1.5,.25);solid(WOOD.x-.95,WOOD.z-1.4,.6);solid(WOOD.x-.05,WOOD.z-1.6,.6)
+  for(const [x,z,q,c] of [[-2.6,.5,.8,0xe58a5a],[-1.3,1.15,.65,0xd0533f],[2.2,-.8,.7,0xb9a4e0],[1.2,.95,.75,0xd0533f]] as const)put(toadstoolFigure(kit,q,winter?0xeef3ff:c,dark),WOOD.x+x,WOOD.z+z)
+  const caps=PADS.map((p,i)=>{const {g,cap}=padFigure(kit,[0xe2574c,0x8f7be0,0xf2a03c,0x5fa8d8,0xe86f9a][i],dark);batch(g,new Set([cap]),this.pool);batch(cap,new Set(),this.pool);put(g,p.x,p.z);return cap});this.caps=caps
+  put(startFigure(kit),START.x,START.z);solid(START.x,START.z,.22)
+  if(dark){const l=new THREE.PointLight(0xc9b0ff,1.3,5,1.6);l.position.set(WOOD.x,1,WOOD.z);this.scene.add(l)}
+  // The bough the swing hangs from
+  const bough=this.mesh(new THREE.CylinderGeometry(.09,.17,2.5,10),0xa87048,{paint:'wood'});bough.rotation.set(1.42,0,-.3);this.add(bough,OAK.x+.4,1.78,OAK.z+1.05);const arm=this.mesh(new THREE.CylinderGeometry(.075,.085,1.25,10),0xa87048,{paint:'wood'});arm.rotation.z=Math.PI/2;this.add(arm,OAK.x+.7,1.94,OAK.z+2.1)
+  for(const [x,z,t,c] of [[-.95,-1,.3,0xe2574c],[-1.75,.95,-.5,0xf7a57c]] as const){put(crateFigure(kit,winter?0xfbfcff:c),ORCHARD.x+x,ORCHARD.z+z,t);solid(ORCHARD.x+x,ORCHARD.z+z,.5)}
+  if(!winter&&!autumn){put(beachFigure(kit),SUN.x,SUN.z,.2);solid(SUN.x-1.05,SUN.z,.2);solid(SUN.x+1.75,SUN.z-.35,.6)}
+  this.whale=whaleFigure(kit);batch(this.whale,new Set(),this.pool);this.whale.visible=false;this.scene.add(this.whale)
  }
 
  /** "!": this friend could use a hand */
@@ -838,11 +915,14 @@ export class World extends Studio{
  }
 
  private open(p:Vec,margin=0){
-  if(onJetty(p))return true
-  if(!inside(p,SHORE)||!onSteps(p)&&inside(p,BANK)&&!inside(p,TERRACE))return false
+  if(onJetty(p)||onBridge(p))return true
+  if(!dry(p))return false
   if(this.living?.blocked(p,margin,this.lifting))return false
   return this.obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>o.r+margin)
  }
+ /** Water to swim in, clear of the rocks. */
+ private deepEnough(p:Vec,margin=0){return afloat(p)&&this.obstacles.every(o=>Math.hypot(p.x-o.x,p.z-o.z)>o.r*.8+margin)}
+ private now_dancing(){return performance.now()<this.dancing}
  private resize(){
   const el=this.o.canvas.parentElement??this.o.canvas,w=el.clientWidth||1,h=el.clientHeight||1
   this.renderer.setSize(w,h,false);this.room?.resize(w/h);this.camera.aspect=w/h
@@ -888,16 +968,19 @@ export class World extends Studio{
    const there=!!th&&(th.kind===go.want||(th.kind==='item'&&th.item===go.want)||(th.kind==='tree'&&th.tree===go.want)||((th.kind==='talk'||th.kind==='gift')&&th.w===go.want)||(th.kind==='life'&&(th.t.kind==='bug'?th.t.bug===go.want:th.t.kind==='plot'?'plot-'+th.t.i===go.want:th.t.kind==='dig'?'dig-'+th.t.i===go.want:th.t.kind==='wild'?th.t.wild===go.want:th.t.kind==='use'?'use-'+th.t.id===go.want:th.t.kind===go.want)))
    if(there){this.goal=null;this.act()}
    else if(d<=go.reach||go.left<0)this.goal=go.then??null
-   else{const way=Math.atan2(dx,dz),turn=[0,.45,.9,1.4,1.9,2.4].map(a=>way+a*go.side).find(a=>this.open({x:k.at.x+Math.sin(a)*.22,z:k.at.z+Math.cos(a)*.22}))
+   else{const way=Math.atan2(dx,dz),turn=[0,.45,.9,1.4,1.9,2.4].map(a=>way+a*go.side).find(a=>{const p={x:k.at.x+Math.sin(a)*.22,z:k.at.z+Math.cos(a)*.22};return this.open(p)||(this.swimming||this.edge>=.35)&&this.deepEnough(p)})
     if(turn===undefined)this.goal=null
     else{const v=Math.min(1,Math.max(.35,d/.5));pull={x:Math.sin(turn)*v,y:Math.cos(turn)*v}}}
   }
   const gait=this.gait
-  if(gait.falling(now))pull={x:0,y:0}
+  if(gait.falling(now)||now<this.diving)pull={x:0,y:0}
+  if(Math.hypot(pull.x,pull.y)>.15)this.dancing=0
   const len=Math.hypot(pull.x,pull.y),asked=len>.15,top=Math.max(1,len)
-  gait.push(dt,asked?pull.x/top:0,asked?pull.y/top:0,still)
+  gait.push(dt,asked?pull.x/top:0,asked?pull.y/top:0,still,this.swimming?2.9:this.fun.hidden?1.5:this.fun.up>.05?5.2:this.fun.sneaking?3.6:this.fun.running?4.8:undefined)
   if(gait.speed>0){
-   const x=gait.vx*dt,z=gait.vz*dt,tryAt=(p:Vec)=>this.open(p)&&(k.at=p,true)
+   const x=gait.vx*dt,z=gait.vz*dt,tryAt=(p:Vec)=>(this.open(p)||(this.swimming||this.edge>=.35||this.fun.up>.2)&&this.deepEnough(p))&&(k.at=p,true),ahead={x:k.at.x+x*2.5,z:k.at.z+z*2.5}
+   // The sea's no place to fall into by accident: push at it for a moment, or jump
+   if(!this.swimming){if(!this.open(ahead)&&this.deepEnough(ahead))this.edge=this.goal?Math.max(this.edge,.35):this.edge+dt;else if(!this.goal)this.edge=0}
    if(!(tryAt({x:k.at.x+x,z:k.at.z+z})||tryAt({x:k.at.x+x,z:k.at.z})||tryAt({x:k.at.x,z:k.at.z+z})))gait.stop()
   }
   if(asked&&this.seat)this.stand()
@@ -905,11 +988,20 @@ export class World extends Studio{
    gait.face(k,Math.atan2(pull.x,pull.y),dt,still)
    this.idle=0;if(this.resting){this.resting=false;for(const w of this.walkers){w.guest=false;w.rest=1+Math.random()*3}};if(this.line){this.line=null;this.o.onSay('','KONO wound the line back in.')}
   }else this.idle+=dt
-  const lift=heightAt(k.at);k.y+=(lift-k.y)*(still||first?1:Math.min(1,dt*14))
+  {const was=this.swimming;this.swimming=afloat(k.at);if(was!==this.swimming){this.edge=0;if(this.swimming){this.o.onMoment('cast');if(!still)gait.poke(.9)}for(let i=0;i<9;i++)this.puff(new THREE.Vector3(k.at.x,-.35,k.at.z),0xeaf7ff,Math.sin(i*.7)*2,Math.cos(i*.7)*2)}}
+  // Under it goes, down to where the bubbles come from, and up again with whoever it met
+  const under=now<this.diving?1-(this.diving-now)/DIVE_MS:-1;this.floatie.visible=this.swimming&&under<0
+  if(under>.62&&!this.dove){this.dove=true;const {s,d}=this.deep.nearest(k.at);if(d<1.35&&!this.guestOf){this.deep.met(s,k.at);this.o.onMoment('catch');this.o.onLife({kind:'met',...this.o.fishFor('deep')})}else{this.o.onMoment('miss');this.o.onSay('',this.guestOf?'KONO had a good look round, and left everyone in peace.':'Only bubbles here. Swim right over a shadow, then dive.')}}
+  const lift=this.swimming?-.78+(still?0:Math.sin(now/520)*.05)-(under>=0?Math.sin(Math.min(1,under)*Math.PI)*1.5:0):heightAt(k.at);k.y+=(lift-k.y)*(still||first?1:Math.min(1,dt*14))
   // A happy double hop with paws in the air when something goes well; looking about when nothing's happening
   const cheer=(now-this.joy)/1000,glad=this.joy>0&&cheer<.9
-  gait.pose(k,{now,dt,still,calm:this.o.calm,ground:k.y-(this.resting?.05:0)+this.perch(k,now),jump:glad&&!still?Math.abs(Math.sin(cheer/.9*Math.PI*2))*.42:0,glad:glad||!!this.trophy,seated:this.resting||!!this.seat,holds:this.resting?'cup':null,
-   look:still||this.idle<4||this.line||this.resting?0:Math.sin((this.idle-4)*.9)*Math.min(1,this.idle-4)*.45})
+  gait.pose(k,{now,dt,still,calm:this.o.calm,ground:k.y-(this.resting?.05:0)+this.perch(k,now),jump:this.fun.up||(this.now_dancing()&&!still?Math.abs(Math.sin(now/165))*(this.o.calm?.1:.24):0)||(glad&&!still?Math.abs(Math.sin(cheer/.9*Math.PI*2))*.42:0),glad:glad||!!this.trophy||this.now_dancing(),seated:this.resting||!!this.seat,holds:this.resting?'cup':null,
+   look:this.now_dancing()&&!still?Math.sin(now/330)*.75:still||this.idle<4||this.line||this.resting?0:Math.sin((this.idle-4)*.9)*Math.min(1,this.idle-4)*.45})
+  this.fun.frame(now,dt,{x:k.at.x,z:k.at.z,yaw:k.yaw},k.y,this.building||this.resting||!!this.seat||!!this.line||this.swimming||gait.falling(now))
+  k.group.visible=!this.fun.hidden;this.fun.moving=gait.speed>.25
+  if(this.fun.sneaking)this.fun.watch(now,dt,k.at,gait.speed,this.walkers.slice(0,2).map(w=>({x:w.at.x,z:w.at.z,yaw:w.body.rotation.y})))
+  this.deep.frame(now,still);this.visitor?.frame(now,k.at,this.building||this.fun.running||this.swimming);this.snowballs?.frame(now,dt,k.at,gait.vx,gait.vz,this.building||this.fun.running||this.fun.up>.3||this.swimming)
+  if(this.now_dancing()){const beat=Math.floor(now/520);if(beat!==this.danceStep){this.danceStep=beat;this.tune(k.at.x+Math.sin(beat*2)*.6,k.y+1.5,k.at.z);for(const w of this.walkers)if(w.follow&&w.follow>now&&beat%2)this.tune(w.at.x,heightAt(w.at)+1.5,w.at.z)}}
   this.play(now,dt,first)
   // Footprints fade by shrinking away
   this.trail=this.trail.filter(f=>now-f.at<6000);this.prints.count=this.trail.length
@@ -959,6 +1051,9 @@ export class World extends Studio{
     }else if(p.kind==='hum'&&!still&&now>p.next){p.next=now+780;this.tune(w.at.x+Math.sin(now)*.35,heightAt(w.at)+(w.body.userData.tall as number)*1.1,w.at.z)
     }else if(p.kind==='nap'&&!still&&now>p.next){p.next=now+1500;this.zed(w.at.x+.25,heightAt(w.at)+1.1,w.at.z)}
    }else if(now>w.talkUntil&&!w.hiding){
+    const along=!!w.follow&&w.follow>now&&!busy&&!this.now_dancing()&&!this.fun.running,seeks=this.fun.sneaking&&this.walkers.indexOf(w)<2
+    if(along){const g=Math.hypot(k.at.x-w.at.x,k.at.z-w.at.z),n=this.walkers.indexOf(w)%2?1:-1;w.rest=1.5;w.trip=9;if(g>1.9&&!this.swimming)w.to={x:k.at.x-Math.sin(k.yaw+n*.7)*1.15,z:k.at.z-Math.cos(k.yaw+n*.7)*1.15};else if(g<=1.9)w.to={...w.at}}
+    if(seeks&&Math.hypot(w.to.x-w.at.x,w.to.z-w.at.z)<.05&&w.rest<=0){for(let i=0;i<14;i++){const a=Math.random()*Math.PI*2,r=1.6+Math.random()*3.6,p={x:k.at.x+Math.cos(a)*r,z:k.at.z+Math.sin(a)*r};if(this.open(p,.4)&&!onJetty(p)&&!onBridge(p)&&!inGarden(p.x,p.z)){w.to=p;w.trip=8;break}}w.rest=.7+Math.random()*.7}
     const dx=w.to.x-w.at.x,dz=w.to.z-w.at.z,d=Math.hypot(dx,dz)
     if(d<.05){w.step=0;w.rest-=dt;if(w.guest){w.guest=false;w.joy=now;this.heart(w.at.x,w.at.z);w.body.rotation.y=Math.atan2(k.at.x-w.at.x,k.at.z-w.at.z)}if(w.rest<=0&&w.plan==='pond'){w.plan=undefined;w.rest=3;if(!busy&&Math.hypot(w.at.x-POND.x,w.at.z-POND.z)<3.4)w.pastime={kind:'pond',from:now,until:now+16000,edge:{...w.at},next:Math.atan2(w.at.z-POND.z,w.at.x-POND.x)}}
      else if(w.rest<=0&&w.plan==='seat'){w.plan=undefined;w.rest=2;const at=!busy&&!this.taken(w.seat!)&&this.living.seatAt(w.seat!,0);if(at&&Math.hypot(at.x-w.at.x,at.z-w.at.z)<1.9){w.pastime={kind:'sit',seat:w.seat,from:now,until:now+12000+Math.random()*9000,edge:{...w.at},next:0};this.living.riders.add(w.seat!);w.joy=now}}
@@ -969,7 +1064,7 @@ export class World extends Studio{
       if(way_.likes==='nap'){w.pastime={kind:'nap',from:now,until:now+9000+Math.random()*7000,edge:{...w.at},next:now+900};if(w.eyes)w.eyes.asleep=true}
       else{const edge={x:POND.x-2.35,z:POND.z-.5};if(this.open(edge)){w.to=edge;w.trip=16;w.plan='pond';w.rest=0}}
      }else if(w.rest<=0){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,r=Math.random()*(R-3),p={x:Math.cos(a)*r,z:Math.sin(a)*r};if(this.open(p,.4)&&!inGarden(p.x,p.z)&&Math.hypot(p.x-w.at.x,p.z-w.at.z)<6){w.to=p;w.trip=9;break}}w.rest=2+Math.random()*4}}
-    else if(!still){const st=Math.min(d,way_.pace*dt),way=Math.atan2(dx,dz)
+    else if(!still){const st=Math.min(d,(along?Math.max(3.1,way_.pace*1.4):seeks?1.25:way_.pace)*dt),way=Math.atan2(dx,dz)
      // Straight there, or round whatever is in the way (always the same way round, so it gets past)
      const turn=[0,.5,1,1.5,2].map(a=>way+a*w.side).find(a=>this.open({x:w.at.x+Math.sin(a)*Math.max(st,.12),z:w.at.z+Math.cos(a)*Math.max(st,.12)}))
      w.trip-=dt
@@ -977,7 +1072,7 @@ export class World extends Studio{
      else{w.at={x:w.at.x+Math.sin(turn)*st,z:w.at.z+Math.cos(turn)*st};let q=turn-w.body.rotation.y;q=Math.atan2(Math.sin(q),Math.cos(q));w.body.rotation.y+=q*Math.min(1,dt*8);w.step+=dt*way_.beat}}
    }
    const afloat=w.pastime?.kind==='pond',e_=afloat?(now-w.pastime!.from)/700:0,out_=afloat?(w.pastime!.until-now)/700:0
-   const sat=w.pastime?.kind==='sit'?this.living.seatAt(w.pastime.seat!,now/1000)?.up??0:0,up=heightAt(w.at)+sat+(afloat&&!still?(e_<1?Math.sin(e_*Math.PI)*.55:out_<1&&out_>0?Math.sin(out_*Math.PI)*.55:(this.o.season==='winter'?.06:-.19)+Math.sin(now/500)*.025):0);w.body.position.set(w.at.x,up+bounce+(still?0:Math.abs(Math.sin(w.step))*way_.hop),w.at.z);w.body.rotation.z=still?0:Math.sin(w.step)*way_.rock
+   const sat=w.pastime?.kind==='sit'?this.living.seatAt(w.pastime.seat!,now/1000)?.up??0:0,up=heightAt(w.at)+sat+(afloat&&!still?(e_<1?Math.sin(e_*Math.PI)*.55:out_<1&&out_>0?Math.sin(out_*Math.PI)*.55:(this.o.season==='winter'?.06:-.19)+Math.sin(now/500)*.025):0);w.body.position.set(w.at.x,up+bounce+(still?0:Math.abs(Math.sin(w.step))*way_.hop),w.at.z);w.body.rotation.z=still?0:Math.sin(w.step)*way_.rock;if(!still&&this.now_dancing()&&w.follow&&w.follow>now){w.body.position.y+=Math.abs(Math.sin(now/165+.4))*.2;w.body.rotation.z=Math.sin(now/330)*.2}
    w.tag.position.set(w.at.x,up+(w.body.userData.tall as number)*1.12+.42+bounce,w.at.z);w.tag.visible=!w.hiding;w.mark.position.set(w.at.x,up+(w.body.userData.tall as number)*1.12+.95+(still?0:Math.sin(now/300)*.06),w.at.z)
    const d=Math.hypot(w.at.x-k.at.x,w.at.z-k.at.z);if(w.hiding){if(d<1.5){near=w;nearD=0}}else if(d<nearD){nearD=d;near=w}
   }
@@ -994,27 +1089,43 @@ export class World extends Studio{
   else if((!thing||thing.kind==='tree')&&Math.hypot(k.at.x-HALL_DOOR.x,k.at.z-HALL_DOOR.z)<.95)thing={kind:'museum'}
   else if(!thing&&!this.guestOf&&Math.hypot(k.at.x-DOOR.x,k.at.z-DOOR.z)<1.15)thing={kind:'home'}
   else if(!thing&&Math.hypot(k.at.x-REST.x,k.at.z-REST.z)<1.75)thing={kind:'rest'}
+  else if(!thing&&Math.hypot(k.at.x-LOOKOUT.x,k.at.z-LOOKOUT.z)<1.3)thing={kind:'lookout'}
+  else if(!thing&&!this.guestOf&&Math.hypot(k.at.x-START.x,k.at.z-START.z)<1.25)thing={kind:'run'}
   else if(!thing&&this.o.season!=='winter'&&Math.hypot((k.at.x-POND.x)/POND.rx,(k.at.z-POND.z)/POND.rz)<1.85)thing={kind:'cast',where:'pond'}
   // Asked to go home or have a picnic: that's what happens there, whoever else is about
   const errand=this.goal?.want;if(!this.line&&!this.resting&&!this.seat&&(errand==='museum'&&Math.hypot(k.at.x-HALL_DOOR.x,k.at.z-HALL_DOOR.z)<.95||errand==='home'&&!this.guestOf&&Math.hypot(k.at.x-DOOR.x,k.at.z-DOOR.z)<1.15||errand==='rest'&&Math.hypot(k.at.x-REST.x,k.at.z-REST.z)<1.75))thing={kind:errand}
   if(this.guestOf&&(thing?.kind==='cast'||thing?.kind==='sail'))thing=null
-  if(this.building)thing=null
-  const label=!thing?(this.line?'Wait for a bite…':null):thing.kind==='item'?(thing.item.drift?'Catch the ':'Pick up the ')+thing.item.kind:thing.kind==='tree'?'Shake the tree':thing.kind==='found'?'Found you, '+thing.w.name+'!':thing.kind==='gift'?'Give '+thing.w.name+' '+aItem(thing.fruit):thing.kind==='home'?'Go inside':thing.kind==='museum'?'Visit the museum':thing.kind==='host'?'Say hi to '+this.o.host!.name+'’s KONO':thing.kind==='sail'?'Sail to the Lantern Isles':thing.kind==='rest'?(this.o.season==='winter'?'Sit by the fire':'Have a picnic'):thing.kind==='life'?(thing.t.kind==='cook'?'Cook something':life?.label??''):thing.kind==='cast'?(thing.where==='pond'?'Fish in the pond':'Cast a line'):thing.kind==='reel'?'Reel it in!':thing.kind==='stand'?'Get up':'Talk to '+thing.w.name
+  if(!this.building&&!this.fun.running&&!this.line&&!this.resting&&!this.seat&&this.visitor&&Math.hypot(k.at.x-this.visitor.at.x,k.at.z-this.visitor.at.z)<1.55&&thing?.kind!=='found')thing={kind:'guest'}
+  if(this.swimming)thing={kind:'dive'}
+  if(this.building||this.fun.running)thing=this.fun.sneaking&&!this.building?{kind:'disguise'}:null
+  const label=!thing?(this.line?'Wait for a bite…':null):thing.kind==='item'?(thing.item.drift?'Catch the ':'Pick up the ')+thing.item.kind:thing.kind==='tree'?'Shake the tree':thing.kind==='found'?'Found you, '+thing.w.name+'!':thing.kind==='gift'?'Give '+thing.w.name+' '+aItem(thing.fruit):thing.kind==='home'?'Go inside':thing.kind==='museum'?'Visit the museum':thing.kind==='host'?'Say hi to '+this.o.host!.name+'’s KONO':thing.kind==='sail'?'Sail to the Lantern Isles':thing.kind==='rest'?(this.o.season==='winter'?'Sit by the fire':'Have a picnic'):thing.kind==='life'?(thing.t.kind==='cook'?'Cook something':life?.label??''):thing.kind==='cast'?(thing.where==='pond'?'Fish in the pond':'Cast a line'):thing.kind==='reel'?'Reel it in!':thing.kind==='stand'?'Get up':thing.kind==='lookout'?'Look out to sea':thing.kind==='run'?'Start a sparkle run':thing.kind==='dive'?'Dive':thing.kind==='disguise'?(this.fun.hidden?'Stop being a bush':'Be a bush'):thing.kind==='guest'?this.visitor!.label:'Talk to '+thing.w.name
   this.thing=thing
   if(label!==this.nearLabel){this.nearLabel=label;this.o.onNear(label,!!thing)}
   // While KONO helps with a favor, a little arrow at its feet points to the nearest of what's left
   let aim:Vec|null=null,aimD=Infinity
   if(this.favor)for(const p of this.favor.kind==='seek'?this.walkers.filter(w=>w.hiding).map(w=>w.at):this.items.filter(i=>i.favor&&!i.gone)){const d=Math.hypot(p.x-k.at.x,p.z-k.at.z);if(d<aimD){aimD=d;aim=p}}
+  if(!aim&&!this.favor&&!this.fun.running){aim=this.swimming?this.deep.nearest(k.at).s:this.visitor?.aim(k.at)??null;if(aim)aimD=Math.hypot(aim.x-k.at.x,aim.z-k.at.z)}
+  if(this.fun.aim){aim=this.fun.aim;aimD=Math.hypot(aim.x-k.at.x,aim.z-k.at.z)}
   this.arrow.visible=!!aim&&aimD>1.6
-  if(aim){const a=Math.atan2(aim.x-k.at.x,aim.z-k.at.z),out=1.1+(still?0:Math.sin(now/220)*.07);this.arrow.position.set(k.at.x+Math.sin(a)*out,k.y+.12,k.at.z+Math.cos(a)*out);this.arrow.rotation.y=a}
+  if(aim){const a=Math.atan2(aim.x-k.at.x,aim.z-k.at.z),out=.45+(still?0:Math.sin(now/220)*.09);/* over its head, where its own fluff can't hide it */this.arrow.position.set(k.at.x+Math.sin(a)*out,k.y+this.fun.up+1.62,k.at.z+Math.cos(a)*out);this.arrow.scale.setScalar(1.7);this.arrow.rotation.y=a}
   // The camera follows KONO from above and behind; the world bends away from where it looks
-  const slim=this.camera.aspect<.8,want=new THREE.Vector3(k.at.x*.82,k.y*.7,k.at.z*.8+.6+Math.max(0,k.at.z-5)*(slim?.55:.2)+(this.line&&slim?1.6:0))
+  const slim=this.camera.aspect<.8,keep=(v:number,most:number)=>Math.max(-most,Math.min(most,v)),want=new THREE.Vector3(k.at.x-keep(k.at.x*.18,slim?1.4:2.2),k.y*.7,k.at.z-keep(k.at.z*.2,1.9)+.6+Math.min(7,Math.max(0,k.at.z-5))*(slim?.45:.12)+(this.line&&slim?1.6:0))
   if(still||first)this.focus.copy(want);else this.focus.lerp(want,1-Math.pow(.02,dt))
   const narrow=this.camera.aspect<.8
   // The visit opens close on KONO and eases back; pinch, wheel or +/- brings you nearer
   this.intro=still||this.o.calm?0:Math.max(0,this.intro-dt/1.6);const near_=(this.building?Math.max(1.12,this.zoom):this.zoom)*(1-.42*this.intro*this.intro)
-  this.camera.position.set(this.focus.x,this.focus.y+(narrow?15:11.5)*near_,this.focus.z+(narrow?15:14.5)*near_)
-  this.camera.lookAt(this.focus.x,this.focus.y+.4,this.focus.z-(narrow?5.5:1.6)*near_)
+  // (and from higher up when KONO is round the back, behind the hill)
+  const over=Math.min(1,Math.max(0,(-6.2-this.focus.z)/2.4))*(Math.abs(this.focus.x)<8?1:.4)*4
+  this.camera.position.set(this.focus.x,this.focus.y+(narrow?15:11.5)*near_+over,this.focus.z+(narrow?15:14.5)*near_)
+  // Through the telescope: the view lifts to the horizon until KONO moves or a while has passed
+  {if(asked)this.gaze=0;const on=this.gaze>0&&now-this.gaze<9000?1:0;this.out=still?on:this.out+(on-this.out)*(1-Math.pow(.12,dt));const u=this.out<.002?0:this.out*this.out*(3-2*this.out)
+   this.camera.position.y-=u*(narrow?8:6.2);this.camera.position.z-=u*3
+   this.camera.lookAt(this.focus.x,this.focus.y+.4+u*1.4,this.focus.z-(narrow?5.5:1.6)*near_-u*9)
+   const w=this.whale,e=(now-this.gaze)/1000-1.2;w.visible=this.gaze>0&&(still||e>0&&e<8);if(w.visible){const up=still?1:Math.sin(Math.min(1,e/8)*Math.PI);w.position.set(LOOKOUT.x-2.4+(still?0:e*.45),-2+up*1.75,LOOKOUT.z-12);w.rotation.z=still?0:Math.cos(Math.min(1,e/8)*Math.PI)*.35
+    if(!still&&up>.8&&Math.random()<dt*22)this.puff(new THREE.Vector3(w.position.x+.35,w.position.y+1.1,w.position.z),0xeaf7ff,(Math.random()-.5)*1.4,(Math.random()-.5)*.6)}
+   if(this.beam)this.beam.rotation.y=still?.5:now/2600}
+  // The sun's shadows keep to where the view is, in whole steps of the shadow map so that edges don't crawl
+  {const c=this.sun.shadow.camera,step=(c.right-c.left)/this.sun.shadow.mapSize.x*4,x=Math.round(this.focus.x/step)*step,z=Math.round(this.focus.z/step)*step;this.sun.target.position.set(x,0,z);this.sun.position.copy(this.sunAt).add(this.sun.target.position);this.sun.target.updateMatrixWorld()}
   // While the building drawer is up, the view slides up so KONO isn't behind it
   {const to=this.building?(narrow?.2:.1):0;this.lift=still?to:this.lift+(to-this.lift)*(1-Math.pow(.004,dt));const el=this.renderer.domElement,w=el.clientWidth,h=el.clientHeight
    if(this.lift>.002)this.camera.setViewOffset(w,h,0,Math.round(h*this.lift),w,h);else if(this.camera.view?.enabled)this.camera.clearViewOffset()}
