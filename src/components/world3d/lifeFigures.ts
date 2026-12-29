@@ -9,7 +9,7 @@ import {blade,tone} from './paint'
 type P=[number,number,number]
 type O=Parameters<Kit['mesh']>[2]
 const WOOD=0xc98842,DEEP=0xa9682f,STONE=0xd3c4b4,LEAF=0x7fae4a
-function tools(kit:Kit){
+export function tools(kit:Kit){
  const g=new THREE.Group()
  const put=(geo:THREE.BufferGeometry,c:number,p:P,o:O={},r?:P,s?:P)=>{const m=kit.mesh(geo,c,{ink:.018,...o});m.position.set(...p);if(r)m.rotation.set(...r);if(s)m.scale.set(...s);g.add(m);return m}
  return {g,put,

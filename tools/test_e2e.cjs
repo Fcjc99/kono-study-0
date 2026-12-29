@@ -3529,6 +3529,27 @@ test('The Lantern Isles: drawing with a finger: colors, undo, the pencil comes u
  await isles.getByRole('button',{name:'Journal'}).click();assert.equal(await isles.locator('.journal-grid .drawing path').count(),n)
  await page.reload();await go(page,'Sanctuary').catch(()=>undefined);await page.getByRole('button',{name:'Explore'}).click();await isles.getByRole('button',{name:'Journal'}).click();assert.equal(await isles.locator('.journal-grid .drawing path').count(),n,'still there after a reload');await context.close()
 })
+test('The Lantern Isles in the round: the chart and an isle are drawn in 3D with the buttons where things stand, a tap on the ground walks KONO there, and without 3D the painted isles are there instead',async()=>{
+ for(const flat of [false,true]){
+  const {context,page}=await freshPage({viewport:{width:900,height:700}}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
+  if(flat)await page.addInitScript(()=>{const real=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...a){return /webgl/.test(kind)&&this.classList.contains('isle-canvas')?null:real.call(this,kind,...a)}})
+  await page.clock.install({time:new Date('2026-05-05T15:00:00')});await page.clock.resume()
+  await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary');await page.getByRole('button',{name:'Explore'}).click()
+  const isles=page.getByRole('dialog',{name:'The Lantern Isles'}),drawn=()=>isles.locator('.veil.is-up').waitFor({state:'attached',timeout:60000}),middle=async l=>{const b=await l.boundingBox();return {x:b.x+b.width/2,y:b.y+b.height}}
+  await isles.locator('.talk').getByRole('button',{name:'Not now'}).click()
+  const cove=isles.getByRole('button',{name:'Sail to Sandy Cove'}).first()
+  if(flat){await isles.locator('.chart-sea>img').waitFor();await isles.locator('.chart-boat').waitFor()}
+  else{await drawn();await page.waitForFunction(()=>document.querySelector('.chart-isle.is-beach').style.transform);const b=await middle(cove);assert.ok(b.x>20&&b.x<450&&b.y>100&&b.y<600,'the cove’s button is over the cove: '+JSON.stringify(b))}
+  await cove.click();await isles.locator('.stage').waitFor({timeout:15000})
+  const lamp=isles.getByRole('button',{name:'The old lantern'})
+  if(flat){await isles.locator('.ground img').first().waitFor();await lamp.locator('img').waitFor();await context.close();continue}
+  await isles.locator('.stage .veil.is-up').waitFor({state:'attached',timeout:60000});await page.waitForFunction(()=>document.querySelector('.stage .post').style.transform)
+  assert.equal(await isles.locator('.ground img').count(),0,'nothing painted is loaded');const was=await middle(lamp)
+  // KONO is near the middle; a tap to the right of it, and the view goes along, so the lantern slides left.
+  await page.mouse.click(620,430);await page.waitForFunction(x=>{const b=document.querySelector('.stage .post').getBoundingClientRect();return b.x+b.width/2<x-25},was.x,{timeout:30000})
+  await context.close()
+ }
+})
 test('Decorations stand on the island with everyone else: the game draws them, Decorate shows them to move, and tapping the house still goes in',async()=>{
  const {context,page}=await freshPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
  const d=cloud.users.alice.plan.data,pid=d.activeProfileId,put=(id,assetId,x,y,scale,o={})=>({id,assetId,x,y,rotation:0,scale,skewX:0,flipX:false,...o})
