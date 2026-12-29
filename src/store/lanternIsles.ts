@@ -118,6 +118,8 @@ export const CRITTERS:Critter[]=[
  {id:'mouse',isle:'snow',name:'Mouse',when:'evening',shy:3,note:'Mice sing to each other in notes too high for people to hear.'},
  {id:'winter-moth',isle:'snow',name:'Winter moth',when:'evening',fly:true,shy:1,note:'Winter moths fly on nights cold enough to keep other insects still.'},
 ]
+/** Its picture on cards and in the journal, drawn from the 3D figure (tools/draw_isle_pictures.cjs). */
+export const picture=(name:string)=>'/garden/isles/3d/'+name+'.webp'
 export const artSrc=(name:string)=>'/garden/isles/'+name+'.webp'
 const hash=(text:string)=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 /** The same shuffle on every device for the same words. */

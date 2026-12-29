@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import Drawing from './Drawing'
 import type {Art} from './strokes'
-import {CRITTERS,ISLES,LAST_PAGE,artSrc,clue,isOpen,type IsleId,type Progress} from '../../store/lanternIsles'
+import {CRITTERS,ISLES,LAST_PAGE,picture,clue,isOpen,type IsleId,type Progress} from '../../store/lanternIsles'
 
 const day=(iso:string)=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric'})
 /** KONO's field journal: a spread for each isle, with its animals (as you drew them, or a clue to where they are)
@@ -17,12 +17,12 @@ export default function Journal({done,arts,start,close}:{done:Progress;arts:Reco
   :<div className="journal-spread">
    <div className="journal-left">
     <ul className="journal-grid">{list.map(c=>{const at=done.drawn.get(c.id);return <li key={c.id}>{at
-     ?<button type="button" aria-pressed={pick===c.id} onClick={()=>setPick(p=>p===c.id?null:c.id)}>{arts[c.id]?<Drawing art={arts[c.id]}/>:<img src={artSrc(c.id)} alt=""/>}<b>{c.name}</b></button>
+     ?<button type="button" aria-pressed={pick===c.id} onClick={()=>setPick(p=>p===c.id?null:c.id)}>{arts[c.id]?<Drawing art={arts[c.id]}/>:<img src={picture(c.id)} alt=""/>}<b>{c.name}</b></button>
      :<div className="is-blank"><span aria-hidden="true">?</span><small>{clue(c).map((t,i)=>i?<em key={t}>{t}</em>:t)}</small></div>}</li>})}</ul>
    </div>
    <div className="journal-right">
     {big&&arts[big.id]&&<Drawing art={arts[big.id]} label={'Your drawing of the '+big.name.toLowerCase()}/>}
-    {big&&<article className="journal-note"><img src={artSrc(big.id)} alt=""/><div><h3>{big.name}</h3><p>{big.note}</p><small>Sketched {day(done.drawn.get(big.id)!)}</small></div></article>}
+    {big&&<article className="journal-note"><img src={picture(big.id)} alt=""/><div><h3>{big.name}</h3><p>{big.note}</p><small>Sketched {day(done.drawn.get(big.id)!)}</small></div></article>}
     <h3>Wren’s diary</h3>
     <ol className="diary">{got.map(g=><li key={g.n} className={g.at?'':'is-lost'}>{g.at?g.text:'A page is missing here.'}</li>)}</ol>
     {done.last&&<p className="diary is-last">{LAST_PAGE}</p>}
