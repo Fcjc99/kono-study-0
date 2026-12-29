@@ -1,3 +1,4 @@
+import type {Phase} from './world'
 import * as THREE from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type {Pooled} from './batch'
@@ -52,6 +53,14 @@ function ink(color:number,w:number,behind:number,pooled=false){
  }
  m.customProgramCacheKey=()=>'ink'+(pooled?'*':w)+':'+behind
  return m
+}
+
+/** The light of the island at each time of day */
+export const SKY:Record<Phase,{top:string;low:string;sun:number;sunI:number;hemi:number;fog:string;glow:number}>={
+ morning:{top:'#9fd0ff',low:'#fff0dc',sun:0xfff1dc,sunI:2.4,hemi:1.5,fog:'#f9e8d8',glow:0},
+ afternoon:{top:'#7cc2ff',low:'#e2f3ff',sun:0xfffaf0,sunI:2.7,hemi:1.6,fog:'#dcefff',glow:0},
+ evening:{top:'#6a6fc4',low:'#ffc59a',sun:0xffb27a,sunI:1.9,hemi:1.1,fog:'#f0b99c',glow:.7},
+ night:{top:'#141c4a',low:'#3a4690',sun:0xb8c8ff,sunI:1.05,hemi:.95,fog:'#28336f',glow:1},
 }
 
 export class Studio{

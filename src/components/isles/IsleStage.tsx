@@ -17,17 +17,20 @@ import type {Art} from './strokes'
 import Talk from './Talk'
 import Walker,{type WalkerHandle,type Way} from './Walker'
 import {ambience} from './islesSound'
+import Veil from './Veil'
+import type {IsleWorld} from '../world3d/isles3d'
 
 export type Carry={bag:Bag;day:string;taken:string[]}
 type Panel={kind:'talk';who:string;art?:string;text:ReactNode;diary?:boolean;actions?:{label:string;main?:boolean;onClick:()=>void}[];after?:()=>void}|{kind:'sketch';out:Out}|{kind:'lantern'}|{kind:'market'}|null
 const SPEED=.2,ASPECT=.75
 const still=()=>document.documentElement.dataset.motion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches
 const at=(q:Point,extra?:CSSProperties):CSSProperties=>({left:q.x*100+'%',top:q.y*100+'%',zIndex:Math.round(q.y*1000),...extra})
+const hopTo=(o:Out,hops:Record<string,number>)=>o.hops[(hops[o.critter.id]??0)%o.hops.length]
 const an=(word:string)=>(/^[aeiou]/i.test(word)?'an ':'a ')+word
 
 /** One isle, bigger than the screen: tap the ground (or use the arrow keys) and KONO walks there while the view
  * follows. Everything in it is a real button, so it can all be reached from a keyboard too. */
-export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,setCarry,coins,owned,neighbors,paint,outfit,sound,onEvent,onBuy,onArt,onMap,busy,escapeRef}:{
+export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,setCarry,coins,owned,neighbors,paint,outfit,sound,onEvent,onBuy,onArt,onMap,busy,escapeRef,flat,onFlat}:{
  isle:Isle;done:Progress;today:string;hour:Hour;light:Light;log:CareEvent[];tasks:{done:boolean;completedAt?:string}[]
  carry:Carry;setCarry:(next:(c:Carry)=>Carry)=>void
  coins:number;owned:Map<string,number>;neighbors:Friend[]
@@ -37,8 +40,11 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  busy:boolean
  /** Closes whatever card is open (Escape); false when there's nothing to close. */
  escapeRef:RefObject<(()=>boolean)|null>
+ /** The painted isle instead of the 3D one, for a device that can't show that. */
+ flat:boolean;onFlat:()=>void
 }){
  const stage=useRef<HTMLDivElement>(null),world=useRef<HTMLDivElement>(null),kono=useRef<HTMLDivElement>(null),edges=useRef<HTMLDivElement>(null),walker=useRef<WalkerHandle>(null)
+ const canvas=useRef<HTMLCanvasElement>(null),scene=useRef<IsleWorld|null>(null),[up,setUp]=useState(false)
  const [view,setView]=useState({w:0,h:0}),[panel,setPanel]=useState<Panel>(null),[mood,setMood]=useState<Mood>('calm')
  const [hops,setHops]=useState<Record<string,number>>({}),[gain,setGain]=useState<{key:number;art:string;text:string}|null>(null),[mark,setMark]=useState<{key:number;q:Point}|null>(null)
  const [dug,setDug]=useState(0),[lighting,setLighting]=useState(false),[shook,setShook]=useState<string|null>(null),[title,setTitle]=useState(true)
@@ -54,10 +60,14 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  useLayoutEffect(()=>{const el=stage.current!;const read=()=>setView({w:el.clientWidth,h:el.clientHeight});read();const o=new ResizeObserver(read);o.observe(el);return()=>o.disconnect()},[])
  const W=Math.round(Math.max(view.w*1.18,view.h*1.16/ASPECT,860)),H=Math.round(W*ASPECT),size=Math.round(Math.max(74,W*.07))
  const place=useRef({q:start,to:null as Point|null,then:null as (()=>void)|null,cx:0,cy:0,fresh:true,look:null as Point|null}),keys=useRef(new Set<string>()),pad=useRef(0)
- useEffect(()=>{pad.current=panel?.kind==='sketch'?Math.min(view.h*.56,view.w<700?470:360):panel?Math.min(230,view.h*.3):0;const s=place.current,o=panel?.kind==='sketch'?panel.out:null,q=o?.hops[(hops[o.critter.id]??0)%o.hops.length];s.look=q?{x:q.x*.6+s.q.x*.4,y:q.y*.6+s.q.y*.4}:null},[hops,panel,view.h,view.w])
+ useEffect(()=>{pad.current=panel?.kind==='sketch'?Math.min(view.h*.56,view.w<700?470:360):panel?Math.min(230,view.h*.3):0;const s=place.current,o=panel?.kind==='sketch'?panel.out:null,q=o?.hops[(hops[o.critter.id]??0)%o.hops.length];const w=flat?.6:.8;s.look=q?{x:q.x*w+s.q.x*(1-w),y:q.y*w+s.q.y*(1-w)}:null},[flat,hops,panel,view.h,view.w])
  useEffect(()=>{
   if(!view.w)return
-  let raf=0,before=performance.now();const s=place.current;s.fresh=true
+  let raf=0,before=performance.now(),drawn=0;const s=place.current;s.fresh=true
+  const edge=(b:HTMLElement,x:number,y:number)=>{
+   const off=x<-10||x>view.w+10||y<20||y>view.h+30;b.style.visibility=off?'visible':'hidden'
+   if(off){const ex=Math.min(view.w-34,Math.max(34,x)),ey=Math.min(view.h-120,Math.max(110,y));b.style.transform=`translate(${ex.toFixed(0)}px,${ey.toFixed(0)}px)`;b.style.setProperty('--turn',Math.atan2(y-ey,x-ex).toFixed(2)+'rad')}
+  }
   const frame=(t:number)=>{
    const dt=Math.min(.05,(t-before)/1000);before=t
    let dx=0,dy=0;const k=keys.current
@@ -72,21 +82,45 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
     walker.current?.walk(way)
     if(!k.size&&far-step<.0015){const then=s.then;s.to=null;s.then=null;walker.current?.walk(null);then?.()}
    }else walker.current?.walk(null)
+   const three=scene.current
+   if(three){
+    three.follow(s.q,s.look,pad.current);if(!document.hidden&&three.draw(t)){
+     if(++drawn===2)setUp(true)
+     for(const el of world.current?.children??[]){const b=el as HTMLElement,[kind,key]=(b.dataset.spot??'').split(':');if(!kind)continue;const p=three.spot(kind as Parameters<IsleWorld['spot']>[0],key,{x:Number(b.dataset.x),y:Number(b.dataset.y)}),to=`translate(${p.x.toFixed(0)}px,${p.y.toFixed(0)}px)`;if(b.style.transform!==to)b.style.transform=to;const tall=p.size.toFixed(0)+'px';if(b.style.getPropertyValue('--s')!==tall)b.style.setProperty('--s',tall)}
+     for(const el of edges.current?.children??[]){const b=el as HTMLElement,p=three.spot('being',b.dataset.key!,s.q);edge(b,p.x,p.y-p.size/2)}
+    }
+    raf=requestAnimationFrame(frame);return
+   }
    const px=s.q.x*W,py=s.q.y*H,see=s.look??s.q,gx=Math.min(W-view.w,Math.max(0,see.x*W-view.w/2)),gy=Math.min(H-view.h+pad.current,Math.max(0,see.y*H-size*.4-(view.h-pad.current)/2)),ease=s.fresh||still()?1:1-Math.exp(-dt*4.5)
    s.cx+=(gx-s.cx)*ease;s.cy+=(gy-s.cy)*ease;s.fresh=false
    if(world.current)world.current.style.transform=`translate3d(${-s.cx.toFixed(1)}px,${-s.cy.toFixed(1)}px,0)`
    if(kono.current){kono.current.style.transform=`translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;kono.current.style.zIndex=String(Math.round(s.q.y*1000)+1)}
    // Animals out of sight, not sketched yet: a pencil at the edge of the screen, on their side.
    for(const el of edges.current?.children??[]){
-    const b=el as HTMLElement,x=Number(b.dataset.x)*W-s.cx,y=Number(b.dataset.y)*H-size*.35-s.cy,off=x<-10||x>view.w+10||y<20||y>view.h+30
-    b.style.visibility=off?'visible':'hidden'
-    if(off){const ex=Math.min(view.w-34,Math.max(34,x)),ey=Math.min(view.h-120,Math.max(110,y));b.style.transform=`translate(${ex.toFixed(0)}px,${ey.toFixed(0)}px)`;b.style.setProperty('--turn',Math.atan2(y-ey,x-ex).toFixed(2)+'rad')}
+    const b=el as HTMLElement;edge(b,Number(b.dataset.x)*W-s.cx,Number(b.dataset.y)*H-size*.35-s.cy)
    }
    raf=requestAnimationFrame(frame)
   }
   raf=requestAnimationFrame(frame)
   return ()=>cancelAnimationFrame(raf)
  },[H,W,isle,size,view.h,view.w])
+ // The isle in the round. The figures are drawn there; the buttons over them stay the page's, moved along each frame.
+ const here=useRef({onFlat,lit,picks,buried,dug,view});useEffect(()=>{here.current={onFlat,lit,picks,buried,dug,view}})
+ const [cast]=useState(()=>({critters:out.map(o=>({id:o.critter.id,at:o.hops[0]})),friends:neighbors.map((f,i)=>({id:f.id,at:[isle.digs[1],isle.digs[0]][i]}))}))
+ useEffect(()=>{
+  if(flat)return
+  let gone=false
+  void import('../world3d/isles3d').then(({IsleWorld})=>{
+   if(gone)return
+   const n=here.current,w=new IsleWorld({canvas:canvas.current!,isle,light,still:still(),look:paint,outfit,...cast,month:new Date().getMonth()});w.lay(n.picks,n.buried&&{at:n.buried.at,dug:n.dug});w.light(n.lit);w.resize(n.view.w,n.view.h);scene.current=w
+  }).catch(()=>{if(!gone)here.current.onFlat()})
+  return ()=>{gone=true;scene.current?.dispose();scene.current=null}
+ },[cast,flat,isle,light,outfit,paint])
+ useEffect(()=>scene.current?.resize(view.w,view.h),[view])
+ useEffect(()=>scene.current?.lay(picks,buried&&{at:buried.at,dug}),[buried,dug,picks])
+ useEffect(()=>scene.current?.light(lit||lighting,lighting),[lighting,lit])
+ useEffect(()=>scene.current?.mind(Object.fromEntries(out.map(o=>[o.critter.id,hopTo(o,hops)])),panel?.kind==='sketch'?panel.out.critter.id:null,mood),[hops,mood,out,panel])
+ const pose=(name:string)=>{walker.current?.pose(name);if(name==='excited'||name==='happy')scene.current?.rejoice()}
  const walk=useCallback((q:Point,then?:()=>void)=>{const s=place.current;s.to=standAt(isle,q);s.then=then??null;walker.current?.pose(null)},[isle])
  /** Walks up beside something, then does it. */
  const visit=(q:Point,then:()=>void,gap=.072)=>{setPanel(null);const from=place.current.q;walk({x:q.x+(from.x<q.x?-gap:gap),y:q.y+.012},then)}
@@ -105,27 +139,28 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  const add=(m:Material,n:number,key?:string)=>setCarry(c=>({...c,bag:{...c.bag,[m]:Math.min(99,(c.bag[m]??0)+n)},taken:key?[...c.taken,key]:c.taken}))
  const talk=(who:string,text:ReactNode,more:Partial<Extract<Panel,{kind:'talk'}>>={})=>{gameSound('place',sound);setPanel({kind:'talk',who,text,...more})}
  const ground=(e:MouseEvent<HTMLDivElement>)=>{
-  const r=e.currentTarget.getBoundingClientRect(),q=standAt(isle,{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})
+  const r=e.currentTarget.getBoundingClientRect(),three=scene.current,spot=three?three.tapped(e.clientX-r.left,e.clientY-r.top):null;if(three&&!spot)return
+  const q=standAt(isle,spot??{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})
   if(panel?.kind==='sketch')return
   setPanel(null);setMark({key:++count.current,q});walk(q)
  }
  const take=(q:(typeof picks)[number])=>{add(q.material,1,isle.id+q.key);pop(artSrc('m-'+q.material),'+1 '+MATERIAL_NAMES[q.material][0])}
- const meet=(o:Out)=>{walker.current?.pose('question');setMood('calm');setPanel({kind:'sketch',out:o})}
+ const meet=(o:Out)=>{pose('question');setMood('calm');setPanel({kind:'sketch',out:o})}
  const drew=(o:Out,art:Art|null)=>{
-  const fresh=!done.drawn.has(o.critter.id);if(fresh)onEvent(sketchEvent(o.critter,new Date()));walker.current?.pose('excited')
+  const fresh=!done.drawn.has(o.critter.id);if(fresh)onEvent(sketchEvent(o.critter,new Date()));pose('excited')
   if(art)onArt(o.critter.id,art)
   talk(o.critter.name,<>{art&&<Drawing art={art} label={'Your drawing of the '+o.critter.name.toLowerCase()}/>}<p>{o.critter.note}</p><p className="talk-small">{art?(fresh?'Your drawing is in the field journal now.':'Your new drawing is in the field journal.'):fresh?'It’s in the field journal now.':'Another lovely one for the journal.'}</p></>,{art:artSrc(o.critter.id)})
  }
  const poke=(id:string)=>{
-  const c=isle.curios.find(x=>x.id===id)!;setShook(id);window.setTimeout(()=>setShook(null),600)
-  if(page?.curio===id){onEvent(pageEvent(isle.id,page.n,new Date()));haptic('success');walker.current?.pose('read');talk('A page from Wren’s diary',<p>{isle.pages[page.n-1]}</p>,{art:artSrc('page'),diary:true});return}
+  const c=isle.curios.find(x=>x.id===id)!;setShook(id);scene.current?.shake(id);window.setTimeout(()=>setShook(null),600)
+  if(page?.curio===id){onEvent(pageEvent(isle.id,page.n,new Date()));haptic('success');pose('read');talk('A page from Wren’s diary',<p>{isle.pages[page.n-1]}</p>,{art:artSrc('page'),diary:true});return}
   const key=isle.id+'-'+id,first=!carry.taken.includes(key),m=isle.materials[c.id.length%2]
   if(first)add(m,1,key)
   talk(c.name[0].toUpperCase()+c.name.slice(1),<><p>{c.lines[first?0:1]}</p>{first&&<p className="talk-small">KONO found {an(MATERIAL_NAMES[m][0])} there.</p>}</>,{art:first?artSrc('m-'+m):undefined})
  }
  const dig=()=>{
   if(!buried)return
-  haptic('tap');gameSound('place',sound);walker.current?.pose('happy')
+  haptic('tap');gameSound('place',sound);pose('happy')
   if(dug<2){setDug(dug+1);return}
   onEvent(lookEvent(isle.id,today,buried.find.id,new Date()));haptic('success');gameSound('big',sound)
   talk('Buried treasure',<p>KONO dug up {an(buried.find.name.toLowerCase())}! It’s in Decorate, under Finds.</p>,{art:findSrc(buried.find.id)})
@@ -142,35 +177,35 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  const light_=()=>{
   const cost:Bag={[isle.materials[0]]:isle.needs.first,[isle.materials[1]]:isle.needs.second},left=spend(carry.bag,cost)
   if(!left||!ready(needs))return
-  setCarry(c=>({...c,bag:spend(c.bag,cost)??c.bag}));setPanel(null);setLighting(true);walker.current?.pose('excited');haptic('success');gameSound('start',sound)
+  setCarry(c=>({...c,bag:spend(c.bag,cost)??c.bag}));setPanel(null);setLighting(true);pose('excited');haptic('success');gameSound('start',sound)
   onEvent(litEvent(isle.id,new Date()))
   window.setTimeout(()=>gameSound('win',sound),still()?0:900)
   window.setTimeout(()=>{setLighting(false);talk('The lantern is lit',<p>{isle.after}</p>,{art:artSrc('lantern-lit'),actions:[{label:'Look at the map',main:true,onClick:onMap}]})},still()?300:3600)
  }
  const shut=()=>{const after=panel?.kind==='talk'?panel.after:undefined;setPanel(null);setMood('calm');walker.current?.pose(null);after?.();stage.current?.focus({preventScroll:true})}
  useLayoutEffect(()=>{escapeRef.current=()=>{if(!panel)return false;shut();return true};return()=>{escapeRef.current=null}})
- const hopTo=(o:Out)=>o.hops[(hops[o.critter.id]??0)%o.hops.length]
  const tip=nextUp(isle,done,needs,out,!!page),dark=light==='night'?1:light==='day'?0:.55
- return <div className={'stage is-'+isle.id+' light-'+light+(lit||lighting?' has-light':'')+(lighting?' is-lighting':'')+(panel?' has-panel':'')} ref={stage} tabIndex={-1}>
-  <div className="world" ref={world} onFocus={e=>{const b=e.target;if(!panel&&b instanceof HTMLButtonElement&&b.matches(':focus-visible'))place.current.look={x:parseFloat(b.style.left)/100,y:parseFloat(b.style.top)/100}}} style={{width:W,height:H,visibility:view.w?'visible':'hidden',['--w' as string]:W+'px',['--lx' as string]:isle.lantern.x*100+'%',['--ly' as string]:(isle.lantern.y-.09)*100+'%'}}>
-   <div className="ground" onClick={ground}><img src={'/garden/world/land-'+isle.id+'.webp'} alt="" draggable={false}/><img src={'/garden/world/land-'+isle.id+'.webp'} alt="" draggable={false}/></div>
-   {mark&&<i key={mark.key} className="mark" style={at(mark.q)}/>}
-   {isle.curios.map(c=><button type="button" key={c.id} className={'curio'+(shook===c.id?' is-shook':'')+(page?.curio===c.id?' has-page':'')+(carry.taken.includes(isle.id+'-'+c.id)&&page?.curio!==c.id?' is-seen':'')} style={at(c.at)} aria-label={'Look at '+c.name} onClick={()=>visit(c.at,()=>poke(c.id),0)}><i/></button>)}
-   {picks.map(q=><button type="button" key={q.key} className="pick" style={at(q.at)} aria-label={'Pick up the '+MATERIAL_NAMES[q.material][0]} onClick={()=>visit(q.at,()=>take(q),0)}><img src={artSrc('m-'+q.material)} alt=""/></button>)}
-   {buried&&<button type="button" className="pick is-dig" style={at(buried.at)} aria-label={dug?'Keep digging':'Dig here'} onClick={()=>visit(buried.at,dig,.045)}><img src={artSrc('dig')} alt="" style={{scale:String(1+dug*.35)}}/></button>}
-   <button type="button" className="post" style={at(isle.lantern)} aria-label={lit?'The lantern, lit':'The old lantern'} onClick={()=>visit(isle.lantern,()=>lit?talk('The lantern',<p>It hums a little when you stand close. Warm, like a kettle.</p>,{art:artSrc('lantern-lit')}):setPanel({kind:'lantern'}),.07)}><img src={artSrc(lit||lighting?'lantern-lit':'lantern-out')} alt=""/>{!lit&&!lighting&&ready(needs)&&<b aria-hidden="true">!</b>}</button>
-   <button type="button" className="stall" style={at(isle.stall)} aria-label="The stall" onClick={()=>visit(isle.stall,()=>setPanel({kind:'market'}),0)}/>
-   <button type="button" className="being is-keeper" style={at(isle.keeper.at)} aria-label={'Talk to '+isle.keeper.name} onClick={()=>visit(isle.keeper.at,keeper)}><img src={artSrc(isle.keeper.id)} alt=""/><small>{isle.keeper.name}</small></button>
-   {neighbors.map((f,i)=>{const q=[isle.digs[1],isle.digs[0]][i];return <button type="button" key={f.id} className="being is-friend" style={at(q)} aria-label={'Talk to '+f.name} onClick={()=>visit(q,()=>greet(f))}><img src={friendSrc(f.id)} alt=""/><small>{f.name.split(' ')[0]}</small></button>})}
-   {out.map((o,i)=>{const on=panel?.kind==='sketch'&&panel.out===o,q=hopTo(o);return <button type="button" key={o.critter.id} className={'critter is-'+o.critter.id+(o.critter.water?' is-water':'')+(o.critter.fly?' is-fly':'')+(on?' is-'+mood:'')} style={at(q,{animationDelay:i*-.7+'s'})} aria-label={(done.drawn.has(o.critter.id)?'Sketch the '+o.critter.name.toLowerCase()+' again':'Sketch the '+o.critter.name.toLowerCase())} onClick={()=>visit(q,()=>meet(o),.1)}>
-    <img src={artSrc(o.critter.id)} alt=""/>{on&&mood!=='calm'?<b className="critter-mind" aria-hidden="true">{mood==='ears'?'?':'!'}</b>:!on&&!done.drawn.has(o.critter.id)&&<b className="critter-new" aria-hidden="true"><img src={artSrc('pencil')} alt=""/></b>}
+ return <div className={'stage is-'+isle.id+' light-'+light+(lit||lighting?' has-light':'')+(lighting?' is-lighting':'')+(panel?' has-panel':'')+(flat?'':' is-3d')} ref={stage} tabIndex={-1}>
+  {!flat&&<><canvas ref={canvas} className="isle-canvas" aria-hidden="true"/><Veil up={up} paint={paint}/></>}
+  <div className="world" ref={world} onFocus={e=>{const b=e.target;if(!panel&&b instanceof HTMLButtonElement&&b.matches(':focus-visible'))place.current.look={x:parseFloat(b.style.left)/100,y:parseFloat(b.style.top)/100}}} style={{width:flat?W:'100%',height:flat?H:'100%',visibility:view.w?'visible':'hidden',['--w' as string]:W+'px',['--lx' as string]:isle.lantern.x*100+'%',['--ly' as string]:(isle.lantern.y-.09)*100+'%'}}>
+   <div className="ground" onClick={ground}>{flat&&<><img src={'/garden/world/land-'+isle.id+'.webp'} alt="" draggable={false}/><img src={'/garden/world/land-'+isle.id+'.webp'} alt="" draggable={false}/></>}</div>
+   {mark&&<i key={mark.key} className="mark" data-spot="dig:mark" data-x={mark.q.x} data-y={mark.q.y} style={at(mark.q)}/>}
+   {isle.curios.map(c=><button type="button" key={c.id} data-spot={'curio:'+c.id} data-x={c.at.x} data-y={c.at.y} className={'curio'+(shook===c.id?' is-shook':'')+(page?.curio===c.id?' has-page':'')+(carry.taken.includes(isle.id+'-'+c.id)&&page?.curio!==c.id?' is-seen':'')} style={at(c.at)} aria-label={'Look at '+c.name} onClick={()=>visit(c.at,()=>poke(c.id),0)}><i/></button>)}
+   {picks.map(q=><button type="button" key={q.key} data-spot="pick" data-x={q.at.x} data-y={q.at.y} className="pick" style={at(q.at)} aria-label={'Pick up the '+MATERIAL_NAMES[q.material][0]} onClick={()=>visit(q.at,()=>take(q),0)}>{flat&&<img src={artSrc('m-'+q.material)} alt=""/>}</button>)}
+   {buried&&<button type="button" data-spot="dig" data-x={buried.at.x} data-y={buried.at.y} className="pick is-dig" style={at(buried.at)} aria-label={dug?'Keep digging':'Dig here'} onClick={()=>visit(buried.at,dig,.045)}>{flat&&<img src={artSrc('dig')} alt="" style={{scale:String(1+dug*.35)}}/>}</button>}
+   <button type="button" data-spot="lamp" data-x={isle.lantern.x} data-y={isle.lantern.y} className="post" style={at(isle.lantern)} aria-label={lit?'The lantern, lit':'The old lantern'} onClick={()=>visit(isle.lantern,()=>lit?talk('The lantern',<p>It hums a little when you stand close. Warm, like a kettle.</p>,{art:artSrc('lantern-lit')}):setPanel({kind:'lantern'}),.07)}>{flat&&<img src={artSrc(lit||lighting?'lantern-lit':'lantern-out')} alt=""/>}{!lit&&!lighting&&ready(needs)&&<b aria-hidden="true">!</b>}</button>
+   <button type="button" data-spot="stall" data-x={isle.stall.x} data-y={isle.stall.y} className="stall" style={at(isle.stall)} aria-label="The stall" onClick={()=>visit(isle.stall,()=>setPanel({kind:'market'}),0)}/>
+   <button type="button" data-spot="being:keeper" className="being is-keeper" style={at(isle.keeper.at)} aria-label={'Talk to '+isle.keeper.name} onClick={()=>visit(isle.keeper.at,keeper)}>{flat&&<img src={artSrc(isle.keeper.id)} alt=""/>}<small>{isle.keeper.name}</small></button>
+   {neighbors.map((f,i)=>{const q=[isle.digs[1],isle.digs[0]][i];return <button type="button" key={f.id} data-spot={'being:friend-'+f.id} className="being is-friend" style={at(q)} aria-label={'Talk to '+f.name} onClick={()=>visit(q,()=>greet(f))}>{flat&&<img src={friendSrc(f.id)} alt=""/>}<small>{f.name.split(' ')[0]}</small></button>})}
+   {out.map((o,i)=>{const on=panel?.kind==='sketch'&&panel.out===o,q=hopTo(o,hops);return <button type="button" key={o.critter.id} data-spot={'being:'+o.critter.id} className={'critter is-'+o.critter.id+(o.critter.water?' is-water':'')+(o.critter.fly?' is-fly':'')+(on?' is-'+mood:'')} style={at(q,{animationDelay:i*-.7+'s'})} aria-label={(done.drawn.has(o.critter.id)?'Sketch the '+o.critter.name.toLowerCase()+' again':'Sketch the '+o.critter.name.toLowerCase())} onClick={()=>visit(q,()=>meet(o),.1)}>
+    {flat&&<img src={artSrc(o.critter.id)} alt=""/>}{on&&mood!=='calm'?<b className="critter-mind" aria-hidden="true">{mood==='ears'?'?':'!'}</b>:!on&&!done.drawn.has(o.critter.id)&&<b className="critter-new" aria-hidden="true"><img src={artSrc('pencil')} alt=""/></b>}
    </button>})}
-   <div className="kono" ref={kono}><Walker ref={walker} paint={paint} outfit={outfit} size={size}/>{gain&&<span key={gain.key} className="gain" role="status"><img src={gain.art} alt=""/>{gain.text}</span>}</div>
-   <div className="shade" style={{opacity:lighting?1:dark}} aria-hidden="true"/>
+   <div className="kono" data-spot="kono" ref={kono}>{flat&&<Walker ref={walker} paint={paint} outfit={outfit} size={size}/>}{gain&&<span key={gain.key} className="gain" role="status"><img src={gain.art} alt=""/>{gain.text}</span>}</div>
+   {flat&&<><div className="shade" style={{opacity:lighting?1:dark}} aria-hidden="true"/>
    {(lit||lighting)&&<div className="halo" style={{left:isle.lantern.x*100+'%',top:(isle.lantern.y-.11)*100+'%'}} aria-hidden="true"/>}
-   <div className="air" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{left:(i*37%100)+'%',top:(i*53%90)+'%',animationDelay:-i*1.3+'s',animationDuration:7+i%5*1.6+'s'}}/>)}</div>
+   <div className="air" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{left:(i*37%100)+'%',top:(i*53%90)+'%',animationDelay:-i*1.3+'s',animationDuration:7+i%5*1.6+'s'}}/>)}</div></>}
   </div>
-  {!panel&&!lighting&&<div className="edges" ref={edges}>{out.filter(o=>!done.drawn.has(o.critter.id)).map(o=>{const q=hopTo(o);return <button type="button" key={o.critter.id} tabIndex={-1} aria-hidden="true" data-x={q.x} data-y={q.y} onClick={()=>visit(q,()=>meet(o),.1)}><img src={artSrc('pencil')} alt=""/></button>})}</div>}
+  {!panel&&!lighting&&<div className="edges" ref={edges}>{out.filter(o=>!done.drawn.has(o.critter.id)).map(o=>{const q=hopTo(o,hops);return <button type="button" key={o.critter.id} tabIndex={-1} aria-hidden="true" data-key={o.critter.id} data-x={q.x} data-y={q.y} onClick={()=>visit(q,()=>meet(o),.1)}><img src={artSrc('pencil')} alt=""/></button>})}</div>}
   {title&&<div className="isle-title" role="status"><b>{isle.name}</b><span>{isle.hello}</span></div>}
   {!panel&&!lighting&&<p className="isle-next">{hour==='late'?'It’s late, and everyone here is asleep. The isles will keep until tomorrow.':tip}</p>}
   {panel?.kind==='talk'&&<Talk who={panel.who} art={panel.art} diary={panel.diary} actions={panel.actions} close={shut}>{panel.text}</Talk>}

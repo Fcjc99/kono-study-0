@@ -11,6 +11,7 @@ import {playSfx} from '../../konoSounds'
 import KonoFace from '../KonoFace'
 import IsleStage,{type Carry} from './IsleStage'
 import Journal from './Journal'
+import SeaView from './SeaView'
 import {readArt,saveArt,type Art} from './strokes'
 import Talk from './Talk'
 
@@ -37,17 +38,18 @@ export default function LanternIsles({close,who,log,tasks,coins,owned,paint,outf
  const today=localDay(now),hour=hourOf(now),light=lightAt(now.getHours()),done=useMemo(()=>progress(log),[log])
  const [carry,setCarry]=useCarry(who,today),[arts,setArts]=useState(()=>readArt(who))
  const keepArt=(critter:string,art:Art)=>{const next={...arts,[critter]:art};setArts(next);saveArt(who,next)}
- const [ashore,setAshore]=useState<IsleId|null>(null),[boat,setBoat]=useState<{at:Point;left:boolean;sailing:boolean}>({at:HARBOR,left:false,sailing:false}),[journal,setJournal]=useState(false)
+ const [ashore,setAshore]=useState<IsleId|null>(null),[boat,setBoat]=useState<{at:Point;port:'home'|IsleId;left:boolean;sailing:boolean}>({at:HARBOR,port:'home',left:false,sailing:false}),[flat,setFlat]=useState(false),[charted,setCharted]=useState(done.lit),[journal,setJournal]=useState(false)
  const [story,setStory]=useState<'hello'|'last'|null>(()=>done.arrived.size?null:'hello'),timer=useRef(0),escapeRef=useRef<(()=>boolean)|null>(null)
  useEffect(()=>()=>window.clearTimeout(timer.current),[])
  const isle=ISLES.find(i=>i.id===ashore)??null
- const land=(i:Isle)=>{if(!done.arrived.has(i.id))onEvent(arriveEvent(i.id,new Date()));setAshore(i.id);setBoat(b=>({...b,sailing:false}))}
+ useEffect(()=>{if(import.meta.env.DEV)Object.assign(window,{__isles:onEvent})},[onEvent])
+ const land=(i:Isle)=>{if(!done.arrived.has(i.id))onEvent(arriveEvent(i.id,new Date()));setCharted(done.lit);setAshore(i.id);setBoat(b=>({...b,sailing:false}))}
  const sail=(i:Isle)=>{
   if(boat.sailing||!isOpen(i.id,done.lit))return
   setStory(null);playSfx('door',sound)
   const to={x:i.map.x+(i.map.x<.4?.13:i.map.x>.6?-.14:-.18),y:i.map.y+(i.map.x>.6?.17:.13)}
-  if(quick()||(boat.at.x===to.x&&boat.at.y===to.y)){setBoat({at:to,left:false,sailing:false});land(i);return}
-  setBoat({at:to,left:to.x<boat.at.x,sailing:true});timer.current=window.setTimeout(()=>land(i),2300)
+  if(quick()||(boat.at.x===to.x&&boat.at.y===to.y)){setBoat({at:to,port:i.id,left:false,sailing:false});land(i);return}
+  setBoat({at:to,port:i.id,left:to.x<boat.at.x,sailing:true});timer.current=window.setTimeout(()=>land(i),2300)
  }
  const toMap=()=>{setAshore(null);setJournal(false);if(done.lit.size===ISLES.length&&!done.last)setStory('last')}
  const back=()=>{if(journal)setJournal(false);else if(escapeRef.current?.())return;else if(isle)toMap();else close()}
@@ -58,13 +60,14 @@ export default function LanternIsles({close,who,log,tasks,coins,owned,paint,outf
  return createPortal(<dialog ref={ref} className={'isles light-'+light} aria-label="The Lantern Isles" onCancel={e=>{e.preventDefault();back()}} onClose={close}
   // A browser may close a dialog outright on a second quick Escape, so the key is handled here first.
   onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!e.repeat)back()}}}>
-  {isle?<IsleStage key={isle.id} isle={isle} done={done} today={today} hour={hour} light={light} log={log} tasks={tasks} carry={carry} setCarry={setCarry} coins={coins} owned={owned} neighbors={neighborsOn(isle)} paint={paint} outfit={outfit} sound={sound} onEvent={onEvent} onBuy={onBuy} onArt={keepArt} onMap={toMap} busy={journal} escapeRef={escapeRef}/>
-  :<div className="chart">
-   <div className="chart-sea"><img src="/garden/world/world-map.webp" alt="" draggable={false}/>
-    {ISLES.map(i=>{const open=isOpen(i.id,done.lit),lit=done.lit.has(i.id);return <button type="button" key={i.id} className={'chart-isle is-'+i.id+(open?'':' is-fogged')+(lit?' is-lit':'')} style={{left:i.map.x*100+'%',top:i.map.y*100+'%'}} disabled={!open||boat.sailing} aria-label={open?'Sail to '+i.name:'An isle hidden in the fog'} onClick={()=>sail(i)}>
-     {!open&&<span className="fog" aria-hidden="true"><i/><i/><i/><i/></span>}{lit&&<span className="chart-glow" aria-hidden="true"/>}
+  {isle?<IsleStage key={isle.id} isle={isle} done={done} today={today} hour={hour} light={light} log={log} tasks={tasks} carry={carry} setCarry={setCarry} coins={coins} owned={owned} neighbors={neighborsOn(isle)} paint={paint} outfit={outfit} sound={sound} onEvent={onEvent} onBuy={onBuy} onArt={keepArt} onMap={toMap} busy={journal} escapeRef={escapeRef} flat={flat} onFlat={()=>setFlat(true)}/>
+  :<div className={'chart'+(flat?'':' is-3d')}>
+   {!flat&&<SeaView light={light} paint={paint} outfit={outfit} lit={done.lit} was={charted} boat={boat} onFlat={()=>setFlat(true)}/>}
+   <div className="chart-sea">{flat&&<img src="/garden/world/world-map.webp" alt="" draggable={false}/>}
+    {ISLES.map(i=>{const open=isOpen(i.id,done.lit),lit=done.lit.has(i.id);return <button type="button" key={i.id} data-isle={i.id} className={'chart-isle is-'+i.id+(open?'':' is-fogged')+(lit?' is-lit':'')} style={{left:i.map.x*100+'%',top:i.map.y*100+'%'}} disabled={!open||boat.sailing} aria-label={open?'Sail to '+i.name:'An isle hidden in the fog'} onClick={()=>sail(i)}>
+     {flat&&!open&&<span className="fog" aria-hidden="true"><i/><i/><i/><i/></span>}{flat&&lit&&<span className="chart-glow" aria-hidden="true"/>}
      {open&&<b>{i.name}</b>}</button>})}
-    <span className={'chart-boat'+(boat.sailing?' is-sailing':'')+(boat.left?' is-left':'')} style={{left:boat.at.x*100+'%',top:boat.at.y*100+'%'}} aria-hidden="true"><img src={artSrc('boat')} alt=""/><span className="chart-kono"><KonoFace pose={paintPose('/garden/kono/happy.webp',paint)} outfit={outfit} size={34}/></span></span>
+    {flat&&<span className={'chart-boat'+(boat.sailing?' is-sailing':'')+(boat.left?' is-left':'')} style={{left:boat.at.x*100+'%',top:boat.at.y*100+'%'}} aria-hidden="true"><img src={artSrc('boat')} alt=""/><span className="chart-kono"><KonoFace pose={paintPose('/garden/kono/happy.webp',paint)} outfit={outfit} size={34}/></span></span>}
    </div>
    {!story&&<section className="chart-log" aria-label="Where to?">
     <h2>{done.lit.size===ISLES.length?'Every lantern is lit':'Where to?'}</h2>

@@ -124,6 +124,36 @@
 .edges button::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:16px;margin:-8px 0 0 -6px;background:var(--paper);clip-path:polygon(0 0,100% 50%,0 100%);transform:rotate(var(--turn,0rad)) translateX(26px)}
 .edges img{width:26px}
 
+/* In the round (world3d/isles3d): the canvas draws the place, and the buttons lie over what they're for, moved along
+   with it. `--s` is how tall that is on the screen. */
+.isle-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.is-3d .world{clip-path:none;transform:none!important}
+.is-3d .world>:is(button,.mark,.kono){left:0!important;top:0!important}
+.is-3d .world>button{width:max(44px,calc(var(--s,60px)*.8));height:max(44px,var(--s,60px));translate:-50% -100%!important;transition:none;animation:none}
+.is-3d .world>button::before{inset:0}
+.is-3d .world>button:focus-visible{border-radius:20px}
+/* The sketchbook says who's being drawn; a ring there would lie across the animal */
+.is-3d .critter:is(.is-calm,.is-ears,.is-looking):focus-visible{outline:none;box-shadow:none}
+.is-3d .world>.curio{translate:-50% -90%!important}
+.is-3d .world>.stall{width:calc(var(--s,90px)*1.15)}
+.is-3d .world>.post{width:calc(var(--s,120px)*.6)}
+.is-3d :is(.being,.critter,.kono)::after,.is-3d .kono::before{display:none}
+.is-3d .critter.is-fly :is(.critter-new,.critter-mind),.is-3d .critter-new{top:-26px;right:50%;translate:50% 0}
+.is-3d .mark{translate:-50% -50%}
+.is-3d .gain{top:calc(var(--s,70px)*-1.1)}
+.is-3d .being small{translate:-50% 0}
+.is-3d .chart-sea{inset:0;width:auto;aspect-ratio:auto;translate:none}
+.is-3d .chart-isle{left:0!important;top:0!important;width:var(--s,120px);aspect-ratio:1.3}
+.is-3d .chart-isle b{bottom:auto;left:50%;right:auto;translate:-50% 0;top:calc(50% + var(--foot,40px))}
+.chart.is-3d{background:none}
+.veil{position:absolute;z-index:18;inset:0;display:grid;place-content:center;justify-items:center;background:#7cc6e6;transition:opacity .5s,visibility 0s .5s}
+.veil.is-up{opacity:0;visibility:hidden;pointer-events:none}
+.isles.light-night .veil{background:#2c4f86}
+.isles.light-dusk .veil{background:#b9a9cf}
+.veil img{width:104px;height:104px;object-fit:contain;animation:isle-bob 1.4s ease-in-out infinite}
+.veil i{width:150px;height:10px;margin-top:-4px;border-radius:50%;background:#ffffff80;animation:isle-ripple 2.4s ease-out infinite}
+.veil i+i{grid-area:2/1;animation-delay:-.8s}.veil i+i+i{animation-delay:-1.6s}
+
 /* Paper: talking, sketching, the lantern, the stall. */
 .talk,.sketch,.sheet{position:absolute;z-index:25;left:50%;bottom:max(18px,env(safe-area-inset-bottom));translate:-50% 0;width:min(600px,calc(100vw - 24px));background:var(--paper);box-shadow:0 18px 44px -16px #04202e;animation:isle-up .26s cubic-bezier(.2,1.2,.4,1)}
 .talk{padding:30px 26px 18px;border-radius:44px/52px}

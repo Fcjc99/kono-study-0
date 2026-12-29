@@ -14,14 +14,15 @@ import {inGarden,Living,SEATS,USES,type LifeThing,type LifeView} from './living'
 import {Gait} from './gait'
 import {Play} from './play'
 import {Deep,DIVE_MS,ringFigure} from './deep'
+import {scenery} from './scenery'
 import {Snow} from './snow'
 import {StudyTree} from './study'
 import {Visitor} from './traveller'
 import {afloat,ashore,CAMPS,alongJetty,BEACH,BRIDGE,DOOR,dry,GLIMS,HALL,HALL_DOOR,heightAt,ISLET,islandR,JETTY,jr,jx,jz,LIGHTHOUSE,LOOKOUT,OAK,onBridge,onJetty,onSteps,ORCHARD,PADS,PATHS,PLATEAU,PLATEAU_C,PLATEAU_TOP,POND,R,REST,ring,ROCKS,route,SNOWBALLS,START,STEPS,STUDY,SUN,WOOD} from './land'
 import {beachFigure,beamFigure,bridgeFigure,crateFigure,lighthouseFigure,logFigure,padFigure,startFigure,telescopeFigure,toadstoolFigure,whaleFigure} from './places'
-import {around,blade,ground,skyPainting,tone,type Season} from './paint'
+import {blade,ground,skyPainting,tone,type Season} from './paint'
 import {Room,type RoomOptions} from './room'
-import {bend,bendUniform,Studio,TOON,type Blinker,type KonoFigure,type Vec} from './studio'
+import {bend,bendUniform,SKY,Studio,TOON,type Blinker,type KonoFigure,type Vec} from './studio'
 
 /** KONO's island as a storybook scene in 3D (World3D). Everything is modelled in code and painted by paint.ts in
  * the colours of the island on the KONO page: mottled grass spilling over stone cliffs, worn paths, a thatched
@@ -91,12 +92,6 @@ type Line={at:number;bite:number;state:'wait'|'bite';to:THREE.Vector3;where:'sea
 
 const CURVE=0.0058
 
-const SKY:Record<Phase,{top:string;low:string;sun:number;sunI:number;hemi:number;fog:string;glow:number}>={
- morning:{top:'#9fd0ff',low:'#fff0dc',sun:0xfff1dc,sunI:2.4,hemi:1.5,fog:'#f9e8d8',glow:0},
- afternoon:{top:'#7cc2ff',low:'#e2f3ff',sun:0xfffaf0,sunI:2.7,hemi:1.6,fog:'#dcefff',glow:0},
- evening:{top:'#6a6fc4',low:'#ffc59a',sun:0xffb27a,sunI:1.9,hemi:1.1,fog:'#f0b99c',glow:.7},
- night:{top:'#141c4a',low:'#3a4690',sun:0xb8c8ff,sunI:1.05,hemi:.95,fog:'#28336f',glow:1},
-}
 
 const GIFT=['$? For me? This is the nicest part of my day.','$! I’ll save you the best bite. Well, the second best.','$! You remembered they’re my favorite.']
 
@@ -514,41 +509,13 @@ export class World extends Studio{
   // ── The land: rounded cliffs, a beach, a raised terrace at the back, stepping stones up the middle
   const cliff=winter?0xc2a596:0xd2a176,sand=winter?0xefe9e4:0xf6dfae
   const small=!big,grass=bend(new THREE.MeshToonMaterial({map:ground(36,season,PATHS.map(p=>p.map(q=>[q[0],q[1]] as const)),small),gradientMap:TOON}))
-  const shape=(pts:Vec[])=>new THREE.Shape(pts.map(p=>new THREE.Vector2(p.x,-p.z)))
-  const slab=(pts:Vec[],depth:number,y:number,topMat:THREE.Material,side:THREE.Material,bevel:number,c:Vec,turns:number,tall:number)=>{
-   const geo=new THREE.ExtrudeGeometry(shape(pts),{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:5,curveSegments:1})
-   geo.rotateX(-Math.PI/2)
-   // Wrap the painted stone round the sides as one band
-   const pos=geo.attributes.position,uv=geo.attributes.uv,from=geo.groups[1].start
-   for(let i=from;i<pos.count;i+=3){const us=[0,1,2].map(j=>Math.atan2(pos.getZ(i+j)-c.z,pos.getX(i+j)-c.x)/(Math.PI*2)),hi=Math.max(...us)
-    us.forEach((u,j)=>uv.setXY(i+j,(hi-u>.5?u+1:u)*turns,pos.getY(i+j)/tall))}
-   // The flat top is its own finely divided sheet: the world's curve moves corners, so a few big triangles would sag
-   geo.clearGroups();for(const k of ['position','normal','uv']){const a=geo.attributes[k];geo.setAttribute(k,new THREE.BufferAttribute((a.array as Float32Array).slice(from*a.itemSize),a.itemSize))}
-   const m=new THREE.Mesh(geo,side);m.position.y=y-depth-bevel;m.receiveShadow=true;m.castShadow=true;s.add(m)
-   const lip=topMat===grass?[[.38,.05],[.7,.23]]:[],RINGS=14+lip.length,n=pts.length,v:number[]=[],t:number[]=[],idx:number[]=[]
-   for(let j=0;j<=RINGS;j++)for(const p of pts){const f=Math.min(1,j/14),[out,drop]=j>14?lip[j-15]:[0,0],len=Math.hypot(p.x-c.x,p.z-c.z),x=c.x+(p.x-c.x)*(f+out*bevel/len),z=c.z+(p.z-c.z)*(f+out*bevel/len);v.push(x,y-drop*bevel+(out?.02:0),z);t.push(x,-z)}
-   for(let j=0;j<RINGS;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;idx.push(a,b,b+n,a,b+n,a+n)}
-   const top=new THREE.BufferGeometry();top.setAttribute('position',new THREE.Float32BufferAttribute(v,3));top.setAttribute('uv',new THREE.Float32BufferAttribute(t,2));top.setIndex(idx.reverse());top.computeVertexNormals()
-   if(top.attributes.normal.getY(n*3)<0){top.setIndex(idx.reverse());top.computeVertexNormals()}
-   for(let i=0;i<n;i++)top.attributes.normal.setXYZ(i,0,1,0)
-   const sheet=new THREE.Mesh(top,topMat);sheet.receiveShadow=true;s.add(sheet)
-  }
+  const turf=autumn?[0xa3913f,0xc3ae55,0xe0cd78]:spring?[0x82b358,0xa6d068,0xcbe585]:[0x86a84a,0xa9c65c,0xc9da74]
+  const {slab,spill,foliage,roundTree:leafy,pine:pointed}=scenery({kit:this.kit,scene:s,winter,small,rnd,turf,grass})
   const stoneWall=this.soft(cliff,{paint:'stone'}),beach=this.soft(sand,{paint:'plaster'}),O={x:0,z:0},round=(q:number)=>Array.from({length:48},(_,i)=>{const a=i/48*Math.PI*2;return {x:ISLET.x+Math.cos(a)*q,z:ISLET.z+Math.sin(a)*q}})
   slab(ring(R+BEACH),.6,-.42,beach,beach,.5,O,14,3)
   slab(ring(R),2.0,0,grass,stoneWall,.55,O,12,1.7)
   slab(round(ISLET.r+ISLET.beach),.6,-.42,beach,beach,.5,ISLET,5,3);slab(round(ISLET.r),2.0,0,grass,stoneWall,.55,ISLET,4,1.7)
   slab(PLATEAU,1.0,PLATEAU_TOP,grass,stoneWall,.38,PLATEAU_C,7,1.75)
-  const turf=autumn?[0xa3913f,0xc3ae55,0xe0cd78]:spring?[0x82b358,0xa6d068,0xcbe585]:[0x86a84a,0xa9c65c,0xc9da74]
-  // Grass (or a lip of snow) spills over every edge
-  const spill=(pts:Vec[],c:Vec,out:number,y:number,every:number)=>{
-   const dark:THREE.BufferGeometry[]=[],mid:THREE.BufferGeometry[]=[],light:THREE.BufferGeometry[]=[]
-   pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length],n=Math.max(1,Math.round(Math.hypot(q.x-p.x,q.z-p.z)/every))
-    for(let j=0;j<n;j++){const x=p.x+(q.x-p.x)*j/n,z=p.z+(q.z-p.z)*j/n,o=new THREE.Vector3(x-c.x,0,z-c.z).normalize(),side=new THREE.Vector3(-o.z,0,o.x)
-     if(winter){if(j%2)continue;light.push(new THREE.SphereGeometry(1,8,6).scale(.24+rnd()*.12,.13+rnd()*.06,.24+rnd()*.1).translate(x+o.x*out*.72,y-.12,z+o.z*out*.72));continue}
-     for(const [list,back,len] of [[dark,out*.96,.4],[mid,out*.72,.34],[light,out*.4,.26]] as const)
-      list.push(blade(new THREE.Vector3(x+o.x*back,y-(list===dark?.2:list===mid?.09:.0),z+o.z*back),o.clone().multiplyScalar(list===light?1.1:.7).add(new THREE.Vector3(0,list===light?.25:-1,0)).addScaledVector(side,(rnd()-.5)*.9),new THREE.Vector3(o.x*.4,1,o.z*.4),len*(.7+rnd()*.7),.075+rnd()*.04))}})
-   this.clump(dark,turf[0],.02);this.clump(mid,turf[1],false);this.clump(light,winter?0xfbfcff:turf[2],winter?.03:false)
-  }
   spill(ring(R),O,.55,0,small?.2:.15);spill(round(ISLET.r),ISLET,.55,0,small?.2:.15);spill(PLATEAU.filter(p=>p.z<-4.4||Math.abs(p.x-STEPS.x)>.9),PLATEAU_C,.38,PLATEAU_TOP,small?.2:.14)
   // Wooden steps up to the terrace
   for(let i=0;i<5;i++){const h=PLATEAU_TOP/5*(i+1),deep=(STEPS.low-STEPS.high)/5,st=this.mesh(new RoundedBoxGeometry(STEPS.half*2,h+.1,deep+.1,2,.05),i%2?0xc98f58:0xdba56c,{paint:'wood',ink:.03});this.add(st,STEPS.x,h/2-.06,STEPS.low-deep*(i+.5))
@@ -584,53 +551,8 @@ export class World extends Studio{
   // ── Trees
   const snowCap=(r:number)=>this.mesh(new THREE.SphereGeometry(r,20,12,0,Math.PI*2,0,Math.PI*.42),0xfbfcff)
   const bark=0xa87048
-  /** Leaves laid over the canopy's puffs like brush dabs: deeper below, sunny (or snowy) on top */
-  const foliage=(t:THREE.Object3D,puffs:readonly (readonly number[])[],size:number,leaf:number)=>{
-   const lists=[-.24,0,.34].map(()=>[] as THREE.BufferGeometry[]),snow:THREE.BufferGeometry[]=[],mid=new THREE.Vector3(0,puffs[0][1]*size,0)
-   for(const [dx,dy,dz,r] of puffs){const c=new THREE.Vector3(dx,dy,dz).multiplyScalar(size)
-    for(const d of around(Math.round((small?95:150)*r))){const p=c.clone().addScaledVector(d,r*size*.95)
-     if(puffs.some(q=>q[0]!==dx&&p.distanceTo(new THREE.Vector3(q[0],q[1],q[2]).multiplyScalar(size))<q[3]*size*.86))continue
-     const up=p.clone().sub(mid).normalize().lerp(d,.45),dir=d.clone().multiplyScalar(.5).add(new THREE.Vector3((rnd()-.5)*1.1,-.75,(rnd()-.5)*1.1)),lit=up.y*.8+up.z*.25+(rnd()-.5)*.5
-     const b=blade(p,dir,up,(.24+rnd()*.12)*size,(.085+rnd()*.03)*size)
-     if(winter&&up.y>.2+rnd()*.25)snow.push(b);else lists[lit>.42?2:lit>-.05?1:0].push(b)}}
-   lists.forEach((l,i)=>this.clump(l,tone(leaf,[-.24,0,.34][i]).getHex(),i===2?false:.018,t));this.clump(snow,0xfbfcff,.018,t)
-  }
-  const roundTree=(x:number,z:number,y:number,size:number,leaf:number,kind:'apple'|'peach'='apple')=>{
-   const t=new THREE.Group()
-   const trunk=this.mesh(new THREE.CylinderGeometry(.15*size,.27*size,1.15*size,12),bark,{paint:'wood'});trunk.position.y=.55*size;t.add(trunk)
-   for(const a of [.4,2.4,4.6]){const root=this.mesh(new THREE.SphereGeometry(.13*size,10,8),bark,{paint:'wood'});root.scale.set(1.5,.7,1);root.rotation.y=-a;root.position.set(Math.cos(a)*.24*size,.05,Math.sin(a)*.24*size);t.add(root)}
-   const puffs=[[0,1.55,0,.8],[-.5,1.27,.15,.56],[.53,1.32,-.1,.58],[.06,2.02,.05,.55]] as const
-   for(const [dx,dy,dz,r] of puffs){const b=this.mesh(new THREE.IcosahedronGeometry(r*size*.97,3),tone(leaf,-.2).getHex(),{paint:'leaf'});b.position.set(dx*size,dy*size,dz*size);t.add(b)}
-   foliage(t,puffs,size,leaf)
-   this.add(t,x,y,z);this.sway.push({o:t,p:x*1.7+z});this.obstacles.push({x,z,r:.55*size})
-   // Fruit on the trees (not in winter): shake a tree to bring it down
-   {const fruit:THREE.Group[]=[]
-    if(!winter)for(const [fx,fy,fz] of [[-.45,1.12,.76],[.42,1.36,.78],[.05,1.82,.72]] as const){const f=new THREE.Group()
-     const ball=this.mesh(new THREE.SphereGeometry(.15,16,12),kind==='peach'?0xf7a57c:0xe2574c,{ink:.02});ball.position.y=.15;f.add(ball)
-     const shine=this.mesh(new THREE.SphereGeometry(.035,8,6),0xfff4d8,{shadow:false});shine.position.set(-.06,.21,.12);f.add(shine)
-     const leafy=this.mesh(new THREE.SphereGeometry(.06,8,6),0x7da446,{ink:.012});leafy.scale.set(1.6,.5,.8);leafy.position.set(.06,.31,0);f.add(leafy)
-     f.position.set(fx*size,fy*size-.15,fz*size);t.add(f);fruit.push(f)}
-    this.trees.push({x,z,r:.55*size,o:t,fruit,kind,shake:0})}
-  }
-  const pine=(x:number,z:number,y:number,size:number)=>{
-   const t=new THREE.Group(),needle=0x5c9a5e
-   const trunk=this.mesh(new THREE.CylinderGeometry(.14*size,.2*size,.6*size,10),bark,{paint:'wood'});trunk.position.y=.3*size;t.add(trunk)
-   const lists=[-.24,0,.26].map(()=>[] as THREE.BufferGeometry[]),snow:THREE.BufferGeometry[]=[]
-   for(const [r,h,yy] of [[1,1.3,.95],[.78,1.1,1.6],[.54,.9,2.2]] as const){
-    const cone=this.mesh(new THREE.ConeGeometry(r*size*.86,h*size*.96,16),tone(needle,-.22).getHex(),{paint:'leaf'});cone.position.y=yy*size;t.add(cone)
-    // Boughs in rows down each tier, the lowest hanging free
-    for(let row=0;row<4;row++){const f=.3+row*.22,rr=r*size*.86*f,yr=(yy+h*.48-h*.96*f)*size,n=Math.max(5,Math.round(rr*(small?15:21)))
-     for(let i=0;i<n;i++){const a=(i+(row%2)*.5+rnd()*.3)/n*Math.PI*2,o=new THREE.Vector3(Math.cos(a),0,Math.sin(a)),up=o.clone().setY(.75)
-      const b=blade(new THREE.Vector3(o.x*rr,yr,o.z*rr),o.clone().setY(-.85),up,(.3+rnd()*.1)*size,(.1+rnd()*.03)*size)
-      if(winter&&row<3&&rnd()<.62-row*.13)snow.push(b);else lists[row===3?0:rnd()<.45?2:1].push(b)}}
-   }
-   lists.forEach((l,i)=>this.clump(l,tone(needle,[-.24,0,.26][i]).getHex(),i===2?false:.018,t));this.clump(snow,0xfbfcff,.018,t)
-   if(winter&&y){const baubles=[0xe2574c,0xf2c14e,0x7fb0e0]
-    for(let i=0;i<14;i++){const lv=[[.95,.6],[.74,1.3],[.5,1.98]][i%3],a=i*2.4;const b=this.mesh(new THREE.SphereGeometry(.085*size,12,8),baubles[i%3],{ink:.016,glow:sky.glow*.5});b.position.set(Math.cos(a)*lv[0]*size,lv[1]*size,Math.sin(a)*lv[0]*size);t.add(b)}
-    const pts=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,q=(i%2?.13:.29)*size;if(i)pts.lineTo(Math.cos(a)*q,Math.sin(a)*q);else pts.moveTo(Math.cos(a)*q,Math.sin(a)*q)}
-    const star=this.mesh(new THREE.ExtrudeGeometry(pts,{depth:.08,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:2}),0xffd15a,{glow:.35,ink:.022});star.position.set(0,2.92*size,-.04);t.add(star)}
-   this.add(t,x,y,z);this.sway.push({o:t,p:x*1.3-z});this.obstacles.push({x,z,r:.7*size});this.trees.push({x,z,r:.7*size,o:t,fruit:[],kind:'',shake:0})
-  }
+  const roundTree=(x:number,z:number,y:number,size:number,leaf:number,kind:'apple'|'peach'='apple')=>{const {o,fruit}=leafy(size,leaf,kind);this.add(o,x,y,z);this.sway.push({o,p:x*1.7+z});this.obstacles.push({x,z,r:.55*size});this.trees.push({x,z,r:.55*size,o,fruit,kind,shake:0})}
+  const pine=(x:number,z:number,y:number,size:number)=>{const o=pointed(size,winter&&y?sky.glow:null);this.add(o,x,y,z);this.sway.push({o,p:x*1.3-z});this.obstacles.push({x,z,r:.7*size});this.trees.push({x,z,r:.7*size,o,fruit:[],kind:'',shake:0})}
   const green=winter?0x86a86a:autumn?0xe0a03f:spring?0xa6cf5c:0x9cbf4f,pink=winter?0x86a86a:autumn?0xcf6a45:0xf4a9b8,gold=autumn?0xe8c04f:spring?0xf9c6d0:green
   roundTree(-7.6,-1.6,0,1.05,green);roundTree(-8.4,3.4,0,.95,gold);roundTree(8.6,3.6,0,1,pink,'peach')
   roundTree(-7.7,6.3,0,.9,autumn?pink:green);roundTree(6.4,6.9,0,.85,pink,'peach')
