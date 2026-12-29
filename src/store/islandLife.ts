@@ -132,8 +132,8 @@ export const letterFor=(today:string,from:string)=>{let h=0;for(const c of today
 
 // ── Building ────────────────────────────────────────────────────────────────────────────────────
 export type BuildId='stepping-stone'|'fence'|'flower-box'|'bench'|'lantern'|'signpost'|'birdhouse'|'arch'|'swing'|'beehive'|'well'|'windmill'|'star-lamp'
- |'sprinkler'|'toadstool'|'chimes'|'bird-bath'|'telescope'|'hammock'|'flower-cart'|'tent'|'lighthouse'|'gazebo'
-export type Buildable={id:BuildId;name:string;wood:number;stone:number;stardust?:number;/** How much room it needs (0: walk over it) */r:number}
+ |'sprinkler'|'toadstool'|'chimes'|'bird-bath'|'telescope'|'hammock'|'flower-cart'|'tent'|'lighthouse'|'gazebo'|'fairy-lights'|'fountain'|'carousel'
+export type Buildable={id:BuildId;name:string;wood:number;stone:number;stardust?:number;/** The island level it wants first */level?:number;/** How much room it needs (0: walk over it) */r:number}
 export const BUILDS:Buildable[]=[
  {id:'stepping-stone',name:'Stepping stones',wood:0,stone:1,r:0},{id:'fence',name:'Picket fence',wood:1,stone:0,r:.45},{id:'flower-box',name:'Flower box',wood:2,stone:0,r:.45},
  {id:'signpost',name:'Signpost',wood:2,stone:0,r:.3},{id:'lantern',name:'Stone lantern',wood:0,stone:3,r:.35},{id:'birdhouse',name:'Birdhouse',wood:3,stone:0,r:.3},
@@ -142,6 +142,7 @@ export const BUILDS:Buildable[]=[
  {id:'sprinkler',name:'Sprinkler',wood:1,stone:2,r:.25},{id:'toadstool',name:'Toadstool seat',wood:1,stone:1,r:.35},{id:'chimes',name:'Chime stones',wood:3,stone:1,r:.5},
  {id:'bird-bath',name:'Bird bath',wood:0,stone:4,r:.4},{id:'telescope',name:'Telescope',wood:3,stone:2,r:.4},{id:'hammock',name:'Hammock',wood:5,stone:0,r:.75},
  {id:'flower-cart',name:'Flower cart',wood:6,stone:0,r:.65},{id:'tent',name:'Little tent',wood:6,stone:1,r:.85},{id:'lighthouse',name:'Little lighthouse',wood:3,stone:9,r:.65},{id:'gazebo',name:'Garden gazebo',wood:10,stone:4,r:0},
+ {id:'fairy-lights',name:'Fairy lights',wood:4,stone:0,stardust:1,level:2,r:0},{id:'fountain',name:'Fountain',wood:0,stone:8,stardust:2,level:3,r:.85},{id:'carousel',name:'Carousel',wood:12,stone:4,stardust:5,level:5,r:1.15},
 ]
 export const BUILT_MAX=60
 export type Built={id:string;item:BuildId;x:number;z:number;turn:number}
@@ -210,6 +211,48 @@ export function helpTraveller(l:IslandLife,today:string):IslandLife{
  let next=l;if(t.who.does==='trade'){if((l.basket[t.want.id]??0)<2)return l;next={...l,basket:add(l.basket,t.want.id,-2)}}
  next=receive(next,'guest',t.who.gives.item,t.who.gives.n,today);return {...next,found:{...next.found,['guest:'+t.who.id]:(next.found['guest:'+t.who.id]??0)+1}}
 }
+
+// ── Friendship ─────────────────────────────────────────────────────────────────────────
+/** What brings friends closer, a little every day: a chat, a present, a game, a favor. */
+const CLOSER={hi:1,gift:2,play:2,favor:3}
+/** Points for each heart, one to five */
+export const HEARTS=[0,4,10,20,35]
+export const heartsOf=(l:IslandLife,friend:string)=>HEARTS.filter(n=>(l.found['pal:'+friend]??0)>=n).length
+/** Closer to a friend, each way once a day; a new heart comes with a present of stardust. */
+export function befriend(l:IslandLife,friend:string,how:keyof typeof CLOSER,today:string):IslandLife{
+ const key=how==='favor'?'':how+'-'+friend+'-pal';if(key&&gatheredFrom(l,today).has(key))return l
+ const at=key?doneToday(l,key,today):l,next={...at,found:{...at.found,['pal:'+friend]:(at.found['pal:'+friend]??0)+CLOSER[how]}};return heartsOf(next,friend)>heartsOf(l,friend)?wish(next):next
+}
+
+// ── The stamp book ─────────────────────────────────────────────────────────────────────
+/** Something to be working towards, always: everything there is to do here counts for a stamp, three times over. */
+export const TIERS=[1,2,3] as const
+export type Stamp={id:string;name:string;pic:string;/** 'fish met': what's being counted */of:string;at:[number,number,number];have:(l:IslandLife)=>number}
+const met=(p:string)=>(l:IslandLife)=>Object.keys(l.found).filter(k=>k.startsWith(p)&&l.found[k]>0).length,top=(k:string)=>(l:IslandLife)=>l.found[k]??0,total=(p:string)=>(l:IslandLife)=>Object.entries(l.found).reduce((a,[k,n])=>a+(k.startsWith(p)?n:0),0)
+export const STAMPS:readonly Stamp[]=[
+ {id:'fish',name:'Something fishy',pic:'fish',of:'kinds of fish met',at:[3,8,14],have:l=>FISH.filter(f=>f.where!=='deep'&&l.fish[f.id]).length},
+ {id:'deep',name:'Deep breath',pic:'bubbles',of:'creatures met diving',at:[1,4,7],have:l=>FISH.filter(f=>f.where==='deep'&&l.fish[f.id]).length},
+ {id:'bugs',name:'Small company',pic:'bug',of:'kinds of bugs met',at:[2,5,10],have:met('bug:')},
+ {id:'finds',name:'Finders keepers',pic:'dig',of:'things dug up',at:[2,6,12],have:met('relic:')},
+ {id:'cook',name:'Bon appétit',pic:'pot',of:'dishes cooked',at:[1,4,8],have:met('dish:')},
+ {id:'wild',name:'Shy neighbors',pic:'heart',of:'wild friends met',at:[1,4,10],have:met('wild:')},
+ {id:'glims',name:'Little lights',pic:'glim',of:'glimmers found',at:[3,8,15],have:l=>glimmers(l).length},
+ {id:'guests',name:'Kind host',pic:'friend',of:'travellers helped',at:[1,5,15],have:total('guest:')},
+ {id:'builds',name:'Home maker',pic:'wood',of:'things standing on the island',at:[3,10,25],have:l=>l.built.length},
+ {id:'blooms',name:'Color theory',pic:'sunflower',of:'puffbell colors grown',at:[1,2,4],have:met('bloom:')},
+ {id:'pals',name:'Good company',pic:'heart',of:'hearts with friends',at:[2,8,18],have:l=>Object.keys(l.found).filter(k=>k.startsWith('pal:')).reduce((a,k)=>a+heartsOf(l,k.slice(4)),0)},
+ {id:'run',name:'Quick feet',pic:'star',of:'sparkles in one run',at:[8,15,25],have:top('run')},
+ {id:'sneak',name:'What bun?',pic:'bun',of:'buns in one sneak',at:[2,6,10],have:top('sneak')},
+ {id:'rope',name:'Skip to it',pic:'rope',of:'jumps in a row',at:[5,15,40],have:top('rope')},
+]
+export type StampState={stamp:Stamp;/** How many have been collected; whether the next one is waiting to be */got:number;ready:boolean;have:number;next:number|null}
+export const stampStates=(l:IslandLife):StampState[]=>STAMPS.map(stamp=>{const got=TIERS.filter(t=>l.found['stamp:'+stamp.id+':'+t]).length,have=stamp.have(l),next=got<3?stamp.at[got]:null;return {stamp,got,have,next,ready:next!==null&&have>=next}})
+export const stampsReady=(l:IslandLife)=>stampStates(l).filter(s=>s.ready).length
+/** Into the book it goes, with a little stardust. */
+export function collect(l:IslandLife,id:string):IslandLife{const s=stampStates(l).find(q=>q.stamp.id===id);return s?.ready?wish({...l,found:{...l.found,['stamp:'+id+':'+(s.got+1)]:1}}):l}
+export const stampCount=(l:IslandLife)=>stampStates(l).reduce((a,s)=>a+s.got,0)
+export const PER_LEVEL=4,LEVELS=['Quiet cove','Friendly shore','Cozy hamlet','Merry garden','Charming village','Lively harbor','Storybook isle','Festival island','Starlit haven','Dream of an island']
+export const islandLevel=(l:IslandLife)=>Math.min(LEVELS.length,1+Math.floor(stampCount(l)/PER_LEVEL))
 
 // ── Wild friends ───────────────────────────────────────────────────────────────────────
 /** Shy creatures that move in when they like what's been built: every piece they want, close together. Each has a
@@ -301,7 +344,7 @@ export const glimpse=(l:IslandLife,i:number):IslandLife=>{if(l.found['glim:'+i]|
 export const wish=(l:IslandLife):IslandLife=>({...l,basket:add(l.basket,'stardust',1)})
 export const meet=(l:IslandLife,id:string,cm:number):IslandLife=>{const was=l.fish[id];return {...l,fish:{...l.fish,[id]:{n:(was?.n??0)+1,best:Math.max(was?.best??0,cm)}}}}
 const pay=(k:Record<string,number>,b:Buildable,sign:number)=>add(add(add(k,'wood',sign*b.wood),'stone',sign*b.stone),'stardust',sign*(b.stardust??0))
-export const canBuild=(l:IslandLife,b:Buildable)=>(l.basket.wood??0)>=b.wood&&(l.basket.stone??0)>=b.stone&&(l.basket.stardust??0)>=(b.stardust??0)&&l.built.length<BUILT_MAX
+export const canBuild=(l:IslandLife,b:Buildable)=>(b.level??1)<=islandLevel(l)&&(l.basket.wood??0)>=b.wood&&(l.basket.stone??0)>=b.stone&&(l.basket.stardust??0)>=(b.stardust??0)&&l.built.length<BUILT_MAX
 export function build(l:IslandLife,id:string,item:BuildId,x:number,z:number):IslandLife{const b=BUILDS.find(q=>q.id===item);return !b||!canBuild(l,b)?l:{...l,basket:pay(l.basket,b,-1),built:[...l.built,{id,item,x,z,turn:0}]}}
 /** Taking something down gives back all it was made of. */
 export function unbuild(l:IslandLife,id:string):IslandLife{const it=l.built.find(b=>b.id===id),b=it&&BUILDS.find(q=>q.id===it.item);return !b?l:{...l,basket:pay(l.basket,b,1),built:l.built.filter(q=>q.id!==id)}}
@@ -319,7 +362,7 @@ export function readLife(raw:unknown):IslandLife{
   plots:e.plots.map((_,i)=>{const p=Array.isArray(o.plots)?o.plots[i]:null;return p&&crop(p.crop)&&num(p.base)&&Array.isArray(p.watered)?{crop:p.crop,base:p.base,watered:p.watered.filter(d=>typeof d==='string').slice(-20)}:null}),
   basket:Object.fromEntries(Object.entries(o.basket??{}).filter(([k,n])=>known.has(k)&&count(n)).map(([k,n])=>[k,count(n)])),
   fish:Object.fromEntries(Object.entries(o.fish??{}).filter(([k,c])=>FISH.some(f=>f.id===k)&&count(c?.n)).map(([k,c])=>[k,{n:count(c.n),best:count(c.best)}])),
-  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||BESTS.includes(k)||TRAVELLERS.some(t=>'guest:'+t.id===k)||/^glim:\d+$/.test(k)||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
+  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||BESTS.includes(k)||TRAVELLERS.some(t=>'guest:'+t.id===k)||/^pal:[a-z-]+$/.test(k)||STAMPS.some(s=>TIERS.some(t=>k==='stamp:'+s.id+':'+t))||/^glim:\d+$/.test(k)||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
   built:(Array.isArray(o.built)?o.built:[]).filter(b=>b&&typeof b.id==='string'&&BUILDS.some(q=>q.id===b.item)&&num(b.x)&&num(b.z)).slice(0,BUILT_MAX*2).map(b=>({id:b.id,item:b.item,x:b.x,z:b.z,turn:num(b.turn)?b.turn:0})),
   day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,80):[],
   ...(o.post?.length?{post:o.post.filter(p=>known.has(p.item)&&count(p.n))}:{})}

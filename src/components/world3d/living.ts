@@ -106,7 +106,7 @@ export class Living{
   const ids=new Set(v.built.map(b=>b.id));for(const b of this.built)if(!ids.has(b.id)){this.h.scene.remove(b.o);this.clear(b.o)}this.built=this.built.filter(b=>ids.has(b.id))
   for(const b of v.built){
    let q=this.built.find(x=>x.id===b.id)
-   if(!q){const o=new THREE.Group(),f=buildFigure(b.item,this.h.kit,this.h.dark,this.h.winter),moving=new Set<THREE.Object3D>();f.traverse(c=>{if(c.userData.turns||c.userData.swings||c.userData.spins)moving.add(c)});batch(f,moving,this.h.pool);for(const m of moving)batch(m,new Set(),this.h.pool);o.add(f)
+   if(!q){const o=new THREE.Group(),f=buildFigure(b.item,this.h.kit,this.h.dark,this.h.winter),moving=new Set<THREE.Object3D>();f.traverse(c=>{if(c.userData.turns||c.userData.swings||c.userData.spins||c.userData.rides)moving.add(c)});batch(f,moving,this.h.pool);for(const m of moving)batch(m,new Set(),this.h.pool);o.add(f)
     if(this.h.dark&&f.userData.lamp&&this.built.filter(x=>x.o.userData.lit).length<3){const l=new THREE.PointLight(0xffd08a,1,4.500,1.800);l.position.y=f.userData.lamp as number;o.add(l);o.userData.lit=true}
     o.userData.born=performance.now();this.h.scene.add(o);q={id:b.id,item:b.item,o,x:b.x,z:b.z,r:BUILDS.find(k=>k.id===b.item)?.r??0};this.built.push(q)}
    this.place(q,b.x,b.z);q.o.rotation.y=b.turn
@@ -167,7 +167,7 @@ export class Living{
    if(p?.ready&&!still)b.o.rotation.z=Math.sin(t*3+b.at.x)*.045;else b.o.rotation.z=0}
   if(!still)for(const d of this.digs)if(d.o.visible)for(const c of d.o.children)if(c.userData.spark){const q=c.userData.spark as number;c.position.y=.32+Math.sin(t*2.200+q)*.07;c.rotation.y=t*1.600+q;c.scale.setScalar(.75+Math.max(0,Math.sin(t*3+q))*.35);c.scale.y*=1.700}
   this.post.position.y=1.950+(still?0:Math.sin(t*2.400)*.07)
-  for(const b of [this.oak,...this.built])for(const c of b.o.children[0]?.children??[]){if(still)break;if(c.userData.turns)c.rotation.z=-t*.8;if(c.userData.swings)c.rotation.x=this.swayOf(b.id,t);if(c.userData.spins)c.rotation.y=t*2.6}
+  for(const b of [this.oak,...this.built])for(const c of b.o.children[0]?.children??[]){if(still)break;if(c.userData.turns)c.rotation.z=-t*.8;if(c.userData.swings)c.rotation.x=this.swayOf(b.id,t);if(c.userData.spins)c.rotation.y=t*2.6;if(c.userData.rides)c.rotation.y=t*.55}
   if(!still)for(const b of this.built){const e=(now-(b.o.userData.born as number))/420;b.o.scale.setScalar(e<1?Math.max(.01,1+Math.sin(e*Math.PI*1.500)*(1-e)*.35-(1-e)*(1-e)):1)}
   // Wild friends breathe, hop now and then, and turn to look at KONO
   for(const f of this.friends){

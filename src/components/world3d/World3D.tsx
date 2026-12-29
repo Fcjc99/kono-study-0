@@ -20,7 +20,7 @@ import {GuessGame,RopeGame} from './PlayGames'
 import {useIsle,type SendIsle} from './useIsle'
 import type {Isle} from '../../store/isle'
 import {GiftDrawer,BagDrawer,BuildDrawer,CookDrawer,SeedDrawer} from './IslandPanels'
-import {biteOf,build,cook,cropOf,digUp,doneToday,gather,gatheredFrom,letterFor,meet,note,pick as pickCrop,plant,plotState,take,unbuild,water,wish,CROPS,hello,WILD,aItem,balloonFor,bottleFor,dayOn,nextDay,DERBY_PRIZE,DERBY_SECONDS,ROPE_PRIZE,openPost,receive,score,isFlower,playTune,TUNE_PRIZE,mixAt,sprinkle,wildHere,itemName,type WildId,glimmers,glimpse,GLIMMERS,RUN_PRIZE,FETCH,helpTraveller,SNEAK_PRIZE,travellerFor} from '../../store/islandLife'
+import {biteOf,build,cook,cropOf,digUp,doneToday,gather,gatheredFrom,letterFor,meet,note,pick as pickCrop,plant,plotState,take,unbuild,water,wish,CROPS,hello,WILD,aItem,balloonFor,bottleFor,dayOn,nextDay,DERBY_PRIZE,DERBY_SECONDS,ROPE_PRIZE,openPost,receive,score,isFlower,playTune,TUNE_PRIZE,mixAt,sprinkle,wildHere,itemName,type WildId,glimmers,glimpse,GLIMMERS,RUN_PRIZE,FETCH,helpTraveller,SNEAK_PRIZE,travellerFor,befriend,heartsOf,collect,stampsReady,islandLevel,LEVELS,BUILDS} from '../../store/islandLife'
 import {RUN_MS,SNEAK_MS} from './play'
 import Loading from './Loading'
 import type {RoomLook} from './room'
@@ -76,13 +76,13 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
 
  // One of them brings a rope and the other a riddle, and they swap every day
  const gameOf=useCallback((f:Friend):'rope'|'guess'=>friends.indexOf(f)%2===Number(today.slice(-2))%2?'rope':'guess',[friends,today])
- const wantsPlay=useRef<(id:string)=>boolean>(()=>false),startPlay=useRef<(f:Friend,game:'rope'|'guess')=>void>(()=>undefined)
+ const wantsPlay=useRef<(id:string)=>boolean>(()=>false),closer=useRef<(friend:string,how:'hi'|'gift'|'play'|'favor')=>void>(()=>undefined),startPlay=useRef<(f:Friend,game:'rope'|'guess')=>void>(()=>undefined)
  const talk=useCallback((id:string)=>{
   const f=friends.find(x=>x.id===id);if(!f)return
   const ask=favor||guest?null:favorFor(friends,id,log,today),chats=VOICES[id]?.chats??['Hello!']
   // With nothing to ask, a friend would like to play, once a day each
   if(!ask&&!favor&&!guest&&wantsPlay.current(id)){haptic('tap');gameSound('start',sound);setSay(null);startPlay.current(f,gameOf(f));return}
-  haptic('tap');gameSound(ask?'start':'place',sound)
+  haptic('tap');gameSound(ask?'start':'place',sound);closer.current(id,'hi')
   setSay({who:first(f),line:ask?ask.ask:favor?.friend.id===id?'You’re doing great!':chats[Math.floor(Math.random()*chats.length)]})
   if(ask){setGot(0);setFavor(ask)}
  },[favor,friends,gameOf,guest,log,sound,today])
@@ -92,7 +92,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   if(n<favor.n){setSay(favor.kind==='seek'?{who:first(f),line:FOUND_YOU[(n-1)%FOUND_YOU.length]}:{who:'',line:n+' of '+favor.n+' '+favor.name+(favor.kind==='catch'?' caught.':' found.')});return}
   haptic('success');gameSound('big',sound)
   const found=foundCounts(log),keep=keepsakeFor(f.id,found,today)
-  onEvent(favorEvent(f.id,keep,today,new Date()));setFavor(null);setSay(null);world.current?.cheer(f.id)
+  onEvent(favorEvent(f.id,keep,today,new Date()));closer.current(f.id,'favor');setFavor(null);setSay(null);world.current?.cheer(f.id)
   const next={friend:f,keep,fresh:!found.has(keep.id),count:favorsFor(log,f.id)+1}
   window.setTimeout(()=>setThanks(next),900)
  },[favor,log,onEvent,sound,today])
@@ -150,7 +150,8 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   }else if(e.kind==='glim'){const next=live3(q=>glimpse(q,e.i)),n=glimmers(next).length,five=n%5===0;haptic('success');gameSound(five?'big':'win',sound)
    setSay({who:'',line:n===GLIMMERS?'That’s every last glimmer on the island! They’ll follow KONO anywhere now.':five?n+' glimmers found! One is coming along with KONO, and left some stardust.':n===1?'A glimmer! There are '+GLIMMERS+' hiding on the island. Look high, low and behind things.':'A glimmer! '+n+' of '+GLIMMERS+' found.'})
   }else if(e.kind==='fetched'){haptic('success');gameSound('win',sound);const t=travellerFor(today)?.who;if(t)setSay({who:'',line:e.n<FETCH?e.n+' of '+FETCH+' '+t.thing+' found.':'That’s all '+FETCH+'! Take them back to '+t.name+'.'})
-  }else if(e.kind==='helped'){const t=travellerFor(today);if(!t)return;const was=newestLife.current,next=live3(q=>helpTraveller(q,today)),ok=next!==was;w?.settle(ok);if(ok){haptic('success');gameSound('big',sound);setSay({who:t.who.name,line:t.who.thanks,pic:<ItemPic id={t.who.gives.item} size={46}/>})}
+  }else if(e.kind==='gifted')closer.current(e.friend,'gift')
+  else if(e.kind==='helped'){const t=travellerFor(today);if(!t)return;const was=newestLife.current,next=live3(q=>helpTraveller(q,today)),ok=next!==was;w?.settle(ok);if(ok){haptic('success');gameSound('big',sound);setSay({who:t.who.name,line:t.who.thanks,pic:<ItemPic id={t.who.gives.item} size={46}/>})}
    else{gameSound('place',sound);setSay({who:t.who.name,line:'Two '+t.want.many+', whenever you have them. I’m in no hurry. I’m never in a hurry.',pic:<ItemPic id={t.want.id} size={46}/>})}
   }else if(e.kind==='snowman'){const had=gatheredFrom(l,today).has('snowman');if(e.perfect)live3(q=>receive(q,'snowman','stardust',2,today));haptic('success');gameSound(e.perfect?'big':'win',sound);setSay({who:e.perfect?'Snowman':'',line:e.perfect?'Oh, I’m PERFECT. Look at my proportions!'+(had?' Another masterpiece.':' Here, have some stardust, it was in my hat.'):'A snowman! It’s a little wobbly, and very pleased to be here. For a perfect one, make the head about two thirds as big as the body.'})
   }else if(e.kind==='sneak'){
@@ -164,8 +165,14 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   }else live3(q=>take(q,e.item))
  },[finished,friends,guest,live3,newestLife,night,sound,today])
  useEffect(()=>{wantsPlay.current=id=>!gatheredFrom(newestLife.current,today).has('play-'+id);startPlay.current=(f,game)=>{setPlaying(f);setSheet(game)}},[newestLife,today])
+ // Friends grow closer; a new heart is worth saying something about, once whatever they were saying is over
+ useEffect(()=>{closer.current=(id,how)=>{if(guest)return;const f=friends.find(q=>q.id===id),was=heartsOf(newestLife.current,id),next=live3(q=>befriend(q,id,how,today)),n=heartsOf(next,id);if(!f||n<=was)return;window.setTimeout(()=>{haptic('success');gameSound('big',sound);world.current?.cheer(id);setSay({who:first(f),line:['','I was hoping you’d come by today. Here, I saved you some stardust.','I told everyone about you. Good things! Here, this is for you.','I keep a spot for you, you know. Right next to mine. And some stardust.','You’re my best friend. I practiced saying it. Here, I want you to have this.'][n-1]+' ('+n+' hearts!)',pic:<ItemPic id="stardust" size={46}/>})},how==='hi'?3600:2200)}},[friends,guest,live3,newestLife,sound,today])
+ const readyStamps=stampsReady(life),lastReady=useRef(readyStamps)
+ // A stamp earned while out and about: said once whatever else is being said is over
+ useEffect(()=>{const more=readyStamps>lastReady.current;lastReady.current=readyStamps;if(!more||!ready||guest)return;const t=window.setTimeout(()=>{gameSound('coin',sound);setSay(s=>s??{who:'',line:'A new stamp is ready to collect! It’s in the bag, under Goals.'})},4600);return ()=>window.clearTimeout(t)},[guest,ready,readyStamps,sound])
+ const onStamp=(id:string)=>{const was=islandLevel(life),next=live3(q=>collect(q,id)),now_=islandLevel(next);haptic('success');gameSound(now_>was?'big':'win',sound);if(now_>was){const b=BUILDS.find(q=>q.level===now_);world.current?.cheer('');tell('The island is now level '+now_+': '+LEVELS[now_-1]+'!'+(b?' You can build the '+b.name.toLowerCase()+' now.':''),<ItemPic id="stardust" size={46}/>)}}
  /** Playing with a friend is something for today's list, whoever wins; a good go earns a little something. */
- const played=(item:string|null)=>{const f=playing;if(!f)return;const had=gatheredFrom(newestLife.current,today).has('play-'+f.id);live3(q=>item&&!had?receive(q,'play-'+f.id,item,2,today):doneToday(q,'play-'+f.id,today));world.current?.cheer(f.id);haptic('success')}
+ const played=(item:string|null)=>{const f=playing;if(!f)return;const had=gatheredFrom(newestLife.current,today).has('play-'+f.id);live3(q=>item&&!had?receive(q,'play-'+f.id,item,2,today):doneToday(q,'play-'+f.id,today));closer.current(f.id,'play');world.current?.cheer(f.id);haptic('success')}
  // The fishing afternoon: two minutes by the sand, however many fish that is
  const derbyOn=!!derby
  useEffect(()=>{if(!derbyOn)return;const end=performance.now()+DERBY_SECONDS*1000,t=window.setInterval(()=>{const s=Math.max(0,Math.ceil((end-performance.now())/1000));setLeft(s);if(!s)setDerby(null)},250);return ()=>window.clearInterval(t)},[derbyOn])
@@ -308,7 +315,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   {ready&&!failed&&hops&&!run&&!sheet&&<button type="button" className="w3-camera" aria-label="Dance" title="Dance (F)" onClick={()=>world.current?.dance()}><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" stroke="#7a4130" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M10 19V6l11-2.500v13" fill="none"/><ellipse cx="7" cy="19.500" rx="3.300" ry="2.600" fill="#ef7f6d"/><ellipse cx="18" cy="17" rx="3.300" ry="2.600" fill="#ef7f6d"/></svg></button>}
   </div>
   <div className="w3-top">
-   {!indoors&&!sheet&&ready&&!failed&&!guest&&<button type="button" className="w3-decorate" onClick={()=>openSheet('bag')}><BagPic/>Bag</button>}
+   {!indoors&&!sheet&&ready&&!failed&&!guest&&<button type="button" className="w3-decorate" aria-label={readyStamps?'Bag, '+readyStamps+(readyStamps===1?' stamp ready':' stamps ready'):'Bag'} onClick={()=>openSheet('bag')}><BagPic/>Bag{readyStamps>0&&<i className="w3-badge" aria-hidden="true">{readyStamps}</i>}</button>}
    {!indoors&&!sheet&&ready&&!failed&&guest&&<button type="button" className="w3-decorate" onClick={()=>openSheet('gift')}><BagPic/>Leave a gift</button>}
    {inside&&!decorating&&<button type="button" className="w3-decorate" onClick={()=>decorate(true)}><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="#7a4130" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M6 11V6.500C6 4.500 7.500 3 9.500 3h5C16.500 3 18 4.500 18 6.500V11" fill="#ffcb57"/><path d="M3 12.500a2 2 0 0 1 4 0V15h10v-2.500a2 2 0 0 1 4 0V19H3z" fill="#ef7f6d"/><path d="M5.500 19v2M18.500 19v2"/></svg>Decorate</button>}
    {!indoors&&things.length>0&&<p className="w3-pocket" role="img" aria-label={'In KONO’s pocket: '+things.map(([k,n])=>n+' '+(n===1?k:PLURAL[k])).join(', ')}>{things.map(([k,n])=><span key={k}><Drawn kind={k}/>{n}</span>)}</p>}
@@ -330,7 +337,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   {!indoors&&sheet==='cook'&&<CookDrawer life={life} close={()=>openSheet(null)} onCook={d=>{live3(q=>cook(q,d));haptic('success');gameSound('big',sound);openSheet(null);for(const f of friends)world.current?.cheer(f.id);if(day?.id==='harvest')live3(q=>receive(q,'harvest','stardust',1,today));tell(d.name+' for everyone! '+d.says,<DishPic id={d.id}/>)}}/>}
   {!indoors&&sheet==='build'&&<BuildDrawer life={life} picked={picked3} close={()=>openSheet(null)} onPick={pick3} onBuild={b=>{const at=world.current?.freeSpot(b.r);if(!at){tell('There’s no room just here. Take KONO somewhere with more space.');return}const id=uid('isle');live3(q=>build(q,id,b.id,at.x,at.z));haptic('tap');gameSound('big',sound);pick3(id)}}
    onTurn={()=>{gameSound('place',sound);live3(q=>({...q,built:q.built.map(b=>b.id===picked3?{...b,turn:(b.turn+Math.PI/4)%(Math.PI*2)}:b)}))}} onDown={()=>{gameSound('place',sound);live3(q=>unbuild(q,picked3??''));pick3(null)}}/>}
-  {!indoors&&sheet==='bag'&&<BagDrawer life={life} finished={finished} today={today} trees={trees} wild={wild.filter(w=>!gatheredFrom(life,today).has('wild-'+w.id)).map(w=>w.name)} favors={asking?asking.split(',').length:0} winter={winter} day={day} next={nextDay(now)} dark={dark} at={here} onSpot={p=>{openSheet(null);world.current?.goSpot(p)}} onRun={()=>{openSheet(null);world.current?.startRun()}} onSneak={friends.length?()=>{openSheet(null);world.current?.startSneak()}:null} play={friends.filter(f=>!gatheredFrom(life,today).has('play-'+f.id)&&!favorFor(friends,f.id,log,today)).map(first)} family={family} onVisit={id=>onVisit(id)} onDerby={startDerby} onPlay={name=>{const f=friends.find(q=>first(q)===name);if(f){setPlaying(f);setSheet(gameOf(f))}}} close={()=>openSheet(null)} onBuild={()=>openSheet('build')} onGo={p=>{openSheet(null);world.current?.goTo(p)}}/>}
+  {!indoors&&sheet==='bag'&&<BagDrawer life={life} finished={finished} today={today} trees={trees} wild={wild.filter(w=>!gatheredFrom(life,today).has('wild-'+w.id)).map(w=>w.name)} favors={asking?asking.split(',').length:0} winter={winter} day={day} next={nextDay(now)} dark={dark} at={here} onSpot={p=>{openSheet(null);world.current?.goSpot(p)}} onRun={()=>{openSheet(null);world.current?.startRun()}} onSneak={friends.length?()=>{openSheet(null);world.current?.startSneak()}:null} pals={friends.map(f=>({id:f.id,name:first(f)}))} onCollect={onStamp} play={friends.filter(f=>!gatheredFrom(life,today).has('play-'+f.id)&&!favorFor(friends,f.id,log,today)).map(first)} family={family} onVisit={id=>onVisit(id)} onDerby={startDerby} onPlay={name=>{const f=friends.find(q=>first(q)===name);if(f){setPlaying(f);setSheet(gameOf(f))}}} close={()=>openSheet(null)} onBuild={()=>openSheet('build')} onGo={p=>{openSheet(null);world.current?.goTo(p)}}/>}
   {decorating&&<Decorator house={house} owned={owned} picked={picked} phase={phase} rooms={rooms} room={room} onRoom={onRoom} onPick={pick} onPlace={place} onShop={onShop} onDone={()=>decorate(false)}
    onSize={step=>change(h=>{const i=SIZES.indexOf(h.size??1);return {...h,size:SIZES[Math.min(SIZES.length-1,Math.max(0,(i<0?2:i)+step))]}})} onTurn={()=>change(h=>({...h,flip:!h.flip}))} onAway={()=>{change(()=>null);pick(null)}}/>}
   {!failed&&ready&&!decorating&&!sheet&&<><div ref={stick} className="w3-stick" aria-hidden="true"

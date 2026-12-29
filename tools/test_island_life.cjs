@@ -171,4 +171,19 @@ test('swimming: there is water off every shore and none on land, and somebody to
  assert.ok(!G.afloat(G.ISLET));assert.ok(!G.afloat({x:-60,z:0}),'not out of sight');for(let i=0;i<900;i++){const p={x:-30+(i%30)*2.1,z:-28+Math.floor(i/30)*2};assert.ok(!(G.afloat(p)&&G.dry(p)),'never both')}
  for(const night of [true,false])for(const winter of [true,false])assert.ok(L.canMeet('deep',night,winter).length>=5)
 })
+test('the stamp book: everything counts, each stamp is collected once, every few raise the level, and all of it is within reach',()=>{
+ let l=L.emptyLife();assert.equal(L.islandLevel(l),1);assert.equal(L.stampsReady(l),0,'nothing given for nothing');assert.equal(L.collect(l,'fish'),l,'not earned yet')
+ for(const f of L.FISH.filter(q=>q.where!=='deep').slice(0,3))l=L.meet(l,f.id,9);assert.equal(L.stampsReady(l),1);const one=L.collect(l,'fish');assert.equal(L.stampCount(one),1);assert.equal(one.basket.stardust,1);assert.equal(L.collect(one,'fish'),one,'once');assert.equal(L.stampCount(L.readLife(JSON.parse(JSON.stringify(one)))),1,'remembered')
+ // The same stamp collected on two devices is one stamp
+ assert.equal(L.stampCount(L.readLife(I.mergeIsle(l,one,L.collect(l,'fish')))),1)
+ // An island where everything's been done
+ let all=L.emptyLife();for(const f of L.FISH)all=L.meet(all,f.id,9);for(const [p,list] of [['bug:',L.BUGS],['relic:',L.RELICS],['dish:',L.DISHES],['wild:',L.WILD]])for(const q of list)all=L.note(all,p+q.id)
+ for(let i=0;i<L.GLIMMERS;i++)all=L.glimpse(all,i);for(const c of L.CROPS)all=L.note(all,'bloom:'+c.id);all={...all,found:{...all.found,'guest:pip':20,'pal:cat':50,'pal:fox':50,'pal:duck':50,'pal:owl':50,run:30,sneak:12,rope:50},built:Array.from({length:30},(_,i)=>({id:'b'+i,item:'fence',x:0,z:0,turn:0}))}
+ for(let k=0;k<3;k++)for(const s of L.STAMPS)all=L.collect(all,s.id);assert.equal(L.stampCount(all),L.STAMPS.length*3,'every stamp can be earned');assert.equal(L.islandLevel(all),L.LEVELS.length);assert.ok(L.STAMPS.every(s=>s.at[0]<s.at[1]&&s.at[1]<s.at[2]))
+ const ride=L.BUILDS.find(b=>b.id==='carousel');assert.equal(L.canBuild({...L.emptyLife(),basket:{wood:99,stone:99,stardust:99}},ride),false,'only at its level');assert.equal(L.canBuild({...all,basket:{wood:99,stone:99,stardust:99}},ride),true)
+})
+test('friends grow closer a little each day, and a new heart brings stardust',()=>{
+ let l=L.befriend(L.emptyLife(),'cat','hi','d1');assert.equal(l.found['pal:cat'],1);assert.equal(L.befriend(l,'cat','hi','d1'),l,'once a day');assert.equal(L.heartsOf(l,'cat'),1);l=L.befriend(l,'cat','gift','d1');assert.equal(L.heartsOf(l,'cat'),1);l=L.befriend(l,'cat','play','d1')
+ assert.equal(L.heartsOf(l,'cat'),2);assert.equal(l.basket.stardust,1);for(let d=2;d<20;d++)l=L.befriend(L.befriend(l,'cat','hi','d'+d),'cat','play','d'+d);assert.equal(L.heartsOf(l,'cat'),5);assert.equal(L.heartsOf(l,'fox'),1);assert.equal(L.readLife(JSON.parse(JSON.stringify(l))).found['pal:cat'],l.found['pal:cat'])
+})
 console.log(n+'/'+n+' island life groups passed.')
