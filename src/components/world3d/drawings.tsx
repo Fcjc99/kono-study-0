@@ -80,6 +80,7 @@ export const DishPic=({id,dim}:{id:string;dim?:boolean})=><Pic dim={dim} size={5
 export const BagPic=()=><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" stroke={INK} strokeWidth="2" strokeLinejoin="round"><path d="M9 8V6c0-4 8-4 8 0v2" fill="none"/><path d="M5 10c0-2 1-3 3-3h10c2 0 3 1 3 3v9c0 2-1 4-4 4H9c-3 0-4-2-4-4z" fill="#ef7f6d"/><path d="M5 12c4 4 12 4 16 0" fill="none"/><rect x="11" y="13" width="4" height="4" rx="1" fill="#ffcb57"/></svg>
 /** The to-do list's own pictures */
 const JOB:Record<string,ReactNode>={
+ snow:<><circle cx="24" cy="32" r="12" fill="#fff"/><circle cx="24" cy="14" r="8" fill="#fff"/><path d="M16.500 20.500c5 3 10 3 15 0" stroke="#e2574c" strokeWidth="4"/><path d="M24 14.500l7 1.500-7 1z" fill="#f2893a"/><path d="M21 12h.1M27 12h.1" strokeWidth="2.800"/></>,
  letter:<><path d="M6 13h36v24H6z" fill="#fff8ee"/><path d="m6 13 18 14 18-14" /><path d="M24 24c-3-4-8 0-4 4l4 3 4-3c4-4-1-8-4-4z" fill="#f27a94"/></>,
  dig:<><path d="M27 21 39 9M35 6l7 7" stroke={INK} strokeWidth="6"/><path d="M27 21 39 9M35 6l7 7" stroke="#dba262" strokeWidth="2.5"/><path d="M8 40c-2-9 3-17 11-21l10 10c-4 8-12 13-21 11z" fill="#c9ced6"/><path d="M13 35c0-4 2-7 5-9" stroke="#fff"/></>,
  heart:<><path d="M24 41C10 32 5 25 7 17c2-9 14-10 17-1 3-9 15-8 17 1 2 8-3 15-17 24z" fill="#8fbf56"/><path d="M14 17c1-2 2-3 4-3" stroke="#fff"/></>,
@@ -130,3 +131,14 @@ const WILDS:Record<WildId,ReactNode>={
 }
 export const WildPic=({id,dim}:{id:WildId;dim?:boolean})=><Pic size={56} dim={dim}>{WILDS[id]}</Pic>
 export const BuildPic=({id,size=52}:{id:string;size?:number})=><Pic size={size}>{BUILD_PIC[id]??MORE[id]}</Pic>
+
+/** Those who pass through, drawn small for the journal */
+export function TravellerPic({id,dim}:{id:'fluffle'|'pinch'|'dawdle'|'pip';dim?:boolean}){
+ const eyes=(x:number,y:number,g=6)=><path d={`M${x} ${y}h.1M${x+g} ${y}h.1`} strokeWidth="3.4" stroke="#2a2030"/>
+ return <Pic dim={dim} size={52}>{{
+  fluffle:<><path d="M10 34c-6-1-7-10-1-12-1-8 9-11 13-6 5-6 15-2 14 6 6 1 7 10 1 12-6 4-21 4-27 0z" fill="#f7f5ff"/><ellipse cx="24" cy="27" rx="8" ry="7.500" fill="#c9b8e6"/>{eyes(21,26)}<path d="M15 20c-3-1-4-4-2-6M33 20c3-1 4-4 2-6" stroke="#d9a23c" strokeWidth="3"/><path d="M17 41v2M24 42v2M31 41v2" stroke="#6fa8d8" strokeWidth="2.600"/></>,
+  pinch:<><path d="M37 20l7-5M9 17c-6 0-6 10 1 10" strokeWidth="4" stroke="#5897b0"/><ellipse cx="24" cy="22" rx="15" ry="12" fill="#6fb0c8"/><path d="M18 10h12" strokeWidth="3"/><circle cx="24" cy="7" r="2" fill="#f2c14e"/><ellipse cx="24" cy="33" rx="10" ry="7" fill="#ef7a5c"/>{eyes(21,32)}<circle cx="10" cy="34" r="4" fill="#ef7a5c"/><circle cx="38" cy="34" r="4" fill="#ef7a5c"/></>,
+  dawdle:<><path d="M6 41h33c4 0 5-3 5-7v-9" stroke="#7a4130" strokeWidth="9"/><path d="M6 41h33c4 0 5-3 5-7v-9" stroke="#e8c48a" strokeWidth="5.600"/><circle cx="20" cy="27" r="12" fill="#b9764a"/><path d="M20 27c0-3 5-2 5 1s-8 5-9-1 9-9 12-2" stroke="#e7bd88"/><path d="M7 13h26l3 5H4z" fill="#e2675a"/><path d="M14 13l-1 5M20 13v5M27 13l1 5" stroke="#fff6e4"/>{eyes(42,24,4)}</>,
+  pip:<><path d="M20 13c-2-5-6-8-11-8M28 13c2-5 6-8 11-8" stroke="#5f8a3c"/><ellipse cx="24" cy="33" rx="8" ry="11" fill="#8fc062"/><circle cx="24" cy="18" r="9" fill="#9fd070"/>{eyes(21,18)}<path d="M19 27l5 2 5-2v5l-5-2-5 2z" fill="#e2574c"/><ellipse cx="35" cy="31" rx="5" ry="6.500" fill="#b9682f"/><path d="M28 23l15 14" stroke="#fff1da"/></>,
+ }[id]}</Pic>
+}

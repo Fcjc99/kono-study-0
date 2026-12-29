@@ -20,8 +20,8 @@ import {GuessGame,RopeGame} from './PlayGames'
 import {useIsle,type SendIsle} from './useIsle'
 import type {Isle} from '../../store/isle'
 import {GiftDrawer,BagDrawer,BuildDrawer,CookDrawer,SeedDrawer} from './IslandPanels'
-import {biteOf,build,cook,cropOf,digUp,doneToday,gather,gatheredFrom,letterFor,meet,note,pick as pickCrop,plant,plotState,take,unbuild,water,wish,CROPS,hello,WILD,aItem,balloonFor,bottleFor,dayOn,nextDay,DERBY_PRIZE,DERBY_SECONDS,ROPE_PRIZE,openPost,receive,score,isFlower,playTune,TUNE_PRIZE,mixAt,sprinkle,wildHere,itemName,type WildId,glimmers,glimpse,GLIMMERS,RUN_PRIZE} from '../../store/islandLife'
-import {RUN_MS} from './play'
+import {biteOf,build,cook,cropOf,digUp,doneToday,gather,gatheredFrom,letterFor,meet,note,pick as pickCrop,plant,plotState,take,unbuild,water,wish,CROPS,hello,WILD,aItem,balloonFor,bottleFor,dayOn,nextDay,DERBY_PRIZE,DERBY_SECONDS,ROPE_PRIZE,openPost,receive,score,isFlower,playTune,TUNE_PRIZE,mixAt,sprinkle,wildHere,itemName,type WildId,glimmers,glimpse,GLIMMERS,RUN_PRIZE,FETCH,helpTraveller,SNEAK_PRIZE,travellerFor} from '../../store/islandLife'
+import {RUN_MS,SNEAK_MS} from './play'
 import Loading from './Loading'
 import type {RoomLook} from './room'
 import {World,type LifeEvent,type Moment,type Phase} from './world'
@@ -114,11 +114,11 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
  // ── Life on the island (store/islandLife): garden, fish, bugs, digging, cooking, letters, building ──
  const {life,newest:newestLife,change:live3}=useIsle(plan,isle,onIsle,!!guest)
  const day=dayOn(now),dark=phase==='night'||phase==='evening',calm=typeof document!=='undefined'&&document.documentElement.dataset.motion==='reduced'
- const [hall,setHall]=useState(false),indoors=inside||hall,[playing,setPlaying]=useState<Friend|null>(null),[derby,setDerby]=useState<{cm:number;n:number}|null>(null),[left,setLeft]=useState(0),[run,setRun]=useState<{n:number;end:number}|null>(null),[here,setHere]=useState({x:0,z:0})
+ const [hall,setHall]=useState(false),indoors=inside||hall,[playing,setPlaying]=useState<Friend|null>(null),[derby,setDerby]=useState<{cm:number;n:number}|null>(null),[left,setLeft]=useState(0),[run,setRun]=useState<{n:number;end:number;sneak?:boolean}|null>(null),[here,setHere]=useState({x:0,z:0})
  const [sheet,setSheet]=useState<'bag'|'seeds'|'cook'|'build'|'chimes'|'rope'|'guess'|'gift'|null>(null),[bed,setBed]=useState(0),[picked3,setPicked3]=useState<string|null>(null),[star,setStar]=useState(false)
  const night=phase==='night',winter=seasonAt(now.getMonth())==='winter'
  const views=life.plots.map(p=>{const v=plotState(p,finished,today);return p&&v?{...v,crop:p.crop}:null}),tell=(line:string,pic?:ReactNode)=>setSay({who:'',line,pic})
- const fishFor=useCallback((where:'sea'|'pond')=>biteOf(where,night,winter,newestLife.current.fish,Math.random(),Math.random()),[newestLife,night,winter])
+ const fishFor=useCallback((where:'sea'|'pond'|'deep')=>biteOf(where,night,winter,newestLife.current.fish,Math.random(),Math.random()),[newestLife,night,winter])
  const onLife=useCallback((e:LifeEvent)=>{
   const w=world.current,l=newestLife.current,ok=(kind:Parameters<typeof gameSound>[0]='score')=>{haptic('tap');gameSound(kind,sound)}
   if(e.kind==='plot'){
@@ -132,7 +132,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   }else if(e.kind==='gather'){const n=e.item==='wood'?2:1;live3(q=>gather(q,e.source,e.item,n,today));ok();setSay(s=>s&&/branch/.test(s.line)?s:{who:'',line:'+'+n+' '+e.item+'. You have '+(newestLife.current.basket[e.item]??0)+'.',pic:<ItemPic id={e.item} size={40}/>})
   }else if(e.kind==='dig'){const r=digUp(l,Math.random()),first=!l.found['relic:'+r.id];live3(q=>note(doneToday(q,'dig-'+e.i,today),'relic:'+r.id));ok('big');w?.show('relic',r.id);setSay({who:'',line:'KONO dug up a'+(/^[AO]/.test(r.name)?'n ':' ')+r.name.toLowerCase()+'! '+(first?r.says:'Another one for the shelf.'),pic:<RelicPic id={r.id}/>})
   }else if(e.kind==='bug'){const first=!l.found['bug:'+e.bug.id];live3(q=>note(q,'bug:'+e.bug.id));ok('win');w?.show('bug',e.bug.id);setSay({who:'',line:'Hello, '+e.bug.name+'! '+(first?e.bug.says:'Nice to see you again.')+' KONO let it go.',pic:<BugPic bug={e.bug}/>})
-  }else if(e.kind==='met'){const was=l.fish[e.fish.id];live3(q=>meet(q,e.fish.id,e.cm));setDerby(d=>d&&{...d,cm:d.cm+e.cm,n:d.n+1});w?.show('fish',e.fish.id);setSay({who:'',line:(was?e.cm>was.best?'Your biggest '+e.fish.name+' yet':'It’s '+e.fish.name+' again':'You met '+e.fish.name)+', '+e.cm+' cm! '+(was?'':e.fish.says+' ')+'KONO let it go.',pic:<FishPic fish={e.fish}/>})
+  }else if(e.kind==='met'){const was=l.fish[e.fish.id];live3(q=>meet(q,e.fish.id,e.cm));if(e.fish.where!=='deep')setDerby(d=>d&&{...d,cm:d.cm+e.cm,n:d.n+1});w?.show('fish',e.fish.id);setSay({who:'',line:(was?e.cm>was.best?'Your biggest '+e.fish.name+' yet':'It’s '+e.fish.name+' again':'You met '+e.fish.name)+', '+e.cm+' cm! '+(was?'':e.fish.says+' ')+'KONO let it go.',pic:<FishPic fish={e.fish}/>})
   }else if(e.kind==='bottle'){const g=bottleFor(today);live3(q=>receive(q,'bottle',g.item,g.n,today));ok('start');setSay({who:'A note in a bottle',line:g.text+' (+'+g.n+' '+itemName(g.item,g.n)+')',pic:<ItemPic id={g.item} size={46}/>})
   }else if(e.kind==='balloon'){const g=balloonFor(today);live3(q=>receive(q,'balloon',g.item,g.n,today));ok('win');setSay({who:'',line:'Got it! '+g.n+' '+itemName(g.item,g.n)+', all wrapped up. Goodbye, balloon!',pic:<ItemPic id={g.item} size={46}/>})
   }else if(e.kind==='letter'&&l.post?.length){const p=l.post,who=[...new Set(p.map(q=>q.from))].join(' and ');live3(openPost);ok('win');setSay({who,line:'A present was waiting in the mailbox: '+p.map(q=>q.n===1?aItem(q.item):q.n+' '+itemName(q.item,q.n)).join(', ')+'!',pic:<ItemPic id={p[0].item} size={50}/>})
@@ -149,6 +149,14 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
    else{ok('place');setSay(null)}
   }else if(e.kind==='glim'){const next=live3(q=>glimpse(q,e.i)),n=glimmers(next).length,five=n%5===0;haptic('success');gameSound(five?'big':'win',sound)
    setSay({who:'',line:n===GLIMMERS?'That’s every last glimmer on the island! They’ll follow KONO anywhere now.':five?n+' glimmers found! One is coming along with KONO, and left some stardust.':n===1?'A glimmer! There are '+GLIMMERS+' hiding on the island. Look high, low and behind things.':'A glimmer! '+n+' of '+GLIMMERS+' found.'})
+  }else if(e.kind==='fetched'){haptic('success');gameSound('win',sound);const t=travellerFor(today)?.who;if(t)setSay({who:'',line:e.n<FETCH?e.n+' of '+FETCH+' '+t.thing+' found.':'That’s all '+FETCH+'! Take them back to '+t.name+'.'})
+  }else if(e.kind==='helped'){const t=travellerFor(today);if(!t)return;const was=newestLife.current,next=live3(q=>helpTraveller(q,today)),ok=next!==was;w?.settle(ok);if(ok){haptic('success');gameSound('big',sound);setSay({who:t.who.name,line:t.who.thanks,pic:<ItemPic id={t.who.gives.item} size={46}/>})}
+   else{gameSound('place',sound);setSay({who:t.who.name,line:'Two '+t.want.many+', whenever you have them. I’m in no hurry. I’m never in a hurry.',pic:<ItemPic id={t.want.id} size={46}/>})}
+  }else if(e.kind==='snowman'){const had=gatheredFrom(l,today).has('snowman');if(e.perfect)live3(q=>receive(q,'snowman','stardust',2,today));haptic('success');gameSound(e.perfect?'big':'win',sound);setSay({who:e.perfect?'Snowman':'',line:e.perfect?'Oh, I’m PERFECT. Look at my proportions!'+(had?' Another masterpiece.':' Here, have some stardust, it was in my hat.'):'A snowman! It’s a little wobbly, and very pleased to be here. For a perfect one, make the head about two thirds as big as the body.'})
+  }else if(e.kind==='sneak'){
+   if(e.state==='go'){gameSound('start',sound);haptic('tap');setRun({n:0,end:performance.now()+SNEAK_MS,sneak:true});setLeft(SNEAK_MS/1000);setSay({who:'',line:'Shh! Take the buns without being seen. Keep out of the yellow light, or be a bush and stand very still.'})}
+   else if(e.state==='on'){gameSound('score',sound);haptic('tap');setRun(r=>r&&{...r,n:e.n})}
+   else{const best=e.n>(l.found.sneak??0),prize=e.n>=SNEAK_PRIZE&&!gatheredFrom(l,today).has('sneak');live3(q=>score(q,'sneak',e.n,SNEAK_PRIZE,today));setRun(null);gameSound('win',sound);haptic('success');w?.cheer('');setSay({who:'',line:'KONO got away with '+e.n+(e.n===1?' bun.':' buns.')+(best&&e.n?' That’s your best yet!':l.found.sneak?' Your best is '+l.found.sneak+'.':'')+(prize?' And some stardust, for style.':' Everyone shares them out.')})}
   }else if(e.kind==='run'){
    if(e.state==='go'){gameSound('start',sound);haptic('tap');setRun({n:0,end:performance.now()+RUN_MS});setLeft(RUN_MS/1000);setSay({who:'',line:'Go! Follow the arrow from sparkle to sparkle. Some want a hop.'})}
    else if(e.state==='on'){gameSound('score',sound);haptic('tap');setRun(r=>r&&{...r,n:e.n})}
@@ -250,6 +258,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   const down=(e:KeyboardEvent)=>{
    if(e.metaKey||e.ctrlKey||e.altKey||live.current.busy)return
    if((e.key===' '||e.key==='e'||e.key==='E')&&!e.repeat){if(e.target instanceof HTMLButtonElement&&e.key===' ')return;e.preventDefault();world.current?.act();return}
+   if((e.key==='f'||e.key==='F')&&!e.repeat){e.preventDefault();world.current?.dance();return}
    if(e.key==='+'||e.key==='='||e.key==='-'){e.preventDefault();world.current?.zoomBy(e.key==='-'?1.12:.89);return}
    const way=KEYS[e.key];if(!way)return
    if(live.current.nudge(way)||live.current.push3(way)){e.preventDefault();return}
@@ -296,6 +305,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   {ready&&!failed&&<button type="button" className="w3-camera" aria-label="Take a photo" title="Take a photo" onClick={()=>{const c=world.current?.photo();if(!c)return;const box=document.createElement('div');box.append(c);gameSound('place',sound);setPhoto(box)}}>
    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" stroke="#7a4130" strokeWidth="2" strokeLinejoin="round"><path d="M3.500 8.500C3.500 7 4.500 6 6 6h2.500L10 3.500h6L17.500 6H20c1.500 0 2.500 1 2.500 2.500V18c0 1.500-1 2.500-2.500 2.500H6C4.500 20.500 3.500 19.500 3.500 18z" fill="#ffcb57"/><circle cx="13" cy="13" r="4.300" fill="#fff8e8"/><circle cx="13" cy="13" r="1.600" fill="#7a4130" stroke="none"/></svg>
   </button>}
+  {ready&&!failed&&hops&&!run&&!sheet&&<button type="button" className="w3-camera" aria-label="Dance" title="Dance (F)" onClick={()=>world.current?.dance()}><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" stroke="#7a4130" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M10 19V6l11-2.500v13" fill="none"/><ellipse cx="7" cy="19.500" rx="3.300" ry="2.600" fill="#ef7f6d"/><ellipse cx="18" cy="17" rx="3.300" ry="2.600" fill="#ef7f6d"/></svg></button>}
   </div>
   <div className="w3-top">
    {!indoors&&!sheet&&ready&&!failed&&!guest&&<button type="button" className="w3-decorate" onClick={()=>openSheet('bag')}><BagPic/>Bag</button>}
@@ -303,7 +313,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
    {inside&&!decorating&&<button type="button" className="w3-decorate" onClick={()=>decorate(true)}><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="#7a4130" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M6 11V6.500C6 4.500 7.500 3 9.500 3h5C16.500 3 18 4.500 18 6.500V11" fill="#ffcb57"/><path d="M3 12.500a2 2 0 0 1 4 0V15h10v-2.500a2 2 0 0 1 4 0V19H3z" fill="#ef7f6d"/><path d="M5.500 19v2M18.500 19v2"/></svg>Decorate</button>}
    {!indoors&&things.length>0&&<p className="w3-pocket" role="img" aria-label={'In KONO’s pocket: '+things.map(([k,n])=>n+' '+(n===1?k:PLURAL[k])).join(', ')}>{things.map(([k,n])=><span key={k}><Drawn kind={k}/>{n}</span>)}</p>}
    {derby&&!indoors&&<div className="w3-favor w3-derby" role="timer" aria-label="Fishing afternoon"><span><b>{Math.floor(left/60)}:{String(left%60).padStart(2,'0')}</b><small>{derby.cm} cm, {derby.n} fish</small></span></div>}
-   {run&&!indoors&&<div className="w3-favor w3-derby" role="timer" aria-label="Sparkle run"><span><b>{run.n}</b><small>{left}s left</small></span></div>}
+   {run&&!indoors&&<div className="w3-favor w3-derby" role="timer" aria-label={run.sneak?'Bun sneak':'Sparkle run'}><span><b>{run.n}{run.sneak?(run.n===1?' bun':' buns'):''}</b><small>{left}s left</small></span></div>}
    {!indoors&&favor&&<div className="w3-favor" role="group" aria-label={first(favor.friend)+'’s favor'}>
     <p><b>{favor.kind==='seek'?'Find '+first(favor.friend):(favor.kind==='catch'?'Catch ':'Find ')+favor.name}</b><span className="w3-dots" role="img" aria-label={got+' of '+favor.n}>{Array.from({length:favor.n},(_,i)=><i key={i} className={i<got?'is-got':''}/>)}</span></p>
     <button type="button" aria-label="Not now" onClick={()=>{setFavor(null);setSay(null)}}>×</button>
@@ -320,7 +330,7 @@ export default function World3D({close,log,today,visitor,paint,now,phase,outfit,
   {!indoors&&sheet==='cook'&&<CookDrawer life={life} close={()=>openSheet(null)} onCook={d=>{live3(q=>cook(q,d));haptic('success');gameSound('big',sound);openSheet(null);for(const f of friends)world.current?.cheer(f.id);if(day?.id==='harvest')live3(q=>receive(q,'harvest','stardust',1,today));tell(d.name+' for everyone! '+d.says,<DishPic id={d.id}/>)}}/>}
   {!indoors&&sheet==='build'&&<BuildDrawer life={life} picked={picked3} close={()=>openSheet(null)} onPick={pick3} onBuild={b=>{const at=world.current?.freeSpot(b.r);if(!at){tell('There’s no room just here. Take KONO somewhere with more space.');return}const id=uid('isle');live3(q=>build(q,id,b.id,at.x,at.z));haptic('tap');gameSound('big',sound);pick3(id)}}
    onTurn={()=>{gameSound('place',sound);live3(q=>({...q,built:q.built.map(b=>b.id===picked3?{...b,turn:(b.turn+Math.PI/4)%(Math.PI*2)}:b)}))}} onDown={()=>{gameSound('place',sound);live3(q=>unbuild(q,picked3??''));pick3(null)}}/>}
-  {!indoors&&sheet==='bag'&&<BagDrawer life={life} finished={finished} today={today} trees={trees} wild={wild.filter(w=>!gatheredFrom(life,today).has('wild-'+w.id)).map(w=>w.name)} favors={asking?asking.split(',').length:0} winter={winter} day={day} next={nextDay(now)} dark={dark} at={here} onSpot={p=>{openSheet(null);world.current?.goSpot(p)}} onRun={()=>{openSheet(null);world.current?.startRun()}} play={friends.filter(f=>!gatheredFrom(life,today).has('play-'+f.id)&&!favorFor(friends,f.id,log,today)).map(first)} family={family} onVisit={id=>onVisit(id)} onDerby={startDerby} onPlay={name=>{const f=friends.find(q=>first(q)===name);if(f){setPlaying(f);setSheet(gameOf(f))}}} close={()=>openSheet(null)} onBuild={()=>openSheet('build')} onGo={p=>{openSheet(null);world.current?.goTo(p)}}/>}
+  {!indoors&&sheet==='bag'&&<BagDrawer life={life} finished={finished} today={today} trees={trees} wild={wild.filter(w=>!gatheredFrom(life,today).has('wild-'+w.id)).map(w=>w.name)} favors={asking?asking.split(',').length:0} winter={winter} day={day} next={nextDay(now)} dark={dark} at={here} onSpot={p=>{openSheet(null);world.current?.goSpot(p)}} onRun={()=>{openSheet(null);world.current?.startRun()}} onSneak={friends.length?()=>{openSheet(null);world.current?.startSneak()}:null} play={friends.filter(f=>!gatheredFrom(life,today).has('play-'+f.id)&&!favorFor(friends,f.id,log,today)).map(first)} family={family} onVisit={id=>onVisit(id)} onDerby={startDerby} onPlay={name=>{const f=friends.find(q=>first(q)===name);if(f){setPlaying(f);setSheet(gameOf(f))}}} close={()=>openSheet(null)} onBuild={()=>openSheet('build')} onGo={p=>{openSheet(null);world.current?.goTo(p)}}/>}
   {decorating&&<Decorator house={house} owned={owned} picked={picked} phase={phase} rooms={rooms} room={room} onRoom={onRoom} onPick={pick} onPlace={place} onShop={onShop} onDone={()=>decorate(false)}
    onSize={step=>change(h=>{const i=SIZES.indexOf(h.size??1);return {...h,size:SIZES[Math.min(SIZES.length-1,Math.max(0,(i<0?2:i)+step))]}})} onTurn={()=>change(h=>({...h,flip:!h.flip}))} onAway={()=>{change(()=>null);pick(null)}}/>}
   {!failed&&ready&&!decorating&&!sheet&&<><div ref={stick} className="w3-stick" aria-hidden="true"

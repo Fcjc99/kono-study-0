@@ -13,8 +13,12 @@ export type Host={
  /** A glimmer was found; a sparkle was caught (how many so far); the run ended with this many */
  found:(i:number)=>void;caught:(n:number)=>void;over:(n:number)=>void
  bounced:(inARow:number)=>void
+ /** The color of a bush today; and seen, with this many chances left */
+ leaf:number;seen:(by:number,left:number)=>void
 }
-export const RUN_MS=45000
+export const RUN_MS=45000,SNEAK_MS=70000,LIVES=3
+/** How far a seeker sees, how wide (to each side), and how long it has to look */
+export const SIGHT=3.1,WIDE=.62,NOTICE=.38
 const HOP=5.4,FLING=9.6,FALL=17
 
 export class Play{
@@ -23,8 +27,18 @@ export class Play{
  private tail:THREE.Group[]=[]
  private trail:{x:number;y:number;z:number}[]=[]
  private spark:THREE.Group
+ private bun:THREE.Group
+ private bush:THREE.Group
+ private cones:THREE.Mesh[]=[]
+ private alarm=0
+ private safe=0
+ private lives=LIVES
+ mode:'run'|'sneak'='run'
+ /** Pretending to be a bush */
+ hidden=false
  private run:{until:number;n:number;at:Spot;up:number;last:number}|null=null
  private vy=0
+ moving=false
  private row=0
  private pressed:number[]=PADS.map(()=>-1e9)
  /** How far off the ground KONO is */
@@ -37,6 +51,12 @@ export class Play{
   this.spark=new THREE.Group();const star=h.kit.mesh(new THREE.OctahedronGeometry(.3,0),0xffd94f,{glow:.9,ink:.026,shadow:false});star.scale.set(.75,1.25,.75);this.spark.add(star)
   for(let i=0;i<4;i++){const m=h.kit.mesh(new THREE.OctahedronGeometry(.09,0),0xfff3b8,{glow:.9,ink:.01,shadow:false});m.position.set(Math.cos(i*Math.PI/2)*.42,.1*(i%2),Math.sin(i*Math.PI/2)*.42);this.spark.add(m)}
   batch(this.spark,new Set(),h.pool)
+  // For sneaking: buns to take, a bush to be (its eyes give it away), and what a seeker can see
+  this.bun=new THREE.Group();{const b=h.kit.mesh(new THREE.SphereGeometry(.3,18,12),0xe9b46a,{ink:.024});b.scale.y=.72;this.bun.add(b);const top=h.kit.mesh(new THREE.SphereGeometry(.23,16,8,0,Math.PI*2,0,Math.PI/2),0xfffaf0,{ink:.014,shadow:false});top.scale.y=.5;top.position.y=.13;this.bun.add(top);const c=h.kit.mesh(new THREE.SphereGeometry(.07,10,8),0xe2574c,{ink:.012,shadow:false});c.position.y=.27;this.bun.add(c)}
+  batch(this.bun,new Set(),h.pool);this.bun.visible=false;h.scene.add(this.bun)
+  this.bush=new THREE.Group();for(const [x,y,z,r] of [[0,.42,0,.52],[.42,.32,.08,.38],[-.42,.3,.1,.36],[.12,.72,-.06,.36]] as const){const m=h.kit.mesh(new THREE.IcosahedronGeometry(r,3),h.leaf,{paint:'leaf',ink:.026});m.position.set(x,y,z);this.bush.add(m)}
+  h.kit.face(this.bush,.46,.53,.13,.055);batch(this.bush,new Set(),h.pool);this.bush.visible=false;h.scene.add(this.bush)
+  for(let i=0;i<2;i++){const geo=new THREE.CircleGeometry(SIGHT,20,Math.PI/2-WIDE,WIDE*2).rotateX(-Math.PI/2).rotateY(Math.PI),c=new THREE.Mesh(geo,bend(new THREE.MeshBasicMaterial({color:0xffd94f,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide})));c.visible=false;c.renderOrder=1;h.scene.add(c);this.cones.push(c)}
   // A soft column of light over it, seen from across the lawn
   {const geo=new THREE.CylinderGeometry(.3,.2,3.4,16,1,true).translate(0,1.7,0),y=geo.attributes.position,fade=new Float32Array(y.count*4).fill(1);for(let i=0;i<y.count;i++)fade[i*4+3]=y.getY(i)>1?0:1;geo.setAttribute('color',new THREE.BufferAttribute(fade,4));this.spark.add(new THREE.Mesh(geo,bend(new THREE.MeshBasicMaterial({color:0xffe680,vertexColors:true,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}))))}
   this.spark.visible=false;h.scene.add(this.spark)
@@ -59,15 +79,25 @@ export class Play{
   this.tail.forEach((o,i)=>{o.visible=found.length>=(i+1)*5})
  }
  hop(){if(this.h.still||this.up>0)return false;this.vy=HOP;this.up=.001;this.row=0;return true}
- begin(now:number,at:Spot){this.run={until:now+RUN_MS,n:0,at,up:0,last:now};this.next(at)}
- stop(){this.run=null;this.spark.visible=false}
+ get sneaking(){return !!this.run&&this.mode==='sneak'}
+ disguise(){if(this.sneaking)this.hidden=!this.hidden}
+ begin(now:number,at:Spot,mode:'run'|'sneak'='run'){this.stop();this.mode=mode;this.lives=LIVES;this.alarm=0;this.safe=now+2500;this.run={until:now+(mode==='run'?RUN_MS:SNEAK_MS),n:0,at,up:0,last:now};this.next(at)}
+ stop(){this.run=null;this.hidden=false;this.spark.visible=this.bun.visible=this.bush.visible=false;for(const c of this.cones)c.visible=false}
+ /** Who's looking, and whether they can see KONO: in front, close enough, and not just a bush minding its own business. */
+ watch(now:number,dt:number,k:Spot,speed:number,seekers:{x:number;z:number;yaw:number}[]){
+  if(!this.sneaking)return
+  let by=-1;const bushy=this.hidden&&speed<.25;this.cones.forEach((c,i)=>{const s=seekers[i];c.visible=!!s;if(!s)return;c.position.set(s.x,this.h.heightAt(s)+.05,s.z);c.rotation.y=s.yaw
+   const dx=k.x-s.x,dz=k.z-s.z,d=Math.hypot(dx,dz),off=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-s.yaw),Math.cos(Math.atan2(dx,dz)-s.yaw)));const sees=!bushy&&now>this.safe&&d<SIGHT&&off<WIDE;if(sees)by=i;(c.material as THREE.MeshBasicMaterial).color.setHex(sees?0xff6a4a:0xffd94f)})
+  this.alarm=by<0?Math.max(0,this.alarm-dt):this.alarm+dt;if(this.alarm<NOTICE)return
+  this.alarm=0;this.safe=now+3200;this.lives--;this.h.seen(by,this.lives);if(this.lives<=0){const n=this.run!.n;this.stop();this.h.over(n)}
+ }
  private next(from:Spot){
   const r=this.run!
   // A few steps away, somewhere KONO can get to; every fifth one hangs a hop high
   for(let i=0;i<200;i++){const a=Math.random()*Math.PI*2,d=3.6+Math.random()*3.4,p={x:from.x+Math.cos(a)*d,z:from.z+Math.sin(a)*d},mid={x:(p.x+from.x)/2,z:(p.z+from.z)/2}
    if(!this.h.open(p,.45)||Math.abs(this.h.heightAt(p)-this.h.heightAt(from))>.6||i<120&&!this.h.open(mid,.2))continue
-   r.at=p;r.up=!this.h.still&&r.n%5===4?1.45:.55;break}
-  this.spark.visible=true
+   r.at=p;r.up=this.mode==='sneak'?.4:!this.h.still&&r.n%5===4?1.45:.55;break}
+  this.spark.visible=this.mode==='run';this.bun.visible=this.mode==='sneak'
  }
  /** One moment of it all. `ground` is where KONO's feet would be. */
  frame(now:number,dt:number,k:{x:number;z:number;yaw:number},ground:number,busy:boolean){
@@ -84,10 +114,11 @@ export class Play{
   // The ones that came along bob behind, in KONO's footsteps
   if(this.tail[0].visible){const last=this.trail[0];if(!last||Math.hypot(last.x-k.x,last.z-k.z)>.12){this.trail.unshift({x:k.x,y:ground+this.up,z:k.z});this.trail.length=Math.min(40,this.trail.length)}
    this.tail.forEach((o,i)=>{const p=this.trail[Math.min(this.trail.length-1,6+i*5)],a=still?i*2.1:t*.6+i*2.1,q=still?1:Math.min(1,dt*5),to=[p.x+Math.cos(a)*.75,p.y+1.05+i*.16+(still?0:Math.sin(t*2+i*2)*.1),p.z+Math.sin(a)*.5];o.position.x+=(to[0]-o.position.x)*q;o.position.y+=(to[1]-o.position.y)*q;o.position.z+=(to[2]-o.position.z)*q})}
-  const r=this.run;if(!r)return
+  const r=this.run;this.bush.visible=this.hidden;if(this.hidden)this.bush.position.set(k.x,ground+(still?0:Math.abs(Math.sin(t*9))*.05*(this.moving?1:0)),k.z)
+  if(!r)return
   if(now>r.until){const n=r.n;this.stop();h.over(n);return}
-  const y=h.heightAt(r.at)+r.up,pop=Math.min(1,(now-r.last)/260);this.spark.position.set(r.at.x,y+(still?0:Math.sin(t*4)*.07),r.at.z);this.spark.rotation.y=still?0:t*2.4;this.spark.scale.setScalar((still?1:pop*(2-pop))*1.45)
-  if(Math.hypot(k.x-r.at.x,k.z-r.at.z)<.85&&(r.up<1||middle>y-.45)){r.n++;r.last=now;this.burst(this.spark.position,0xffd94f);const from=r.at;h.caught(r.n);this.next(from)}
+  const y=h.heightAt(r.at)+r.up,pop=Math.min(1,(now-r.last)/260);this.spark.position.set(r.at.x,y+(still?0:Math.sin(t*4)*.07),r.at.z);this.spark.rotation.y=still?0:t*2.4;this.spark.scale.setScalar((still?1:pop*(2-pop))*1.45);this.bun.position.copy(this.spark.position);this.bun.scale.copy(this.spark.scale)
+  if(Math.hypot(k.x-r.at.x,k.z-r.at.z)<.85&&(r.up<1||middle>y-.45)&&!this.hidden){r.n++;r.last=now;this.burst(this.spark.position,0xffd94f);const from=r.at;h.caught(r.n);this.next(from)}
  }
  /** How high a glimmer hangs: no higher than KONO can get with the motion it has */
  private high(i:number){return this.h.still?Math.min(.6,GLIMS[i].up):this.h.calm?Math.min(1.5,GLIMS[i].up):GLIMS[i].up}

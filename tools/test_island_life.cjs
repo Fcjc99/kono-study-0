@@ -158,4 +158,17 @@ test('glimmers: each is found once, every fifth brings stardust, two devices kee
  for(const [i,g] of G.GLIMS.entries()){assert.ok(G.dry(g),'glimmer '+i+' is on dry land');const end=G.route({x:0,z:1.5},g,p=>G.dry(p)).at(-1);assert.ok(Math.hypot(end.x-g.x,end.z-g.z)<.01);if(g.up>2)assert.ok(G.PADS.some(p=>Math.hypot(p.x-g.x,p.z-g.z)<.5),'a high one has a toadstool under it')}
  const r=L.score(L.emptyLife(),'run',L.RUN_PRIZE,L.RUN_PRIZE,'d1');assert.equal(r.found.run,L.RUN_PRIZE);assert.equal(r.basket.stardust,1);assert.equal(L.score(r,'run',3,L.RUN_PRIZE,'d1'),r,'a slower one changes nothing')
 })
+test('travellers: a different one most days, each asks for something possible, and is thanked once',()=>{
+ const G=load('src/components/world3d/land.ts'),seen=new Set(),camps=new Set();let none=0
+ for(let i=0;i<60;i++){const day=new Date(Date.UTC(2026,6,1+i)).toISOString().slice(0,10),t=L.travellerFor(day);same(t,JSON.parse(JSON.stringify(L.travellerFor(day))));if(!t){none++;assert.equal(L.helpTraveller(L.emptyLife(),day).found['guest:pip'],undefined);continue}
+  seen.add(t.who.id);camps.add(t.camp);assert.ok(G.CAMPS[t.camp]&&G.dry(G.CAMPS[t.camp]));assert.ok(!L.isFlower(t.want));let l=L.emptyLife()
+  if(t.who.does==='trade'){assert.equal(L.helpTraveller(l,day),l,'nothing to swap yet');l={...l,basket:{...l.basket,[t.want.id]:3}}}
+  const h=L.helpTraveller(l,day);assert.equal(h.basket[t.who.gives.item],t.who.gives.n);assert.equal(h.found['guest:'+t.who.id],1);if(t.who.does==='trade')assert.equal(h.basket[t.want.id],1);assert.equal(L.helpTraveller(h,day),h,'once a day');same(L.readLife(JSON.parse(JSON.stringify(h))).found,JSON.parse(JSON.stringify(h.found)),'remembered')}
+ assert.equal(seen.size,L.TRAVELLERS.length);assert.equal(camps.size,3);assert.ok(none>5&&none<25)
+})
+test('swimming: there is water off every shore and none on land, and somebody to meet down there at any time of year',()=>{
+ const G=load('src/components/world3d/land.ts');for(let i=0;i<72;i++){const a=i/72*Math.PI*2,at=d=>({x:Math.cos(a)*(G.islandR(a)+d),z:Math.sin(a)*(G.islandR(a)+d)});assert.ok(!G.afloat(at(-2)));if(!G.onJetty(at(3))&&!G.onBridge(at(3))&&!G.dry(at(3)))assert.ok(G.afloat(at(3)))}
+ assert.ok(!G.afloat(G.ISLET));assert.ok(!G.afloat({x:-60,z:0}),'not out of sight');for(let i=0;i<900;i++){const p={x:-30+(i%30)*2.1,z:-28+Math.floor(i/30)*2};assert.ok(!(G.afloat(p)&&G.dry(p)),'never both')}
+ for(const night of [true,false])for(const winter of [true,false])assert.ok(L.canMeet('deep',night,winter).length>=5)
+})
 console.log(n+'/'+n+' island life groups passed.')

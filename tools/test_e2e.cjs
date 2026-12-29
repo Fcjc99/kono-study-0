@@ -3723,6 +3723,22 @@ test('Just for fun: KONO hops, a toadstool flings it up to a glimmer that is kep
  await page.keyboard.down('ArrowUp');await clock.waitFor({state:'detached',timeout:90000});await page.keyboard.up('ArrowUp');await view.getByText(/^Time! \d+ sparkles?\./).waitFor()
  assert.ok((await kept()).found['glim:10'],'still kept');assert.deepEqual(errors,[])
 })
+test('Out and about: a traveller’s letters are found and handed back, KONO dances, wades in, swims and dives, and sneaks a bun',async({context,page})=>{
+ const {view,act,until,near,openBag,scan,errors,ready}=await isle3d(context,page);if(!ready)return
+ // Pinch the post crab is here on this day, and has lost five letters. Go leads to Pinch, then to each letter, then back
+ const go=async done=>{for(let i=0;i<4;i++){await (await openBag()).getByRole('button',{name:'Go: Pinch is passing through'}).click();for(let k=0;k<60;k++){if(await done())return;await page.waitForTimeout(150)}}assert.fail('KONO never got there: '+await act.getAttribute('aria-label'))},beside=async()=>/Pinch/.test(await act.getAttribute('aria-label')??'')
+ await go(beside);await act.click();await view.getByText(/five letters straight out of my teapot/).waitFor()
+ for(let n=1;n<=5;n++)await go(async()=>await view.getByText(n<5?n+' of 5 letters found.':/That’s all 5/).count()>0)
+ await go(beside);await act.click();await until(l=>l.found['guest:pinch']===1&&l.basket.stardust===2,'Pinch never said thank you')
+ await view.getByRole('button',{name:'Dance'}).click();await view.getByText(/KONO has the whole dance floor|dancing too!/).waitFor()
+ // The map takes KONO into the sea off the west shore; it swims, and dives
+ const bag=await openBag();await bag.getByRole('button',{name:'Map',exact:true}).click();const map=bag.locator('.w3-map');await map.scrollIntoViewIfNeeded();const box=await map.boundingBox();await page.mouse.click(box.x+box.width*(-18.2+19)/51.5,box.y+box.height*(3+18.5)/38)
+ const dive=view.getByRole('button',{name:'Dive',exact:true});await dive.waitFor({timeout:40000});if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/swim.png'});await dive.click();await view.getByText(/Only bubbles here|You met /).waitFor()
+ // Back on land, a sneak: KONO can be a bush, and stop being one
+ await near(/^Have a swing/,'Oak swing');await (await openBag()).getByRole('button',{name:'Start sneaking'}).click();await view.getByRole('timer',{name:'Bun sneak'}).waitFor();await view.getByRole('button',{name:'Be a bush'}).click();await view.getByRole('button',{name:'Stop being a bush'}).waitFor();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/bush.png'});await scan('sneaking about')
+ await (await openBag()).getByRole('button',{name:'Journal'}).click();await view.getByText('Carries the sea post, and lives in the teapot it goes in.').waitFor()
+ assert.deepEqual(errors,[])
+})
 test('One island on two devices: what this device had before goes to the account, a second device opens the same island, both build at once and both keep everything, and syncing never stops to ask',async({context,page})=>{
  const cloud=fakeCloud(),me=cloud.users.alice.plan.data.activeProfileId,isle=()=>cloud.users.alice.plan.data.konoCare?.[me]?.isle,at=(id,item,x,z)=>({id,item,x,z,turn:0})
  const phone=await isle3d(context,page,{basket:{wood:6,stone:4},found:{'bug:polka':1},built:[at('p1','lantern',-1.5,4.2)]},cloud);if(!phone.ready)return

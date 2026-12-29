@@ -49,7 +49,7 @@ export type Plot={crop:CropId;base:number;watered:string[]}
 
 // ── Fish ────────────────────────────────────────────────────────────────────────────────────────
 export type FishShape='slim'|'round'|'flat'|'long'|'jelly'|'crab'|'horse'
-export type Fish={id:string;name:string;where:'sea'|'pond';when?:'day'|'night';season?:'warm'|'cold';rare?:boolean;cm:[number,number];shape:FishShape;colors:[number,number,number];says:string}
+export type Fish={id:string;name:string;where:'sea'|'pond'|/** Met by diving for it */'deep';when?:'day'|'night';season?:'warm'|'cold';rare?:boolean;cm:[number,number];shape:FishShape;colors:[number,number,number];says:string}
 export const FISH:Fish[]=[
  {id:'butterbean',name:'Butterbean',where:'sea',cm:[6,13],shape:'slim',colors:[0xf7cf62,0xfff3cf,0xe9964a],says:'Travels in a very small crowd.'},
  {id:'pinstripe',name:'Pinstripe',where:'sea',cm:[18,34],shape:'slim',colors:[0x5f9fd4,0xf3f7ff,0x35517f],says:'Always looks ready for a meeting.'},
@@ -65,6 +65,14 @@ export const FISH:Fish[]=[
  {id:'peach-koi',name:'Peach koi',where:'pond',cm:[25,52],shape:'slim',colors:[0xf7a57c,0xfff6ee,0xe2574c],says:'Comes when it hears biscuits.'},
  {id:'glass-shrimp',name:'Glass shrimp',where:'pond',cm:[2,5],shape:'crab',colors:[0xcfe9e6,0xffffff,0x8fc4bf],says:'You can see what it’s thinking.'},
  {id:'old-mossback',name:'Old Mossback',where:'pond',rare:true,cm:[58,93],shape:'round',colors:[0x5d7f5a,0xd9d9a8,0x3d5c40],says:'Older than the pond. Won’t say how.'},
+ {id:'cushion-ray',name:'Cushion ray',where:'deep',cm:[40,95],shape:'flat',colors:[0xc79be0,0xf6ebff,0x8f63b5],says:'Extremely comfortable. Would rather you didn’t check.'},
+ {id:'brass-crab',name:'Brass crab',where:'deep',cm:[9,20],shape:'crab',colors:[0xe0a63c,0xfff0c4,0xa9701f],says:'Polishes itself every other tide.'},
+ {id:'hiccup-puff',name:'Hiccup puff',where:'deep',cm:[12,26],shape:'round',colors:[0x7fd0c0,0xf3fff9,0x3f9a8c],says:'Every bubble you see is one of its.'},
+ {id:'bookmark-eel',name:'Bookmark eel',where:'deep',cm:[70,140],shape:'long',colors:[0x5f86d8,0xe6eeff,0xf2c14e],says:'Knows exactly where it left off.'},
+ {id:'doily-jelly',name:'Doily jelly',where:'deep',when:'day',cm:[15,34],shape:'jelly',colors:[0xffc3d4,0xffffff,0xf08aa4],says:'Best seen under a teacup.'},
+ {id:'star-horse',name:'Starlit seahorse',where:'deep',when:'night',cm:[6,13],shape:'horse',colors:[0x5a5fc0,0xfff0a8,0xffd152],says:'Steers by its own light.'},
+ {id:'icicle-jelly',name:'Icicle jelly',where:'deep',season:'cold',cm:[14,30],shape:'jelly',colors:[0xcfeaff,0xffffff,0x8fbfe8],says:'Tinkles, if you hold your breath and listen.'},
+ {id:'old-anchor',name:'Old Anchor',where:'deep',rare:true,cm:[120,190],shape:'flat',colors:[0x4d6f86,0xc9d8df,0x2f4a5c],says:'A passing ship once tied up to it by mistake.'},
 ]
 export const canMeet=(where:Fish['where'],night:boolean,winter:boolean)=>FISH.filter(f=>f.where===where&&(!f.when||(f.when==='night')===night)&&(!f.season||(f.season==='cold')===winter))
 /** Who bites: rare fish seldom do; one KONO hasn't met is a little more likely. `roll` and `size` are 0–1. */
@@ -160,7 +168,7 @@ export function dayOn(d:Date):IslandDay|null{
 }
 /** The next one after today, and how many days away. */
 export function nextDay(d:Date):{day:IslandDay;inDays:number}{for(let i=1;;i++){const day=dayOn(new Date(d.getFullYear(),d.getMonth(),d.getDate()+i));if(day)return {day,inDays:i}}}
-export const DERBY_SECONDS=120,DERBY_PRIZE=60,ROPE_PRIZE=10,RUN_PRIZE=15,GLIMMERS=15
+export const DERBY_SECONDS=120,DERBY_PRIZE=60,ROPE_PRIZE=10,RUN_PRIZE=15,GLIMMERS=15,SNEAK_PRIZE=6
 
 // ── The beach and the sky ──────────────────────────────────────────────────────────────
 /** A bottle washes up every day, and a present drifts over on a balloon. */
@@ -172,10 +180,35 @@ export const receive=(l:IslandLife,source:string,item:string,n:number,today:stri
 // ── The museum ─────────────────────────────────────────────────────────────────────────
 /** Something nobody has met yet and where to look, for the curator to mention. */
 export function hintFor(l:IslandLife,roll:number):string{
- const fish=FISH.filter(f=>!l.fish[f.id]).map(f=>'There’s an empty place in the '+(f.where==='sea'?'sea tank':'pond tank')+'. I’d try the '+(f.where==='sea'?'jetty':'pond')+(f.when==='night'?' after dark':'')+(f.season==='cold'?' in winter':f.season==='warm'?' when it’s warm':'')+(f.rare?', and be very patient':'')+'.')
+ const fish=FISH.filter(f=>!l.fish[f.id]).map(f=>'There’s an empty place in the '+(f.where==='pond'?'pond tank':'sea tank')+'. I’d try '+(f.where==='sea'?'the jetty':f.where==='deep'?'a dive, out where the bubbles come up':'the pond')+(f.when==='night'?' after dark':'')+(f.season==='cold'?' in winter':f.season==='warm'?' when it’s warm':'')+(f.rare?', and be very patient':'')+'.')
  const bugs=BUGS.filter(b=>!l.found['bug:'+b.id]).map(b=>'I’ve kept a leaf warm for somebody small who’s about '+(b.when==='night'?'at night':'in the daytime')+(b.season==='cold'?', in winter':b.season==='warm'?', when it’s warm':'')+'.')
  const finds=RELICS.some(r=>!l.found['relic:'+r.id])?['Some of my shelves are bare. Dig where the ground sparkles, would you?']:[]
  const all=[...fish,...bugs,...finds];return all.length?all[Math.min(all.length-1,Math.floor(roll*all.length))]:'Every place is full. I come in early, just to look at it. Thank you.'
+}
+
+// ── Travellers ─────────────────────────────────────────────────────────────────────────
+/** Somebody passing through, most days: a different one each time, with a small thing they'd be glad of. `fetch`: five
+ * of something have blown about the island; `trade`: two of a crop for something of theirs; `dance`: just that. */
+export type TravellerId='fluffle'|'pinch'|'dawdle'|'pip'
+export type Traveller={id:TravellerId;name:string;does:'fetch'|'trade'|'dance';thing?:string;ask:string;thanks:string;bye:string;gives:{item:string;n:number};about:string}
+export const FETCH=5
+export const TRAVELLERS:readonly Traveller[]=[
+ {id:'fluffle',name:'Fluffle',does:'fetch',thing:'puffs of wool',ask:'Oh, bother. I sneezed, and five bits of me blew away. Would you catch them? They’re very light.',thanks:'All here! I feel much warmer. And rounder. Thank you.',bye:'I’m drying out before I float on. Lovely spot.',gives:{item:'stardust',n:2},about:'Half sheep, half cloud. Rains when it’s ticklish.'},
+ {id:'pinch',name:'Pinch',does:'fetch',thing:'letters',ask:'Special delivery! Well, it was. The wind took five letters straight out of my teapot. Could you help me find them?',thanks:'Five! Not one wet corner. You’d make a fine post crab.',bye:'Next stop, the Lantern Isles. After this cup of tea.',gives:{item:'stardust',n:2},about:'Carries the sea post, and lives in the teapot it goes in.'},
+ {id:'dawdle',name:'Dawdle',does:'trade',ask:'Welcome to my shop! It’s on my back. I’m after two $, and I’d swap you some stardust for them.',thanks:'Oh, those are beauties. Here’s your stardust. Mind, it tickles.',bye:'Closed for lunch. It’s a long lunch. I’m a snail.',gives:{item:'stardust',n:2},about:'Has been on the way to market since spring.'},
+ {id:'pip',name:'Pip',does:'dance',ask:'I’ve one tune and nobody to play it to! Will you dance? It’s only a short one.',thanks:'Bravo! That’s the best anyone has ever danced to it. You’re also the first.',bye:'Resting my bow. I’ll hum it to you as you go.',gives:{item:'stardust',n:1},about:'A cricket with a fiddle and one very good tune.'},
+]
+const dayNumber=(today:string)=>{let h=11;for(const c of today)h=(h*33+c.charCodeAt(0))>>>0;return h}
+/** Who's here today, where they've set down (0 to 2), and what Dawdle is after. One day in five, nobody. */
+export function travellerFor(today:string):{who:Traveller;camp:number;want:Crop}|null{
+ const h=dayNumber(today),veg=CROPS.filter(c=>!isFlower(c)).slice(0,5);if(h%5===4)return null
+ return {who:TRAVELLERS[h%5],camp:h%3,want:veg[Math.floor(h/5)%veg.length]}
+}
+/** Helped: the thank-you, once that day, and the traveller remembered. A swap needs the two things asked for. */
+export function helpTraveller(l:IslandLife,today:string):IslandLife{
+ const t=travellerFor(today);if(!t||gatheredFrom(l,today).has('guest'))return l
+ let next=l;if(t.who.does==='trade'){if((l.basket[t.want.id]??0)<2)return l;next={...l,basket:add(l.basket,t.want.id,-2)}}
+ next=receive(next,'guest',t.who.gives.item,t.who.gives.n,today);return {...next,found:{...next.found,['guest:'+t.who.id]:(next.found['guest:'+t.who.id]??0)+1}}
 }
 
 // ── Wild friends ───────────────────────────────────────────────────────────────────────
@@ -261,7 +294,7 @@ export const doneToday=(l:IslandLife,source:string,today:string):IslandLife=>{co
 export const TUNE_PRIZE=5
 export const playTune=(l:IslandLife,n:number,today:string):IslandLife=>{const kept=n>(l.found.tune??0)?{...l,found:{...l.found,tune:n}}:l;return n>=TUNE_PRIZE&&!gatheredFrom(l,today).has('tune')?wish(doneToday(kept,'tune',today)):kept}
 /** A best kept, and a little stardust the first time each day it's at least `prize`. */
-export const score=(l:IslandLife,k:'rope'|'derby'|'run',n:number,prize:number,today:string):IslandLife=>{const kept=n>(l.found[k]??0)?{...l,found:{...l.found,[k]:n}}:l;return n>=prize&&!gatheredFrom(l,today).has(k)?wish(doneToday(kept,k,today)):kept}
+export const score=(l:IslandLife,k:'rope'|'derby'|'run'|'sneak',n:number,prize:number,today:string):IslandLife=>{const kept=n>(l.found[k]??0)?{...l,found:{...l.found,[k]:n}}:l;return n>=prize&&!gatheredFrom(l,today).has(k)?wish(doneToday(kept,k,today)):kept}
 /** Which glimmers have been found (by their place in line), and finding one: every fifth brings stardust. */
 export const glimmers=(l:IslandLife)=>Array.from({length:GLIMMERS},(_,i)=>i).filter(i=>l.found['glim:'+i])
 export const glimpse=(l:IslandLife,i:number):IslandLife=>{if(l.found['glim:'+i]||i<0||i>=GLIMMERS)return l;const next={...l,found:{...l.found,['glim:'+i]:1}};return glimmers(next).length%5?next:wish(next)}
@@ -286,7 +319,7 @@ export function readLife(raw:unknown):IslandLife{
   plots:e.plots.map((_,i)=>{const p=Array.isArray(o.plots)?o.plots[i]:null;return p&&crop(p.crop)&&num(p.base)&&Array.isArray(p.watered)?{crop:p.crop,base:p.base,watered:p.watered.filter(d=>typeof d==='string').slice(-20)}:null}),
   basket:Object.fromEntries(Object.entries(o.basket??{}).filter(([k,n])=>known.has(k)&&count(n)).map(([k,n])=>[k,count(n)])),
   fish:Object.fromEntries(Object.entries(o.fish??{}).filter(([k,c])=>FISH.some(f=>f.id===k)&&count(c?.n)).map(([k,c])=>[k,{n:count(c.n),best:count(c.best)}])),
-  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||BESTS.includes(k)||/^glim:\d+$/.test(k)||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
+  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||BESTS.includes(k)||TRAVELLERS.some(t=>'guest:'+t.id===k)||/^glim:\d+$/.test(k)||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
   built:(Array.isArray(o.built)?o.built:[]).filter(b=>b&&typeof b.id==='string'&&BUILDS.some(q=>q.id===b.item)&&num(b.x)&&num(b.z)).slice(0,BUILT_MAX*2).map(b=>({id:b.id,item:b.item,x:b.x,z:b.z,turn:num(b.turn)?b.turn:0})),
   day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,80):[],
   ...(o.post?.length?{post:o.post.filter(p=>known.has(p.item)&&count(p.n))}:{})}

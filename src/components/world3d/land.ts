@@ -31,6 +31,10 @@ export const heightAt=(p:Spot)=>onSteps(p)?PLATEAU_TOP*Math.min(1,(STEPS.low-p.z
 /** Dry land (or the planks over the water), whatever may be standing on it */
 export const dry=(p:Spot)=>onJetty(p)||onBridge(p)||Math.hypot(p.x-ISLET.x,p.z-ISLET.z)<ISLET.r+ISLET.beach-.3||past(p)<BEACH-.35&&Math.hypot(p.x,p.z)<R*1.2+BEACH&&(onSteps(p)||!inside(p,BANK)||inside(p,TERRACE))
 export const ashore=(p:Spot)=>past(p)<BEACH-.35
+/** Water KONO can swim in: off any shore, though not out of sight of it */
+export const afloat=(p:Spot)=>{const q=past(p);return q>=BEACH-.35&&q<9.5&&!onJetty(p)&&!onBridge(p)&&Math.hypot(p.x-ISLET.x,p.z-ISLET.z)>=ISLET.r+ISLET.beach-.3}
+/** Where today's traveller may have set down, and where snow lies ready to roll */
+export const CAMPS:readonly Spot[]=[{x:6.4,z:9.8},{x:-6.9,z:9},{x:11.4,z:-1.1}],SNOWBALLS:readonly Spot[]=[{x:-2.2,z:9.3},{x:1.6,z:10.7}]
 
 export const DOOR={x:4.75,z:-2.18},REST={x:-5.75,z:3.35}
 /** The museum, up on the terrace; and the way in */

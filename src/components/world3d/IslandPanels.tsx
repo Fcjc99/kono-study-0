@@ -1,8 +1,8 @@
-import {useState,type ReactNode} from 'react'
-import {BUGS,BUILDS,canBuild,canCook,CROPS,DIGS,canPlant,DISHES,FISH,gatheredFrom,isFlower,VEG,WILD,itemName,plotState,RELICS,type Buildable,type Built,type CropId,type Dish,type IslandLife,type IslandDay,glimmers,GLIMMERS} from '../../store/islandLife'
+import {Fragment,useState,type ReactNode} from 'react'
+import {BUGS,BUILDS,canBuild,canCook,CROPS,DIGS,canPlant,DISHES,FISH,gatheredFrom,isFlower,VEG,WILD,itemName,plotState,RELICS,type Buildable,type Built,type CropId,type Dish,type IslandLife,type IslandDay,glimmers,GLIMMERS,TRAVELLERS,travellerFor} from '../../store/islandLife'
 import IslandMap from './IslandMap'
 import {ROCKS} from './land'
-import {BugPic,BuildPic,WildPic,DishPic,FishPic,ItemPic,JobPic,RelicPic} from './drawings'
+import {BugPic,BuildPic,WildPic,DishPic,FishPic,ItemPic,JobPic,RelicPic,TravellerPic} from './drawings'
 import type {Place} from './world'
 
 /** The drawers for life on the 3D island: the bag (what to do today, the basket, the journal), choosing seeds,
@@ -32,8 +32,9 @@ export function BuildDrawer({life,picked,onBuild,onPick,onTurn,onDown,close}:{li
 }
 
 type Tab='today'|'map'|'basket'|'journal'
-export function BagDrawer({life,finished,today,trees,favors,wild,winter,day,next,dark,at:here,onSpot,onRun,play,family,onVisit,onDerby,onPlay,onGo,onBuild,close}:{life:IslandLife;finished:number;today:string;trees:number;favors:number;/** Wild friends about who haven't been said hello to today */wild:string[];winter:boolean;/** What's on today, and what's next */day:IslandDay|null;next:{day:IslandDay;inDays:number};dark:boolean;/** Where KONO is, and off to somewhere on the map */at:{x:number;z:number};onSpot:(p:{x:number;z:number})=>void;onRun:()=>void;/** Friends who'd like to play today */play:string[];family:{id:string;name:string}[];onVisit:(id:string)=>void;onDerby:()=>void;onPlay:(friend:string)=>void;onGo:(p:Place)=>void;onBuild:()=>void;close:()=>void}){
+export function BagDrawer({life,finished,today,trees,favors,wild,winter,day,next,dark,at:here,onSpot,onRun,onSneak,play,family,onVisit,onDerby,onPlay,onGo,onBuild,close}:{life:IslandLife;finished:number;today:string;trees:number;favors:number;/** Wild friends about who haven't been said hello to today */wild:string[];winter:boolean;/** What's on today, and what's next */day:IslandDay|null;next:{day:IslandDay;inDays:number};dark:boolean;/** Where KONO is, and off to somewhere on the map */at:{x:number;z:number};onSpot:(p:{x:number;z:number})=>void;onRun:()=>void;/** Sneaking past friends, if there's anyone about to sneak past */onSneak:(()=>void)|null;/** Friends who'd like to play today */play:string[];family:{id:string;name:string}[];onVisit:(id:string)=>void;onDerby:()=>void;onPlay:(friend:string)=>void;onGo:(p:Place)=>void;onBuild:()=>void;close:()=>void}){
  const [tab,setTab]=useState<Tab>('today'),done=gatheredFrom(life,today),plots=life.plots.map(p=>plotState(p,finished,today)),count=(k:string)=>[...done].filter(d=>d.startsWith(k)).length
+ const guest=travellerFor(today)
  const thirsty=plots.filter(p=>p?.thirsty).length,ready=plots.filter(p=>p?.ready).length,at:Place=(plots.findIndex(p=>ready?p?.ready:p?.thirsty))>=VEG?'flowers':'garden',empty=plots.filter(p=>!p).length,dug=count('dig-')
  const jobs:{pic:string;text:string;ok:boolean;go?:Place;play?:string}[]=[
   ready?{pic:'sunflower',text:ready+(ready===1?' bed is':' beds are')+' ready to pick',ok:false,go:at}:thirsty?{pic:'sunflower',text:thirsty+(thirsty===1?' bed wants':' beds want')+' water',ok:false,go:at}:empty===plots.length?{pic:'sunflower',text:'Plant something in the garden',ok:false,go:'garden'}:{pic:'sunflower',text:'The garden is happy',ok:true,go:'garden'},
@@ -43,6 +44,8 @@ export function BagDrawer({life,finished,today,trees,favors,wild,winter,day,next
   {pic:'wood',text:'Shake trees for wood: '+count('tree-')+' of '+trees,ok:count('tree-')>=trees},
   {pic:'stone',text:'Chip rocks for stone: '+count('rock-')+' of '+ROCKS.length,ok:count('rock-')>=ROCKS.length},
   ...(wild.length?[{pic:'heart',text:wild.length===1?wild[0]+' has something for you':wild.length+' wild friends have something for you',ok:false}]:[]),
+  ...(guest?[{pic:'friend',text:done.has('guest')?guest.who.name+' says thank you':guest.who.name+' is passing through',ok:done.has('guest'),go:'traveller' as Place}]:[]),
+  ...(winter?[{pic:'snow',text:done.has('snowman')?'A perfect snowman, made':'Roll two snowballs into a snowman',ok:done.has('snowman'),go:'snow' as Place}]:[]),
   {pic:'letter',text:done.has('bottle')?'Bottle opened':'A bottle has washed up on the beach',ok:done.has('bottle')},
   ...play.map(f=>({pic:'friend',text:f+' would like to play',ok:false,play:f})),
   {pic:'friend',text:favors?favors+(favors===1?' friend':' friends')+' could use a hand':'All your friends are helped out',ok:!favors},
@@ -55,6 +58,7 @@ export function BagDrawer({life,finished,today,trees,favors,wild,winter,day,next
   <div className="w3-page" tabIndex={0} role="group" aria-label={{today:'Today',map:'Map',basket:'Basket',journal:'Journal'}[tab]}>
    {tab==='today'&&<>{day?<div className="w3-day"><p><b>Today: {day.name}</b>{day.says}</p>{day.id==='derby'&&<button type="button" className="w3-build-go" onClick={onDerby}>Start fishing</button>}{day.dark&&!dark&&<small>Come back after dark</small>}</div>:<p className="w3-hint">{'Coming up '+(next.inDays===1?'tomorrow':'in '+next.inDays+' days')+': '+next.day.name.toLowerCase().replace('new year','New Year')+'.'}</p>}<ul className="w3-jobs">{jobs.map(j=><li key={j.text} className={j.ok?'is-done':''}><JobPic id={j.pic}/><span>{j.text}</span>{j.ok&&<b>Done</b>}{j.go&&!j.ok&&<button type="button" onClick={()=>onGo(j.go!)} aria-label={'Go: '+j.text}>Go</button>}{j.play&&<button type="button" onClick={()=>onPlay(j.play!)} aria-label={'Play with '+j.play}>Play</button>}</li>)}</ul>
     <div className="w3-day"><p><b>Sparkle run</b>{life.found.run?'Your best is '+life.found.run+' in 45 seconds.':'How many sparkles can KONO catch in 45 seconds?'}</p><button type="button" className="w3-build-go" onClick={onRun}>Start running</button></div>
+    {onSneak&&<div className="w3-day"><p><b>Bun sneak</b>{life.found.sneak?'Your best is '+life.found.sneak+(life.found.sneak===1?' bun.':' buns.'):'Take the buns while your friends look the other way. KONO makes a very good bush.'}</p><button type="button" className="w3-build-go" onClick={onSneak}>Start sneaking</button></div>}
     <div className="w3-places"><button type="button" className="w3-build-go" onClick={onBuild}>Build</button></div>
     {family.length>0&&<div className="w3-places" role="group" aria-label="Visit family">{family.map(f=><button type="button" key={f.id} onClick={()=>onVisit(f.id)}>Visit {f.name}</button>)}</div>}
     <p className="w3-hint">None of this has to be done. It’ll all keep until you’re back.</p></>}
@@ -67,7 +71,8 @@ export function BagDrawer({life,finished,today,trees,favors,wild,winter,day,next
    {tab==='journal'&&<div className="w3-journal">
     {row('Wild friends',WILD.filter(w=>met('wild',w.id)).length,WILD.length,WILD.map(w=>{const known=met('wild',w.id)>0;return <li key={w.id} className={known?'':'is-unmet'}><WildPic id={w.id} dim={!known}/><b>{known?w.name:'Who’s this?'}</b><span className="w3-likes" role="img" aria-label={'Likes, close together: '+Object.entries(w.wants).map(([k,n])=>(n>1?n+' × ':'')+BUILDS.find(b=>b.id===k)!.name.toLowerCase()).join(', ')+(w.when?', after dark':'')}>{Object.entries(w.wants).flatMap(([k,n])=>Array.from({length:n},(_,i)=><BuildPic key={k+i} id={k} size={27}/>))}{w.when&&<em>at night</em>}</span>{known&&<small>{w.says}</small>}</li>}))}
     {row('Puffbells',CROPS.filter(c=>isFlower(c)&&met('bloom',c.id)).length,CROPS.filter(isFlower).length,CROPS.filter(isFlower).map(c=>page(c.id,met('bloom',c.id)>0,<ItemPic id={c.id} size={56} dim={!met('bloom',c.id)}/>,c.name[0].toUpperCase()+c.name.slice(1),c.note)))}
-    {row('Fish',Object.keys(life.fish).length,FISH.length,FISH.map(f=>{const c=life.fish[f.id];return page(f.id,!!c,<FishPic fish={f} dim={!c}/>,f.name,c&&<>{f.says}<br/>Biggest: {c.best} cm</>)}))}
+    {[{t:'Fish',l:FISH.filter(f=>f.where!=='deep')},{t:'From the deep',l:FISH.filter(f=>f.where==='deep')}].map(({t,l})=><Fragment key={t}>{row(t,l.filter(f=>life.fish[f.id]).length,l.length,l.map(f=>{const c=life.fish[f.id];return page(f.id,!!c,<FishPic fish={f} dim={!c}/>,f.name,c&&<>{f.says}<br/>Biggest: {c.best} cm</>)}))}</Fragment>)}
+    {row('Travellers',TRAVELLERS.filter(t=>met('guest',t.id)).length,TRAVELLERS.length,TRAVELLERS.map(t=>page(t.id,met('guest',t.id)>0,<TravellerPic id={t.id} dim={!met('guest',t.id)}/>,t.name,t.about)))}
     {row('Bugs',BUGS.filter(b=>met('bug',b.id)).length,BUGS.length,BUGS.map(b=>page(b.id,met('bug',b.id)>0,<BugPic bug={b} dim={!met('bug',b.id)}/>,b.name,b.says)))}
     {row('Found in the ground',RELICS.filter(r=>met('relic',r.id)).length,RELICS.length,RELICS.map(r=>page(r.id,met('relic',r.id)>0,<RelicPic id={r.id} dim={!met('relic',r.id)}/>,r.name,r.says)))}
     {row('Cooked',DISHES.filter(d=>met('dish',d.id)).length,DISHES.length,DISHES.map(d=>page(d.id,met('dish',d.id)>0,<DishPic id={d.id} dim={!met('dish',d.id)}/>,d.name,d.says)))}
