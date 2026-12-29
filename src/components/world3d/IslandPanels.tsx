@@ -1,8 +1,7 @@
 import {Fragment,useState,type ReactNode} from 'react'
-import {BUGS,BUILDS,canBuild,canCook,CROPS,DIGS,canPlant,DISHES,FISH,gatheredFrom,isFlower,VEG,WILD,itemName,plotState,RELICS,type Buildable,type Built,type CropId,type Dish,type IslandLife,type IslandDay,glimmers,GLIMMERS,TRAVELLERS,travellerFor,stampsReady,islandLevel} from '../../store/islandLife'
+import {BUGS,BUILDS,canBuild,canCook,CROPS,DIGS,canPlant,DISHES,FISH,gatheredFrom,isFlower,VEG,WILD,itemName,plotState,RELICS,type Buildable,type Built,type CropId,type Dish,type IslandLife,type IslandDay,glimmers,GLIMMERS,TRAVELLERS,travellerFor,stampsReady,islandLevel,starsPicked,STUDY_STARS} from '../../store/islandLife'
 import Goals from './Goals'
 import IslandMap from './IslandMap'
-import {ROCKS} from './land'
 import {BugPic,BuildPic,WildPic,DishPic,FishPic,ItemPic,JobPic,RelicPic,TravellerPic} from './drawings'
 import type {Place} from './world'
 
@@ -11,6 +10,8 @@ import type {Place} from './world'
 function Drawer({label,title,close,children,done='Close'}:{label:string;title:ReactNode;close:()=>void;children:ReactNode;done?:string}){
  return <section className="w3-drawer" aria-label={label}><div className="w3-drawer-top"><p className="w3-drawer-title">{title}</p><button type="button" className="w3-done" onClick={close}>{done}</button></div>{children}</section>
 }
+/** A good day's shaking: there are far more trees than anyone needs to */
+const TREES=6
 const BASICS=['wood','stone','stardust']
 const Need=({n,of,id}:{n:number;of:number;id:string})=><span className={'w3-need'+(of<n?' is-short':'')}><ItemPic id={id} size={22}/>{n}</span>
 
@@ -33,21 +34,23 @@ export function BuildDrawer({life,picked,onBuild,onPick,onTurn,onDown,close}:{li
 }
 
 type Tab='today'|'goals'|'map'|'basket'|'journal'
-export function BagDrawer({life,finished,today,trees,favors,wild,winter,day,next,dark,at:here,onSpot,onRun,onSneak,pals,onCollect,play,family,onVisit,onDerby,onPlay,onGo,onBuild,close}:{life:IslandLife;finished:number;today:string;trees:number;favors:number;/** Wild friends about who haven't been said hello to today */wild:string[];winter:boolean;/** What's on today, and what's next */day:IslandDay|null;next:{day:IslandDay;inDays:number};dark:boolean;/** Where KONO is, and off to somewhere on the map */at:{x:number;z:number};onSpot:(p:{x:number;z:number})=>void;onRun:()=>void;pals:{id:string;name:string}[];onCollect:(stamp:string)=>void;/** Sneaking past friends, if there's anyone about to sneak past */onSneak:(()=>void)|null;/** Friends who'd like to play today */play:string[];family:{id:string;name:string}[];onVisit:(id:string)=>void;onDerby:()=>void;onPlay:(friend:string)=>void;onGo:(p:Place)=>void;onBuild:()=>void;close:()=>void}){
+export function BagDrawer({life,finished,finishedToday,today,favors,wild,winter,day,next,dark,at:here,onSpot,onRun,onSneak,pals,onCollect,play,family,onVisit,onDerby,onPlay,onGo,onBuild,close}:{life:IslandLife;finished:number;finishedToday:number;today:string;favors:number;/** Wild friends about who haven't been said hello to today */wild:string[];winter:boolean;/** What's on today, and what's next */day:IslandDay|null;next:{day:IslandDay;inDays:number};dark:boolean;/** Where KONO is, and off to somewhere on the map */at:{x:number;z:number};onSpot:(p:{x:number;z:number})=>void;onRun:()=>void;pals:{id:string;name:string}[];onCollect:(stamp:string)=>void;/** Sneaking past friends, if there's anyone about to sneak past */onSneak:(()=>void)|null;/** Friends who'd like to play today */play:string[];family:{id:string;name:string}[];onVisit:(id:string)=>void;onDerby:()=>void;onPlay:(friend:string)=>void;onGo:(p:Place)=>void;onBuild:()=>void;close:()=>void}){
  const [tab,setTab]=useState<Tab>('today'),done=gatheredFrom(life,today),plots=life.plots.map(p=>plotState(p,finished,today)),count=(k:string)=>[...done].filter(d=>d.startsWith(k)).length
+ const picked=starsPicked(life,today),stars=Math.max(0,Math.min(STUDY_STARS,finishedToday)-picked)
  const guest=travellerFor(today)
  const thirsty=plots.filter(p=>p?.thirsty).length,ready=plots.filter(p=>p?.ready).length,at:Place=(plots.findIndex(p=>ready?p?.ready:p?.thirsty))>=VEG?'flowers':'garden',empty=plots.filter(p=>!p).length,dug=count('dig-')
  const jobs:{pic:string;text:string;ok:boolean;go?:Place;play?:string}[]=[
+  stars>0?{pic:'star',text:stars+(stars===1?' star is':' stars are')+' ready on the study tree',ok:false,go:'study'}:picked?{pic:'star',text:'Stars picked today: '+picked,ok:true}:{pic:'star',text:'Finish something in your planner to grow a star',ok:false},
   ready?{pic:'sunflower',text:ready+(ready===1?' bed is':' beds are')+' ready to pick',ok:false,go:at}:thirsty?{pic:'sunflower',text:thirsty+(thirsty===1?' bed wants':' beds want')+' water',ok:false,go:at}:empty===plots.length?{pic:'sunflower',text:'Plant something in the garden',ok:false,go:'garden'}:{pic:'sunflower',text:'The garden is happy',ok:true,go:'garden'},
   ...(life.post?.length?[{pic:'letter',text:'A present from '+[...new Set(life.post.map(p=>p.from))].join(' and ')+' is in the mailbox',ok:false,go:'mailbox' as Place}]:[]),
   {pic:'letter',text:done.has('letter')?'Letter read':'There’s a letter for you',ok:done.has('letter'),go:'mailbox'},
-  {pic:'dig',text:'Dig where it sparkles: '+dug+' of '+DIGS,ok:dug>=DIGS},
-  {pic:'wood',text:'Shake trees for wood: '+count('tree-')+' of '+trees,ok:count('tree-')>=trees},
-  {pic:'stone',text:'Chip rocks for stone: '+count('rock-')+' of '+ROCKS.length,ok:count('rock-')>=ROCKS.length},
+  {pic:'dig',text:'Dig where it sparkles: '+dug+' of '+DIGS,ok:dug>=DIGS,go:'dig'},
+  {pic:'wood',text:'Shake trees for wood: '+Math.min(count('tree-'),TREES)+' of '+TREES,ok:count('tree-')>=TREES},
+  {pic:'stone',text:'Chip rocks for stone: '+Math.min(count('rock-'),3)+' of 3',ok:count('rock-')>=3},
   ...(wild.length?[{pic:'heart',text:wild.length===1?wild[0]+' has something for you':wild.length+' wild friends have something for you',ok:false}]:[]),
   ...(guest?[{pic:'friend',text:done.has('guest')?guest.who.name+' says thank you':guest.who.name+' is passing through',ok:done.has('guest'),go:'traveller' as Place}]:[]),
   ...(winter?[{pic:'snow',text:done.has('snowman')?'A perfect snowman, made':'Roll two snowballs into a snowman',ok:done.has('snowman'),go:'snow' as Place}]:[]),
-  {pic:'letter',text:done.has('bottle')?'Bottle opened':'A bottle has washed up on the beach',ok:done.has('bottle')},
+  {pic:'letter',text:done.has('bottle')?'Bottle opened':'A bottle has washed up on the beach',ok:done.has('bottle'),go:'bottle'},
   ...play.map(f=>({pic:'friend',text:f+' would like to play',ok:false,play:f})),
   {pic:'friend',text:favors?favors+(favors===1?' friend':' friends')+' could use a hand':'All your friends are helped out',ok:!favors},
  ]
@@ -66,8 +69,8 @@ export function BagDrawer({life,finished,today,trees,favors,wild,winter,day,next
    {tab==='goals'&&<Goals life={life} pals={pals} onCollect={onCollect}/>}
    {tab==='map'&&<>
     <p className="w3-glims"><b>{glimmers(life).length} of {GLIMMERS} glimmers found.</b> They hide all over the island. Every fifth one joins KONO.</p>
-    <IslandMap at={here} winter={winter} onGo={onSpot}/>
-    <div className="w3-places" role="group" aria-label="Take KONO to">{([['garden','Garden'],['flowers','Flower bed'],['jetty','Jetty'],['pond','Pond'],['picnic',winter?'Campfire':'Picnic'],['house','House'],['museum','Museum'],['oak','Oak swing'],['wood','Pine wood'],['orchard','Orchard'],['beach','Beach'],['lighthouse','Lighthouse']] as const).map(([p,n])=><button type="button" key={p} onClick={()=>onGo(p)}>{n}</button>)}</div>
+    <div className="w3-chart"><IslandMap at={here} winter={winter} onGo={onSpot}/>
+    <div className="w3-places" role="group" aria-label="Take KONO to">{([['garden','Garden'],['flowers','Flower bed'],['jetty','Jetty'],['pond','Pond'],['picnic',winter?'Campfire':'Picnic'],['house','House'],['museum','Museum'],['oak','Oak swing'],['wood','Pine wood'],['orchard','Orchard'],['beach','Beach'],['lighthouse','Lighthouse']] as const).map(([p,n])=><button type="button" key={p} onClick={()=>onGo(p)}>{n}</button>)}</div></div>
    </>}
    {tab==='basket'&&(things.length?<ul className="w3-basket">{things.sort(([a],[b])=>BASICS.indexOf(b)-BASICS.indexOf(a)).map(([k,n])=><li key={k}><ItemPic id={k}/><b>{n}</b><small>{itemName(k,n)}</small></li>)}</ul>:<p className="w3-hint">Nothing in here yet. Shake a tree, chip a rock, or pick something you’ve grown.</p>)}
    {tab==='journal'&&<div className="w3-journal">

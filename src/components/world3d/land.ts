@@ -39,6 +39,8 @@ export const CAMPS:readonly Spot[]=[{x:6.4,z:9.8},{x:-6.9,z:9},{x:11.4,z:-1.1}],
 export const DOOR={x:4.75,z:-2.18},REST={x:-5.75,z:3.35}
 /** The museum, up on the terrace; and the way in */
 export const HALL={x:-3.2,z:-6.05},HALL_DOOR={x:-3.2,z:-4.75}
+/** The study tree, on the terrace where the house doesn't hide it */
+export const STUDY={x:3,z:-5.9}
 export const POND={x:4.3,z:4.8,rx:1.75,rz:1.25}
 /** The great oak with its swing, the clearing in the pine wood, the orchard, and the sunny bit of beach */
 export const OAK={x:-11.6,z:4.7},WOOD={x:-10.1,z:-4.6},ORCHARD={x:10.7,z:6.6},SUN={x:-4.4,z:15.05}

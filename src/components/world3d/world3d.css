@@ -173,3 +173,5 @@ dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;
 .world3d .w3-pals li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:15px}
 .world3d .w3-pals small{font-weight:600;font-size:13px}
 .world3d .w3-hearts{display:inline-flex;gap:2px}
+.world3d .w3-chart{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:14px}
+.world3d .w3-chart .w3-places{flex:1 1 240px}
