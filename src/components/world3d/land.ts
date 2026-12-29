@@ -66,3 +66,15 @@ export function route(from:Spot,to:Spot,open:(p:Spot,margin:number)=>boolean,ste
  for(let k=0;k<way.length;){let far=k;for(let j=way.length-1;j>k;j--)if(clear(here,way[j])){far=j;break}out.push(way[far]);here=way[far];k=far+1}
  return out
 }
+
+/** Big toadstools that fling KONO into the air */
+export const PADS:readonly Spot[]=[{x:WOOD.x-1.8,z:WOOD.z+.2},{x:WOOD.x+1.35,z:WOOD.z-1.3},{x:-8.4,z:11.2},{x:-4.2,z:11.9},{x:25,z:6.2}]
+/** Where a sparkle run begins */
+export const START:Spot={x:-1.5,z:12.9}
+/** Where the glimmers hide, and how high off the ground: some want a hop, some a toadstool. Remembered by their place in line. */
+export const GLIMS:readonly (Spot&{up:number})[]=[
+ {x:-12.6,z:-6,up:.6},{...PADS[0],up:2.5},{x:3.6,z:-11.6,up:.6},{x:-13.1,z:3.2,up:.6},{x:jx*(R*jr+3.2),z:jz*(R*jr+3.2),up:.7},{x:28.2,z:.55,up:.6},{x:7.1,z:-5.7,up:.6},{x:4,z:-6.7,up:.6},{x:13.7,z:6.4,up:.6},
+ {x:Math.cos(BRIDGE.a)*(BRIDGE.from+BRIDGE.to)/2,z:Math.sin(BRIDGE.a)*(BRIDGE.from+BRIDGE.to)/2,up:1.7},{...PADS[2],up:2.6},{x:-14.6,z:1,up:.6},{x:15.9,z:-3.1,up:.6},{x:4.3,z:2.75,up:.55},{x:-4,z:-13.7,up:.6}]
+
+/** Rocks to chip, in the order they're remembered */
+export const ROCKS=[[-6.2,1.4,.55],[4.9,1.6,.42],[-2.4,7.0,.38],[12.3,-3.2,.6],[-8.6,-6.4,.45],[24,5.2,.45]] as const

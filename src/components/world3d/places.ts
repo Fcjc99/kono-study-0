@@ -66,6 +66,21 @@ export function toadstoolFigure(kit:Kit,q:number,color:number,dark:boolean){
  const {g,put}=builder(kit);put(new THREE.CylinderGeometry(.09*q,.13*q,.42*q,12),0xfff1dc,[0,.2*q,0],{ink:.014});put(new THREE.SphereGeometry(.3*q,20,10,0,Math.PI*2,0,Math.PI/2),color,[0,.36*q,0],{glow:dark?.55:.05,ink:.018},undefined,[1,.85,1])
  for(const [x,y,z] of [[0,.57,.13],[.17,.48,.12],[-.17,.49,.1]] as const)put(new THREE.SphereGeometry(.045*q,8,6),0xfff6e6,[x*q,y*q,z*q],{ink:false,shadow:false});return g
 }
+/** A toadstool to jump on: broad, springy and plainly up to something. The cap moves by itself. */
+export function padFigure(kit:Kit,color:number,dark:boolean){
+ const {g,put}=builder(kit),cap=new THREE.Group();put(new THREE.CylinderGeometry(.27,.36,.34,16),0xfff1dc,[0,.15,0],{ink:.02})
+ const add=(geo:THREE.BufferGeometry,c:number,at:[number,number,number],o:Opts={},size?:[number,number,number])=>{const m=kit.mesh(geo,c,{ink:.024,...o});m.position.set(...at);if(size)m.scale.set(...size);cap.add(m)}
+ add(new THREE.SphereGeometry(.74,28,12,0,Math.PI*2,0,Math.PI/2),color,[0,0,0],{glow:dark?.5:.04},[1,.5,1]);add(new THREE.TorusGeometry(.7,.06,8,28).rotateX(Math.PI/2),0xfff6e6,[0,.01,0],{ink:.016})
+ for(const [x,z,r] of [[0,.1,.15],[.4,.22,.1],[-.38,.3,.11],[.1,.52,.085],[-.3,-.28,.11],[.33,-.3,.1]] as const)add(new THREE.SphereGeometry(r,12,8),0xfff6e6,[x,.37*Math.sqrt(Math.max(0,1-(x*x+z*z)/.55)),z],{ink:false,shadow:false},[1,.35,1])
+ cap.position.y=.3;cap.userData.cap=true;g.add(cap);return {g,cap}
+}
+/** The post a sparkle run starts from: a star on a pole, with a pennant. */
+export function startFigure(kit:Kit){
+ const {g,put}=builder(kit);put(new THREE.CylinderGeometry(.05,.07,1.5,9),WOOD,[0,.75,0],{paint:'wood'})
+ const s=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,q=i%2?.15:.33;if(i)s.lineTo(Math.cos(a)*q,Math.sin(a)*q);else s.moveTo(Math.cos(a)*q,Math.sin(a)*q)}
+ put(new THREE.ExtrudeGeometry(s,{depth:.08,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:2}),0xffd152,[0,1.72,-.04],{glow:.35,ink:.024})
+ const f=new THREE.Shape();f.moveTo(0,.17);f.lineTo(.62,0);f.lineTo(0,-.17);f.closePath();put(new THREE.ExtrudeGeometry(f,{depth:.02,bevelEnabled:false}),0xef7f6d,[.05,1.15,0],{ink:.018});return g
+}
 /** A slatted crate; full of whatever's ripe, or of snow. */
 export function crateFigure(kit:Kit,fruit:number){
  const {g,put}=builder(kit);for(const z of [-.28,.28])for(const y of [.1,.27])put(new RoundedBoxGeometry(.82,.13,.05,2,.02),PALE,[0,y,z],{paint:'wood',ink:.016});for(const x of [-.39,.39])for(const y of [.1,.27])put(new RoundedBoxGeometry(.05,.13,.56,2,.02),0xcf9c6c,[x,y,0],{paint:'wood',ink:.016})

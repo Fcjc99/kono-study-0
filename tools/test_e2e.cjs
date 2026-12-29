@@ -3599,7 +3599,7 @@ test('The 3D island opens full screen from KONO, has the walk controls (or says 
  const view=page.getByRole('dialog',{name:'KONO’s island in 3D'});await view.waitFor()
  await view.locator('.w3-canvas, .w3-failed').first().waitFor()
  if(!(await view.locator('.w3-failed').count())){
-  await view.getByRole('button',{name:/Nothing in reach|Talk to /}).waitFor()
+  await view.getByRole('button',{name:/^Hop|Nothing in reach|Talk to /}).waitFor()
   // A photo opens over the island, ready to save, and closing it goes back to the island
   await view.getByRole('button',{name:'Take a photo'}).click()
   const sheet=page.getByRole('dialog',{name:'Island photo'});await sheet.getByRole('link',{name:/Save picture/}).waitFor()
@@ -3663,7 +3663,7 @@ async function isle3d(context,page,seed,cloud=fakeCloud(),when='2026-07-10T11:00
  const kept=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'null'),key),until=async(ok,why)=>{for(let i=0;i<60;i++){const l=await kept();if(l&&ok(l))return;await page.waitForTimeout(150)}assert.fail(why)}
  const scan=async what=>assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],what+' passes an axe scan')
  const openBag=async()=>{await view.getByRole('button',{name:'Bag',exact:true}).click();const b=view.getByRole('region',{name:'KONO’s bag'});await b.waitFor();return b}
- const near=async(name,where='Garden')=>{for(let i=0;i<4;i++){await (await openBag()).getByRole('button',{name:where,exact:true}).click();for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never got there: '+await act.getAttribute('aria-label'))}
+ const near=async(name,where='Garden')=>{for(let i=0;i<4;i++){{const b=await openBag();await b.getByRole('button',{name:'Map',exact:true}).click();await b.getByRole('button',{name:where,exact:true}).click()}for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never got there: '+await act.getAttribute('aria-label'))}
  // Bugs and friends wander about, so one may step in just before a tap and be who it's for: then it's asked again, as a player would
  const use=async(name,where,done)=>{const did=[];for(let i=0;i<4;i++){await near(name,where);await act.click();for(let k=0;k<30;k++){if(await done())return;await page.waitForTimeout(150)}did.push(await view.locator('.w3-say-spot').textContent());if(process.env.KONO_E2E_TELL)console.log('  tap went to:',did[did.length-1])}assert.fail('the tap never did it; it did: '+JSON.stringify(did))}
  return {view,act,keep,show,open,kept,until,scan,openBag,near,use,errors,ready:await open(seed)}
@@ -3706,10 +3706,22 @@ test('Wild friends, new flower colors and the chime stones: a flower box between
 })
 test('Across the bigger island: KONO finds its own way over the bridge to the lighthouse, looks out to sea, and has a go on the oak swing',async({context,page})=>{
  const {view,act,near,scan,openBag,errors,ready}=await isle3d(context,page);if(!ready)return
- await openBag();await scan('the bag with every place in it');await view.getByRole('region',{name:'KONO’s bag'}).getByRole('button',{name:'Close'}).click()
+ await openBag();await view.getByRole('region',{name:'KONO’s bag'}).getByRole('button',{name:'Map',exact:true}).click();await page.waitForTimeout(400);await scan('the map');await view.getByRole('region',{name:'KONO’s bag'}).getByRole('button',{name:'Close'}).click()
  await near(/^Look out to sea/,'Lighthouse');await act.click();await view.getByText(/KONO looks through the telescope/).waitFor();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/lookout.png'})
  await near(/^Have a swing/,'Oak swing');await act.click();await view.getByRole('button',{name:/^Get up/}).waitFor()
  assert.deepEqual(errors,[])
+})
+test('Just for fun: KONO hops, a toadstool flings it up to a glimmer that is kept, the map sends it off, and a sparkle run counts and keeps the best',async({context,page})=>{
+ const {view,act,kept,until,openBag,scan,errors,ready}=await isle3d(context,page,{found:{'glim:0':1,'glim:1':1}});if(!ready)return
+ const bag=await openBag();await bag.getByRole('button',{name:'Map',exact:true}).click();await bag.getByText('2 of 15 glimmers found.').waitFor()
+ // The orange toadstool on the front lawn, tapped on the map: up KONO goes, into the glimmer above it
+ const map=bag.locator('.w3-map');await map.scrollIntoViewIfNeeded();if(process.env.KONO_SHOTS)await page.screenshot({path:process.env.KONO_SHOTS+'/map.png'})
+ const box=await map.boundingBox();await page.mouse.click(box.x+box.width*(-8.4+19)/51.5,box.y+box.height*(11.2+18.5)/38)
+ await until(l=>l.found['glim:10']===1,'the toadstool never reached the glimmer');await view.getByText(/A glimmer! 3 of 15 found/).waitFor()
+ // A sparkle run, from the bag: it counts down, and what it came to is said at the end
+ const again=await openBag();await again.getByRole('button',{name:'Start running'}).click();const clock=view.getByRole('timer',{name:'Sparkle run'});await clock.waitFor();await act.and(view.getByRole('button',{name:'Hop',exact:true})).click();await scan('a sparkle run')
+ await page.keyboard.down('ArrowUp');await clock.waitFor({state:'detached',timeout:90000});await page.keyboard.up('ArrowUp');await view.getByText(/^Time! \d+ sparkles?\./).waitFor()
+ assert.ok((await kept()).found['glim:10'],'still kept');assert.deepEqual(errors,[])
 })
 test('One island on two devices: what this device had before goes to the account, a second device opens the same island, both build at once and both keep everything, and syncing never stops to ask',async({context,page})=>{
  const cloud=fakeCloud(),me=cloud.users.alice.plan.data.activeProfileId,isle=()=>cloud.users.alice.plan.data.konoCare?.[me]?.isle,at=(id,item,x,z)=>({id,item,x,z,turn:0})

@@ -12,7 +12,7 @@ import {bend,type Vec} from './studio'
  * small creatures to catch, fish shadows by the jetty, and what's been built. The page keeps the rules and the
  * saving; this shows them and says what's in reach. */
 export type PlotView={crop:CropId;grown:number;need:number;ready:boolean;thirsty:boolean}|null
-export type LifeView={plots:PlotView[];done:Set<string>;built:Built[];/** Something from the garden to give a friend */gift:string|null;/** Someone else's island: look, sit and say hello, but leave the garden be */guest?:boolean}
+export type LifeView={/** Glimmers already found */glims?:readonly number[];plots:PlotView[];done:Set<string>;built:Built[];/** Something from the garden to give a friend */gift:string|null;/** Someone else's island: look, sit and say hello, but leave the garden be */guest?:boolean}
 export type LifeThing={kind:'plot';i:number}|{kind:'gather';source:string;item:'wood'|'stone'}|{kind:'dig';i:number}|{kind:'bug';bug:Bug}|{kind:'letter'}|{kind:'cook'}|{kind:'bottle'}|{kind:'balloon'}|{kind:'wild';wild:Wild}|{kind:'use';id:string;item:BuildId}
 type Host={
  scene:THREE.Scene;kit:Kit;pool:(m:THREE.Material)=>Pooled|null;night:boolean;dark:boolean;winter:boolean;still:boolean;today:string

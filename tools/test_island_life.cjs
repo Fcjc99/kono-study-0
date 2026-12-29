@@ -151,4 +151,11 @@ test('the bigger island: every place can be walked to from every other, and what
  // The bridge joins up with the ground at both ends
  for(const d of [G.BRIDGE.from+.05,G.BRIDGE.to-.05])assert.ok(Math.abs(G.bridgeY({x:Math.cos(G.BRIDGE.a)*d,z:Math.sin(G.BRIDGE.a)*d}))<.15)
 })
+test('glimmers: each is found once, every fifth brings stardust, two devices keep both, and all of them can be reached',()=>{
+ const G=load('src/components/world3d/land.ts');assert.equal(G.GLIMS.length,L.GLIMMERS);let l=L.emptyLife();const dust=()=>l.basket.stardust??0
+ for(let i=0;i<L.GLIMMERS;i++){l=L.glimpse(l,i);assert.equal(L.glimmers(l).length,i+1);assert.equal(dust(),Math.floor((i+1)/5));assert.equal(L.glimpse(l,i),l,'only once')}
+ assert.equal(L.glimpse(l,99),l);const a=L.glimpse(L.emptyLife(),2),b=L.glimpse(L.glimpse(L.emptyLife(),2),7);same(L.glimmers(L.readLife(I.mergeIsle(undefined,a,b))),[2,7])
+ for(const [i,g] of G.GLIMS.entries()){assert.ok(G.dry(g),'glimmer '+i+' is on dry land');const end=G.route({x:0,z:1.5},g,p=>G.dry(p)).at(-1);assert.ok(Math.hypot(end.x-g.x,end.z-g.z)<.01);if(g.up>2)assert.ok(G.PADS.some(p=>Math.hypot(p.x-g.x,p.z-g.z)<.5),'a high one has a toadstool under it')}
+ const r=L.score(L.emptyLife(),'run',L.RUN_PRIZE,L.RUN_PRIZE,'d1');assert.equal(r.found.run,L.RUN_PRIZE);assert.equal(r.basket.stardust,1);assert.equal(L.score(r,'run',3,L.RUN_PRIZE,'d1'),r,'a slower one changes nothing')
+})
 console.log(n+'/'+n+' island life groups passed.')

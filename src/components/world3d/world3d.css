@@ -150,3 +150,6 @@ dialog.world3d~dialog .island-photo>img{display:block;width:auto;max-width:100%;
 .world3d .w3-guess button{min-width:86px;min-height:74px}
 .world3d .w3-guess svg{flex:0 1 190px;min-width:0}
 .world3d .w3-guess button:disabled{opacity:.55}
+.world3d .w3-map{display:block;justify-self:center;width:auto;height:min(44dvh,350px,calc((100vw - 32px)*.738));aspect-ratio:51.5/38;border:2.5px solid var(--ink);border-radius:20px 22px 18px 23px;background:#8fd3e6;cursor:pointer;touch-action:manipulation}
+.world3d .w3-glims{margin:0;font-weight:600;font-size:14.5px;line-height:1.4}
+.world3d .w3-favor.w3-derby{padding:6px 16px 8px}

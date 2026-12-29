@@ -160,7 +160,7 @@ export function dayOn(d:Date):IslandDay|null{
 }
 /** The next one after today, and how many days away. */
 export function nextDay(d:Date):{day:IslandDay;inDays:number}{for(let i=1;;i++){const day=dayOn(new Date(d.getFullYear(),d.getMonth(),d.getDate()+i));if(day)return {day,inDays:i}}}
-export const DERBY_SECONDS=120,DERBY_PRIZE=60,ROPE_PRIZE=10
+export const DERBY_SECONDS=120,DERBY_PRIZE=60,ROPE_PRIZE=10,RUN_PRIZE=15,GLIMMERS=15
 
 // ── The beach and the sky ──────────────────────────────────────────────────────────────
 /** A bottle washes up every day, and a present drifts over on a balloon. */
@@ -261,7 +261,10 @@ export const doneToday=(l:IslandLife,source:string,today:string):IslandLife=>{co
 export const TUNE_PRIZE=5
 export const playTune=(l:IslandLife,n:number,today:string):IslandLife=>{const kept=n>(l.found.tune??0)?{...l,found:{...l.found,tune:n}}:l;return n>=TUNE_PRIZE&&!gatheredFrom(l,today).has('tune')?wish(doneToday(kept,'tune',today)):kept}
 /** A best kept, and a little stardust the first time each day it's at least `prize`. */
-export const score=(l:IslandLife,k:'rope'|'derby',n:number,prize:number,today:string):IslandLife=>{const kept=n>(l.found[k]??0)?{...l,found:{...l.found,[k]:n}}:l;return n>=prize&&!gatheredFrom(l,today).has(k)?wish(doneToday(kept,k,today)):kept}
+export const score=(l:IslandLife,k:'rope'|'derby'|'run',n:number,prize:number,today:string):IslandLife=>{const kept=n>(l.found[k]??0)?{...l,found:{...l.found,[k]:n}}:l;return n>=prize&&!gatheredFrom(l,today).has(k)?wish(doneToday(kept,k,today)):kept}
+/** Which glimmers have been found (by their place in line), and finding one: every fifth brings stardust. */
+export const glimmers=(l:IslandLife)=>Array.from({length:GLIMMERS},(_,i)=>i).filter(i=>l.found['glim:'+i])
+export const glimpse=(l:IslandLife,i:number):IslandLife=>{if(l.found['glim:'+i]||i<0||i>=GLIMMERS)return l;const next={...l,found:{...l.found,['glim:'+i]:1}};return glimmers(next).length%5?next:wish(next)}
 export const wish=(l:IslandLife):IslandLife=>({...l,basket:add(l.basket,'stardust',1)})
 export const meet=(l:IslandLife,id:string,cm:number):IslandLife=>{const was=l.fish[id];return {...l,fish:{...l.fish,[id]:{n:(was?.n??0)+1,best:Math.max(was?.best??0,cm)}}}}
 const pay=(k:Record<string,number>,b:Buildable,sign:number)=>add(add(add(k,'wood',sign*b.wood),'stone',sign*b.stone),'stardust',sign*(b.stardust??0))
@@ -283,9 +286,9 @@ export function readLife(raw:unknown):IslandLife{
   plots:e.plots.map((_,i)=>{const p=Array.isArray(o.plots)?o.plots[i]:null;return p&&crop(p.crop)&&num(p.base)&&Array.isArray(p.watered)?{crop:p.crop,base:p.base,watered:p.watered.filter(d=>typeof d==='string').slice(-20)}:null}),
   basket:Object.fromEntries(Object.entries(o.basket??{}).filter(([k,n])=>known.has(k)&&count(n)).map(([k,n])=>[k,count(n)])),
   fish:Object.fromEntries(Object.entries(o.fish??{}).filter(([k,c])=>FISH.some(f=>f.id===k)&&count(c?.n)).map(([k,c])=>[k,{n:count(c.n),best:count(c.best)}])),
-  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||BESTS.includes(k)||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
+  found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||BESTS.includes(k)||/^glim:\d+$/.test(k)||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
   built:(Array.isArray(o.built)?o.built:[]).filter(b=>b&&typeof b.id==='string'&&BUILDS.some(q=>q.id===b.item)&&num(b.x)&&num(b.z)).slice(0,BUILT_MAX*2).map(b=>({id:b.id,item:b.item,x:b.x,z:b.z,turn:num(b.turn)?b.turn:0})),
-  day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,60):[],
+  day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,80):[],
   ...(o.post?.length?{post:o.post.filter(p=>known.has(p.item)&&count(p.n))}:{})}
 }
 export function loadLife(plan:string):IslandLife{try{return readLife(JSON.parse(localStorage.getItem(KEY+plan)??'null'))}catch{return emptyLife()}}

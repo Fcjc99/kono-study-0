@@ -7,7 +7,7 @@ export type IsleCatch={n:number;best:number}
 export type Isle={v:1;plots:(IslePlot|null)[];basket:Record<string,number>;fish:Record<string,IsleCatch>;found:Record<string,number>;built:IsleBuilt[];day:string;gathered:string[];/** Presents family left, waiting in the mailbox */post?:IslePost[]}
 export type IslePost={id:string;from:string;item:string;n:number}
 /** Kept in `found` as a best rather than a count. */
-export const BESTS=['tune','rope','derby']
+export const BESTS=['tune','rope','derby','run']
 /** How many beds each garden has: vegetables first, then flowers. */
 export const HALF=6
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
