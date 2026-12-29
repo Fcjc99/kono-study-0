@@ -56,7 +56,7 @@ export class Play{
   batch(this.bun,new Set(),h.pool);this.bun.visible=false;h.scene.add(this.bun)
   this.bush=new THREE.Group();for(const [x,y,z,r] of [[0,.42,0,.52],[.42,.32,.08,.38],[-.42,.3,.1,.36],[.12,.72,-.06,.36]] as const){const m=h.kit.mesh(new THREE.IcosahedronGeometry(r,3),h.leaf,{paint:'leaf',ink:.026});m.position.set(x,y,z);this.bush.add(m)}
   h.kit.face(this.bush,.46,.53,.13,.055);batch(this.bush,new Set(),h.pool);this.bush.visible=false;h.scene.add(this.bush)
-  for(let i=0;i<2;i++){const geo=new THREE.CircleGeometry(SIGHT,20,Math.PI/2-WIDE,WIDE*2).rotateX(-Math.PI/2).rotateY(Math.PI),c=new THREE.Mesh(geo,bend(new THREE.MeshBasicMaterial({color:0xffd94f,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide})));c.visible=false;c.renderOrder=1;h.scene.add(c);this.cones.push(c)}
+  for(let i=0;i<2;i++){const geo=new THREE.CircleGeometry(SIGHT,20,Math.PI/2-WIDE,WIDE*2).rotateX(-Math.PI/2).rotateY(Math.PI),c=new THREE.Mesh(geo,bend(new THREE.MeshBasicMaterial({color:0xffc21a,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide})));c.visible=false;c.renderOrder=1;h.scene.add(c);this.cones.push(c)}
   // A soft column of light over it, seen from across the lawn
   {const geo=new THREE.CylinderGeometry(.3,.2,3.4,16,1,true).translate(0,1.7,0),y=geo.attributes.position,fade=new Float32Array(y.count*4).fill(1);for(let i=0;i<y.count;i++)fade[i*4+3]=y.getY(i)>1?0:1;geo.setAttribute('color',new THREE.BufferAttribute(fade,4));this.spark.add(new THREE.Mesh(geo,bend(new THREE.MeshBasicMaterial({color:0xffe680,vertexColors:true,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}))))}
   this.spark.visible=false;h.scene.add(this.spark)
@@ -87,7 +87,7 @@ export class Play{
  watch(now:number,dt:number,k:Spot,speed:number,seekers:{x:number;z:number;yaw:number}[]){
   if(!this.sneaking)return
   let by=-1;const bushy=this.hidden&&speed<.25;this.cones.forEach((c,i)=>{const s=seekers[i];c.visible=!!s;if(!s)return;c.position.set(s.x,this.h.heightAt(s)+.05,s.z);c.rotation.y=s.yaw
-   const dx=k.x-s.x,dz=k.z-s.z,d=Math.hypot(dx,dz),off=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-s.yaw),Math.cos(Math.atan2(dx,dz)-s.yaw)));const sees=!bushy&&now>this.safe&&d<SIGHT&&off<WIDE;if(sees)by=i;(c.material as THREE.MeshBasicMaterial).color.setHex(sees?0xff6a4a:0xffd94f)})
+   const dx=k.x-s.x,dz=k.z-s.z,d=Math.hypot(dx,dz),off=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-s.yaw),Math.cos(Math.atan2(dx,dz)-s.yaw)));const sees=!bushy&&now>this.safe&&d<SIGHT&&off<WIDE;if(sees)by=i;(c.material as THREE.MeshBasicMaterial).color.setHex(sees?0xff5a3a:0xffc21a)})
   this.alarm=by<0?Math.max(0,this.alarm-dt):this.alarm+dt;if(this.alarm<NOTICE)return
   this.alarm=0;this.safe=now+3200;this.lives--;this.h.seen(by,this.lives);if(this.lives<=0){const n=this.run!.n;this.stop();this.h.over(n)}
  }
@@ -117,7 +117,7 @@ export class Play{
   const r=this.run;this.bush.visible=this.hidden;if(this.hidden)this.bush.position.set(k.x,ground+(still?0:Math.abs(Math.sin(t*9))*.05*(this.moving?1:0)),k.z)
   if(!r)return
   if(now>r.until){const n=r.n;this.stop();h.over(n);return}
-  const y=h.heightAt(r.at)+r.up,pop=Math.min(1,(now-r.last)/260);this.spark.position.set(r.at.x,y+(still?0:Math.sin(t*4)*.07),r.at.z);this.spark.rotation.y=still?0:t*2.4;this.spark.scale.setScalar((still?1:pop*(2-pop))*1.45);this.bun.position.copy(this.spark.position);this.bun.scale.copy(this.spark.scale)
+  const y=h.heightAt(r.at)+r.up,pop=Math.min(1,(now-r.last)/260);this.spark.position.set(r.at.x,y+(still?0:Math.sin(t*4)*.07),r.at.z);this.spark.rotation.y=still?0:t*2.4;this.spark.scale.setScalar((still?1:pop*(2-pop))*1.45);this.bun.position.copy(this.spark.position);this.bun.scale.copy(this.spark.scale).multiplyScalar(.7)
   if(Math.hypot(k.x-r.at.x,k.z-r.at.z)<.85&&(r.up<1||middle>y-.45)&&!this.hidden){r.n++;r.last=now;this.burst(this.spark.position,0xffd94f);const from=r.at;h.caught(r.n);this.next(from)}
  }
  /** How high a glimmer hangs: no higher than KONO can get with the motion it has */
