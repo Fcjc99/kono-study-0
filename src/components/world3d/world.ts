@@ -948,9 +948,10 @@ export class World extends Studio{
   if(to>p.level&&p.level<5){p.level=Math.min(5,to);this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,[1.75,1.35,1.1,.85,.65,.5][p.level]));this.resize()}
  }
  /** A flag at the end of what's just been sent to be drawn. */
- private mark(gl:WebGL2RenderingContext,now:number){if(this.pace.level<3||this.fence||!gl.fenceSync)return;this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);this.fenceAt=now;gl.flush()}
+ private mark(gl:WebGL2RenderingContext,now:number,gap:number){if(this.pace.level<3&&gap<150||this.fence||!gl.fenceSync)return;this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);this.fenceAt=now;gl.flush()}
  private fence:WebGLSync|null=null
  private fenceAt=0
+ private easy=0
  private tick=(now:number)=>{
   if(this.stopped)return
   const gap=this.last?now-this.last:0
@@ -959,17 +960,22 @@ export class World extends Studio{
   if(document.hidden||this.paused){this.last=now;return}
   // On a slow device, wait until the last picture is really finished: a queue of them would hold up every tap
   const gl=this.renderer.getContext() as WebGL2RenderingContext
-  if(this.fence){if(this.pace.level>=3&&now-this.fenceAt<1500&&gl.getSyncParameter(this.fence,gl.SYNC_STATUS)===gl.UNSIGNALED)return;gl.deleteSync(this.fence);this.fence=null}
+  if(this.fence){
+   if(now-this.fenceAt<1500&&gl.getSyncParameter(this.fence,gl.SYNC_STATUS)===gl.UNSIGNALED)return
+   // …and then let it rest for a share of the time that took, so the rest of the page can be drawn and pressed
+   gl.deleteSync(this.fence);this.fence=null;const took=now-this.fenceAt;this.easy=took>60?now+Math.min(300,took*.4):0
+  }
+  if(now<this.easy)return
   const first=!this.last;this.last=now
   this.keepPace(gap)
   // Slow frames are caught up in small steps, so KONO covers the same ground however often the picture changes
   const steps=Math.max(1,Math.min(6,Math.ceil(gap/100))),dt=Math.min(.1,gap/1000/steps)
-  if(this.room){this.room.frame(now,dt,steps);this.mark(gl,now);return}
+  if(this.room){this.room.frame(now,dt,steps);this.mark(gl,now,gap);return}
   for(let i=0;i<steps&&!this.room;i++)this.advance(now-(steps-1-i)*dt*1000,dt,first)
   if(this.room)return
   // The first picture is behind the loading screen, so it's drawn small: getting the paints ready is slow enough
   if(!this.shown){this.full=this.renderer.getPixelRatio();this.renderer.setPixelRatio(.3)}else if(this.full){this.renderer.setPixelRatio(this.full);this.full=0}
-  this.renderer.render(this.scene,this.camera);this.mark(gl,now)
+  this.renderer.render(this.scene,this.camera);this.mark(gl,now,gap)
   if(!this.shown){this.shown=true;if(!this.o.still&&!this.o.calm)this.gait.arrive(performance.now()+260);this.o.onReady()}
  }
  private advance(now:number,dt:number,first:boolean){
