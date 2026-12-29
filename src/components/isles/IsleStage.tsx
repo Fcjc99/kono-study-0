@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type MouseEvent,type ReactNode,type RefObject} from 'react'
-import {CRITTERS,MATERIAL_NAMES,artSrc,buriedToday,clue,lanternNeeds,litEvent,lookEvent,nextUp,pageEvent,pageToday,picksToday,ready,sketchEvent,sparks,spend,standAt,swapCost,whoIsOut,type Bag,type Hour,type Isle,type Material,type Need,type Out,type Point,type Progress} from '../../store/lanternIsles'
+import {CRITTERS,MATERIAL_NAMES,artSrc,picture,buriedToday,clue,lanternNeeds,litEvent,lookEvent,nextUp,pageEvent,pageToday,picksToday,ready,sketchEvent,sparks,spend,standAt,swapCost,whoIsOut,type Bag,type Hour,type Isle,type Material,type Need,type Out,type Point,type Progress} from '../../store/lanternIsles'
 import type {CareEvent} from '../../store/konoCare'
 import {findSrc} from '../../store/konoFinds'
 import {friendSrc,type Friend} from '../../store/konoFriends'
@@ -30,7 +30,7 @@ const an=(word:string)=>(/^[aeiou]/i.test(word)?'an ':'a ')+word
 
 /** One isle, bigger than the screen: tap the ground (or use the arrow keys) and KONO walks there while the view
  * follows. Everything in it is a real button, so it can all be reached from a keyboard too. */
-export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,setCarry,coins,owned,neighbors,paint,outfit,sound,onEvent,onBuy,onArt,onMap,busy,escapeRef,flat,onFlat}:{
+export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,setCarry,coins,owned,neighbors,paint,outfit,sound,onEvent,onBuy,onArt,onMap,busy,escapeRef,photoRef,flat,onFlat}:{
  isle:Isle;done:Progress;today:string;hour:Hour;light:Light;log:CareEvent[];tasks:{done:boolean;completedAt?:string}[]
  carry:Carry;setCarry:(next:(c:Carry)=>Carry)=>void
  coins:number;owned:Map<string,number>;neighbors:Friend[]
@@ -40,6 +40,8 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  busy:boolean
  /** Closes whatever card is open (Escape); false when there's nothing to close. */
  escapeRef:RefObject<(()=>boolean)|null>
+ /** Takes a picture of the isle; none until it's drawn. */
+ photoRef:RefObject<(()=>HTMLCanvasElement|null)|null>
  /** The painted isle instead of the 3D one, for a device that can't show that. */
  flat:boolean;onFlat:()=>void
 }){
@@ -120,6 +122,7 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  useEffect(()=>scene.current?.lay(picks,buried&&{at:buried.at,dug}),[buried,dug,picks])
  useEffect(()=>scene.current?.light(lit||lighting,lighting),[lighting,lit])
  useEffect(()=>scene.current?.mind(Object.fromEntries(out.map(o=>[o.critter.id,hopTo(o,hops)])),panel?.kind==='sketch'?panel.out.critter.id:null,mood),[hops,mood,out,panel])
+ useEffect(()=>{photoRef.current=()=>scene.current?.photo()??null;return()=>{photoRef.current=null}},[photoRef])
  const pose=(name:string)=>{walker.current?.pose(name);if(name==='excited'||name==='happy')scene.current?.rejoice()}
  const walk=useCallback((q:Point,then?:()=>void)=>{const s=place.current;s.to=standAt(isle,q);s.then=then??null;walker.current?.pose(null)},[isle])
  /** Walks up beside something, then does it. */
@@ -144,19 +147,19 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
   if(panel?.kind==='sketch')return
   setPanel(null);setMark({key:++count.current,q});walk(q)
  }
- const take=(q:(typeof picks)[number])=>{add(q.material,1,isle.id+q.key);pop(artSrc('m-'+q.material),'+1 '+MATERIAL_NAMES[q.material][0])}
+ const take=(q:(typeof picks)[number])=>{add(q.material,1,isle.id+q.key);pop(picture('m-'+q.material),'+1 '+MATERIAL_NAMES[q.material][0])}
  const meet=(o:Out)=>{pose('question');setMood('calm');setPanel({kind:'sketch',out:o})}
  const drew=(o:Out,art:Art|null)=>{
   const fresh=!done.drawn.has(o.critter.id);if(fresh)onEvent(sketchEvent(o.critter,new Date()));pose('excited')
   if(art)onArt(o.critter.id,art)
-  talk(o.critter.name,<>{art&&<Drawing art={art} label={'Your drawing of the '+o.critter.name.toLowerCase()}/>}<p>{o.critter.note}</p><p className="talk-small">{art?(fresh?'Your drawing is in the field journal now.':'Your new drawing is in the field journal.'):fresh?'It’s in the field journal now.':'Another lovely one for the journal.'}</p></>,{art:artSrc(o.critter.id)})
+  talk(o.critter.name,<>{art&&<Drawing art={art} label={'Your drawing of the '+o.critter.name.toLowerCase()}/>}<p>{o.critter.note}</p><p className="talk-small">{art?(fresh?'Your drawing is in the field journal now.':'Your new drawing is in the field journal.'):fresh?'It’s in the field journal now.':'Another lovely one for the journal.'}</p></>,{art:picture(o.critter.id)})
  }
  const poke=(id:string)=>{
   const c=isle.curios.find(x=>x.id===id)!;setShook(id);scene.current?.shake(id);window.setTimeout(()=>setShook(null),600)
-  if(page?.curio===id){onEvent(pageEvent(isle.id,page.n,new Date()));haptic('success');pose('read');talk('A page from Wren’s diary',<p>{isle.pages[page.n-1]}</p>,{art:artSrc('page'),diary:true});return}
+  if(page?.curio===id){onEvent(pageEvent(isle.id,page.n,new Date()));haptic('success');pose('read');talk('A page from Wren’s diary',<p>{isle.pages[page.n-1]}</p>,{art:picture('page'),diary:true});return}
   const key=isle.id+'-'+id,first=!carry.taken.includes(key),m=isle.materials[c.id.length%2]
   if(first)add(m,1,key)
-  talk(c.name[0].toUpperCase()+c.name.slice(1),<><p>{c.lines[first?0:1]}</p>{first&&<p className="talk-small">KONO found {an(MATERIAL_NAMES[m][0])} there.</p>}</>,{art:first?artSrc('m-'+m):undefined})
+  talk(c.name[0].toUpperCase()+c.name.slice(1),<><p>{c.lines[first?0:1]}</p>{first&&<p className="talk-small">KONO found {an(MATERIAL_NAMES[m][0])} there.</p>}</>,{art:first?picture('m-'+m):undefined})
  }
  const dig=()=>{
   if(!buried)return
@@ -168,11 +171,11 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  const keeper=()=>{
   const k=isle.keeper,n=count.current++
   const text=lit&&n%2===0?k.thanks:k.lines[n%(lit?2:k.lines.length)]
-  talk(k.name,<p>{text}</p>,{art:artSrc(k.id),actions:[{label:'See the stall',main:true,onClick:()=>setPanel({kind:'market'})}]})
+  talk(k.name,<p>{text}</p>,{art:picture(k.id),actions:[{label:'See the stall',main:true,onClick:()=>setPanel({kind:'market'})}]})
  }
  const greet=(f:Friend)=>{
   const tip=CRITTERS.find(c=>c.isle===isle.id&&!done.drawn.has(c.id)&&!out.some(o=>o.critter.id===c.id)),n=count.current++,chats=VOICES[f.id].chats
-  talk(f.name,<p>{tip&&n%2===0?'I came over on the early boat. Psst: '+an(tip.name.toLowerCase())+' lives around here. '+clue(tip).join(', ')+'.':chats[n%chats.length]}</p>,{art:friendSrc(f.id)})
+  talk(f.name,<p>{tip&&n%2===0?'I came over on the early boat. Psst: '+an(tip.name.toLowerCase())+' lives around here. '+clue(tip).join(', ')+'.':chats[n%chats.length]}</p>,{art:picture('f-'+f.id)})
  }
  const light_=()=>{
   const cost:Bag={[isle.materials[0]]:isle.needs.first,[isle.materials[1]]:isle.needs.second},left=spend(carry.bag,cost)
@@ -180,7 +183,7 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
   setCarry(c=>({...c,bag:spend(c.bag,cost)??c.bag}));setPanel(null);setLighting(true);pose('excited');haptic('success');gameSound('start',sound)
   onEvent(litEvent(isle.id,new Date()))
   window.setTimeout(()=>gameSound('win',sound),still()?0:900)
-  window.setTimeout(()=>{setLighting(false);talk('The lantern is lit',<p>{isle.after}</p>,{art:artSrc('lantern-lit'),actions:[{label:'Look at the map',main:true,onClick:onMap}]})},still()?300:3600)
+  window.setTimeout(()=>{setLighting(false);talk('The lantern is lit',<p>{isle.after}</p>,{art:picture('lantern-lit'),actions:[{label:'Look at the map',main:true,onClick:onMap}]})},still()?300:3600)
  }
  const shut=()=>{const after=panel?.kind==='talk'?panel.after:undefined;setPanel(null);setMood('calm');walker.current?.pose(null);after?.();stage.current?.focus({preventScroll:true})}
  useLayoutEffect(()=>{escapeRef.current=()=>{if(!panel)return false;shut();return true};return()=>{escapeRef.current=null}})
@@ -193,19 +196,19 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
    {isle.curios.map(c=><button type="button" key={c.id} data-spot={'curio:'+c.id} data-x={c.at.x} data-y={c.at.y} className={'curio'+(shook===c.id?' is-shook':'')+(page?.curio===c.id?' has-page':'')+(carry.taken.includes(isle.id+'-'+c.id)&&page?.curio!==c.id?' is-seen':'')} style={at(c.at)} aria-label={'Look at '+c.name} onClick={()=>visit(c.at,()=>poke(c.id),0)}><i/></button>)}
    {picks.map(q=><button type="button" key={q.key} data-spot="pick" data-x={q.at.x} data-y={q.at.y} className="pick" style={at(q.at)} aria-label={'Pick up the '+MATERIAL_NAMES[q.material][0]} onClick={()=>visit(q.at,()=>take(q),0)}>{flat&&<img src={artSrc('m-'+q.material)} alt=""/>}</button>)}
    {buried&&<button type="button" data-spot="dig" data-x={buried.at.x} data-y={buried.at.y} className="pick is-dig" style={at(buried.at)} aria-label={dug?'Keep digging':'Dig here'} onClick={()=>visit(buried.at,dig,.045)}>{flat&&<img src={artSrc('dig')} alt="" style={{scale:String(1+dug*.35)}}/>}</button>}
-   <button type="button" data-spot="lamp" data-x={isle.lantern.x} data-y={isle.lantern.y} className="post" style={at(isle.lantern)} aria-label={lit?'The lantern, lit':'The old lantern'} onClick={()=>visit(isle.lantern,()=>lit?talk('The lantern',<p>It hums a little when you stand close. Warm, like a kettle.</p>,{art:artSrc('lantern-lit')}):setPanel({kind:'lantern'}),.07)}>{flat&&<img src={artSrc(lit||lighting?'lantern-lit':'lantern-out')} alt=""/>}{!lit&&!lighting&&ready(needs)&&<b aria-hidden="true">!</b>}</button>
+   <button type="button" data-spot="lamp" data-x={isle.lantern.x} data-y={isle.lantern.y} className="post" style={at(isle.lantern)} aria-label={lit?'The lantern, lit':'The old lantern'} onClick={()=>visit(isle.lantern,()=>lit?talk('The lantern',<p>It hums a little when you stand close. Warm, like a kettle.</p>,{art:picture('lantern-lit')}):setPanel({kind:'lantern'}),.07)}>{flat&&<img src={artSrc(lit||lighting?'lantern-lit':'lantern-out')} alt=""/>}{!lit&&!lighting&&ready(needs)&&<b aria-hidden="true">!</b>}</button>
    <button type="button" data-spot="stall" data-x={isle.stall.x} data-y={isle.stall.y} className="stall" style={at(isle.stall)} aria-label="The stall" onClick={()=>visit(isle.stall,()=>setPanel({kind:'market'}),0)}/>
    <button type="button" data-spot="being:keeper" className="being is-keeper" style={at(isle.keeper.at)} aria-label={'Talk to '+isle.keeper.name} onClick={()=>visit(isle.keeper.at,keeper)}>{flat&&<img src={artSrc(isle.keeper.id)} alt=""/>}<small>{isle.keeper.name}</small></button>
    {neighbors.map((f,i)=>{const q=[isle.digs[1],isle.digs[0]][i];return <button type="button" key={f.id} data-spot={'being:friend-'+f.id} className="being is-friend" style={at(q)} aria-label={'Talk to '+f.name} onClick={()=>visit(q,()=>greet(f))}>{flat&&<img src={friendSrc(f.id)} alt=""/>}<small>{f.name.split(' ')[0]}</small></button>})}
    {out.map((o,i)=>{const on=panel?.kind==='sketch'&&panel.out===o,q=hopTo(o,hops);return <button type="button" key={o.critter.id} data-spot={'being:'+o.critter.id} className={'critter is-'+o.critter.id+(o.critter.water?' is-water':'')+(o.critter.fly?' is-fly':'')+(on?' is-'+mood:'')} style={at(q,{animationDelay:i*-.7+'s'})} aria-label={(done.drawn.has(o.critter.id)?'Sketch the '+o.critter.name.toLowerCase()+' again':'Sketch the '+o.critter.name.toLowerCase())} onClick={()=>visit(q,()=>meet(o),.1)}>
-    {flat&&<img src={artSrc(o.critter.id)} alt=""/>}{on&&mood!=='calm'?<b className="critter-mind" aria-hidden="true">{mood==='ears'?'?':'!'}</b>:!on&&!done.drawn.has(o.critter.id)&&<b className="critter-new" aria-hidden="true"><img src={artSrc('pencil')} alt=""/></b>}
+    {flat&&<img src={artSrc(o.critter.id)} alt=""/>}{on&&mood!=='calm'?<b className="critter-mind" aria-hidden="true">{mood==='ears'?'?':'!'}</b>:!on&&!done.drawn.has(o.critter.id)&&<b className="critter-new" aria-hidden="true"><img src={picture('pencil')} alt=""/></b>}
    </button>})}
    <div className="kono" data-spot="kono" ref={kono}>{flat&&<Walker ref={walker} paint={paint} outfit={outfit} size={size}/>}{gain&&<span key={gain.key} className="gain" role="status"><img src={gain.art} alt=""/>{gain.text}</span>}</div>
    {flat&&<><div className="shade" style={{opacity:lighting?1:dark}} aria-hidden="true"/>
    {(lit||lighting)&&<div className="halo" style={{left:isle.lantern.x*100+'%',top:(isle.lantern.y-.11)*100+'%'}} aria-hidden="true"/>}
    <div className="air" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{left:(i*37%100)+'%',top:(i*53%90)+'%',animationDelay:-i*1.3+'s',animationDuration:7+i%5*1.6+'s'}}/>)}</div></>}
   </div>
-  {!panel&&!lighting&&<div className="edges" ref={edges}>{out.filter(o=>!done.drawn.has(o.critter.id)).map(o=>{const q=hopTo(o,hops);return <button type="button" key={o.critter.id} tabIndex={-1} aria-hidden="true" data-key={o.critter.id} data-x={q.x} data-y={q.y} onClick={()=>visit(q,()=>meet(o),.1)}><img src={artSrc('pencil')} alt=""/></button>})}</div>}
+  {!panel&&!lighting&&<div className="edges" ref={edges}>{out.filter(o=>!done.drawn.has(o.critter.id)).map(o=>{const q=hopTo(o,hops);return <button type="button" key={o.critter.id} tabIndex={-1} aria-hidden="true" data-key={o.critter.id} data-x={q.x} data-y={q.y} onClick={()=>visit(q,()=>meet(o),.1)}><img src={picture('pencil')} alt=""/></button>})}</div>}
   {title&&<div className="isle-title" role="status"><b>{isle.name}</b><span>{isle.hello}</span></div>}
   {!panel&&!lighting&&<p className="isle-next">{hour==='late'?'It’s late, and everyone here is asleep. The isles will keep until tomorrow.':tip}</p>}
   {panel?.kind==='talk'&&<Talk who={panel.who} art={panel.art} diary={panel.diary} actions={panel.actions} close={shut}>{panel.text}</Talk>}
@@ -221,7 +224,7 @@ function LanternCard({needs,name,onLight,close}:{needs:Need[];name:string;onLigh
   <header><h2>The old lantern</h2><button type="button" className="isles-x" aria-label="Close" onClick={close}>×</button></header>
   <p>{all?'It has everything it needs. Strike the match.':'It went dark a long time ago. Here’s what it needs to shine over '+name+' again.'}</p>
   <ul>{needs.map(n=><li key={n.id} className={n.have>=n.of?'is-met':''}>
-   {n.material?<img src={artSrc('m-'+n.material)} alt=""/>:n.id==='sketches'?<img src={artSrc('pencil')} alt=""/>:<KonoArt e="✨"/>}
+   {n.material?<img src={picture('m-'+n.material)} alt=""/>:n.id==='sketches'?<img src={picture('pencil')} alt=""/>:<KonoArt e="✨"/>}
    <span>{n.label[0].toUpperCase()+n.label.slice(1)}</span><b>{n.have} of {n.of}</b></li>)}</ul>
   <button type="button" className="is-main" disabled={!all} onClick={onLight}>Light the lantern</button>
  </section>
@@ -229,11 +232,11 @@ function LanternCard({needs,name,onLight,close}:{needs:Need[];name:string;onLigh
 
 function Market({isle,bag,coins,owned,onCoins,onSwap,close}:{isle:Isle;bag:Bag;coins:number;owned:Map<string,number>;onCoins:(item:ShopItem)=>void;onSwap:(item:ShopItem,cost:Bag)=>void;close:()=>void}){
  return <section className="sheet market" aria-label={isle.keeper.name+'’s stall'}>
-  <header><img src={artSrc(isle.keeper.id)} alt=""/><h2>{isle.keeper.name}’s stall</h2><button type="button" className="isles-x" aria-label="Close the stall" onClick={close}>×</button></header>
+  <header><img src={picture(isle.keeper.id)} alt=""/><h2>{isle.keeper.name}’s stall</h2><button type="button" className="isles-x" aria-label="Close the stall" onClick={close}>×</button></header>
   <p>Furniture for KONO’s house you won’t find anywhere else. Pay in coins, or trade what you’ve picked up.</p>
   <ul>{furnitureStock(isle.id).map(item=>{const cost=swapCost(isle,item.price),list=Object.entries(cost) as [Material,number][],can=!!spend(bag,cost),have=owned.get(item.id)??0
    return <li key={item.key}><img src={item.img} alt="" loading="lazy"/><div><b>{item.name}</b>{have>0&&<small>You have {have}</small>}</div>
     <button type="button" disabled={coins<item.price} aria-label={'Buy the '+item.name.toLowerCase()+' for '+coinText(item.price)} onClick={()=>onCoins(item)}><KonoArt e="🪙"/> {item.price}</button>
-    <button type="button" disabled={!can} aria-label={'Trade '+list.map(([m,n])=>n+' '+MATERIAL_NAMES[m][n===1?0:1]).join(' and ')+' for the '+item.name.toLowerCase()} onClick={()=>onSwap(item,cost)}>{list.map(([m,n])=><span key={m}><img src={artSrc('m-'+m)} alt=""/>{n}</span>)}</button></li>})}</ul>
+    <button type="button" disabled={!can} aria-label={'Trade '+list.map(([m,n])=>n+' '+MATERIAL_NAMES[m][n===1?0:1]).join(' and ')+' for the '+item.name.toLowerCase()} onClick={()=>onSwap(item,cost)}>{list.map(([m,n])=><span key={m}><img src={picture('m-'+m)} alt=""/>{n}</span>)}</button></li>})}</ul>
  </section>
 }

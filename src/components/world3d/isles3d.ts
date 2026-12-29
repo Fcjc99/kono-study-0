@@ -175,8 +175,12 @@ export class IsleWorld extends Scene3D{
   this.inkW=was
   // ── In the air: seeds on the wind, leaves, snow, or fireflies once it's dark
   if(!o.still){const n=snow?170:26,fire=this.dark&&!snow,geo=snow?new THREE.IcosahedronGeometry(.045,0):fire?new THREE.IcosahedronGeometry(.05,1):new THREE.CircleGeometry(.075,6).scale(1,.55,1);this.air=new THREE.InstancedMesh(geo,bend(new THREE.MeshBasicMaterial({color:snow?0xffffff:fire?0xffef9a:sandy?0xfffaf0:autumn?0xdd7f3f:0xc8dc62,side:THREE.DoubleSide,transparent:true,opacity:.92,depthWrite:false})),n);this.air.frustumCulled=false;s.add(this.air)}
+  // KONO's footprints in the sand and the snow, and what it kicks up
+  if(sandy||snow){this.prints=new THREE.InstancedMesh(new THREE.CircleGeometry(.125,12).rotateX(-Math.PI/2).scale(.85,1,1.35),bend(new THREE.MeshBasicMaterial({color:snow?(this.night?0x8090c4:0xaebadf):this.night?0x8d8068:0xd9b684,transparent:true,opacity:.8,depthWrite:false})),40);this.prints.frustumCulled=false;this.prints.count=0;this.prints.renderOrder=1;s.add(this.prints)}
+  const dust=snow?0xffffff:sandy?0xf3dcae:0xe6efb4
+  this.gait.onStep=(foot,pace)=>{const {at,yaw}=this.kono,side=foot?1:-1,x=at.x+Math.cos(yaw)*side*.2,z=at.z-Math.sin(yaw)*side*.2;if(pace>.6&&foot&&!this.still)this.puff(new THREE.Vector3(x-Math.sin(yaw)*.2,.06,z-Math.cos(yaw)*.2),dust,-Math.sin(yaw)*.5,-Math.cos(yaw)*.5);if(this.prints){this.trail.push({x,y:.022,z,yaw,at:performance.now()});if(this.trail.length>40)this.trail.shift()}}
   // Join what never moves
-  const keep=new Set<THREE.Object3D>([this.kono.group,this.lamp.g,this.mound,this.boat,this.halo,...this.swaying.map(w=>w.o),...[...this.curios.values()].map(c=>c.o),...[...this.beings.values()].map(b=>b.o),...this.ripples.map(r=>r.o),...(this.air?[this.air]:[])]);batch(s,keep,this.pool,12)
+  const keep=new Set<THREE.Object3D>([this.kono.group,this.lamp.g,this.mound,this.boat,this.halo,...this.swaying.map(w=>w.o),...[...this.curios.values()].map(c=>c.o),...[...this.beings.values()].map(b=>b.o),...this.ripples.map(r=>r.o),...(this.air?[this.air]:[]),...(this.prints?[this.prints]:[])]);batch(s,keep,this.pool,12)
   batch(this.lamp.g,new Set([this.lamp.cage]),this.pool);this.kono.at={...start};this.next={...start}
  }
  private boat:THREE.Object3D
@@ -190,6 +194,11 @@ export class IsleWorld extends Scene3D{
  }
  private sparkle(at:THREE.Vector3){if(!this.still)for(let i=0;i<7;i++)this.puff(at.clone().setY(at.y+.25),0xffe9a0,Math.sin(i*.9)*1.5,Math.cos(i*.9)*1.5)}
  light(on:boolean,/** Just now, with everyone watching */fresh=false){this.want=on?1:0;if(!fresh||this.still)this.lit=this.want}
+ /** A sharp picture of the isle, KONO looking up at you. */
+ photo(){
+  const r=this.renderer,was=r.getPixelRatio(),k=this.kono.group.rotation,yaw=k.y;r.setPixelRatio(2);r.setSize(this.w,this.h,false);k.y=0;for(const e of this.blinkers[0].eyes)e.scale.y=e.userData.sy as number
+  r.render(this.scene,this.camera);k.y=yaw;const el=r.domElement,c=document.createElement('canvas');c.width=el.width;c.height=el.height;c.getContext('2d')!.drawImage(el,0,0);r.setPixelRatio(was);r.setSize(this.w,this.h,false);return c
+ }
  rejoice(){this.cheer=performance.now()}
  shake(id:string){const c=this.curios.get(id);if(c)c.shook=performance.now()}
  /** Where each animal has hopped to, and which of them has noticed. */
@@ -229,14 +238,17 @@ export class IsleWorld extends Scene3D{
   for(const [,p] of this.picks)if(!still)p.position.y=Math.max(0,Math.sin(t*2+p.position.x*3))*.06
   for(const c of this.curios.values()){const e=(now-c.shook)/600;c.o.rotation.z=c.shook&&e<1&&!still?Math.sin(e*Math.PI*6)*.06*(1-e):0}
   if(!still)for(const w of this.swaying){w.o.rotation.z=Math.sin(t*.9+w.p)*.022+Math.sin(t*2.3+w.p*2)*.008;w.o.rotation.x=Math.sin(t*1.1+w.p)*.012}
+  if(this.prints&&(this.trail.length||this.prints.count)){this.trail=this.trail.filter(f=>now-f.at<9000);this.prints.count=this.trail.length;this.trail.forEach((f,i)=>{const o=this.mould;o.position.set(f.x,f.y,f.z);o.rotation.set(0,f.yaw,0);o.scale.setScalar(Math.min(1,(9000-(now-f.at))/1600));o.updateMatrix();this.prints.setMatrixAt(i,o.matrix)});this.prints.instanceMatrix.needsUpdate=true}
   this.boat.position.y=-.5+(still?0:Math.sin(t*1.1)*.05);this.boat.rotation.z=still?0:Math.sin(t*.8)*.04
   if(this.air){const n=this.air.count,snow=this.o.isle.id==='snow',fire=this.dark&&!snow,m=this.mould;for(let i=0;i<n;i++){const a=i*2.399,b=(i*.618)%1,span=snow?30:22,fall=fire?.8+Math.sin(t*.9+i)*.6+b*1.6:snow?9-((t*(1+b*.5)+b*9)%9):5-((t*(.35+b*.3)+b*5)%5);m.position.set(this.focus.x+((Math.cos(a)*.5+.5+(fire?Math.sin(t*.3+i)*.03:t*(snow?.012:.03)+b))%1-.5)*span,fall,this.focus.z-3+(((Math.sin(a*1.7)*.5+.5)*3.1+b)%1-.5)*span*.8);m.rotation.set(t*(1+b)+i,t*.8+i,0);m.scale.setScalar(fire?.7+Math.max(0,Math.sin(t*2.4+i*1.7))*.8:.8+b*.6);m.updateMatrix();this.air.setMatrixAt(i,m.matrix)}this.air.instanceMatrix.needsUpdate=true}
  }
  private zoom=1
+ private trail:{x:number;y:number;z:number;yaw:number;at:number}[]=[]
+ private prints!:THREE.InstancedMesh
  private lift=0
 }
 
-function boatFigure(kit:Studio['kit']){
+export function boatFigure(kit:Studio['kit']){
  const g=new THREE.Group(),put=(geo:THREE.BufferGeometry,c:number,p:[number,number,number],o:Parameters<typeof kit.mesh>[2]={},s?:[number,number,number])=>{const m=kit.mesh(geo,c,{ink:.024,...o});m.position.set(...p);if(s)m.scale.set(...s);g.add(m);return m}
  put(new THREE.SphereGeometry(.62,22,12,0,Math.PI*2,Math.PI/2,Math.PI/2),0xc0744a,[0,.3,0],{paint:'wood',ink:.03},[.72,.72,1.45]);put(new THREE.CylinderGeometry(.6,.6,.04,26),0xe7b87c,[0,.27,0],{paint:'wood',ink:false},[.7,1,1.42]);put(new THREE.TorusGeometry(.62,.045,8,30).rotateX(Math.PI/2),0xfff1da,[0,.31,0],{ink:.02},[.72,1,1.45]);put(new THREE.CylinderGeometry(.035,.045,2,8),0xa8703c,[0,1.25,-.2],{paint:'wood',ink:.018})
  const sail=(pts:[number,number][],c:number)=>{const s=new THREE.Shape();s.moveTo(...pts[0]);s.quadraticCurveTo(...pts[1],...pts[2]);s.lineTo(...pts[3]);s.closePath();put(new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:false,curveSegments:10}).rotateY(Math.PI/2),c,[0,0,-.2],{ink:.022})}

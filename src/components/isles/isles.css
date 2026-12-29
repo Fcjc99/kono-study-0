@@ -8,7 +8,7 @@
 .isles :is(h2,h3,p,ul,ol){margin:0;padding:0}
 .isles :is(h2,h3):not(#a):not(#b){font-family:inherit!important;color:inherit!important;letter-spacing:0!important}
 .isles ul,.isles ol{list-style:none}
-.isles img{image-rendering:pixelated;-webkit-user-drag:none;user-select:none}
+.isles img{-webkit-user-drag:none;user-select:none}
 .isles button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .isles button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--deep);border-radius:12px}
 .isles button:disabled{cursor:default}
@@ -20,6 +20,8 @@
 .isles-bar button:active{translate:0 2px;box-shadow:0 0 0 #0003}
 .isles-bar button img{width:28px;height:28px;object-fit:contain}
 .isles-bar button:not(:has(img)){padding-inline:16px}
+.isles-tools{display:flex;gap:8px}
+.isles-bar .isles-camera{justify-content:center;width:46px;padding:0}
 .isles-bag{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:0 auto!important}
 .isles-bag li{display:flex;align-items:center;gap:3px;min-height:34px;margin-top:6px;padding:0 10px 0 6px;border-radius:17px;background:#0d4358d9;color:#fff;font-weight:750;font-variant-numeric:tabular-nums}
 .isles-bag img{width:24px;height:24px}
@@ -52,6 +54,7 @@
 .chart-log ul{display:grid;gap:4px;margin-top:8px}
 .chart-log button{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:6px 8px;border-radius:16px;text-align:left}
 .chart-log button img{width:30px;height:46px;object-fit:contain}
+.chart-log img[src*=lantern-lit]{filter:drop-shadow(0 0 3px #ffb52e) drop-shadow(0 0 7px #ffc85a)}
 .chart-log button b{display:block;font-weight:750}
 .chart-log button small{display:block;color:var(--soft);font-size:.84rem;line-height:1.3}
 .chart-log button:disabled img{opacity:.4}
@@ -61,6 +64,7 @@
 .stage{position:absolute;inset:0;overflow:clip;outline:none;touch-action:manipulation}
 .world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .ground{position:absolute;inset:0;cursor:pointer}
+.isles .world>button img[src*='/isles/']:not([src*='/3d/']),.isles .world>button img[src*='/friends/'],.walker img,.market li>img{image-rendering:pixelated}
 .ground img{width:100%;height:100%;display:block;image-rendering:auto}
 /* Past the bottom edge the picture carries on upside down, for when a card lifts the view. */
 .ground img+img{position:absolute;left:0;top:calc(100% - 1px);scale:1 -1}

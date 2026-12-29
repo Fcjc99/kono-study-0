@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type PointerEvent} from 'react'
-import {artSrc,type Critter} from '../../store/lanternIsles'
+import {picture,type Critter} from '../../store/lanternIsles'
 import {gameSound} from '../../konoSounds'
 import {haptic} from '../../game/haptics'
 import {PENCILS,SHEET,inkLength,strokePath,type Art,type Stroke} from './strokes'
@@ -48,8 +48,8 @@ export default function Sketch({critter,sound,onMood,onSpook,onDone,onStop}:{cri
  return <div className={'sketch is-'+mood+(auto?' is-auto':'')} role="group" aria-label={'Sketching the '+name}>
   <p className="sketch-say" aria-live="polite">{auto?'KONO is drawing. Shh.':wait?'It hopped away! Your drawing is safe.':mood==='looking'?'It’s looking. Pencil up!':mood==='ears'?'It heard something…':enough?'Lovely. Keep going, or keep it as it is.':'Draw the '+name+'. Lift your pencil when it looks up.'}</p>
   <div className="sketch-page">
-   {(guide||auto)&&<img className="sketch-faint" src={artSrc(critter.id)} alt=""/>}
-   {auto?<><img className="sketch-lines" src={artSrc(critter.id)} alt="" style={{clipPath:`inset(0 ${100-done*100}% 0 0)`}}/><img className="sketch-pencil" src={artSrc('pencil')} alt="" style={{left:done*100+'%'}}/></>
+   {(guide||auto)&&<img className="sketch-faint" src={picture(critter.id)} alt=""/>}
+   {auto?<><img className="sketch-lines" src={picture(critter.id)} alt="" style={{clipPath:`inset(0 ${100-done*100}% 0 0)`}}/><img className="sketch-pencil" src={picture('pencil')} alt="" style={{left:done*100+'%'}}/></>
    :<svg ref={sheet} className="drawing" viewBox={`0 0 ${SHEET.w} ${SHEET.h}`} role="img" aria-label="Your drawing paper" onPointerDown={start} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift} onContextMenu={e=>e.preventDefault()}>
     {art.map((s,i)=><path key={i} d={strokePath(s.p)} stroke={PENCILS[s.c][1]}/>)}<path ref={line} stroke={PENCILS[color][1]}/></svg>}
   </div>

@@ -3547,6 +3547,9 @@ test('The Lantern Isles in the round: the chart and an isle are drawn in 3D with
   assert.equal(await isles.locator('.ground img').count(),0,'nothing painted is loaded');const was=await middle(lamp)
   // KONO is near the middle; a tap to the right of it, and the view goes along, so the lantern slides left.
   await page.mouse.click(620,430);await page.waitForFunction(x=>{const b=document.querySelector('.stage .post').getBoundingClientRect();return b.x+b.width/2<x-25},was.x,{timeout:30000})
+  // A photo of it, and closing that leaves KONO on the isle.
+  await isles.getByRole('button',{name:'Take a photo'}).click();const photo=page.getByRole('dialog',{name:'Island photo'});await photo.getByRole('img',{name:'Your island'}).waitFor({timeout:20000});await page.keyboard.press('Escape');await photo.waitFor({state:'detached'});assert.ok(await isles.locator('.stage').isVisible())
+  await isles.getByRole('button',{name:'Journal'}).click();assert.deepEqual(await page.evaluate(()=>Promise.all([...document.querySelectorAll('.isles img')].map(i=>i.decode().then(()=>null,()=>i.getAttribute('src'))))).then(l=>l.filter(Boolean)),[],'every picture is there')
   await context.close()
  }
 })
