@@ -3704,6 +3704,16 @@ test('Wild friends, new flower colors and the chime stones: a flower box between
  await until(l=>l.found.tune===2,'the tune was never kept')
  assert.deepEqual(errors,[])
 })
+test('The flat island sleeps under the 3D one: it stops drawing and hears no taps, and wakes when the 3D one is closed',async({context,page})=>{
+ await page.addInitScript(()=>{window.__drawn=new Map();for(const P of [WebGLRenderingContext.prototype,WebGL2RenderingContext.prototype])for(const k of ['drawElements','drawArrays']){const o=P[k];P[k]=function(...a){window.__drawn.set(this.canvas,(window.__drawn.get(this.canvas)??0)+1);return o.apply(this,a)}}})
+ const {view,errors,ready}=await isle3d(context,page);if(!ready)return
+ const flat=()=>page.evaluate(()=>[...window.__drawn].filter(([c])=>c.isConnected&&!c.closest('dialog')).reduce((n,[,k])=>n+k,0)),rate=async()=>{const a=await flat();await page.waitForTimeout(1500);return await flat()-a}
+ await page.waitForTimeout(500);assert.equal(await rate(),0,'the flat island was still being drawn underneath')
+ // Taps all over the 3D island never open what is under it
+ for(let x=1;x<8;x++)for(let y=2;y<8;y++)await page.mouse.click(x*160,y*105);assert.equal(await page.locator('dialog.isles').count(),0,'a tap went through to the boat underneath')
+ while(await view.count()){await page.keyboard.press('Escape');await page.waitForTimeout(250)}
+ let woke=0;for(let i=0;i<12&&!woke;i++)woke=await rate();assert.ok(woke>0,'the flat island never woke up');assert.deepEqual(errors,[])
+})
 test('Across the bigger island: KONO finds its own way over the bridge to the lighthouse, looks out to sea, and has a go on the oak swing',async({context,page})=>{
  const {view,act,near,scan,openBag,errors,ready}=await isle3d(context,page);if(!ready)return
  await openBag();await view.getByRole('region',{name:'KONO’s bag'}).getByRole('button',{name:'Map',exact:true}).click();await page.waitForTimeout(400);await scan('the map');await view.getByRole('region',{name:'KONO’s bag'}).getByRole('button',{name:'Close'}).click()
@@ -3747,6 +3757,14 @@ test('The stamp book: a stamp that has been earned is collected, the island goes
  await bag.getByRole('button',{name:'Collect the stamp: Something fishy'}).click();await until(l=>l.found['stamp:fish:1']===1&&l.basket.stardust===3,'the stamp was never kept');await bag.getByText('Level 2: Friendly shore').waitFor();assert.ok(await bag.getByRole('img',{name:/^1 of 5 hearts with /}).count()>0)
  await bag.getByRole('button',{name:'Today'}).click();await bag.getByRole('button',{name:'Build',exact:true}).click();const yard=view.getByRole('region',{name:'Build on the island'});assert.ok(await yard.getByRole('button',{name:/^Build carousel: .*at island level 5$/}).isDisabled())
  await yard.getByRole('button',{name:/^Build fairy lights/}).click();await until(l=>l.built.some(b=>b.item==='fairy-lights'),'the lights never went up');assert.equal((await kept()).basket.wood,5);assert.deepEqual(errors,[])
+})
+test('The study tree: things finished in the planner today are stars to pick on the island, once each',async({context,page})=>{
+ const cloud=fakeCloud(),plan=cloud.users.alice.plan.data,done=(id,at)=>({id,title:id,done:true,completedAt:at,due:'2026-07-10',profileId:plan.activeProfileId,subjectId:plan.subjects?.[0]?.id??'',priority:'medium'});plan.tasks=[...(plan.tasks??[]).map(t=>({...t,done:false,completedAt:undefined})),done('essay','2026-07-10T09:00:00'),done('maths','2026-07-10T10:00:00'),done('last-week','2026-07-02T10:00:00')]
+ const {view,kept,until,openBag,errors,ready}=await isle3d(context,page,undefined,cloud);if(!ready)return
+ await (await openBag()).getByText('2 stars are ready on the study tree').waitFor();await view.getByRole('button',{name:'Go: 2 stars are ready on the study tree'}).click();const pick=view.getByRole('button',{name:'Pick a star',exact:true});await pick.waitFor({timeout:40000});if(process.env.KONO_SHOTS){await page.waitForTimeout(900);await page.screenshot({path:process.env.KONO_SHOTS+'/study.png'})}
+ await pick.click();await until(l=>l.basket.stardust===1,'the first star was never picked');await view.getByText('1 more to pick.',{exact:false}).waitFor();await pick.click();await until(l=>l.basket.stardust===2,'nor the second')
+ await view.getByRole('button',{name:'Look at the study tree'}).click();await view.getByText(/Finish something in your planner and a star will grow/).waitFor();assert.equal((await kept()).basket.stardust,2,'and no more than that')
+ await (await openBag()).getByText('Stars picked today: 2').waitFor();assert.deepEqual(errors,[])
 })
 test('One island on two devices: what this device had before goes to the account, a second device opens the same island, both build at once and both keep everything, and syncing never stops to ask',async({context,page})=>{
  const cloud=fakeCloud(),me=cloud.users.alice.plan.data.activeProfileId,isle=()=>cloud.users.alice.plan.data.konoCare?.[me]?.isle,at=(id,item,x,z)=>({id,item,x,z,turn:0})

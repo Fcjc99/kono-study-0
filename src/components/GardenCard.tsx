@@ -51,6 +51,7 @@ interface PhaserGameHandle {
   }
   scale: { resize: (width: number, height: number) => void }
   isRunning: boolean
+  input?: { enabled: boolean }
   scene: {stop: (key:string)=>unknown}
   loop: { running:boolean; sleep: () => void; wake: () => void; actualFps: number; setFPSLimit?: (limit:number) => void }
   destroy: (removeCanvas?: boolean) => void
@@ -354,6 +355,8 @@ export default function GardenCard({ phase, weather, reducedMotion, progress, de
 
       syncPauseState = () => {
         if (!game) return
+        // Phaser listens on the whole window: asleep or not, a tap on whatever covers the island would reach it too
+        if (game.input) game.input.enabled = !pausedRef.current
         const shouldPause = document.hidden || !visibleRef.current || pausedRef.current || scrollingRef.current
         if (containerRef.current) containerRef.current.dataset.running = String(!shouldPause)
         if (shouldPause) {

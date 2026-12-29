@@ -24,7 +24,7 @@ export function readIsle(raw:unknown):Isle|undefined{
   basket:counts(raw.basket),found:counts(raw.found),
   fish:Object.fromEntries(Object.entries(record(raw.fish)?raw.fish:{}).flatMap(([k,c])=>text(k)&&record(c)&&whole(c.n)?[[k,{n:whole(c.n),best:whole(c.best)}]]:[]).slice(0,200)),
   built:list(raw.built,200).flatMap(b=>record(b)&&text(b.id)&&text(b.item)?[{id:b.id,item:b.item,x:spot(b.x),z:spot(b.z),turn:spot(b.turn)}]:[]),
-  day:text(raw.day)?raw.day:'',gathered:list(raw.gathered,80).filter(text),
+  day:text(raw.day)?raw.day:'',gathered:list(raw.gathered,100).filter(text),
   ...(Array.isArray(raw.post)&&raw.post.length?{post:list(raw.post,40).flatMap(p=>record(p)&&text(p.id)&&text(p.item)&&whole(p.n)?[{id:p.id,from:text(p.from)?p.from:'Family',item:p.item,n:whole(p.n)}]:[])}:{})}
 }
 /** The same whatever order things were written in. */

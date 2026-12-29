@@ -212,6 +212,13 @@ export function helpTraveller(l:IslandLife,today:string):IslandLife{
  next=receive(next,'guest',t.who.gives.item,t.who.gives.n,today);return {...next,found:{...next.found,['guest:'+t.who.id]:(next.found['guest:'+t.who.id]??0)+1}}
 }
 
+// ── The study tree ─────────────────────────────────────────────────────────────────────
+/** Each thing finished in the planner today grows a star on the study tree, up to this many a day. */
+export const STUDY_STARS=5
+export const starsPicked=(l:IslandLife,today:string)=>[...gatheredFrom(l,today)].filter(k=>/^study-\d$/.test(k)).length
+/** Picks the next one, if there is one: a bit of stardust each. */
+export function pickStar(l:IslandLife,finishedToday:number,today:string):IslandLife{const n=starsPicked(l,today);return n<Math.min(STUDY_STARS,finishedToday)?receive(l,'study-'+n,'stardust',1,today):l}
+
 // ── Friendship ─────────────────────────────────────────────────────────────────────────
 /** What brings friends closer, a little every day: a chat, a present, a game, a favor. */
 const CLOSER={hi:1,gift:2,play:2,favor:3}
@@ -364,7 +371,7 @@ export function readLife(raw:unknown):IslandLife{
   fish:Object.fromEntries(Object.entries(o.fish??{}).filter(([k,c])=>FISH.some(f=>f.id===k)&&count(c?.n)).map(([k,c])=>[k,{n:count(c.n),best:count(c.best)}])),
   found:Object.fromEntries(Object.entries(o.found??{}).filter(([k,n])=>count(n)&&(BUGS.some(b=>'bug:'+b.id===k)||RELICS.some(r=>'relic:'+r.id===k)||DISHES.some(d=>'dish:'+d.id===k)||BESTS.includes(k)||TRAVELLERS.some(t=>'guest:'+t.id===k)||/^pal:[a-z-]+$/.test(k)||STAMPS.some(s=>TIERS.some(t=>k==='stamp:'+s.id+':'+t))||/^glim:\d+$/.test(k)||WILD.some(w=>'wild:'+w.id===k)||CROPS.some(c=>'bloom:'+c.id===k))).map(([k,n])=>[k,count(n)])),
   built:(Array.isArray(o.built)?o.built:[]).filter(b=>b&&typeof b.id==='string'&&BUILDS.some(q=>q.id===b.item)&&num(b.x)&&num(b.z)).slice(0,BUILT_MAX*2).map(b=>({id:b.id,item:b.item,x:b.x,z:b.z,turn:num(b.turn)?b.turn:0})),
-  day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,80):[],
+  day:typeof o.day==='string'?o.day:'',gathered:Array.isArray(o.gathered)?o.gathered.filter(g=>typeof g==='string').slice(0,100):[],
   ...(o.post?.length?{post:o.post.filter(p=>known.has(p.item)&&count(p.n))}:{})}
 }
 export function loadLife(plan:string):IslandLife{try{return readLife(JSON.parse(localStorage.getItem(KEY+plan)??'null'))}catch{return emptyLife()}}

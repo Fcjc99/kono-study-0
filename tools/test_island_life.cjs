@@ -186,4 +186,10 @@ test('friends grow closer a little each day, and a new heart brings stardust',()
  let l=L.befriend(L.emptyLife(),'cat','hi','d1');assert.equal(l.found['pal:cat'],1);assert.equal(L.befriend(l,'cat','hi','d1'),l,'once a day');assert.equal(L.heartsOf(l,'cat'),1);l=L.befriend(l,'cat','gift','d1');assert.equal(L.heartsOf(l,'cat'),1);l=L.befriend(l,'cat','play','d1')
  assert.equal(L.heartsOf(l,'cat'),2);assert.equal(l.basket.stardust,1);for(let d=2;d<20;d++)l=L.befriend(L.befriend(l,'cat','hi','d'+d),'cat','play','d'+d);assert.equal(L.heartsOf(l,'cat'),5);assert.equal(L.heartsOf(l,'fox'),1);assert.equal(L.readLife(JSON.parse(JSON.stringify(l))).found['pal:cat'],l.found['pal:cat'])
 })
+test('the study tree: a star for each thing finished today, five at most, each picked once',()=>{
+ let l=L.emptyLife();assert.equal(L.pickStar(l,0,'d1'),l,'nothing finished, nothing grown');l=L.pickStar(L.pickStar(l,2,'d1'),2,'d1');assert.equal(l.basket.stardust,2);assert.equal(L.pickStar(l,2,'d1'),l,'both picked');for(let i=0;i<9;i++)l=L.pickStar(l,30,'d1');assert.equal(l.basket.stardust,L.STUDY_STARS);assert.equal(L.starsPicked(l,'d1'),5)
+ assert.equal(L.starsPicked(l,'d2'),0);assert.equal(L.pickStar(l,1,'d2').basket.stardust,6);const G=load('src/components/world3d/land.ts');assert.equal(G.heightAt(G.STUDY),G.PLATEAU_TOP)
+ // A very busy day still fits in what's remembered
+ let b=l;for(let i=0;i<78;i++)b=L.doneToday(b,'thing-'+i,'d1');assert.equal(L.starsPicked(L.readLife(JSON.parse(JSON.stringify(b))),'d1'),5)
+})
 console.log(n+'/'+n+' island life groups passed.')
