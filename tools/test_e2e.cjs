@@ -3547,6 +3547,11 @@ test('The Lantern Isles in the round: the chart and an isle are drawn in 3D with
   assert.equal(await isles.locator('.ground img').count(),0,'nothing painted is loaded');const was=await middle(lamp)
   // KONO is near the middle; a tap to the right of it, and the view goes along, so the lantern slides left.
   await page.mouse.click(620,430);await page.waitForFunction(x=>{const b=document.querySelector('.stage .post').getBoundingClientRect();return b.x+b.width/2<x-25},was.x,{timeout:30000})
+  // The stick walks KONO too, and a sandcastle goes up a step at a time.
+  const stick=await isles.locator('.pad-stick').boundingBox(),cx=stick.x+stick.width/2,cy=stick.y+stick.height/2,here=await middle(lamp);await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx-45,cy,{steps:3})
+  await page.waitForFunction(x=>{const b=document.querySelector('.stage .post').getBoundingClientRect();return b.x+b.width/2>x+25},here.x,{timeout:30000});await page.mouse.up()
+  for(const name of ['Build a sandcastle','Keep building the sandcastle','Finish the sandcastle']){const b=isles.getByRole('button',{name,exact:true});await b.waitFor({timeout:30000});await b.focus();await page.keyboard.press('Enter')}
+  await isles.getByRole('button',{name:'Jump on the sandcastle'}).waitFor({timeout:30000});await isles.getByText('What a castle!').waitFor()
   // A photo of it, and closing that leaves KONO on the isle.
   await isles.getByRole('button',{name:'Take a photo'}).click();const photo=page.getByRole('dialog',{name:'Island photo'});await photo.getByRole('img',{name:'Your island'}).waitFor({timeout:20000});await page.keyboard.press('Escape');await photo.waitFor({state:'detached'});assert.ok(await isles.locator('.stage').isVisible())
   await isles.getByRole('button',{name:'Journal'}).click();assert.deepEqual(await page.evaluate(()=>Promise.all([...document.querySelectorAll('.isles img')].map(i=>i.decode().then(()=>null,()=>i.getAttribute('src'))))).then(l=>l.filter(Boolean)),[],'every picture is there')

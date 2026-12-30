@@ -26,6 +26,8 @@ export type Isle={
  after:string
 }
 const p=(x:number,y:number):Point=>({x,y})
+/** Something to play with on each isle: a sandcastle, a springy mushroom, a frozen pond */
+export const TOYS:Record<IsleId,Point>={beach:p(.7,.59),forest:p(.44,.68),snow:p(.6,.79)}
 export const HARBOR=p(.5,.88)
 export const ISLES:Isle[]=[
  {id:'beach',name:'Sandy Cove',map:p(.17,.43),hello:'Warm sand, slow waves',
