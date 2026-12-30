@@ -130,6 +130,9 @@ export class IsleWorld extends Scene3D{
  private off=false
  private stood:Spot={x:0,z:0}
  private slid:Spot={x:0,z:0}
+ /** What has been shaken out of a tree: leaves flutter down, snow comes down in lumps */
+ private falling:{x:number;y:number;z:number;vx:number;vy:number;vz:number;floor:number;spin:number;drop:number;at:number;landed:number}[]=[]
+ private fallen!:THREE.InstancedMesh
  private grown=[1,0,0,0]
  constructor(o:IsleOptions){
   super(o.canvas,o.light,o.still);this.o=o
@@ -192,8 +195,9 @@ export class IsleWorld extends Scene3D{
   if(sandy||snow){this.prints=new THREE.InstancedMesh(new THREE.CircleGeometry(.125,12).rotateX(-Math.PI/2).scale(.85,1,1.35),bend(new THREE.MeshBasicMaterial({color:snow?(this.night?0x8090c4:0xaebadf):this.night?0x8d8068:0xd9b684,transparent:true,opacity:.8,depthWrite:false})),40);this.prints.frustumCulled=false;this.prints.count=0;this.prints.renderOrder=1;s.add(this.prints)}
   const dust=snow?0xffffff:sandy?0xf3dcae:0xe6efb4
   this.gait.onStep=(foot,pace)=>{const {at,yaw}=this.kono,side=foot?1:-1,x=at.x+Math.cos(yaw)*side*.2,z=at.z-Math.sin(yaw)*side*.2;if(pace>.6&&foot&&!this.still)this.puff(new THREE.Vector3(x-Math.sin(yaw)*.2,.06,z-Math.cos(yaw)*.2),dust,-Math.sin(yaw)*.5,-Math.cos(yaw)*.5);if(this.prints){this.trail.push({x,y:.022,z,yaw,at:performance.now()});if(this.trail.length>40)this.trail.shift()}}
+  {const bits=snow?new THREE.IcosahedronGeometry(.14,1).scale(1,.8,1):new THREE.CircleGeometry(.15,7).scale(1,.55,1);this.fallen=new THREE.InstancedMesh(bits,bend(new THREE.MeshToonMaterial({color:snow?0xffffff:sandy?0xd9e88a:autumn?0xf2a24a:0xf4e08a,side:THREE.DoubleSide,gradientMap:TOON})),48);this.fallen.frustumCulled=false;this.fallen.count=0;s.add(this.fallen)}
   // Join what never moves
-  const keep=new Set<THREE.Object3D>([this.toyG,this.kono.group,this.lamp.g,this.mound,this.boat,this.halo,...this.swaying.map(w=>w.o),...[...this.curios.values()].map(c=>c.o),...[...this.beings.values()].map(b=>b.o),...this.ripples.map(r=>r.o),...(this.air?[this.air]:[]),...(this.prints?[this.prints]:[])]);batch(s,keep,this.pool,12)
+  const keep=new Set<THREE.Object3D>([this.fallen,this.toyG,this.kono.group,this.lamp.g,this.mound,this.boat,this.halo,...this.swaying.map(w=>w.o),...[...this.curios.values()].map(c=>c.o),...[...this.beings.values()].map(b=>b.o),...this.ripples.map(r=>r.o),...(this.air?[this.air]:[]),...(this.prints?[this.prints]:[])]);batch(s,keep,this.pool,12)
   batch(this.lamp.g,new Set([this.lamp.cage]),this.pool);this.kono.at={...start};this.next={...start}
  }
  private boat:THREE.Object3D
@@ -228,7 +232,7 @@ export class IsleWorld extends Scene3D{
   let best:(typeof this.swaying)[number]|null=null,near=-1e9
   for(const w of this.swaying){const p=w.o.position,low=this.pin(p.x,p.y+.5,p.z),top=this.pin(p.x,p.y+3.1*w.o.scale.y,p.z),wide=(low.y-top.y)*.34;if(y<low.y&&y>top.y&&Math.abs(x-low.x)<wide&&p.z>near){near=p.z;best=w}}
   if(!best)return false
-  best.shook=performance.now();const p=best.o.position,id=this.o.isle.id;if(!this.still)for(let i=0;i<11;i++){const a=i*2.4;this.puff(new THREE.Vector3(p.x+Math.cos(a)*.9,p.y+1.3+(i%4)*.35,p.z+Math.sin(a)*.6+.3),id==='snow'?0xffffff:id==='beach'?0xb5d977:i%3?0xb4d868:0xffe08a,Math.cos(a)*.8,Math.sin(a)*.8)}
+  best.shook=performance.now();const p=best.o.position,id=this.o.isle.id;if(!this.still)for(let i=0;i<14;i++){const a=i*2.4+Math.random(),d=.5+Math.random()*.9,soft=id==='snow';this.falling.push({x:p.x+Math.cos(a)*d,y:p.y+1.2+Math.random()*1.5,z:p.z+.75+Math.random()*.6,vx:Math.cos(a)*.7,vy:.7+Math.random()*.9,vz:Math.sin(a)*.4+.35,floor:p.y+.03,spin:a,drop:soft?9:2.2,at:performance.now()+i*22,landed:0})}if(this.falling.length>48)this.falling.splice(0,this.falling.length-48)
   return true
  }
  rejoice(){this.cheer=performance.now()}
@@ -279,6 +283,7 @@ export class IsleWorld extends Scene3D{
   for(const c of this.curios.values()){const e=(now-c.shook)/600;c.o.rotation.z=c.shook&&e<1&&!still?Math.sin(e*Math.PI*6)*.06*(1-e):0}
   if(!still)for(const w of this.swaying){const e=(now-(w.shook??-1e9))/900;w.o.rotation.z=Math.sin(t*.9+w.p)*.022+Math.sin(t*2.3+w.p*2)*.008+(e<1?Math.sin(e*Math.PI*7)*.085*(1-e):0);w.o.rotation.x=Math.sin(t*1.1+w.p)*.012}
   if(this.prints&&(this.trail.length||this.prints.count)){this.trail=this.trail.filter(f=>now-f.at<9000);this.prints.count=this.trail.length;this.trail.forEach((f,i)=>{const o=this.mould;o.position.set(f.x,f.y,f.z);o.rotation.set(0,f.yaw,0);o.scale.setScalar(Math.min(1,(9000-(now-f.at))/1600));o.updateMatrix();this.prints.setMatrixAt(i,o.matrix)});this.prints.instanceMatrix.needsUpdate=true}
+  if(this.falling.length||this.fallen.count){this.falling=this.falling.filter(f=>!f.landed||now-f.landed<1500);this.fallen.count=this.falling.length;this.falling.forEach((f,i)=>{const o=this.mould,leaf=f.drop<5;if(now>f.at&&!f.landed){f.vy=Math.max(leaf?-1.5:-9,f.vy-f.drop*dt);f.y+=f.vy*dt;f.x+=(f.vx*(leaf?.5:1)+(leaf?Math.sin(t*4+f.spin)*.9:0))*dt;f.z+=f.vz*dt;if(f.y<=f.floor){f.y=f.floor;f.landed=now;if(!leaf)this.puff(new THREE.Vector3(f.x,f.floor+.1,f.z),0xffffff,f.vx,f.vz)}}o.position.set(f.x,f.y,f.z);if(f.landed)o.rotation.set(leaf?-Math.PI/2+.12:0,0,f.spin);else o.rotation.set(leaf?Math.sin(t*5+f.spin)*1.1-.6:t*3,t*2+f.spin,f.spin);o.scale.setScalar(now<f.at?.001:f.landed?Math.max(.001,1-Math.max(0,now-f.landed-700)/800):1);o.updateMatrix();this.fallen.setMatrixAt(i,o.matrix)});this.fallen.instanceMatrix.needsUpdate=true}
   this.boat.position.y=-.5+(still?0:Math.sin(t*1.1)*.05);this.boat.rotation.z=still?0:Math.sin(t*.8)*.04
   if(this.air){const n=this.air.count,snow=this.o.isle.id==='snow',fire=this.dark&&!snow,m=this.mould;for(let i=0;i<n;i++){const a=i*2.399,b=(i*.618)%1,span=snow?30:22,fall=fire?.8+Math.sin(t*.9+i)*.6+b*1.6:snow?9-((t*(1+b*.5)+b*9)%9):5-((t*(.35+b*.3)+b*5)%5);m.position.set(this.focus.x+((Math.cos(a)*.5+.5+(fire?Math.sin(t*.3+i)*.03:t*(snow?.012:.03)+b))%1-.5)*span,fall,this.focus.z-3+(((Math.sin(a*1.7)*.5+.5)*3.1+b)%1-.5)*span*.8);m.rotation.set(t*(1+b)+i,t*.8+i,0);m.scale.setScalar(fire?.7+Math.max(0,Math.sin(t*2.4+i*1.7))*.8:.8+b*.6);m.updateMatrix();this.air.setMatrixAt(i,m.matrix)}this.air.instanceMatrix.needsUpdate=true}
  }

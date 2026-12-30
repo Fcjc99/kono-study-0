@@ -3558,6 +3558,18 @@ test('The Lantern Isles in the round: the chart and an isle are drawn in 3D with
   await context.close()
  }
 })
+test('The Lantern Isles: the big mushroom to bounce on and the pond to skate on',async()=>{
+ const {context,page}=await freshPage({viewport:{width:900,height:700}}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ const d=cloud.users.alice.plan.data,pid=d.activeProfileId,f=(id,item)=>({id,kind:'find',at:'2026-05-01T12:00:00.000Z',item});d.konoCare={...d.konoCare,[pid]:{profileId:pid,log:[f('isle-arrive-beach','isle:arrive'),f('isle-lit-beach','isle:lantern'),f('isle-lit-forest','isle:lantern')]}}
+ await page.clock.install({time:new Date('2026-05-05T15:00:00')});await page.clock.resume()
+ await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary');await page.getByRole('button',{name:'Explore'}).click()
+ const isles=page.getByRole('dialog',{name:'The Lantern Isles'}),act=async name=>{const b=isles.getByRole('button',{name,exact:true});await b.waitFor({timeout:60000});await b.focus();await page.keyboard.press('Enter')}
+ await isles.locator('.chart-log').getByRole('button',{name:/Mossy Glade/}).first().click();await act('Bounce on the big mushroom');await act('Bounce again');await page.waitForFunction(()=>document.querySelector('.pad-act span')?.textContent==='Bounce again',null,{timeout:20000})
+ await isles.getByRole('button',{name:'Map'}).click();await isles.locator('.chart-log').getByRole('button',{name:/Snowcap Village/}).first().click();await act('Skate on the ice')
+ // KONO's own marker goes round while it skates.
+ await isles.getByRole('button',{name:'Skate again'}).waitFor({timeout:30000});const at=()=>page.evaluate(()=>document.querySelector('.stage .kono').style.transform),was=await at();await page.waitForFunction(w=>document.querySelector('.stage .kono').style.transform!==w,was,{timeout:20000})
+ await context.close()
+})
 test('Decorations stand on the island with everyone else: the game draws them, Decorate shows them to move, and tapping the house still goes in',async()=>{
  const {context,page}=await freshPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
  const d=cloud.users.alice.plan.data,pid=d.activeProfileId,put=(id,assetId,x,y,scale,o={})=>({id,assetId,x,y,rotation:0,scale,skewX:0,flipX:false,...o})

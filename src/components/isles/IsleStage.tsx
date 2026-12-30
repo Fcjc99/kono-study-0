@@ -70,9 +70,11 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  useEffect(()=>{
   if(!view.w)return
   let raf=0,before=performance.now(),drawn=0,said:string|null=null;const s=place.current;s.fresh=true
+  // Two on the same side stand one above the other
+  let stood:[number,number][]=[]
   const edge=(b:HTMLElement,x:number,y:number)=>{
    const off=x<-10||x>view.w+10||y<20||y>view.h+30;b.style.visibility=off?'visible':'hidden'
-   if(off){const ex=Math.min(view.w-34,Math.max(34,x)),ey=Math.min(view.h-(flat?120:178),Math.max(110,y));b.style.transform=`translate(${ex.toFixed(0)}px,${ey.toFixed(0)}px)`;b.style.setProperty('--turn',Math.atan2(y-ey,x-ex).toFixed(2)+'rad')}
+   if(off){const ex=Math.min(view.w-34,Math.max(34,x));let ey=Math.min(view.h-(flat?120:178),Math.max(110,y));for(let k=0;k<stood.length;k++)if(stood.some(([a,c])=>Math.abs(a-ex)<48&&Math.abs(c-ey)<48))ey-=50;stood.push([ex,ey]);b.style.transform=`translate(${ex.toFixed(0)}px,${ey.toFixed(0)}px)`;b.style.setProperty('--turn',Math.atan2(y-ey,x-ex).toFixed(2)+'rad')}
   }
   const frame=(t:number)=>{
    const dt=Math.min(.05,(t-before)/1000);before=t
@@ -101,7 +103,7 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
      for(const el of world.current?.children??[]){const b=el as HTMLElement,[kind,key]=(b.dataset.spot??'').split(':');if(!kind)continue;const p=three.spot(kind as Parameters<IsleWorld['spot']>[0],key,{x:Number(b.dataset.x),y:Number(b.dataset.y)}),to=`translate(${p.x.toFixed(0)}px,${p.y.toFixed(0)}px)`;if(b.style.transform!==to)b.style.transform=to;const tall=p.size.toFixed(0)+'px';if(b.style.getPropertyValue('--s')!==tall)b.style.setProperty('--s',tall)
       if(b instanceof HTMLButtonElement){const d=three.away(kind as Parameters<IsleWorld['spot']>[0],key,{x:Number(b.dataset.x),y:Number(b.dataset.y)});if(d<gap){gap=d;close=b}}}
      nearest.current=close;const says=(close as HTMLElement|null)?.getAttribute('aria-label')??null;if(says!==said){said=says;setNear(says)}
-     for(const el of edges.current?.children??[]){const b=el as HTMLElement,p=three.spot('being',b.dataset.key!,s.q);edge(b,p.x,p.y-p.size/2)}
+     stood=[];for(const el of edges.current?.children??[]){const b=el as HTMLElement,p=three.spot('being',b.dataset.key!,s.q);edge(b,p.x,p.y-p.size/2)}
     }
     raf=requestAnimationFrame(frame);return
    }
@@ -110,7 +112,7 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
    if(world.current)world.current.style.transform=`translate3d(${-s.cx.toFixed(1)}px,${-s.cy.toFixed(1)}px,0)`
    if(kono.current){kono.current.style.transform=`translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;kono.current.style.zIndex=String(Math.round(s.q.y*1000)+1)}
    // Animals out of sight, not sketched yet: a pencil at the edge of the screen, on their side.
-   for(const el of edges.current?.children??[]){
+   stood=[];for(const el of edges.current?.children??[]){
     const b=el as HTMLElement;edge(b,Number(b.dataset.x)*W-s.cx,Number(b.dataset.y)*H-size*.35-s.cy)
    }
    raf=requestAnimationFrame(frame)
@@ -202,12 +204,12 @@ export default function IsleStage({isle,done,today,hour,light,log,tasks,carry,se
  // Something to play with on each isle. Nothing is kept; it's just for fun.
  const toy=()=>{
   const w=scene.current;if(!w)return
-  const {n,done:cheer}=w.play();setTurns(isle.id==='forest'?1:n);haptic(cheer?'success':'tap')
+  const {n,done:cheer}=w.play();setTurns(isle.id==='beach'?n:1);haptic(cheer?'success':'tap')
   if(isle.id==='beach'){gameSound(cheer?'big':'place',sound);if(cheer)setGain({key:++count.current,art:picture('m-shell'),text:'What a castle!'})}
   else if(isle.id==='forest'){playSfx('pop',sound,SCALE[n]);if(cheer)setGain({key:++count.current,art:picture('m-mushroom'),text:'Everybody bounce!'})}
   else gameSound('start',sound)
  }
- const toyName=isle.id==='beach'?['Build a sandcastle','Keep building the sandcastle','Finish the sandcastle','Jump on the sandcastle'][turns]:isle.id==='forest'?turns?'Bounce again':'Bounce on the big mushroom':'Skate on the ice'
+ const toyName=isle.id==='beach'?['Build a sandcastle','Keep building the sandcastle','Finish the sandcastle','Jump on the sandcastle'][turns]:isle.id==='forest'?turns?'Bounce again':'Bounce on the big mushroom':turns?'Skate again':'Skate on the ice'
  const lean=(e:PointerEvent<HTMLDivElement>)=>{const r=e.currentTarget.getBoundingClientRect(),rad=r.width/2,x=(e.clientX-r.left-rad)/rad,y=(e.clientY-r.top-rad)/rad,d=Math.max(1,Math.hypot(x,y));stick.current={x:x/d,y:y/d};if(knob.current)knob.current.style.transform=`translate(${(x/d*rad*.55).toFixed(1)}px,${(y/d*rad*.55).toFixed(1)}px)`}
  const letGo=()=>{stick.current={x:0,y:0};if(knob.current)knob.current.style.transform=''}
  const shut=()=>{const after=panel?.kind==='talk'?panel.after:undefined;setPanel(null);setMood('calm');walker.current?.pose(null);after?.();stage.current?.focus({preventScroll:true})}
