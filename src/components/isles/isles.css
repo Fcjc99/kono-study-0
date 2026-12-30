@@ -139,6 +139,7 @@
 /* The sketchbook says who's being drawn; a ring there would lie across the animal */
 .is-3d .critter:is(.is-calm,.is-ears,.is-looking):focus-visible{outline:none;box-shadow:none}
 .is-3d .world>.curio{translate:-50% -90%!important}
+.is-3d .world>.toy{width:calc(var(--s,90px)*1.3);min-width:120px}
 .is-3d .world>.stall{width:calc(var(--s,90px)*1.15)}
 .is-3d .world>.post{width:calc(var(--s,120px)*.6)}
 .is-3d :is(.being,.critter,.kono)::after,.is-3d .kono::before{display:none}
@@ -146,6 +147,15 @@
 .is-3d .mark{translate:-50% -50%}
 .is-3d .gain{top:calc(var(--s,70px)*-1.1)}
 .is-3d .being small{translate:-50% 0}
+/* The stick and the A button, as on KONO's own island */
+.pad{position:absolute;inset:0;z-index:16;pointer-events:none}
+.pad>*{pointer-events:auto}
+.pad-stick{position:absolute;left:18px;bottom:max(18px,env(safe-area-inset-bottom));width:112px;height:112px;border:2.5px solid #7a4130d9;border-radius:50%;background:#fff8e899;box-shadow:inset 0 0 0 9px #fff8e873;touch-action:none;display:grid;place-items:center;cursor:grab}
+.pad-knob{width:52px;height:52px;border:2.5px solid #7a4130;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 0 14%,#ffe3bd 15%);box-shadow:0 4px 0 #7a413073;pointer-events:none}
+.isles .pad-act{position:absolute;right:18px;bottom:max(22px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:11px;max-width:min(56vw,300px);min-height:66px;padding:0 6px 0 18px;border:2.5px solid #7a4130;border-radius:36px;background:var(--paper);color:#5a3226;box-shadow:0 4px 0 #7a413073;font-weight:800;line-height:1.2;text-align:right}
+.isles .pad-act:active{translate:0 3px;box-shadow:0 1px 0 #7a413073}
+.pad-act b{flex:none;display:grid;place-items:center;width:52px;height:52px;border:2.5px solid #7a4130;border-radius:50%;background:#ffcb57;font-size:1.4rem;font-weight:900;box-shadow:inset 0 -5px 0 #d689228c}
+.is-3d .isle-next{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 58px);padding:8px 16px!important}
 .is-3d .chart-sea{inset:0;width:auto;aspect-ratio:auto;translate:none}
 .is-3d .chart-isle{left:0!important;top:0!important;width:var(--s,120px);aspect-ratio:1.3}
 .is-3d .chart-isle b{bottom:auto;left:50%;right:auto;translate:-50% 0;top:calc(50% + var(--foot,40px))}

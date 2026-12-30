@@ -1,12 +1,12 @@
 import * as THREE from 'three'
-import {CRITTERS,ISLES,type Isle,type IsleId,type Material,type Point} from '../../store/lanternIsles'
+import {CRITTERS,ISLES,TOYS,type Isle,type IsleId,type Material,type Point} from '../../store/lanternIsles'
 import type {Light} from '../../store/konoWorld'
 import {batch} from './batch'
 import {critterFigure,keeperFigure} from './creatures'
 import {friendFigure} from './friends'
 import {Gait} from './gait'
 import {inside,landOf,N,onHill,past,share,shore,world,CURVE,type Land} from './isleLand'
-import {curioFigure,hutFigure,lanternFigure,moundFigure,palmFigure,pickFigure,stallFigure} from './isleProps'
+import {bouncerFigure,castleFigure,curioFigure,icePond,hutFigure,lanternFigure,moundFigure,palmFigure,pickFigure,stallFigure} from './isleProps'
 import type {Spot} from './land'
 import {museumFigure} from './lifeFigures'
 import {blade,ground,skyPainting,type Season} from './paint'
@@ -110,7 +110,7 @@ export class IsleWorld extends Scene3D{
  private halo=haloFigure()
  private lit=0
  private want=0
- private swaying:{o:THREE.Object3D;p:number}[]=[]
+ private swaying:{o:THREE.Object3D;p:number;shook?:number}[]=[]
  private curios=new Map<string,{o:THREE.Object3D;shook:number}>()
  private air:THREE.InstancedMesh|null=null
  private cheer=0
@@ -120,6 +120,20 @@ export class IsleWorld extends Scene3D{
  private mould=new THREE.Object3D()
  private tops=new Map<string,number>()
  private o:IsleOptions
+ private toy:{at:Spot;castle?:ReturnType<typeof castleFigure>;cap?:THREE.Group;ice?:boolean;step:number;when:number}
+ private toyG!:THREE.Object3D
+ private hopAt=-1e9
+ private skate=-1e9
+ private joy=-1e9
+ private perch=0
+ /** The skate has only just begun: KONO's last step onto the ice isn't it walking off */
+ private off=false
+ private stood:Spot={x:0,z:0}
+ private slid:Spot={x:0,z:0}
+ /** What has been shaken out of a tree: leaves flutter down, snow comes down in lumps */
+ private falling:{x:number;y:number;z:number;vx:number;vy:number;vz:number;floor:number;spin:number;drop:number;at:number;landed:number}[]=[]
+ private fallen!:THREE.InstancedMesh
+ private grown=[1,0,0,0]
  constructor(o:IsleOptions){
   super(o.canvas,o.light,o.still);this.o=o
   const {isle}=o,s=this.scene,land=this.land=landOf(isle),rnd=dice(isle.name.length*131+7),snow=isle.id==='snow',sandy=isle.id==='beach',small=this.small,season:Season=snow?'winter':isle.id==='forest'&&(o.month>=9&&o.month<=11)?'autumn':isle.id==='forest'?'spring':'summer',autumn=season==='autumn'
@@ -145,8 +159,10 @@ export class IsleWorld extends Scene3D{
   for(const c of isle.curios){const p=at(c.at),f=c.id==='pine'?make.pine(1.35,null):curioFigure(this.kit,c.id,this.dark?1:0);if(c.id==='oak'){const top=new THREE.Group(),puffs=[[0,1.55,0,.85],[-.62,1.3,.15,.6],[.64,1.34,-.05,.62],[.08,2.05,.05,.6],[.05,1.25,.5,.5]] as const;for(const [x,y,z,r] of puffs){const b=this.mesh(new THREE.IcosahedronGeometry(r*1.95,3),autumn?0xb9772f:0x6f9f50,{paint:'leaf'});b.position.set(x*2,y*2,z*2);top.add(b)}make.foliage(top,puffs,2,autumn?0xe0a03f:0x9cbf4f);f.add(top)}
    batch(f,new Set(),this.pool);this.put(f,p,high(p),(p.x-O.x)*-.03);this.curios.set(c.id,{o:f,shook:0});this.tops.set(c.id,c.id==='palm'||c.id==='oak'||c.id==='pine'?1.7:c.id==='houses'?1.1:.7)}
   this.mound=moundFigure(this.kit,snow);batch(this.mound,new Set(),this.pool);this.mound.visible=false;s.add(this.mound)
+  // ── Something to play with
+  {const p=at(TOYS[isle.id]),toy=this.toy={at:p,step:0,when:-1e9} as IsleWorld['toy'];if(sandy){const c=toy.castle=castleFigure(this.kit);for(const x of c.steps)batch(x,new Set(),this.pool);this.put(c.g,p,0,.15);this.toyG=c.g}else if(snow){const i=icePond(this.kit,1.7);batch(i,new Set(),this.pool);this.put(i,p);this.toyG=i;toy.ice=true}else{const b=bouncerFigure(this.kit);toy.cap=b.cap;batch(b.cap,new Set(),this.pool);batch(b.g,new Set([b.cap]),this.pool);this.put(b.g,p);this.toyG=b.g}}
   // ── Trees and small things where nobody walks
-  const taken:Spot[]=[lampAt,stall,keeper,...isle.curios.map(c=>at(c.at)),...isle.water.map(at)],clear=(p:Spot,r:number)=>taken.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>r),green=autumn?0xe0a03f:season==='spring'?0x8fbf58:0x9cbf4f
+  const taken:Spot[]=[this.toy.at,...Array.from({length:8},(_,i)=>({x:this.toy.at.x+Math.cos(i*.785)*1.2,z:this.toy.at.z+Math.sin(i*.785)*1.2})),lampAt,stall,keeper,...isle.curios.map(c=>at(c.at)),...isle.water.map(at)],clear=(p:Spot,r:number)=>taken.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>r),green=autumn?0xe0a03f:season==='spring'?0x8fbf58:0x9cbf4f
   const flowers:THREE.BufferGeometry[][]=[[],[],[]],stems:THREE.BufferGeometry[]=[],tufts:THREE.BufferGeometry[]=[];let trees=0;const most=sandy?9:snow?15:17
   for(let i=0;i<900&&trees<most;i++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*17,p={x:O.x+Math.cos(a)*d,z:O.z+Math.sin(a)*d*.95};if(past(land,p)>-.9||inside(p,land.ground)||!clear(p,1.9)||p.z>O.z+1.5&&Math.abs(p.x-O.x)<9)continue
    // Room to walk past, and nothing tall where it would hide the way
@@ -179,8 +195,9 @@ export class IsleWorld extends Scene3D{
   if(sandy||snow){this.prints=new THREE.InstancedMesh(new THREE.CircleGeometry(.125,12).rotateX(-Math.PI/2).scale(.85,1,1.35),bend(new THREE.MeshBasicMaterial({color:snow?(this.night?0x8090c4:0xaebadf):this.night?0x8d8068:0xd9b684,transparent:true,opacity:.8,depthWrite:false})),40);this.prints.frustumCulled=false;this.prints.count=0;this.prints.renderOrder=1;s.add(this.prints)}
   const dust=snow?0xffffff:sandy?0xf3dcae:0xe6efb4
   this.gait.onStep=(foot,pace)=>{const {at,yaw}=this.kono,side=foot?1:-1,x=at.x+Math.cos(yaw)*side*.2,z=at.z-Math.sin(yaw)*side*.2;if(pace>.6&&foot&&!this.still)this.puff(new THREE.Vector3(x-Math.sin(yaw)*.2,.06,z-Math.cos(yaw)*.2),dust,-Math.sin(yaw)*.5,-Math.cos(yaw)*.5);if(this.prints){this.trail.push({x,y:.022,z,yaw,at:performance.now()});if(this.trail.length>40)this.trail.shift()}}
+  {const bits=snow?new THREE.IcosahedronGeometry(.14,1).scale(1,.8,1):new THREE.CircleGeometry(.15,7).scale(1,.55,1);this.fallen=new THREE.InstancedMesh(bits,bend(new THREE.MeshToonMaterial({color:snow?0xffffff:sandy?0xd9e88a:autumn?0xf2a24a:0xf4e08a,side:THREE.DoubleSide,gradientMap:TOON})),48);this.fallen.frustumCulled=false;this.fallen.count=0;s.add(this.fallen)}
   // Join what never moves
-  const keep=new Set<THREE.Object3D>([this.kono.group,this.lamp.g,this.mound,this.boat,this.halo,...this.swaying.map(w=>w.o),...[...this.curios.values()].map(c=>c.o),...[...this.beings.values()].map(b=>b.o),...this.ripples.map(r=>r.o),...(this.air?[this.air]:[]),...(this.prints?[this.prints]:[])]);batch(s,keep,this.pool,12)
+  const keep=new Set<THREE.Object3D>([this.fallen,this.toyG,this.kono.group,this.lamp.g,this.mound,this.boat,this.halo,...this.swaying.map(w=>w.o),...[...this.curios.values()].map(c=>c.o),...[...this.beings.values()].map(b=>b.o),...this.ripples.map(r=>r.o),...(this.air?[this.air]:[]),...(this.prints?[this.prints]:[])]);batch(s,keep,this.pool,12)
   batch(this.lamp.g,new Set([this.lamp.cage]),this.pool);this.kono.at={...start};this.next={...start}
  }
  private boat:THREE.Object3D
@@ -199,6 +216,25 @@ export class IsleWorld extends Scene3D{
   const r=this.renderer,was=r.getPixelRatio(),k=this.kono.group.rotation,yaw=k.y;r.setPixelRatio(2);r.setSize(this.w,this.h,false);k.y=0;for(const e of this.blinkers[0].eyes)e.scale.y=e.userData.sy as number
   r.render(this.scene,this.camera);k.y=yaw;const el=r.domElement,c=document.createElement('canvas');c.width=el.width;c.height=el.height;c.getContext('2d')!.drawImage(el,0,0);r.setPixelRatio(was);r.setSize(this.w,this.h,false);return c
  }
+ /** KONO hops on the spot. */
+ hop(){const now=performance.now();if(now-this.hopAt>520)this.hopAt=now}
+ /** One go on the isle's toy. Says how many that makes, and whether it's the one to cheer about. */
+ play():{n:number;done:boolean}{
+  const t=this.toy,now=performance.now();t.when=now;t.step++
+  if(t.castle){if(t.step>3){t.step=0;this.hopAt=now;if(!this.still)for(let i=0;i<16;i++){const a=i*.393;this.puff(new THREE.Vector3(t.at.x+Math.cos(a)*.5,.4,t.at.z+Math.sin(a)*.5),0xf3dcae,Math.cos(a)*2,Math.sin(a)*2)}}else if(!this.still)for(let i=0;i<8;i++){const a=i*.785;this.puff(new THREE.Vector3(t.at.x+Math.cos(a)*.8,.2,t.at.z+Math.sin(a)*.8),0xf3dcae,Math.cos(a),Math.sin(a))}if(t.step===3)this.joy=this.cheer=now;return {n:t.step,done:t.step===3}}
+  if(t.ice){this.skate=now;this.off=true;this.joy=now+2600;return {n:t.step,done:true}}
+  const n=(t.step-1)%8;if(n===7)this.joy=now+500;return {n,done:n===7}
+ }
+ /** How far KONO is from something with a button. */
+ away(kind:Parameters<IsleWorld['spot']>[0],key:string,q:Point){const b=kind==='being'?this.beings.get(key):undefined,p=b?.at??world(q),d=Math.hypot(p.x-this.kono.at.x,p.z-this.kono.at.z);return b?.water?d-3.4:kind==='toy'?d-.8:kind==='curio'||kind==='stall'?d-.6:d}
+ /** Was that a tree? It gets a shake, and things come down. */
+ rustle(x:number,y:number):boolean{
+  let best:(typeof this.swaying)[number]|null=null,near=-1e9
+  for(const w of this.swaying){const p=w.o.position,low=this.pin(p.x,p.y+.5,p.z),top=this.pin(p.x,p.y+3.1*w.o.scale.y,p.z),wide=(low.y-top.y)*.34;if(y<low.y&&y>top.y&&Math.abs(x-low.x)<wide&&p.z>near){near=p.z;best=w}}
+  if(!best)return false
+  best.shook=performance.now();const p=best.o.position,id=this.o.isle.id;if(!this.still)for(let i=0;i<14;i++){const a=i*2.4+Math.random(),d=.5+Math.random()*.9,soft=id==='snow';this.falling.push({x:p.x+Math.cos(a)*d,y:p.y+1.2+Math.random()*1.5,z:p.z+.75+Math.random()*.6,vx:Math.cos(a)*.7,vy:.7+Math.random()*.9,vz:Math.sin(a)*.4+.35,floor:p.y+.03,spin:a,drop:soft?9:2.2,at:performance.now()+i*22,landed:0})}if(this.falling.length>48)this.falling.splice(0,this.falling.length-48)
+  return true
+ }
  rejoice(){this.cheer=performance.now()}
  shake(id:string){const c=this.curios.get(id);if(c)c.shook=performance.now()}
  /** Where each animal has hopped to, and which of them has noticed. */
@@ -208,16 +244,23 @@ export class IsleWorld extends Scene3D{
  tapped(x:number,y:number):Point|null{const p=this.under(x,y);return p&&share(p)}
  private next:Spot={x:0,z:0}
  /** Where a thing's button goes: just over its head, or on it. */
- spot(kind:'being'|'pick'|'curio'|'lamp'|'stall'|'dig'|'kono',key:string,q:Point):Pin&{size:number}{
-  const b=kind==='being'?this.beings.get(key):undefined,p=b?b.at:kind==='kono'?this.kono.at:world(q),y=b?b.y+(b.water?.1:0):kind==='curio'?(this.curios.get(key)?.o.position.y??0)+(this.tops.get(key)??.7):0,tall=b?b.tall:kind==='kono'?1.15:kind==='lamp'?2.5:kind==='stall'?2:kind==='pick'?.45:kind==='dig'?.35:1.1
+ spot(kind:'being'|'pick'|'curio'|'lamp'|'stall'|'dig'|'kono'|'toy',key:string,q:Point):Pin&{size:number}{
+  const b=kind==='being'?this.beings.get(key):undefined,p=b?b.at:kind==='kono'?this.kono.at:world(q),y=b?b.y+(b.water?.1:0):kind==='curio'?(this.curios.get(key)?.o.position.y??0)+(this.tops.get(key)??.7):0,tall=b?b.tall:kind==='kono'?1.15:kind==='lamp'?2.5:kind==='stall'?2:kind==='pick'?.45:kind==='dig'?.35:kind==='toy'?1.5:1.1
   const low=this.pin(p.x,y,p.z),high=this.pin(p.x,y+tall,p.z);return {...low,size:Math.max(14,low.y-high.y)}
  }
  protected move(now:number,dt:number){
-  const {still}=this,k=this.kono,g=this.gait,t=now/1000,dx=this.next.x-k.at.x,dz=this.next.z-k.at.z,far=Math.hypot(dx,dz)
+  const {still}=this,k=this.kono,g=this.gait,t=now/1000,sliding=now-this.skate<4200&&!still,from=sliding?this.stood:k.at,dx=this.next.x-from.x,dz=this.next.z-from.z,far=Math.hypot(dx,dz);this.stood={...this.next}
   if(dt>0){const v=Math.min(4.2,far/dt)/(far||1),e=Math.min(1,dt*16);g.vx+=((far>.002?dx*v:0)-g.vx)*e;g.vz+=((far>.002?dz*v:0)-g.vz)*e;if(far<.002&&g.speed<.2)g.stop()}
-  k.at={...this.next};if(far>.004)g.face(k,Math.atan2(dx,dz),dt,still)
+  k.at={...this.next}
+  // On the ice it goes round in a figure of eight; walking off ends that
+  const slide=(now-this.skate)/4200;let gliding=false;if(slide<1&&!still){if(far>.004&&!this.off)this.skate=-1e9;else{gliding=true;this.off=false;const a=slide*Math.PI*4,q=Math.sin(slide*Math.PI),o=this.toy.at,x=o.x+Math.sin(a)*1.45*q,z=o.z+Math.sin(a*2)*.6*q,vx=x-this.slid.x,vz=z-this.slid.z;k.at={x,z};if(Math.hypot(vx,vz)>.002)k.yaw=slide>.42&&slide<.58?k.yaw+dt*15:Math.atan2(vx,vz);this.slid={x,z};if(Math.random()<dt*16)this.puff(new THREE.Vector3(x,.06,z),0xffffff,0,0)}}
+  // Up on the big mushroom
+  const cap=this.toy.cap,on=!!cap&&Math.hypot(k.at.x-this.toy.at.x,k.at.z-this.toy.at.z)<.75&&now-this.toy.when<5000,boing=(now-this.toy.when)/820;this.perch+=((on?.9:0)-this.perch)*(still?1:Math.min(1,dt*14));const air=on&&boing<1&&!still?Math.sin(boing*Math.PI)*1.75:0,up1=(now-this.hopAt)/460,skip=up1<1&&!still?Math.sin(up1*Math.PI)*.55:0
+  if(cap)cap.scale.y=still||!on?1:1+Math.exp(-boing*5)*-.42*Math.cos(boing*17)
+  if(this.toy.castle)this.toy.castle.steps.forEach((o,i)=>{const w=i<=this.toy.step?1:0;this.grown[i]+=(w-this.grown[i])*(still?1:Math.min(1,dt*(w?9:13)));const v=this.grown[i];o.visible=v>.02;o.scale.set(1,Math.max(.01,v*(w&&!still?1+Math.sin(v*Math.PI)*.18:1)),1)})
+  if(far>.004&&!gliding)g.face(k,Math.atan2(dx,dz),dt,still)
   const glad=(now-this.cheer)/1000<1.1&&this.cheer>0;if(!far&&this.seeing){let q=Math.atan2(this.seeing.x-k.at.x,this.seeing.z-k.at.z)-k.yaw;q=Math.atan2(Math.sin(q),Math.cos(q));k.yaw+=q*Math.min(1,dt*3)}
-  g.pose(k,{now,dt,still,calm:false,ground:0,jump:glad&&!still?Math.abs(Math.sin((now-this.cheer)/350*Math.PI))*.36:0,glad,seated:false,holds:null,look:0} as Parameters<Gait['pose']>[1])
+  g.pose(k,{now,dt,still,calm:false,ground:this.perch,jump:air+skip+(glad&&!still?Math.abs(Math.sin((now-this.cheer)/350*Math.PI))*.36:0),glad:glad||air>.2||gliding,seated:false,holds:null,look:0} as Parameters<Gait['pose']>[1])
   // The camera, as on KONO's own island
   const slim=this.camera.aspect<.8,see=this.seeing??k.at,O=this.land.c,hold=(v:number,m:number)=>Math.max(-m,Math.min(m,v)),pull=this.seeing?0:1,want=new THREE.Vector3(see.x-pull*hold((see.x-O.x)*.18,slim?1.2:2.2),0,see.z-pull*hold((see.z-O.z)*.2,1.7)+pull*(slim?.4:.2))
   if(this.first||still)this.focus.copy(want);else this.focus.lerp(want,1-Math.pow(.02,dt));this.first=false
@@ -230,6 +273,7 @@ export class IsleWorld extends Scene3D{
   for(const [key,b] of this.beings){
    const e=Math.min(1,(now-b.hop)/(b.water?900:520)),q=still?1:e,u=q*q*(3-2*q);b.at={x:b.from.x+(b.to.x-b.from.x)*u,z:b.from.z+(b.to.z-b.from.z)*u};if(q>=1)b.from={...b.to}
    b.y=b.water?-.68+(still?0:Math.sin(t*1.3+b.p)*.05):b.fly?1.05+(still?0:Math.sin(t*2.2+b.p)*.16):Math.sin(q*Math.PI)*.55*(q<1?1:0)
+   const party=(now-this.joy)/1000;if(!still&&!b.water&&party>0&&party<2.4)b.y+=Math.abs(Math.sin(party*7+b.p))*.42*Math.min(1,(2.4-party)*2)
    const d=Math.hypot(k.at.x-b.at.x,k.at.z-b.at.z),toward=Math.atan2(k.at.x-b.at.x,k.at.z-b.at.z),aim=b.mood!=='calm'?toward:q<1&&!still?Math.atan2(b.to.x-b.from.x,b.to.z-b.from.z):d<4?Math.max(-.85,Math.min(.85,toward)):still?.35:Math.sin(t*.35+b.p)*.65;let r=aim-b.o.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));b.o.rotation.y+=r*(still?1:Math.min(1,dt*(b.mood==='looking'?9:3)))
    const breath=still||b.mood==='looking'?0:Math.sin(t*2.3+b.p)*.022,up=b.mood==='calm'?1:1.07;b.o.scale.set((1-breath)*1,(1+breath)*up,1-breath);b.o.position.set(b.at.x,b.y,b.at.z);b.o.rotation.z=b.water&&!still?Math.sin(t*1.1+b.p)*.05:0
    if(!still){for(const w of b.wings)w.rotation.z=(w.userData.wing as number)*(b.fly?Math.sin(t*(key==='bat'?13:17)+b.p)*.75:.08+Math.max(0,Math.sin(t*.8+b.p)-.9)*9*Math.sin(t*22));for(const w of b.sways)w.rotation.y=Math.sin(t*(b.mood==='ears'?7:2.4)+b.p)*.3}
@@ -237,8 +281,9 @@ export class IsleWorld extends Scene3D{
   for(const r of this.ripples){const b=this.beings.get(r.key)!,q=still?.4:(t*.45+b.p)%1;r.o.position.set(b.at.x,-.5,b.at.z);r.o.scale.setScalar(.8+q*1.1);(r.o.material as THREE.MeshBasicMaterial).opacity=.75*(1-q)}
   for(const [,p] of this.picks)if(!still)p.position.y=Math.max(0,Math.sin(t*2+p.position.x*3))*.06
   for(const c of this.curios.values()){const e=(now-c.shook)/600;c.o.rotation.z=c.shook&&e<1&&!still?Math.sin(e*Math.PI*6)*.06*(1-e):0}
-  if(!still)for(const w of this.swaying){w.o.rotation.z=Math.sin(t*.9+w.p)*.022+Math.sin(t*2.3+w.p*2)*.008;w.o.rotation.x=Math.sin(t*1.1+w.p)*.012}
+  if(!still)for(const w of this.swaying){const e=(now-(w.shook??-1e9))/900;w.o.rotation.z=Math.sin(t*.9+w.p)*.022+Math.sin(t*2.3+w.p*2)*.008+(e<1?Math.sin(e*Math.PI*7)*.085*(1-e):0);w.o.rotation.x=Math.sin(t*1.1+w.p)*.012}
   if(this.prints&&(this.trail.length||this.prints.count)){this.trail=this.trail.filter(f=>now-f.at<9000);this.prints.count=this.trail.length;this.trail.forEach((f,i)=>{const o=this.mould;o.position.set(f.x,f.y,f.z);o.rotation.set(0,f.yaw,0);o.scale.setScalar(Math.min(1,(9000-(now-f.at))/1600));o.updateMatrix();this.prints.setMatrixAt(i,o.matrix)});this.prints.instanceMatrix.needsUpdate=true}
+  if(this.falling.length||this.fallen.count){this.falling=this.falling.filter(f=>!f.landed||now-f.landed<1500);this.fallen.count=this.falling.length;this.falling.forEach((f,i)=>{const o=this.mould,leaf=f.drop<5;if(now>f.at&&!f.landed){f.vy=Math.max(leaf?-1.5:-9,f.vy-f.drop*dt);f.y+=f.vy*dt;f.x+=(f.vx*(leaf?.5:1)+(leaf?Math.sin(t*4+f.spin)*.9:0))*dt;f.z+=f.vz*dt;if(f.y<=f.floor){f.y=f.floor;f.landed=now;if(!leaf)this.puff(new THREE.Vector3(f.x,f.floor+.1,f.z),0xffffff,f.vx,f.vz)}}o.position.set(f.x,f.y,f.z);if(f.landed)o.rotation.set(leaf?-Math.PI/2+.12:0,0,f.spin);else o.rotation.set(leaf?Math.sin(t*5+f.spin)*1.1-.6:t*3,t*2+f.spin,f.spin);o.scale.setScalar(now<f.at?.001:f.landed?Math.max(.001,1-Math.max(0,now-f.landed-700)/800):1);o.updateMatrix();this.fallen.setMatrixAt(i,o.matrix)});this.fallen.instanceMatrix.needsUpdate=true}
   this.boat.position.y=-.5+(still?0:Math.sin(t*1.1)*.05);this.boat.rotation.z=still?0:Math.sin(t*.8)*.04
   if(this.air){const n=this.air.count,snow=this.o.isle.id==='snow',fire=this.dark&&!snow,m=this.mould;for(let i=0;i<n;i++){const a=i*2.399,b=(i*.618)%1,span=snow?30:22,fall=fire?.8+Math.sin(t*.9+i)*.6+b*1.6:snow?9-((t*(1+b*.5)+b*9)%9):5-((t*(.35+b*.3)+b*5)%5);m.position.set(this.focus.x+((Math.cos(a)*.5+.5+(fire?Math.sin(t*.3+i)*.03:t*(snow?.012:.03)+b))%1-.5)*span,fall,this.focus.z-3+(((Math.sin(a*1.7)*.5+.5)*3.1+b)%1-.5)*span*.8);m.rotation.set(t*(1+b)+i,t*.8+i,0);m.scale.setScalar(fire?.7+Math.max(0,Math.sin(t*2.4+i*1.7))*.8:.8+b*.6);m.updateMatrix();this.air.setMatrixAt(i,m.matrix)}this.air.instanceMatrix.needsUpdate=true}
  }

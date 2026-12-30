@@ -69,3 +69,28 @@ export function curioFigure(kit:Kit,id:string,glow:number):THREE.Group{
  else if(id==='berries'){leaves(9,[0,.05,0],.6,.13,0x5c9a5e,.9);for(const [x,y,z] of [[-.25,.45,.2],[-.13,.52,.24],[-.2,.36,.3],[.2,.5,.15],[.3,.4,.24],[.12,.38,.34],[.02,.62,.05]] as const)ball(.075,0xd9363f,[x,y,z],undefined,{ink:.01});ball(.22,SNOW,[-.05,.6,-.12],[1.6,.45,1.1],{ink:.014})}
  return g
 }
+
+/** A sandcastle in the making: `steps` are what each go adds. */
+export function castleFigure(kit:Kit){
+ const {g}=tools(kit),SAND=0xe9c98a,DARK=0xd3a868,steps=[0,1,2,3].map(()=>{const s=new THREE.Group();g.add(s);return s}),on=(i:number,geo:THREE.BufferGeometry,c:number,p:P,o:Parameters<Kit['mesh']>[2]={},r?:P)=>{const m=kit.mesh(geo,c,{ink:.02,paint:'plaster',...o});m.position.set(...p);if(r)m.rotation.set(...r);steps[i].add(m);return m}
+ // The bucket and spade, and a heap to start from
+ on(0,new THREE.SphereGeometry(.85,24,10,0,Math.PI*2,0,Math.PI/2),SAND,[0,0,0],{ink:.024}).scale.y=.22;on(0,new THREE.CylinderGeometry(.2,.15,.32,16),0x6fb3d8,[1.15,.16,.35],{paint:undefined});on(0,new THREE.TorusGeometry(.18,.018,6,18,Math.PI),0xfff4e0,[1.15,.32,.35],{ink:.01,paint:undefined});on(0,new THREE.CylinderGeometry(.025,.025,.5,8),0xe8655a,[-1.05,.28,.45],{ink:.012,paint:undefined},[0,0,.35]);on(0,new THREE.BoxGeometry(.17,.22,.03),0xe8655a,[-.96,.06,.45],{ink:.014,paint:undefined},[0,0,.35])
+ on(1,new THREE.CylinderGeometry(.62,.72,.42,26),SAND,[0,.32,0]);for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;on(1,new THREE.BoxGeometry(.17,.13,.13),SAND,[Math.cos(a)*.55,.58,Math.sin(a)*.55],{ink:.014},[0,-a+Math.PI/2,0])}on(1,new THREE.CylinderGeometry(.15,.15,.02,18,1,false,0,Math.PI),0x9a6b42,[0,.18,.7],{ink:false,paint:undefined},[Math.PI/2,Math.PI/2,0])
+ for(const [x,z,h] of [[-.6,.38,.7],[.6,.38,.7],[-.42,-.5,.9],[.46,-.46,.82]] as const){on(2,new THREE.CylinderGeometry(.18,.21,h,16),SAND,[x,h/2,z]);on(2,new THREE.ConeGeometry(.24,.32,16),DARK,[x,h+.15,z])}on(2,new THREE.CylinderGeometry(.27,.31,.62,18),SAND,[0,.8,-.05])
+ on(3,new THREE.ConeGeometry(.35,.44,18),DARK,[0,1.32,-.05]);on(3,new THREE.CylinderGeometry(.016,.016,.6,6),0x9a6b42,[0,1.75,-.05],{ink:false});const flag=on(3,new THREE.ConeGeometry(.15,.38,3),0xf0705f,[.2,1.93,-.05],{ink:.014,paint:undefined},[0,0,-Math.PI/2]);flag.scale.z=.2;for(let i=0;i<7;i++){const a=.35+i*.4;on(3,new THREE.SphereGeometry(.06,10,8),i%2?0xf3b8c4:0xfff4ea,[Math.cos(a)*.7,.36,Math.sin(a)*.7],{ink:.01,paint:undefined})}
+ return {g,steps}
+}
+/** The big springy mushroom. `cap` is what gives under KONO's feet. */
+export function bouncerFigure(kit:Kit){
+ const {g,put,leaves}=tools(kit),cap=new THREE.Group();put(new THREE.CylinderGeometry(.34,.44,.5,20),0xfff0d8,[0,.25,0],{ink:.022});cap.position.y=.46;g.add(cap)
+ const top=kit.mesh(new THREE.SphereGeometry(.92,30,14,0,Math.PI*2,0,Math.PI/2),0xe9604f,{ink:.03});top.scale.y=.52;cap.add(top);const under=kit.mesh(new THREE.CylinderGeometry(.9,.42,.1,28),0xffe2c0,{ink:.016});under.position.y=-.04;cap.add(under)
+ for(const [a,r,q] of [[.3,.5,.15],[1.7,.58,.12],[2.9,.46,.16],[4.1,.6,.11],[5.2,.5,.14],[0,0,.17]] as const){const d=kit.mesh(new THREE.SphereGeometry(q,14,8),0xfff8ea,{ink:.01,shadow:false});d.position.set(Math.cos(a)*r,.52*Math.sqrt(Math.max(0,.92*.92-r*r)),Math.sin(a)*r);d.scale.y=.35;d.rotation.set(Math.sin(a)*r*.7,0,-Math.cos(a)*r*.7);cap.add(d)}
+ for(const [x,z,k] of [[.95,.35,.5],[-.9,.5,.38],[-.75,-.6,.55]] as const){put(new THREE.CylinderGeometry(.08,.1,.34*k*1.6,10),0xfff0d8,[x,.13*k*2,z],{ink:.012});put(new THREE.SphereGeometry(.42*k,18,9,0,Math.PI*2,0,Math.PI/2),0xf08a55,[x,.26*k*2,z],{ink:.018},undefined,[1,.62,1])}
+ leaves(9,[0,.05,0],.62,.14,LEAF,1);return {g,cap}
+}
+/** A frozen pond, swept clear for skating. */
+export function icePond(kit:Kit,r:number){
+ const {g,put,ball}=tools(kit);put(new THREE.CylinderGeometry(r,r,.03,48),0xa9dcf0,[0,.016,0],{ink:.02,shadow:false},undefined,[1.15,1,.85]);put(new THREE.CylinderGeometry(r*.8,r*.8,.01,44),0xc3ebf8,[.05,.036,-.04],{ink:false,shadow:false},undefined,[1.15,1,.82])
+ for(const [x,z,l,a] of [[-.5,.2,.9,.5],[.4,-.35,1.1,.5],[.75,.35,.5,.5],[-.7,-.45,.5,.5]] as const)put(new THREE.BoxGeometry(l,.006,.035),0xffffff,[x,.045,z],{ink:false,shadow:false},[0,a,0])
+ for(let i=0;i<15;i++){const a=i/15*Math.PI*2;if(a>1.1&&a<2.05)continue;ball(.2+(i*7%5)*.035,SNOW,[Math.cos(a)*r*1.18,.03,Math.sin(a)*r*.89],[1.35,.6,1],{ink:.02})}return g
+}

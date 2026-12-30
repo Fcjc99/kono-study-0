@@ -3547,11 +3547,28 @@ test('The Lantern Isles in the round: the chart and an isle are drawn in 3D with
   assert.equal(await isles.locator('.ground img').count(),0,'nothing painted is loaded');const was=await middle(lamp)
   // KONO is near the middle; a tap to the right of it, and the view goes along, so the lantern slides left.
   await page.mouse.click(620,430);await page.waitForFunction(x=>{const b=document.querySelector('.stage .post').getBoundingClientRect();return b.x+b.width/2<x-25},was.x,{timeout:30000})
+  // The stick walks KONO too, and a sandcastle goes up a step at a time.
+  const stick=await isles.locator('.pad-stick').boundingBox(),cx=stick.x+stick.width/2,cy=stick.y+stick.height/2,here=await middle(lamp);await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx-45,cy,{steps:3})
+  await page.waitForFunction(x=>{const b=document.querySelector('.stage .post').getBoundingClientRect();return b.x+b.width/2>x+25},here.x,{timeout:30000});await page.mouse.up()
+  for(const name of ['Build a sandcastle','Keep building the sandcastle','Finish the sandcastle']){const b=isles.getByRole('button',{name,exact:true});await b.waitFor({timeout:30000});await b.focus();await page.keyboard.press('Enter')}
+  await isles.getByRole('button',{name:'Jump on the sandcastle'}).waitFor({timeout:30000});await isles.getByText('What a castle!').waitFor()
   // A photo of it, and closing that leaves KONO on the isle.
   await isles.getByRole('button',{name:'Take a photo'}).click();const photo=page.getByRole('dialog',{name:'Island photo'});await photo.getByRole('img',{name:'Your island'}).waitFor({timeout:20000});await page.keyboard.press('Escape');await photo.waitFor({state:'detached'});assert.ok(await isles.locator('.stage').isVisible())
   await isles.getByRole('button',{name:'Journal'}).click();assert.deepEqual(await page.evaluate(()=>Promise.all([...document.querySelectorAll('.isles img')].map(i=>i.decode().then(()=>null,()=>i.getAttribute('src'))))).then(l=>l.filter(Boolean)),[],'every picture is there')
   await context.close()
  }
+})
+test('The Lantern Isles: the big mushroom to bounce on and the pond to skate on',async()=>{
+ const {context,page}=await freshPage({viewport:{width:900,height:700}}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ const d=cloud.users.alice.plan.data,pid=d.activeProfileId,f=(id,item)=>({id,kind:'find',at:'2026-05-01T12:00:00.000Z',item});d.konoCare={...d.konoCare,[pid]:{profileId:pid,log:[f('isle-arrive-beach','isle:arrive'),f('isle-lit-beach','isle:lantern'),f('isle-lit-forest','isle:lantern')]}}
+ await page.clock.install({time:new Date('2026-05-05T15:00:00')});await page.clock.resume()
+ await page.goto(BASE);await heading(page,'Today');await go(page,'Sanctuary');await page.getByRole('button',{name:'Explore'}).click()
+ const isles=page.getByRole('dialog',{name:'The Lantern Isles'}),act=async name=>{const b=isles.getByRole('button',{name,exact:true});await b.waitFor({timeout:60000});await b.focus();await page.keyboard.press('Enter')}
+ await isles.locator('.chart-log').getByRole('button',{name:/Mossy Glade/}).first().click();await act('Bounce on the big mushroom');await act('Bounce again');await page.waitForFunction(()=>document.querySelector('.pad-act span')?.textContent==='Bounce again',null,{timeout:20000})
+ await isles.getByRole('button',{name:'Map'}).click();await isles.locator('.chart-log').getByRole('button',{name:/Snowcap Village/}).first().click();await act('Skate on the ice')
+ // KONO's own marker goes round while it skates.
+ await isles.getByRole('button',{name:'Skate again'}).waitFor({timeout:30000});const at=()=>page.evaluate(()=>document.querySelector('.stage .kono').style.transform),was=await at();await page.waitForFunction(w=>document.querySelector('.stage .kono').style.transform!==w,was,{timeout:20000})
+ await context.close()
 })
 test('Decorations stand on the island with everyone else: the game draws them, Decorate shows them to move, and tapping the house still goes in',async()=>{
  const {context,page}=await freshPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}),cloud=fakeCloud();await signInAs(context,cloud,'alice')
