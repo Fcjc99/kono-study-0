@@ -18,7 +18,9 @@ function Sea({light}:{light:ReturnType<typeof lightAt>}){
   // Nothing is drawn while the sea is scrolled out of sight
   const watch=new IntersectionObserver(l=>{seen=l[0].isIntersecting});watch.observe(document.querySelector('.ln-hero')!)
   const lean=(e:PointerEvent)=>{if(sea&&e.pointerType==='mouse')sea.lean={x:e.clientX/innerWidth*2-1,y:e.clientY/innerHeight*2-1}};window.addEventListener('pointermove',lean)
-  void import('./world3d/frontSea').then(({FrontSea})=>{
+  // Building it takes a moment, so it waits until the page has settled: the first tap is never held up by it.
+  const settled=new Promise<void>(ok=>{window.setTimeout(()=>'requestIdleCallback' in window?window.requestIdleCallback(()=>ok(),{timeout:1500}):ok(),1100)})
+  void settled.then(()=>gone?Promise.reject(new Error('left')):import('./world3d/frontSea')).then(({FrontSea})=>{
    if(gone)return
    sea=new FrontSea(el,light,still(),innerHeight>innerWidth*1.05);size();sized.observe(box)
    const frame=(t:number)=>{raf=requestAnimationFrame(frame);if(document.hidden||!seen||t-last<(still()?1000:28)&&drawn>2||!sea!.draw(t))return;last=t;if(++drawn===2)setUp(true)}

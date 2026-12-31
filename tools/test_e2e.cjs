@@ -1768,6 +1768,8 @@ const settle=async page=>{await page.waitForFunction(()=>document.getAnimations(
 const dragBy=async(page,from,to,steps=6)=>{await page.mouse.move(from.x,from.y);await page.mouse.down();await settle(page)
  for(let k=1;k<=steps;k++){await page.mouse.move(from.x+(to.x-from.x)*k/steps,from.y+(to.y-from.y)*k/steps);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(r)))}
  await page.mouse.up()}
+// Waits for whatever is fading in to finish (looping animations go on): something half faded reads as low contrast.
+const faded=page=>page.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming?.().iterations!==Infinity).map(a=>a.finished.catch(()=>undefined))),new Promise(r=>setTimeout(r,3000))]).then(()=>undefined))
 const startGame=async(page,title,label=/^(Start|Continue)/)=>{const d=page.getByRole('dialog',{name:title});await d.getByRole('region',{name:'Start'}).getByRole('button',{name:label}).click();return d}
 // KONO Beat has no start card (it opens on its song select), ■ End is on its pause sheet (❚❚), and the
 // settings are on a ⚙ sheet.
@@ -3702,7 +3704,7 @@ async function isle3d(context,page,seed,cloud=fakeCloud(),when='2026-07-10T11:00
  const show=async()=>{await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'3D island'}).click();await view.waitFor();if(await view.locator('.w3-failed').count())return false;await act.waitFor({timeout:40000});return true}
  const open=async life=>{await page.goto(BASE);await heading(page,'Sanctuary');await (await kono(page)).getByRole('group',{name:'KONO’s stats'}).waitFor();if(life)await keep(life);await axeIn();return show()}
  const kept=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'null'),key),until=async(ok,why)=>{for(let i=0;i<60;i++){const l=await kept();if(l&&ok(l))return;await page.waitForTimeout(150)}assert.fail(why)}
- const scan=async what=>assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],what+' passes an axe scan')
+ const scan=async what=>{await faded(page);assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],what+' passes an axe scan')}
  const openBag=async()=>{await view.getByRole('button',{name:/^Bag(, \d+ stamps? ready)?$/}).click();const b=view.getByRole('region',{name:'KONO’s bag'});await b.waitFor();return b}
  const near=async(name,where='Garden')=>{for(let i=0;i<4;i++){{const b=await openBag();await b.getByRole('button',{name:'Map',exact:true}).click();await b.getByRole('button',{name:where,exact:true}).click()}for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never got there: '+await act.getAttribute('aria-label'))}
  // Bugs and friends wander about, so one may step in just before a tap and be who it's for: then it's asked again, as a player would
