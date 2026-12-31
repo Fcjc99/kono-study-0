@@ -4232,6 +4232,7 @@ test('Each task is a little game: a stepping stone each on Today’s trail, KONO
  assert.equal(await trail.locator('.trail-stone').count(),3,'the shore and a stone each')
  await trail.getByRole('img',{name:'0 of 2 stepping stones crossed'}).waitFor()
  const row=page.locator('.cozy-task-row[data-entry-id=two]');assert.equal(await row.getAttribute('data-grow'),'2','half its steps done: a bud')
+ assert.deepEqual(await row.locator('.task-run').evaluate(r=>[r.querySelectorAll('i').length,r.querySelectorAll('i.is-got').length,r.style.getPropertyValue('--at')]),[2,1,'0.5'],'the bar’s little level: a coin a step, one picked up, KONO halfway')
  await row.getByRole('button',{name:'Complete Map quiz sheet'}).click()
  await trail.getByRole('img',{name:'1 of 2 stepping stones crossed'}).waitFor();await trail.getByText('1 more hop to the lighthouse').waitFor()
  await page.locator('.up-next-done').first().click()
