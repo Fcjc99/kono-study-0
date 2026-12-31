@@ -5832,22 +5832,44 @@ test('Card games: KONO Seven and KONO Last Card, each against four easy robots w
  assert.equal(await seven.getByRole('list',{name:'Final scores'}).locator('li').count(),5);if(stopped)await seven.getByText(/You stopped in round 2/).waitFor()
  await seven.getByRole('button',{name:'Done'}).click()
 
- await town.getByRole('button',{name:/KONO Last Card/}).last().click()
- const last=await startGame(page,'🃏 KONO Last Card')
- await last.getByRole('region',{name:'Your cards'}).waitFor();const hand=last.locator('.my-hand button');assert.equal(await hand.count(),7)
- for(let i=0;i<3;i++){
-  await page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0',null,{timeout:60000})
-  const before=await hand.count(),fits=last.locator('.my-hand .is-ok')
-  if(await fits.count()){
-   await fits.first().click()
-   const color=last.getByRole('group',{name:'Pick a color'}).getByRole('button',{name:'Leaf'});if(await color.count())await color.click()
-   await page.waitForFunction(n=>document.querySelectorAll('.my-hand button').length<n,before)
-  }else{
-   await last.getByRole('button',{name:/^Pick up a card/}).click();await page.waitForFunction(n=>document.querySelectorAll('.my-hand button').length>n,before)
-   const keep=last.getByRole('button',{name:'Keep it'});if(await keep.count())await keep.click()
-  }
+})
+
+/** Plays your turns in KONO Last Card, whatever the mode asks, until you've had `turns` of them (or it's over). */
+async function playLast(page,game,turns){
+ const at=()=>page.evaluate(()=>{const t=document.querySelector('.card-table.is-last');return t?{turn:t.dataset.turn,ask:t.dataset.ask??'',cards:document.querySelectorAll('.my-hand button').length,line:document.querySelector('.table-line')?.textContent??''}:null})
+ for(let had=0,i=0;had<turns&&i<60;i++){
+  await page.waitForFunction(()=>document.querySelector('.card-table.is-last')?.dataset.turn==='0'||document.querySelector('.game-result'),null,{timeout:90000})
+  const now=await at();if(!now)return
+  const robot=game.getByRole('button',{name:/^Choose /}),color=game.getByRole('group',{name:'Pick a color'}).getByRole('button').first()
+  if(now.ask==='give')await game.locator('.my-hand button').first().click()
+  else if(await color.count())await color.click()
+  else if(await robot.count())await robot.first().click()
+  else{had++;const fits=game.locator('.my-hand .is-ok');if(await fits.count())await fits.first().click();else await game.locator('.table-buttons .is-calm').last().click();const keep=game.getByRole('button',{name:'Keep it'});if(await keep.count())await keep.click()}
+  await page.waitForFunction(was=>{const t=document.querySelector('.card-table.is-last');return !t||t.dataset.turn!==was.turn||(t.dataset.ask??'')!==was.ask||document.querySelectorAll('.my-hand button').length!==was.cards||document.querySelector('.table-line').textContent!==was.line},now,{timeout:15000})
  }
- await readable();await last.getByRole('button',{name:'■ End'}).click();await last.getByText(/You stopped with \d+ cards? left/).waitFor()
+}
+for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Classic','Party','Teams','Bubble Pop','Storm']],['All Rainbows, Flip Side, Card Cannon and Mini Golf',['All Rainbows','Flip Side','Card Cannon','Mini Golf']]])test('KONO Last Card, ways to play: '+half+' each open from the start card, play against the robots and can be read',async({context,page})=>{
+ const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
+ const readable=async()=>{await page.waitForTimeout(500);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
+ for(const mode of modes){
+  await town.getByRole('button',{name:/KONO Last Card/}).last().click()
+  const game=page.getByRole('dialog',{name:'🃏 KONO Last Card'});await game.getByRole('group',{name:'Ways to play'}).getByRole('button',{name:mode}).click()
+  if(mode===modes[0])await readable()
+  await game.getByRole('button',{name:'Play '+mode,exact:true}).click();await game.getByRole('region',{name:'Your cards'}).waitFor()
+  assert.equal(await game.getByRole('list',{name:'Robots'}).locator('>li').count(),mode==='Teams'?3:4)
+  if(mode==='Mini Golf'){
+   assert.equal(await game.locator('.golf-grid .is-down').count(),5)
+   await game.getByRole('button',{name:'New card'}).click();await game.getByRole('button',{name:'Put it back'}).click();await game.locator('.golf-grid .is-down.is-ok').first().click()
+   await page.waitForFunction(()=>document.querySelector('.is-golf').dataset.turn!=='0');await page.waitForFunction(()=>document.querySelector('.is-golf').dataset.turn==='0',null,{timeout:60000})
+   await game.getByRole('button',{name:/^Take /}).click();await game.locator('.golf-grid .is-ok').first().click()
+  }else await playLast(page,game,2)
+  await readable()
+  await game.getByRole('button',{name:'■ End'}).click().catch(()=>undefined);await game.getByRole('region',{name:'Results'}).waitFor();await game.getByRole('button',{name:'Done'}).click();await game.waitFor({state:'detached'})
+ }
 })
 
 test('Round 57: KONO blast clears a full row (the squares empty and the score jumps)',async({context,page})=>{

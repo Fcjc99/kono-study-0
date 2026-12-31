@@ -1,12 +1,14 @@
 import * as THREE from 'three'
-import type {Card} from '../../store/lastCard'
+import {faceName,type Side} from '../../store/lastCard'
 import type {Shell} from '../../store/sevenShells'
-import {HUE_INK,HUE_SIGN,SHELL_NAME,SHELL_TINT} from '../../store/cardRobots'
+import {FACE_ICON,HUE_INK,HUE_SIGN,NIGHT_INK,SHELL_NAME,SHELL_TINT} from '../../store/cardRobots'
 
 /** The faces and backs of the cards on the 3D table, painted once each. */
-export type Art={shell:Shell}|{card:Card}
+/** A card's day side is its front; Flip Side cards have a night side where the others have a back. */
+export type Art={shell:Shell}|{card:Side&{pass?:boolean};night?:Side}
 const W=220,H=316,INK='#4a2f27',CREAM='#fffaf0'
-export const artKey=(a:Art)=>'shell' in a?'s'+a.shell.k+('n' in a.shell?a.shell.n:''):'c'+(a.card.hue??'')+a.card.face
+export const artKey=(a:Art)=>'shell' in a?'s'+a.shell.k+('n' in a.shell?a.shell.n:''):'c'+(a.card.hue??'')+a.card.face+(a.card.pass?'p':'')
+export const nightKey=(s:Side)=>'n'+(s.hue??'')+s.face
 const font=(n:number)=>`900 ${n}px ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui,sans-serif`
 const mix=(a:string,b:string,t:number)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString()
 function sheet(draw:(g:CanvasRenderingContext2D)=>void){
@@ -36,24 +38,29 @@ function shellFace(c:Shell){
  })
 }
 function sign(g:CanvasRenderingContext2D,hue:keyof typeof HUE_SIGN,x:number,y:number,k:number,c:string){g.save();g.translate(x,y);g.scale(k,k);const p=new Path2D(HUE_SIGN[hue]);g.fillStyle=g.strokeStyle=c;g.lineWidth=hue==='leaf'||hue==='wave'?3.4:1.5;if(hue==='coral'||hue==='sun')g.fill(p);g.stroke(p);g.restore()}
-function cardFace(c:Card){
+function cardFace(c:Side&{pass?:boolean},night=false){
  return sheet(g=>{
-  const [bright,dark]=c.hue?HUE_INK[c.hue]:['#fff',INK]
-  if(c.hue){const l=g.createLinearGradient(0,0,0,H);l.addColorStop(0,mix(bright,'#ffffff',.16));l.addColorStop(1,mix(bright,dark,.2));paper(g,CREAM,l)}
-  else{paper(g,CREAM,CREAM);g.save();g.beginPath();g.roundRect(20,20,W-40,H-40,24);g.clip();(['coral','sun','wave','leaf'] as const).forEach((h,i)=>{g.fillStyle=HUE_INK[h][0];g.fillRect(i%2?W/2:0,i<2?0:H/2,W/2,H/2)});g.restore()}
-  g.save();g.translate(W/2,H/2);g.rotate(.16);g.fillStyle=CREAM;g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.ellipse(0,0,74,104,0,0,7);g.fill();g.stroke();g.restore()
-  const f=c.face
+  const paperC=night?'#2a2150':CREAM,oval=night?'#1d1640':CREAM,[bright,dark]=c.hue?(night?NIGHT_INK:HUE_INK)[c.hue]:night?['#fff','#fff3d2']:['#fff',INK]
+  if(c.hue){const l=g.createLinearGradient(0,0,0,H);l.addColorStop(0,mix(bright,'#ffffff',.16));l.addColorStop(1,mix(bright,night?'#1d1640':dark,.25));paper(g,paperC,l)}
+  else{paper(g,paperC,paperC);g.save();g.beginPath();g.roundRect(20,20,W-40,H-40,24);g.clip();(['coral','sun','wave','leaf'] as const).forEach((h,i)=>{g.fillStyle=(night?NIGHT_INK:HUE_INK)[h][0];g.fillRect(i%2?W/2:0,i<2?0:H/2,W/2,H/2)});g.restore()}
+  g.save();g.translate(W/2,H/2-(typeof c.face==='number'?0:12));g.rotate(.16);g.fillStyle=oval;g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.ellipse(0,0,74,typeof c.face==='number'?104:88,0,0,7);g.fill();g.stroke();g.restore()
+  const f=c.face,word=FACE_ICON[f]
   if(typeof f==='number')text(g,String(f),W/2,H/2+4,144,dark)
-  else if(f==='two'||f==='four')text(g,f==='two'?'+2':'+4',W/2,H/2+4,100,dark)
-  else{g.save();g.translate(W/2-62,H/2-62);g.scale(3.1,3.1);g.lineWidth=5;g.strokeStyle=g.fillStyle=dark
+  else if(f==='nap'||f==='turn'||f==='rainbow'){g.save();g.translate(W/2-62,H/2-74);g.scale(3.1,3.1);g.lineWidth=5;g.strokeStyle=g.fillStyle=dark
    if(f==='nap')g.fill(new Path2D('M26 6A15 15 0 1 0 34 28 13 13 0 0 1 26 6z'))
    else if(f==='turn')g.stroke(new Path2D('M9 17A12 12 0 0 1 31 15M31 7v9h-9M31 23A12 12 0 0 1 9 25M9 33v-9h9'))
    else for(const [r,col] of [[15,'#e8604f'],[10,'#eba91d'],[5,'#4a97dd']] as const){g.strokeStyle=col;g.beginPath();g.arc(20,28,r,Math.PI,0);g.stroke()}
    g.restore()}
-  if(c.hue)for(const turn of [0,1]){g.save();if(turn){g.translate(W,H);g.rotate(Math.PI)}g.fillStyle=CREAM;g.beginPath();g.roundRect(28,28,typeof f==='number'?72:46,44,15);g.fill();sign(g,c.hue,33,32,1.5,dark);if(typeof f==='number')text(g,String(f),84,52,36,dark);g.restore()}
+  else if(/^[+↺]/.test(word))text(g,word,W/2,H/2-8,word.length>2?82:100,dark)
+  else{g.fillStyle='#000';g.font='92px "Apple Color Emoji","Noto Color Emoji",sans-serif';g.fillText(word,W/2,H/2-6)}
+  // What a special card is called, along the foot
+  if(typeof f!=='number'){const s=faceName(f);if(!/^\+/.test(s)){g.fillStyle=oval;g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.roundRect(17,H-70,W-34,46,16);g.fill();g.stroke();text(g,s,W/2,H-46,Math.min(34,250/s.length*1.32),dark)}}
+  if(c.hue)for(const turn of typeof f==='number'?[0,1]:[0]){g.save();if(turn){g.translate(W,H);g.rotate(Math.PI)}g.fillStyle=oval;g.beginPath();g.roundRect(28,28,typeof f==='number'?72:46,44,15);g.fill();sign(g,c.hue,33,32,1.5,dark);if(typeof f==='number')text(g,String(f),84,52,36,dark);g.restore()}
+  if(c.pass){g.fillStyle='#ffcb57';g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.arc(W-48,50,24,0,7);g.fill();g.stroke();text(g,'⇄',W-48,51,34,INK)}
   gloss(g)
  })
 }
+export const paintNight=(s:Side)=>cardFace(s,true)
 export const paintFace=(a:Art)=>'shell' in a?shellFace(a.shell):cardFace(a.card)
 /** The backs: striped sea shells for KONO Seven, KONO's own face for KONO Last Card. */
 export const paintBack=(game:'seven'|'last')=>sheet(g=>{

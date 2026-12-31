@@ -28,7 +28,7 @@ export function RobotSeat({i,mood,active,note,children,onPick,pickLabel}:{i:numb
  </li>
 }
 /** A robot's label over its head on the 3D table: its name and what it has, or a button when it can be chosen. */
-export function RobotTag({i,active,note,children,onPick,pickLabel}:{i:number;active:boolean;note?:string|null;children?:ReactNode;onPick?:()=>void;pickLabel?:string}){
- const inside=<>{note&&<em key={note}>{note}</em>}<span className="tag-name">{ROBOTS[i-1].name}{children}</span></>
+export function RobotTag({bot,i=bot!,badge,active,note,children,onPick,pickLabel}:{/** The robot, when it isn't the one of that seat */bot?:number;i?:number;badge?:string;active:boolean;note?:string|null;children?:ReactNode;onPick?:()=>void;pickLabel?:string}){
+ const inside=<>{note&&<em key={note}>{note}</em>}<span className="tag-name">{badge&&<i aria-hidden="true">{badge}</i>}{ROBOTS[i-1].name}{children}</span></>
  return onPick?<button type="button" className="robot-tag is-choice" aria-label={pickLabel} onClick={onPick}>{inside}</button>:<div className={'robot-tag'+(active?' is-up':'')}>{inside}</div>
 }
