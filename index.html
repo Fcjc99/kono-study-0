@@ -6,12 +6,12 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="A calm study planner with assignments, colorful notes, and a growing pixel-art sanctuary." />
+    <meta name="description" content="Your classes, homework and tests in one place, and a little island that grows every time you finish something." />
     <!-- How a shared link to KONO looks in messages and social posts (it's a public site). -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="KONO" />
-    <meta property="og:title" content="KONO: a little space for steady progress" />
-    <meta property="og:description" content="A calm study planner with assignments, colorful notes, and a growing pixel-art sanctuary." />
+    <meta property="og:title" content="KONO: study a little, grow an island" />
+    <meta property="og:description" content="Your classes, homework and tests in one place, and a little island that grows every time you finish something." />
     <meta name="twitter:card" content="summary" />
     <meta name="theme-color" content="#f8f5f3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#16131a" media="(prefers-color-scheme: dark)" />
@@ -26,50 +26,87 @@
     /* Loading skeleton: soft shapes where KONO's pages will be, shimmering until the code arrives. */
     .kono-skel{display:grid;gap:14px;margin-top:22px}.kono-skel i{display:block;height:18px;border-radius:12px;background:linear-gradient(90deg,#0000000d 25%,#ffffff99 50%,#0000000d 75%) 0 0/300% 100%;animation:kono-shimmer 1.4s ease-in-out infinite}
     .kono-skel i:nth-child(1){height:96px;border-radius:20px}.kono-skel i:nth-child(2){width:72%}.kono-skel i:nth-child(3){height:180px;border-radius:24px}.kono-skel i:nth-child(4){width:46%}
-    @keyframes kono-shimmer{from{background-position:100% 0}to{background-position:0 0}}
+    @keyframes kono-shimmer{from{background-position:85.714% 0}to{background-position:0 0}}
     @media (prefers-color-scheme:dark){.kono-skel i{background-image:linear-gradient(90deg,#ffffff0d 25%,#ffffff22 50%,#ffffff0d 75%)}}
     @media (prefers-reduced-motion:reduce){.kono-skel i{animation:none}}
-    /* The opening screen: KONO doing something different each time (a wave, a cheer, a snack…) until Home is
-       ready. It sits over everything and the app fades it out (window.konoSplashDone). */
-    #kono-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:10px;background:radial-gradient(120% 90% at 50% 40%,#fffaf2 0%,#f4ece0 60%,#eadfce 100%);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#5b3d34;transition:opacity .32s ease}
-    #kono-splash.is-dark{background:radial-gradient(120% 90% at 50% 40%,#2a2231 0%,#1b1720 60%,#16131a 100%);color:#efe6f2}
-    @media (prefers-color-scheme:dark){#kono-splash:not(.is-light){background:radial-gradient(120% 90% at 50% 40%,#2a2231 0%,#1b1720 60%,#16131a 100%);color:#efe6f2}}
-    #kono-splash.is-going{opacity:0}
-    #kono-splash .ks-stage{position:relative;width:168px;height:168px}
-    #kono-splash .ks-stage::after{content:"";position:absolute;left:34px;right:34px;bottom:8px;height:12px;border-radius:50%;background:#3a281f;opacity:.14;filter:blur(2px)}
-    #kono-splash .ks-sprite{position:absolute;inset:0;z-index:1;background:0 0/672px 168px no-repeat;animation:ks-play var(--ks-ms,640ms) steps(4) infinite;image-rendering:auto}
-    #kono-splash .ks-sprite{opacity:0;transform:translateY(6px);transition:opacity .3s ease,transform .3s ease}#kono-splash .ks-sprite.is-in{opacity:1;transform:none}
-    #kono-splash .ks-z{position:absolute;right:22px;top:18px;font-weight:800;font-size:22px;opacity:0;animation:ks-z 2.4s ease-in infinite}
-    #kono-splash .ks-name{margin:6px 0 0;font-weight:800;font-size:1.5rem;letter-spacing:.32em;padding-left:.32em}
-    #kono-splash .ks-line{margin:0;font-size:.95rem;opacity:.75}
-    #kono-splash .ks-dots{display:flex;gap:6px;margin-top:6px}#kono-splash .ks-dots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.25;animation:ks-dot 1.2s ease-in-out infinite}
-    #kono-splash .ks-dots i:nth-child(2){animation-delay:.2s}#kono-splash .ks-dots i:nth-child(3){animation-delay:.4s}
-    @keyframes ks-play{to{background-position:-672px 0}}
-    @keyframes ks-dot{40%{opacity:.85;transform:translateY(-3px)}}
-    @keyframes ks-z{0%{opacity:0;transform:translate(0,8px) scale(.7)}30%{opacity:.8}100%{opacity:0;transform:translate(14px,-26px) scale(1.15)}}
-    @media (prefers-reduced-motion:reduce){#kono-splash .ks-sprite,#kono-splash .ks-dots i,#kono-splash .ks-z{animation:none}}</style>
+    /* The opening screen: the sun (or the moon) comes up, the island rises out of the sea and KONO drops in, then does
+       something different each time (a wave, a cheer, a cocoa…) until Home is ready. It sits over everything; the app
+       closes it in a circle round KONO (window.konoSplashDone). */
+    #kono-splash{--top:#5db8ee;--mid:#a5dcf6;--low:#fdf1cf;--sea:#4fb0dc;--sea2:#7fd0e4;--sea3:#2f8fc6;--ink:#173a5e;--cloud:#fff;position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:linear-gradient(var(--top),var(--mid) 42%,var(--low) 66%);font-family:ui-rounded,'SF Pro Rounded','Hiragino Maru Gothic ProN',Nunito,Quicksand,system-ui,sans-serif;color:var(--ink);clip-path:circle(150% at 50% 58%)}
+    #kono-splash.is-dawn{--top:#8fb7ea;--mid:#f6c9c4;--low:#ffe7b8;--sea:#6fa9d6;--sea2:#a9cfe2;--sea3:#4a87bd}
+    #kono-splash.is-dusk{--top:#5a5bb0;--mid:#e58fa0;--low:#ffd28f;--sea:#6272bd;--sea2:#a08fca;--sea3:#434f99;--ink:#fff6e6;--cloud:#ffdccb}
+    #kono-splash.is-night{--top:#141a44;--mid:#2c3a83;--low:#5768b8;--sea:#2c4c92;--sea2:#4468ad;--sea3:#1b3270;--ink:#fff3d2;--cloud:#6b7bc4}
+    #kono-splash.is-going{clip-path:circle(0% at 50% 58%);transition:clip-path .55s cubic-bezier(.6,0,.75,.3)}
+    #kono-splash>*{position:absolute}
+    .ks-sun{left:50%;top:58%;width:104px;height:104px;margin:-52px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe0,#ffd84f 70%);box-shadow:0 0 0 14px #ffe98a55,0 0 0 34px #ffe98a30,0 0 90px 30px #ffe98a66;animation:ks-sun 1.3s cubic-bezier(.2,1.2,.4,1) both}
+    .is-night .ks-sun{background:radial-gradient(circle at 66% 32%,#141a4400 38%,#fff6d8 40%);box-shadow:none;rotate:-20deg;filter:drop-shadow(0 0 16px #fff2c088)}
+    .ks-stars{inset:0;opacity:0;background:radial-gradient(2px 2px at 12% 18%,#fff,#0000),radial-gradient(2px 2px at 28% 9%,#fff,#0000),radial-gradient(3px 3px at 41% 22%,#fff,#0000),radial-gradient(2px 2px at 63% 8%,#fff,#0000),radial-gradient(3px 3px at 78% 24%,#fff,#0000),radial-gradient(2px 2px at 90% 13%,#fff,#0000),radial-gradient(2px 2px at 8% 36%,#fff,#0000),radial-gradient(2px 2px at 93% 38%,#fff,#0000)}
+    .is-night .ks-stars{opacity:1;animation:ks-twinkle 2.4s ease-in-out infinite}
+    .ks-cloud{width:150px;height:44px;border-radius:44px;background:var(--cloud);opacity:.92;animation:ks-drift 26s linear infinite}
+    .ks-cloud::before,.ks-cloud::after{content:"";position:absolute;border-radius:50%;background:inherit}.ks-cloud::before{width:66px;height:66px;left:24px;bottom:8px}.ks-cloud::after{width:50px;height:50px;right:26px;bottom:12px}
+    .ks-cloud.b{top:30%;scale:.62;animation-duration:38s;animation-delay:-21s}.ks-cloud.a{top:11%;animation-delay:-9s}.ks-cloud.c{top:21%;scale:.8;animation-duration:32s;animation-delay:-27s}
+    .ks-name{left:0;right:0;top:max(9%,calc(env(safe-area-inset-top) + 28px));margin:0;display:flex;justify-content:center;gap:.02em;font-weight:900;font-size:clamp(64px,19vw,132px);line-height:1;color:#fff}
+    .ks-name b{display:inline-block;-webkit-text-stroke:.13em #7a4130;paint-order:stroke fill;text-shadow:0 .08em 0 #7a4130;animation:ks-letter .62s cubic-bezier(.2,1.7,.4,1) both,ks-bob 2.2s ease-in-out 1.1s infinite}
+    .ks-name b:nth-child(1){color:#ff8d7b;animation-delay:.12s,1.1s}.ks-name b:nth-child(2){color:#ffd257;animation-delay:.2s,1.22s}.ks-name b:nth-child(3){color:#9fd66a;animation-delay:.28s,1.34s}.ks-name b:nth-child(4){color:#6fc3f0;animation-delay:.36s,1.46s}
+    .ks-isle{left:50%;top:60%;width:min(92vw,600px);aspect-ratio:820/520;translate:-50% -50%;animation:ks-rise .95s cubic-bezier(.2,1.35,.4,1) .08s both}
+    .ks-isle>div{position:absolute;inset:0;animation:ks-float 3.6s ease-in-out 1s infinite}
+    .ks-isle img{width:100%;display:block}
+    .ks-kono{position:absolute;left:47%;top:31%;width:33%;aspect-ratio:1;translate:-50% 0;transform-origin:50% 92%;animation:ks-drop .7s cubic-bezier(.3,0,.6,1) .5s both}
+    .ks-kono::before{content:"";position:absolute;left:24%;right:24%;bottom:3%;height:9%;border-radius:50%;background:#3b2a1a;opacity:.25}
+    .ks-kono i{position:absolute;inset:0;transform-origin:50% 92%;background:url(/landing/kono.webp) 0 0/800% 100% no-repeat;animation:ks-breathe 1.8s ease-in-out infinite}
+    [data-anim=wave] .ks-kono i{animation:ks-wave .36s steps(1) infinite}
+    [data-anim=cheer] .ks-kono i{background-position:28.571% 0;animation:ks-jump .62s cubic-bezier(.3,0,.6,1) 1.1s infinite}
+    [data-anim=pet] .ks-kono i{background-position:14.286% 0;animation:ks-wiggle .7s ease-in-out infinite}
+    [data-anim=eat] .ks-kono i{background-position:71.429% 0}
+    [data-anim=sleep] .ks-kono i{animation:ks-wake 1.7s steps(1) both}
+    .ks-z{position:absolute;left:72%;top:4%;font-weight:900;font-size:26px;color:#fff;-webkit-text-stroke:5px #7a4130;paint-order:stroke fill;animation:ks-z 1.5s ease-out .3s both}
+    .ks-wave{left:-10%;width:220%;height:46%;background-repeat:repeat-x;background-size:260px 100%}
+    .ks-wave::before{content:"";position:absolute;inset:27px 0 0;background:var(--c)}
+    .ks-wave svg{position:absolute;left:0;top:0;width:100%;height:28px;fill:var(--c)}
+    .ks-wave.a{--c:var(--sea2);bottom:-7%;height:47%;animation:ks-sea 7s linear infinite}.ks-wave.b{--c:var(--sea);bottom:-9%;height:36%;animation:ks-sea 5s linear infinite reverse}.ks-wave.c{--c:var(--sea3);bottom:-10%;height:25%;animation:ks-sea 6s linear infinite}
+    .ks-line{left:0;right:0;bottom:max(7%,calc(env(safe-area-inset-bottom) + 34px));margin:0;text-align:center;font-weight:800;font-size:1.05rem;color:#fff;text-shadow:0 1px 6px #0a2a4a}
+    .ks-dots{left:50%;translate:-50% 0;bottom:max(4.500%,calc(env(safe-area-inset-bottom) + 14px));display:flex;gap:7px}.ks-dots i{width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4;animation:ks-dot 1.1s ease-in-out infinite}.ks-dots i:nth-child(2){animation-delay:.15s}.ks-dots i:nth-child(3){animation-delay:.3s}
+    @keyframes ks-sun{from{transform:translateY(0) scale(.5)}to{transform:translate(29vmin,-31vh)}}
+    @keyframes ks-twinkle{50%{opacity:.55}}
+    @keyframes ks-drift{from{left:-180px}to{left:calc(100% + 40px)}}
+    @keyframes ks-letter{from{opacity:0;transform:translateY(-120%) rotate(-24deg)}}
+    @keyframes ks-bob{50%{transform:translateY(-7%)}}
+    @keyframes ks-rise{from{opacity:0;transform:translateY(58%) scale(.62)}40%{opacity:1}}
+    @keyframes ks-float{50%{transform:translateY(-7px) rotate(.5deg)}}
+    @keyframes ks-drop{0%{opacity:0;transform:translateY(-330%)}10%{opacity:1}58%{transform:none}70%{transform:scale(1.22,.72)}84%{transform:translateY(-14%) scale(.93,1.08)}100%{transform:none}}
+    @keyframes ks-breathe{50%{transform:scale(1.03,.96)}}
+    @keyframes ks-wave{0%{background-position:42.857% 0}50%{background-position:57.143% 0}}
+    @keyframes ks-jump{0%,100%{transform:scale(1.12,.86)}18%{transform:scale(.94,1.08)}50%{transform:translateY(-34%)}84%{transform:scale(.96,1.05)}}
+    @keyframes ks-wiggle{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg) scale(1.05,.95)}}
+    @keyframes ks-wake{0%{background-position:85.714% 0}62%{background-position:14.286% 0}72%{background-position:0 0}84%{background-position:14.286% 0}92%{background-position:0 0}100%{background-position:0 0}}
+    @keyframes ks-z{0%{opacity:0;transform:none}30%{opacity:1}100%{opacity:0;transform:translate(26px,-54px) scale(1.4)}}
+    @keyframes ks-sea{to{transform:translateX(-260px)}}
+    @keyframes ks-dot{40%{opacity:1;transform:translateY(-6px)}}
+    .is-night .ks-isle img{filter:brightness(.7) saturate(.92)}.is-night .ks-kono i{filter:brightness(.92)}.is-dusk .ks-isle img{filter:sepia(.2) saturate(1.1) brightness(.95)}
+    @media (max-aspect-ratio:3/4){.ks-wave.b{height:42%}.ks-wave.c{height:27%}}
+    @media (max-height:520px){.ks-isle{top:49%;width:min(60vw,440px)}.ks-wave.b{height:34%}.ks-name{font-size:64px;justify-content:flex-start;padding-left:28px}}
+    @media (prefers-reduced-motion:reduce){#kono-splash,#kono-splash *{animation:none!important}.ks-sun{transform:translate(29vmin,-31vh)}.ks-z{display:none}#kono-splash.is-going{clip-path:none;opacity:0;transition:opacity .3s}}</style>
   </head>
   <body>
-    <!-- The opening screen (styles above). Each open plays the next of KONO's animations. -->
-    <div id="kono-splash" role="status" aria-live="polite"><div class="ks-stage" aria-hidden="true"><span class="ks-sprite"></span></div><p class="ks-name" aria-hidden="true">KONO</p><p class="ks-line"></p><span class="ks-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <!-- The opening screen (styles above). Each open plays the next of KONO's little scenes. -->
+    <div id="kono-splash" role="status" aria-live="polite"><i class="ks-stars" aria-hidden="true"></i><i class="ks-sun" aria-hidden="true"></i><i class="ks-cloud a" aria-hidden="true"></i><i class="ks-cloud b" aria-hidden="true"></i><i class="ks-cloud c" aria-hidden="true"></i><p class="ks-name" aria-hidden="true"><b>K</b><b>O</b><b>N</b><b>O</b></p><i class="ks-wave a" aria-hidden="true"><svg preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="ks-a" width="260" height="28" patternUnits="userSpaceOnUse"><path d="M0 28V14C33 14 32 2 65 2s32 12 65 12 32-12 65-12 32 12 65 12v14z"/></pattern></defs><rect width="100%" height="28" fill="url(#ks-a)"/></svg></i><div class="ks-isle" aria-hidden="true"><div><img src="/landing/home-island.webp" alt=""><span class="ks-kono"><i></i></span></div></div><i class="ks-wave b" aria-hidden="true"><svg preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="ks-b" width="260" height="28" patternUnits="userSpaceOnUse"><path d="M0 28V14C33 14 32 2 65 2s32 12 65 12 32-12 65-12 32 12 65 12v14z"/></pattern></defs><rect width="100%" height="28" fill="url(#ks-b)"/></svg></i><i class="ks-wave c" aria-hidden="true"><svg preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="ks-c" width="260" height="28" patternUnits="userSpaceOnUse"><path d="M0 28V14C33 14 32 2 65 2s32 12 65 12 32-12 65-12 32 12 65 12v14z"/></pattern></defs><rect width="100%" height="28" fill="url(#ks-c)"/></svg></i><p class="ks-line"></p><span class="ks-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
     <script>
     (function(){
-     var el=document.getElementById('kono-splash'),start=Date.now(),gone=false
-     // name, ms a frame (4 frames a sheet), what it says
-     var all=[['wave',160,'KONO is waving hello'],['cheer',150,'KONO is cheering you on'],['pet',150,'KONO is happy to see you'],['eat',260,'KONO is having a snack'],['breathe',420,'KONO is taking a deep breath'],['sleep',900,'KONO is waking up']]
+     var el=document.getElementById('kono-splash'),root=document.documentElement,start=Date.now(),gone=false,robot=navigator.webdriver
+     // name, what it says
+     var all=[['wave','KONO is waving hello'],['cheer','KONO is jumping for joy'],['pet','KONO is happy to see you'],['eat','KONO is having a cocoa'],['breathe','KONO is taking a deep breath'],['sleep','KONO is waking up']]
      var n=0;try{n=(Number(localStorage.getItem('kono-splash-n'))+1)%all.length;if(!(n>=0))n=0;localStorage.setItem('kono-splash-n',String(n))}catch(e){}
-     var a=all[n],sprite=el.querySelector('.ks-sprite')
-     var src='/garden/kono/anim/'+a[0]+'.webp',pic=new Image()
-     // KONO fades in once its picture has arrived, instead of popping into an empty space.
-     pic.onload=pic.onerror=function(){sprite.classList.add('is-in')};pic.src=src
-     sprite.style.backgroundImage="url('"+src+"')";sprite.style.setProperty('--ks-ms',a[1]*4+'ms')
-     if(a[0]==='sleep'){var z=document.createElement('span');z.className='ks-z';z.textContent='z';el.firstChild.appendChild(z)}
-     el.querySelector('.ks-line').textContent=a[2]
-     el.dataset.anim=a[0]
-     try{var d=localStorage.getItem('kono-splash-dark');if(d==='1')el.classList.add('is-dark');else if(d==='0')el.classList.add('is-light')}catch(e){}
-     // Long enough to see KONO move (not for automated browsers), then a soft fade.
-     var least=navigator.webdriver?0:1100
-     window.konoSplashDone=function(){if(gone)return;gone=true;setTimeout(function(){el.classList.add('is-going');setTimeout(function(){el.remove()},340)},Math.max(0,least-(Date.now()-start)))}
+     var a=all[n];el.dataset.anim=a[0];el.querySelector('.ks-line').textContent=a[1]
+     // KONO in the look it has on (the app keeps it here)
+     try{var k=localStorage.getItem('kono-splash-look');if(k&&/^[a-z]+$/.test(k))el.querySelector('.ks-kono i').style.backgroundImage='url(/landing/kono/'+k+'.webp)'}catch(e){}
+     if(a[0]==='sleep'){var z=document.createElement('span');z.className='ks-z';z.textContent='z';el.querySelector('.ks-kono').appendChild(z)}
+     // The sky of the hour, or night in dark mode
+     var h=new Date().getHours(),d=null;try{d=localStorage.getItem('kono-splash-dark')}catch(e){}
+     var dark=d==='1'||(d!=='0'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)
+     el.classList.add(dark||h>=20||h<6?'is-night':h>=17?'is-dusk':h<8?'is-dawn':'is-day')
+     // Long enough to see KONO land (not for automated browsers), then it closes in a circle and the page bounces in.
+     var least=robot?0:1500
+     window.konoSplashDone=function(){if(gone)return;gone=true;setTimeout(function(){el.classList.add('is-going');if(!robot){root.dataset.enter='1';setTimeout(function(){delete root.dataset.enter},2400)}setTimeout(function(){el.remove()},robot?60:560)},Math.max(0,least-(Date.now()-start)))}
      // Never in the way for long: a slow open shows the app's own "Taking longer than usual · Reload".
      setTimeout(window.konoSplashDone,10000)
     })()

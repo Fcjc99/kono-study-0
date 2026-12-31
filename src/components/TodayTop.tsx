@@ -4,11 +4,17 @@ import {addDays} from '../store/studyScheduler'
 import {taskMinutes,type FreeWindow} from '../store/upNext'
 import {classTime} from '../store/classSchedule'
 import './today.css'
+import {poseSheet,type LookId} from '../store/konoLooks'
 import Icon from './Icon'
 import type {ComponentType} from 'react'
 import type {HangTag,HeroProps} from '../themes/heroTypes'
+import type {TrailStop} from './TodayTrail'
 import type {Skin} from '../themes/skins'
 import {lazyPanel} from '../lazyPanel'
+/** How far a task's plant has grown: a sprout, then taller with its steps (store: subtasks). In bloom once it's done. */
+const growth=(steps:Task['subtasks'])=>{const n=steps?.filter(s=>s.done).length??0;return !n?0:n*2<steps!.length?1:2}
+/** Today's stepping stones, in a file of their own; the water holds their place while they load. */
+const TodayTrail=lazyPanel(()=>import('./TodayTrail'),<div style={{height:118}}/>)
 /** Each theme's own Today hero, loaded only when that theme is on (nothing shows while it loads, a moment at most). */
 const HEROES:Record<Skin,ComponentType<HeroProps>>={
  sakura:lazyPanel(()=>import('./SakuraHero'),null),
@@ -34,7 +40,9 @@ function startTimes(hour:number):[string,string][]{
  for(let h=Math.max(hour+1,7);h<=21&&out.length<4;h++)out.push([String(h).padStart(2,'0')+':00',(h%12||12)+(h<12?' AM':' PM')])
  return out
 }
-export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,review=null,subjectName,today,onFocus,onStudy,onDone,onPlan,onSteps,day,skin,tags=[]}:{
+export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,review=null,subjectName,today,onFocus,onStudy,onDone,onPlan,onSteps,day,skin,look=null,tags=[],trail=[],bud=5}:{trail?:TrailStop[];bud?:number;
+ /** KONO's color */
+ look?:LookId|null
  /** A theme that builds the hero its own way (Sakura: a branch with today's things hanging as tags). */
  skin?:Skin;tags?:HangTag[]
  /** Today at a glance, for the hero: what's due today and how much of it is done, and the next test. */
@@ -62,15 +70,18 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
  return <div className="today-top">
   {showKono&&Hero&&<Hero today={today} tags={tags} hello={hello+(name?', '+name:'')} line={line} pose={mood.pose} onKono={onKono} coins={coins} coinLabel={coinLabel} onTown={onTown} progress={day}/>}
   {showKono&&!Hero&&<section className="today-kono today-hero" aria-label="KONO">
-   {/* The day itself, big; then KONO and how it's going; then the day in a few numbers. */}
+   {/* The day itself, big, over a sky that follows the hour; KONO on its island says how it's going; then the day in a
+       few numbers, out on the water. */}
+   <i className="th-sky" aria-hidden="true"><i/><i/><i/></i>
    <div className="today-hero-head">
     <p className="today-hero-date"><small>{new Date(today+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}</small><strong>{new Date(today+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'})}</strong></p>
     {day&&day.due>0&&<span className="today-hero-ring" role="img" aria-label={day.done+' of '+day.due+' due today done'} style={{'--p':Math.round(day.done/day.due*100)} as React.CSSProperties}><b>{day.done}<small>/{day.due}</small></b><i>done</i></span>}
    </div>
    <div className="today-hero-kono">
-    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={mood.pose} alt="" width={56} height={56}/></button>
     <p><b>{hello}{name?', '+name:''}.</b> {line}</p>
+    <button type="button" className={'today-kono-face is-'+mood.id} aria-label="Visit KONO’s island" onClick={onKono}><span><img src="/landing/home-island.webp" alt="" width={410} height={279}/><i style={look?{backgroundImage:`url(${poseSheet(look)})`}:undefined}/></span></button>
    </div>
+   <i className="th-sea" aria-hidden="true"/>
    <ul className="today-hero-stats" aria-label="Today at a glance">
     {day&&<li className={day.due-day.done?'is-due':''}><b>{Math.max(0,day.due-day.done)}</b> due today</li>}
     {lateCount>0&&<li className="is-late"><b>{lateCount}</b> to catch up</li>}
@@ -78,6 +89,7 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
     <li className="is-coins"><button type="button" className="today-coins" aria-label={coinLabel} onClick={onTown}><span aria-hidden="true">🪙</span> {Math.max(0,coins).toLocaleString()}</button></li>
    </ul>
   </section>}
+  {showKono&&trail.length>0&&<TodayTrail stops={trail} day={today} look={look}/>}
   {family}
   {overdue??(review&&(!t||t.due>today)?<section className="up-next is-review" aria-label="Up next">
    <h2 className="up-next-tag">Review for a test{review.time?' · '+classTime(review.time).replace(':00',''):''}</h2>
@@ -85,6 +97,7 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
    <p>{review.step}</p>
    <div className="up-next-actions"><button type="button" className="up-next-focus" onClick={review.onStart}>{review.startLabel}</button><button type="button" className="up-next-done" aria-label={'Done: review for '+review.test} onClick={review.onDone}>✓ Done</button></div>
   </section>:t?<section className="up-next" aria-label="Up next">
+   <i className="quest-plant" key={t.id} aria-hidden="true" style={{'--k':bud,'--g':growth(t.subtasks)} as React.CSSProperties}/>
    <h2 className="up-next-tag">Up next{t.subjectId&&subjectName(t.subjectId)?' · '+subjectName(t.subjectId):''} · {dueLabel(t.due,today)}{t.plannedTime?' · '+classTime(t.plannedTime):''}</h2>
    <h3>{t.title||'Untitled'}</h3>
    {free&&<p className="up-next-free">⏱ {free.minutes>=60?Math.floor(free.minutes/60)+' h'+(free.minutes%60?' '+free.minutes%60+' min':''):free.minutes+' min'} until {free.until.title} ({classTime(free.until.time).replace(':00','')}){taskMinutes(t)<=free.minutes?' · this fits':''}</p>}

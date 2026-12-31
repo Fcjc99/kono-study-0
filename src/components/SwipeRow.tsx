@@ -1,4 +1,4 @@
-import {useRef,useState,type ReactNode,type TouchEvent} from 'react'
+import {useRef,useState,type CSSProperties,type ReactNode,type TouchEvent} from 'react'
 
 const THRESHOLD=90
 
@@ -25,6 +25,6 @@ export default function SwipeRow({children,onRight,onLeft,rightLabel='✓ Done',
  const side=dx>0?'right':dx<0?'left':''
  return <div className={'swipe-row'+(side?' is-swiping-'+side:'')+(Math.abs(dx)>=THRESHOLD?' is-armed':'')} onTouchStart={begin} onTouchMove={move} onTouchEnd={end} onTouchCancel={()=>{start.current=null;last.current=0;setDx(0)}}>
   <div className="swipe-row-hint" aria-hidden="true"><span>{rightLabel}</span>{onLeft&&<span>{leftLabel}</span>}</div>
-  <div className="swipe-row-card" style={dx?{transform:`translateX(${dx}px)`}:undefined}>{children}</div>
+  <div className="swipe-row-card" style={dx?{transform:`translateX(${dx}px)`,'--pull':Math.max(0,Math.min(1,dx/THRESHOLD))} as CSSProperties:undefined}>{children}</div>
  </div>
 }

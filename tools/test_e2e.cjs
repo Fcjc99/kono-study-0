@@ -115,7 +115,7 @@ const test=(name,fn)=>tests.push({name,fn})
 
 test('a new visitor is asked to sign in with email to start, and can try the demo instead',async({page})=>{
  await page.goto(BASE)
- await page.getByRole('heading',{name:'A little space for steady progress.'}).waitFor()
+ await page.getByRole('heading',{name:'Study a little. Grow an island.'}).waitFor()
  await page.getByLabel('Email address').waitFor()
  await page.getByRole('button',{name:'Email me a link to start'}).waitFor()
  assert.equal(await page.getByRole('button',{name:'Create my study plan'}).count(),0,'a plan can be created without an account')
@@ -2444,7 +2444,7 @@ test('Dark mode: follows a phone set to dark by default; Light and Dark in Look 
   const page=dark.page,isDark=()=>page.evaluate(()=>document.documentElement.dataset.dark==='true')
   await createPlan(page)
   assert.equal(await isDark(),true,'a phone in dark mode gets KONO in dark')
-  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.workbench')).backgroundColor),'rgb(22, 19, 26)')
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.workbench')).backgroundColor),'rgb(20, 26, 60)','the island look’s night sky')
   await go(page,'Settings');await settingsTab(page,'Look & feel')
   const choice=page.getByRole('group',{name:'Dark mode'})
   await choice.getByRole('button',{name:'☀️ Light'}).click()
@@ -4189,6 +4189,62 @@ test('Focus by the campfire: KONO reads there in 3D, friends come as the session
   await focus.getByRole('button',{name:'Close focus'}).click();await open();assert.equal(await fire.getAttribute('aria-pressed'),'true','remembered');await context.close()
  }
 })
+test('The front page: the isles in 3D behind it, each part comes to life as it’s scrolled to, "Start my island" goes back to the email box, the demo opens at the top of Today, and it passes axe by day and by night',async()=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ for(const [when,dark] of [['2026-05-05T15:00:00',false],['2026-05-05T21:30:00',true]]){
+  const {context,page}=await freshPage({viewport:{width:412,height:915},colorScheme:dark?'dark':'light'});await page.clock.install({time:new Date(when)});await page.clock.resume();await page.goto(BASE)
+  await page.getByRole('heading',{level:1,name:'Study a little. Grow an island.'}).waitFor();await page.locator('.ln-sea.is-up').waitFor({state:'attached',timeout:60000})
+  assert.ok(await page.locator('.landing').evaluate((e,c)=>e.classList.contains(c),dark?'is-night':'is-day'))
+  for(const part of ['Finish your homework, watch it grow','Never study alone','Then go and explore']){const h=page.getByRole('heading',{name:part});await h.scrollIntoViewIfNeeded();await page.locator('.ln-part.is-on',{has:h}).waitFor()}
+  await page.waitForTimeout(1200);await page.addScriptTag({content:axeSrc});assert.deepEqual(await page.evaluate(async()=>(await axe.run('.landing',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+(n.any[0]?.message??'').slice(0,120)).join(' | '))),[],when)
+  await page.getByRole('button',{name:'Start my island'}).click();await page.waitForFunction(()=>document.activeElement?.type==='email');await page.waitForTimeout(900)
+  await page.getByRole('button',{name:'Try a small demo instead'}).click();await heading(page,'Today');assert.ok(await page.evaluate(()=>scrollY)<5,'Today opens at its top');await page.getByRole('button',{name:'Visit KONO’s island'}).waitFor();await context.close()
+ }
+})
+test('KONO’s own color: the KONO on Today wears it, and so does the one on the next opening screen',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId;d.settings.parentMode=false;d.settings.theme='coral'
+ d.konoCare={...d.konoCare,[pid]:{profileId:pid,log:[{id:'b1',kind:'buy',at:'2026-05-01T12:00:00.000Z',item:'paint:sakura',n:0},{id:'p1',kind:'paint',at:'2026-05-01T12:01:00.000Z',item:'sakura'}]}}
+ await page.clock.setFixedTime(new Date('2026-05-05T15:00:00'));await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today');await go(page,'Today');await page.locator('.today-kono-face i').waitFor({state:'attached'})
+ await page.waitForFunction(()=>/kono\/sakura\.webp/.test(getComputedStyle(document.querySelector('.today-kono-face i')).backgroundImage))
+ assert.equal(await page.evaluate(()=>fetch('/landing/kono/sakura.webp').then(r=>r.ok&&r.headers.get('content-type'))),'image/webp')
+ // Held open, to look at it: the app would close it.
+ await page.route(/assets\/index-.*\.js/,r=>r.abort());await page.reload();assert.match(await page.locator('.ks-kono i').evaluate(e=>getComputedStyle(e).backgroundImage),/kono\/sakura\.webp/)
+})
+test('The island look: the usual palette dresses the Planner and the day’s tasks like the island, light and dark; a theme with a world of its own keeps it',async({context:first})=>{
+ for(const [theme,darkMode] of [['coral','light'],['coral','dark'],['mint','light']]){
+  const context=await first.browser().newContext({viewport:{width:412,height:915}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message))
+  const cloud=fakeCloud(),s=cloud.users.alice.plan.data.settings;s.parentMode=false;s.theme=theme;s.darkMode=darkMode
+  await signInAs(context,cloud,'alice');await page.goto(BASE);await go(page,'Planner')
+  const on=page.locator('.calendar-views button[aria-pressed=true],.calendar-views button[aria-current=page]').first();await on.waitFor()
+  const look=()=>on.evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(document.querySelector('.wb-header'),'::before').backgroundImage.includes('boat.webp')])
+  if(theme==='coral')await waitFor(async()=>{const [bg,boat]=await look();return bg==='rgb(255, 203, 87)'&&boat},'the island look never arrived')
+  else assert.equal((await look())[1],false,'its own look, not the island’s')
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing runs off the side')
+  assert.deepEqual(errors,[]);await context.close()
+ }
+})
+test('Each task is a little game: a stepping stone each on Today’s trail, KONO hops on as one is finished and the last lights the lighthouse; its plant blooms, and the Add box’s KONO reads along',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data;d.settings.parentMode=false;d.settings.theme='coral'
+ const pid=d.activeProfileId,T=(id,title,extra={})=>({id,profileId:pid,kidId:'',title,subjectId:'',due:'2026-05-05',priority:'medium',done:false,pinned:false,notes:'',estimatedMinutes:25,source:'manual',confidence:1,needsReview:false,subtasks:[],...extra})
+ d.tasks=[T('one','Spelling list'),T('two','Map quiz sheet',{subtasks:[{id:'a',title:'Color it',done:true},{id:'b',title:'Label it',done:false}]})]
+ await page.clock.setFixedTime(new Date('2026-05-05T15:00:00'));await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today');await go(page,'Today')
+ const trail=page.getByRole('region',{name:'Today’s trail'});await trail.waitFor()
+ assert.equal(await trail.locator('.trail-stone').count(),3,'the shore and a stone each')
+ await trail.getByRole('img',{name:'0 of 2 stepping stones crossed'}).waitFor()
+ const row=page.locator('.cozy-task-row[data-entry-id=two]');assert.equal(await row.getAttribute('data-grow'),'2','half its steps done: a bud')
+ assert.deepEqual(await row.locator('.task-run').evaluate(r=>[r.querySelectorAll('i').length,r.querySelectorAll('i.is-got').length,r.style.getPropertyValue('--at')]),[2,1,'0.5'],'the bar’s little level: a coin a step, one picked up, KONO halfway')
+ await row.getByRole('button',{name:'Complete Map quiz sheet'}).click()
+ await trail.getByRole('img',{name:'1 of 2 stepping stones crossed'}).waitFor();await trail.getByText('1 more hop to the lighthouse').waitFor()
+ await page.locator('.up-next-done').first().click()
+ await trail.getByText('You made it! The lighthouse is lit.').waitFor();assert.equal(await page.locator('.today-trail.is-lit').count(),1)
+ await page.waitForFunction(()=>!document.querySelector('.alive-wash'),null,{timeout:5000})
+ await page.keyboard.press('Escape');await go(page,'Planner')
+ await page.getByRole('button',{name:/Tell KONO what to add/}).waitFor()
+ assert.equal(await page.locator('.cozy-task-row[data-entry-id=two]').first().getAttribute('data-grow'),'3','in bloom')
+ await page.getByRole('button',{name:'＋ Add',exact:true}).first().click()
+ const box=page.getByLabel('Type it');await box.fill('hmm');assert.equal(await page.locator('.qa-kono').getAttribute('data-mood'),'reading')
+ await box.fill('math test friday');await page.locator('.qa-kono[data-mood=got]').waitFor()
+})
 test('Break games: after a focus session KONO offers the arcade’s games for a break; one plays full screen and ends on its results, and the games stop when the five-minute break is over',async({context,page})=>{
  const cloud=fakeCloud()
  cloud.users.alice.plan.data.settings.parentMode=false // a student's focus session (a parent's Today leads with rides)
@@ -5747,6 +5803,51 @@ test('New arcade games: KONO Stack (a floor set down as it lines up builds the t
  await powers.getByRole('button',{name:/^Pop, 1 left/,pressed:false}).waitFor()
  await bloom.getByRole('button',{name:'■ End'}).click()
  await bloom.getByText(/You grew up to/).waitFor()
+})
+
+test('Card games: KONO Seven and KONO Last Card, each against four easy robots who take their turns by themselves; turn, stop, play, pick up, and End gives the results',async({context,page})=>{
+ const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click()
+ await town.getByRole('button',{name:'Cards',exact:true}).click()
+ await town.getByRole('button',{name:/KONO Seven/}).last().click()
+ const seven=await startGame(page,'🐚 KONO Seven')
+ await seven.getByRole('region',{name:'Your shells'}).waitFor();await seven.locator('.table-3d.is-ready').waitFor({timeout:30000});assert.equal(await seven.getByRole('list',{name:'Robots'}).locator('>li').count(),4)
+ const readable=async()=>{await page.waitForTimeout(600);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
+ const mine=()=>page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0'&&document.querySelector('.card-table')?.dataset.kind!=='waves'||[...document.querySelectorAll('.card-table button')].some(b=>b.textContent==='Next round'),null,{timeout:60000})
+ let stopped=false
+ for(let i=0;i<30;i++){
+  await mine()
+  if(await seven.getByRole('button',{name:'Next round'}).count())break
+  const choose=seven.getByRole('button',{name:/^(Choose|Keep it)/})
+  if(await choose.count()){await choose.first().click();continue}
+  const stop=seven.getByRole('button',{name:'Stop',exact:true})
+  if(await stop.isEnabled()){await stop.click();stopped=true}else await seven.getByRole('button',{name:'Turn one over'}).click()
+ }
+ await readable();await seven.getByRole('button',{name:'Next round'}).click()
+ await seven.getByText(/^Round 2\./).waitFor()
+ await seven.getByRole('button',{name:'■ End'}).click()
+ assert.equal(await seven.getByRole('list',{name:'Final scores'}).locator('li').count(),5);if(stopped)await seven.getByText(/You stopped in round 2/).waitFor()
+ await seven.getByRole('button',{name:'Done'}).click()
+
+ await town.getByRole('button',{name:/KONO Last Card/}).last().click()
+ const last=await startGame(page,'🃏 KONO Last Card')
+ await last.getByRole('region',{name:'Your cards'}).waitFor();const hand=last.locator('.my-hand button');assert.equal(await hand.count(),7)
+ for(let i=0;i<3;i++){
+  await page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0',null,{timeout:60000})
+  const before=await hand.count(),fits=last.locator('.my-hand .is-ok')
+  if(await fits.count()){
+   await fits.first().click()
+   const color=last.getByRole('group',{name:'Pick a color'}).getByRole('button',{name:'Leaf'});if(await color.count())await color.click()
+   await page.waitForFunction(n=>document.querySelectorAll('.my-hand button').length<n,before)
+  }else{
+   await last.getByRole('button',{name:/^Pick up a card/}).click();await page.waitForFunction(n=>document.querySelectorAll('.my-hand button').length>n,before)
+   const keep=last.getByRole('button',{name:'Keep it'});if(await keep.count())await keep.click()
+  }
+ }
+ await readable();await last.getByRole('button',{name:'■ End'}).click();await last.getByText(/You stopped with \d+ cards? left/).waitFor()
 })
 
 test('Round 57: KONO blast clears a full row (the squares empty and the score jumps)',async({context,page})=>{

@@ -244,7 +244,7 @@ export class SeaChart extends Scene3D{
  private lamps=new Map<IsleId,{lamp:ReturnType<typeof lanternFigure>;halo:THREE.Mesh}>()
  private fog=new Map<IsleId,{o:THREE.Group;gone:number}>()
  private boat=new THREE.Group()
- private tall:boolean
+ protected tall:boolean
  private from:Spot
  private to:Spot
  private set=0
@@ -282,8 +282,13 @@ export class SeaChart extends Scene3D{
  private ms=0
  where(k:Port):Pin&{size:number}{const p=this.at[k],c=this.pin(p.x,.4,p.z),e=this.pin(p.x+REACH[k],.4,p.z);return {...c,size:Math.max(60,(e.x-c.x)*2)}}
  foot(k:Port):Pin{const p=this.at[k];return this.pin(p.x,-.4,p.z+REACH[k]+.9)}
+ /** Where the picture is taken from. */
+ protected look(..._:[t:number,now:number]){
+  void _
+  const slim=this.tall;this.focus.set(0,0,slim?-1.6:-.6);this.camera.position.set(0,slim?30:20.5,slim?22:21);this.camera.lookAt(0,0,slim?-3.6:-.9);if(slim)this.camera.setViewOffset(this.w,this.h,0,Math.round(this.h*.2),this.w,this.h);else if(this.w<1000)this.camera.setViewOffset(this.w,this.h,this.w>this.h*1.4?180:0,this.w>this.h*1.4?0:Math.round(this.h*.12),this.w,this.h);this.camera.updateMatrixWorld()
+ }
  protected move(now:number,dt:number){
-  const t=this.still?0:now/1000,slim=this.tall;this.focus.set(0,0,slim?-1.6:-.6);this.camera.position.set(0,slim?30:20.5,slim?22:21);this.camera.lookAt(0,0,slim?-3.6:-.9);if(slim)this.camera.setViewOffset(this.w,this.h,0,Math.round(this.h*.2),this.w,this.h);else if(this.w<1000)this.camera.setViewOffset(this.w,this.h,this.w>this.h*1.4?180:0,this.w>this.h*1.4?0:Math.round(this.h*.12),this.w,this.h);this.camera.updateMatrixWorld()
+  const t=this.still?0:now/1000,slim=this.tall;this.look(t,now)
   const e=this.ms?Math.min(1,(now-this.set)/this.ms):1,u=e*e*(3-2*e),dx=this.to.x-this.from.x,dz=this.to.z-this.from.z,bow=Math.sin(u*Math.PI)*.9,l=Math.hypot(dx,dz)||1;this.boat.position.set(this.from.x+dx*u-dz/l*bow,-.52+Math.sin(t*1.5)*.05,this.from.z+dz*u+dx/l*bow);const want=e<1?Math.atan2(dx,dz):1.15;let r=want-this.boat.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));this.boat.rotation.y+=r*(this.still?1:Math.min(1,dt*2.6));this.boat.rotation.z=Math.sin(t*1.1)*.05
   if(e<1&&!this.still&&Math.random()<dt*20)this.puff(new THREE.Vector3(this.boat.position.x,-.4,this.boat.position.z),0xffffff,-dx/l*.8,-dz/l*.8)
   for(const [i,w] of this.sway.entries())w.rotation.z=Math.sin(t*.9+i)*.03

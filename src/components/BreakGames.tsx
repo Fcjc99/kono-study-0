@@ -1,4 +1,5 @@
 import './break-games.css'
+import './card-games.css'
 import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import BlockBlast from './BlockBlast'
 import GameScreen,{type GameHandle,type GameResult} from './GameScreen'
@@ -19,6 +20,9 @@ const MedalCove=lazy(loadCove)
 // KONO Teeter Tower brings its physics engine (matter-js) only when it's opened.
 const KonoTeeter=lazy(()=>import('./KonoTeeter'))
 const KonoBloom=lazy(()=>import('./KonoBloom'))
+// The card games against four robots: each loads when it's opened.
+const SevenGame=lazy(()=>import('./SevenGame'))
+const LastCardGame=lazy(()=>import('./LastCardGame'))
 const TeeterModes=lazy(()=>import('./TeeterModes'))
 const TeeterBoard=lazy(()=>import('./TeeterModes').then(m=>({default:m.TeeterBoard})))
 let coveFetched=false
@@ -51,7 +55,7 @@ import type {ShopItem} from '../store/konoCoins'
  * ("Take a short break"): the break lasts five minutes, and when it's over the games stop and KONO says it's
  * time for the next session. Best scores are kept on this device only. Loaded only when opened, so it never
  * adds to the app's startup. */
-type Game='blast'|'meow'|'gems'|'candy'|'flap'|'paper'|'flow'|'beat'|'stack'|'teeter'|'bloom'|'cove'
+type Game='blast'|'meow'|'gems'|'candy'|'flap'|'paper'|'flow'|'beat'|'stack'|'teeter'|'bloom'|'cove'|'seven'|'last'
 export const BREAK_MINUTES=5
 const GAMES:{id:Game;emoji:string;name:string;how:string;best:(n:number)=>string}[]=[
  {id:'blast',emoji:'🧱',name:'KONO blast',how:'Fit the pieces on the board; fill a row or column to clear it.',best:n=>'Best: '+n+' points'},
@@ -66,11 +70,14 @@ const GAMES:{id:Game;emoji:string;name:string;how:string;best:(n:number)=>string
  {id:'bloom',emoji:'🌸',name:'KONO Bloom',how:'Drop fruit into KONO’s jar: two the same grow into the next one, all the way to the Rainbow Fruit. Stay under the dashed line!',best:n=>'Best: '+n.toLocaleString()+' points'},
  {id:'flap',emoji:'🐤',name:'KONO Hop',how:'Tap to hop KONO through the gaps in the pipes.',best:n=>'Best: '+n+' pipe'+(n===1?'':'s')},
  {id:'paper',emoji:'🟦',name:'KONO.io',how:'Leave your land, loop around and come home to claim it. Don’t let anyone cut your trail! Solo, or Blue against Red.',best:n=>'Best: '+n+'% of the map'},
+ {id:'seven',emoji:'🐚',name:'KONO Seven',how:'You and four easy robots turn over shells for points. Stop before you get the same number twice! Seven different ones is a bonus.',best:n=>'Best: '+n+' points'},
+ {id:'last',emoji:'🃏',name:'KONO Last Card',how:'Match the color or the number and be first to play every card, against four easy robots. Call “Last card!” when you’re nearly out.',best:n=>'Best: won with '+n+' points'},
 ]
 /** The arcade's shelves: what kind of game each one is. */
 const GENRES:{id:string;label:string;games:Game[]}[]=[
  {id:'all',label:'All',games:[]},
  {id:'puzzle',label:'Puzzle',games:['blast','meow','gems','candy','flow','bloom']},
+ {id:'cards',label:'Cards',games:['seven','last']},
  {id:'action',label:'Action',games:['flap','paper','stack','teeter']},
  {id:'music',label:'Music',games:['beat']},
  {id:'lucky',label:'Lucky',games:['cove']},
@@ -79,11 +86,11 @@ const genreOf=(g:Game)=>GENRES.find(x=>x.id!=='all'&&x.games.includes(g))?.label
 /** Today's pick: one game a day, the same for everyone that day. */
 const pickOfDay=(day=new Date())=>GAMES[Math.floor((Date.UTC(day.getFullYear(),day.getMonth(),day.getDate())/86_400_000))%GAMES.length]
 /** Trophies, from each game's best on this device: bronze, silver and gold at these bests. */
-const TROPHIES:Record<Game,[number,number,number]>={blast:[300,1000,2500],meow:[5,15,30],gems:[1500,4000,8000],candy:[5,15,30],flow:[2000,8000,20000],beat:[300000,700000,950000],stack:[10,25,50],teeter:[8,15,25],cove:[60,150,300],bloom:[800,2500,6000],flap:[5,15,30],paper:[15,35,60]}
+const TROPHIES:Record<Game,[number,number,number]>={blast:[300,1000,2500],meow:[5,15,30],gems:[1500,4000,8000],candy:[5,15,30],flow:[2000,8000,20000],beat:[300000,700000,950000],stack:[10,25,50],teeter:[8,15,25],cove:[60,150,300],bloom:[800,2500,6000],flap:[5,15,30],paper:[15,35,60],seven:[60,120,200],last:[50,110,180]}
 const MEDALS=['🥉','🥈','🥇']
 const trophyOf=(g:Game,best:number|null)=>best===null?-1:TROPHIES[g].reduce((lv,min,i)=>best>=min?i:lv,-1)
 /** Today's challenge: a score to reach on today's pick, and how many days it was done in all (this device). */
-const CHALLENGE:Record<Game,number>={blast:300,meow:3,gems:1500,candy:3,flow:1500,beat:400000,stack:10,teeter:8,cove:50,bloom:800,flap:5,paper:15}
+const CHALLENGE:Record<Game,number>={blast:300,meow:3,gems:1500,candy:3,flow:1500,beat:400000,stack:10,teeter:8,cove:50,bloom:800,flap:5,paper:15,seven:60,last:50}
 const DAILY_KEY='kono-arcade-daily'
 type Daily={day:string;streak:number}
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
@@ -111,6 +118,8 @@ const clock=(ms:number)=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.flo
 export default function BreakGames({startedAt,onClose,arcade=false,rounds,sound=false,onScore,onBlastCoins,coins,teeter}:{startedAt:number;onClose?:()=>void;arcade?:boolean;rounds?:{left:number;of:number};sound?:boolean;onScore?:(game:Game,score:number)=>string|null;onBlastCoins?:(lines:number,streak:number)=>number|null;coins?:{balance:number;onBuy:(item:ShopItem)=>void};teeter?:TeeterHub}){
  const [game,setGame]=useState<Game|null>(null),[pieces,setPieces]=useState<Piece[]>([]),[blastSave,setBlastSave]=useState<BlastSave|null>(null)
  const [meow,setMeow]=useState<{level:number;puzzle:Puzzle}|null>(null),[match,setMatch]=useState<{maker:Maker;board:Board;level:number;jelly?:Set<number>}|null>(null)
+ // KONO Seven: a quick game to 100, or the long one to 200.
+ const [sevenGoal,setSevenGoal]=useState(100)
  const [paperMode,setPaperMode]=useState<'solo'|'team'>('solo')
  // KONO Teeter Tower: the classic climb, today's tower or the next puzzle level.
  const [teeterPick,setTeeterPick]=useState<TeeterPick>('classic')
@@ -180,6 +189,10 @@ export default function BreakGames({startedAt,onClose,arcade=false,rounds,sound=
   }}/></Suspense>
   :game==='cove'?<Suspense fallback={<p role="status">Setting up the cove…</p>}><MedalCove key={round} onFail={failed('cove')} ref={handle} best={readBest('cove')} sound={sound} onEnd={(n,jps,practice)=>practice?finish('cove',0,'A practice round (with sample medals): '+n+' medals in hand. Practice rounds don’t earn coins or set a best. 🪙',{title:'Practice round',coinScore:0,scoreText:n+' practice medals',won:true}):finish('cove',n,(jps?'🎉 '+jps+' jackpot'+(jps===1?'':'s')+'! ':'')+'You finished with '+n+' medal'+(n===1?'':'s')+'. 🪙',{title:jps?'JACKPOT!':n>=100?'Big haul!':n>0?'Nice pushing!':'All pushed out',scoreText:n+' medals',won:n>0})}/></Suspense>
   :game==='bloom'?<Suspense fallback={<p role="status">Filling the jar…</p>}><KonoBloom key={round} ref={handle} best={readBest('bloom')} sound={sound} onEnd={(n,biggest)=>finish('bloom',n,'You grew up to '+LADDER[biggest].emoji+' '+LADDER[biggest].name+'. 🍓',{title:biggest>=10?'A Rainbow Fruit!':biggest>=7?'What a fruit bowl!':'Juicy!',scoreText:n.toLocaleString()+' points',won:n>0})}/></Suspense>
+  :game==='seven'?<Suspense fallback={<p role="status">Shuffling the shells…</p>}><SevenGame key={round} ref={handle} goal={sevenGoal} sound={sound} onEnd={r=>{
+   const won=r.finished&&r.place===1,th=['1st','2nd','3rd','4th','5th'][r.place-1]
+   finish('seven',r.score,won?'You beat all four robots in '+r.rounds+' round'+(r.rounds===1?'':'s')+'. 🐚':r.finished?'You came '+th+' of 5. '+r.table[0].name+' got there first this time.':'You stopped in round '+r.rounds+', in '+th+' place.',{title:won?'You win!':r.finished?(r.place<=3?'Good game!':'Robots win this time'):'Game stopped',coinScore:r.score+(won?80:0),scoreText:r.score+' points',won,detail:<ol className="card-standings" aria-label="Final scores">{r.table.map(x=><li key={x.name} className={x.name==='You'?'is-you':undefined}><span>{x.name}</span><b>{x.total}</b></li>)}</ol>})}}/></Suspense>
+  :game==='last'?<Suspense fallback={<p role="status">Dealing the cards…</p>}><LastCardGame key={round} ref={handle} sound={sound} onEnd={r=>finish('last',r.score,r.won?'You played every card before all four robots. 🃏':r.winner?r.winner+' went out first. You had '+r.left+' card'+(r.left===1?'':'s')+' left.':'You stopped with '+r.left+' card'+(r.left===1?'':'s')+' left.',{title:r.won?'You win!':r.winner?'So close!':'Game stopped',coinScore:r.won?35:r.winner?10:0,scoreText:r.won?r.score+' points':r.left+' card'+(r.left===1?'':'s')+' left',won:r.won})}/></Suspense>
   :game==='flow'?<FlowGame key={round} ref={handle} sound={sound} onEnd={r=>{
    // Sprint is about time (its best is kept in the game); the others about points.
    const t=Math.floor(r.time/60000)+':'+(r.time/1000%60).toFixed(2).padStart(5,'0')
@@ -204,7 +217,7 @@ export default function BreakGames({startedAt,onClose,arcade=false,rounds,sound=
   {over?<p className="break-over" role="status">That was a nice reset! KONO’s ready for the next session when you are. 📚</p>
   :<>{result&&<p className="break-result" role="status">{result}</p>}{arcade?<ArcadeLobby daily={daily} rounds={rounds} genre={genre} onGenre={setGenre} last={last} kept={kept?.score??null} onOpen={open}/>:<div className="break-game-list">{GAMES.map(g=>{const best=readBest(g.id);return <button type="button" key={g.id} onClick={()=>open(g.id)}><GameCover game={g.id}/><strong>{g.name}</strong><small>{g.id==='blast'&&kept?'Carry on your game ('+kept.score+' points so far)':g.id==='meow'&&meowLevel()>1?'Level '+meowLevel()+' is next':g.id==='candy'&&candyLevelNow()>1?'Level '+candyLevelNow()+' is next':g.how}</small>{best!==null&&<small className="break-best">{g.best(best)}</small>}</button>})}</div>}</>}
   {game&&!over&&info&&<GameScreen title={info.emoji+' '+info.name} tone="blast" game={game} sound={sound} result={ended}
-   intro={{emoji:info.emoji,art:<GameCover game={game}/>,name:info.name,how:info.how,best:readBest(game)!==null?info.best(readBest(game)!):null,...(game==='blast'?{...(kept?{start:'Continue ('+kept.score+' points)',alt:{label:'New game',onClick:()=>begin('blast',true)}}:{}),extra:<BlastFacePicker onChange={setBlastFace}/>}:game==='meow'?{start:'Start level '+meowLevel()}:game==='candy'?{start:'Start level '+(candyPick??candyLevelNow()),extra:<CandyMap pick={candyPick??candyLevelNow()} onPick={setCandyPick}/>}:game==='teeter'?{start:teeterPick==='cats'?'Start Cat drop':teeterPick==='race'?'Start the race':teeterPick==='daily'?'Play today’s tower':teeterPick==='puzzle'?'Start level '+teeterLevel():'Start',extra:<Suspense fallback={null}><TeeterModes pick={teeterPick} onPick={setTeeterPick} control={teeterCtl} onControl={pickControl} board={teeter?.board} skins={{owned:teeter?.skins??new Set<SkinId>(['pastel']),chosen:teeterSkin,onChoose:pickSkin,balance:coins?.balance,onBuy:teeter&&coins?buySkin:undefined}}/></Suspense>}:game==='paper'?{start:'Solo',alt:{label:'Team battle',onClick:()=>{setPaperMode('team');begin('paper')}}}:{})}}
+   intro={{emoji:info.emoji,art:<GameCover game={game}/>,name:info.name,how:info.how,best:readBest(game)!==null?info.best(readBest(game)!):null,...(game==='blast'?{...(kept?{start:'Continue ('+kept.score+' points)',alt:{label:'New game',onClick:()=>begin('blast',true)}}:{}),extra:<BlastFacePicker onChange={setBlastFace}/>}:game==='meow'?{start:'Start level '+meowLevel()}:game==='candy'?{start:'Start level '+(candyPick??candyLevelNow()),extra:<CandyMap pick={candyPick??candyLevelNow()} onPick={setCandyPick}/>}:game==='seven'?{extra:<div className="goal-pick" role="group" aria-label="How long">{[100,200].map(n=><button type="button" key={n} aria-pressed={sevenGoal===n} onClick={()=>setSevenGoal(n)}>{n===100?'Quick: first to 100':'Long: first to 200'}</button>)}</div>}:game==='teeter'?{start:teeterPick==='cats'?'Start Cat drop':teeterPick==='race'?'Start the race':teeterPick==='daily'?'Play today’s tower':teeterPick==='puzzle'?'Start level '+teeterLevel():'Start',extra:<Suspense fallback={null}><TeeterModes pick={teeterPick} onPick={setTeeterPick} control={teeterCtl} onControl={pickControl} board={teeter?.board} skins={{owned:teeter?.skins??new Set<SkinId>(['pastel']),chosen:teeterSkin,onChoose:pickSkin,balance:coins?.balance,onBuy:teeter&&coins?buySkin:undefined}}/></Suspense>}:game==='paper'?{start:'Solo',alt:{label:'Team battle',onClick:()=>{setPaperMode('team');begin('paper')}}}:{})}}
    started={started||game==='beat'} onStart={()=>{if(game==='paper')setPaperMode('solo');begin(game)}} onEscape={()=>handle.current?.pause?.()??false} onRestart={game==='beat'?undefined:()=>begin(game,true)} onEnd={game==='beat'?undefined:()=>handle.current?.end()}
    onAgain={()=>begin(game,true)} onLeave={()=>{setGame(null);setEnded(null);setStarted(false)}}>
    {!arcade&&<p className="game-screen-timer" role="timer">{'Break: '+clock(left)}</p>}
