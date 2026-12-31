@@ -27,6 +27,8 @@ export function paintPose(pose:string,paint:LookId|null):string{
  const m=pose.match(/^\/garden\/kono\/([\w-]+)\.webp$/)
  return paint&&m&&PAINTED.has(m[1])?'/garden/kono/colors/'+paint+'/'+m[1]+'.webp':pose
 }
+/** KONO's eight poses in 3D on one sheet, in its look (tools/draw_front_pictures.cjs). */
+export const poseSheet=(look:LookId|null)=>'/landing/kono'+(look?'/'+look:'')+'.webp'
 export const paintSrc=(id:PaintId)=>'/garden/kono/colors/'+id+'/happy.webp'
 export const ownedPaints=(log:CareEvent[])=>new Set(log.filter(e=>e.kind==='buy'&&e.item?.startsWith('paint:')).map(e=>e.item!.slice(6) as PaintId).filter(id=>PAINTS.some(p=>p.id===id)))
 /** The color KONO has on: the latest pick ("" is classic), if it's owned. */

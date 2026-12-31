@@ -3,3 +3,5 @@
 export function splashDone(){try{(window as {konoSplashDone?:()=>void}).konoSplashDone?.()}catch{/* no splash */}}
 /** Next time, open on the same light or dark as KONO itself: always dark, never, or (no setting kept) the phone's. */
 export function rememberSplashDark(mode:string){try{if(mode==='dark'||mode==='light')localStorage.setItem('kono-splash-dark',mode==='dark'?'1':'0');else localStorage.removeItem('kono-splash-dark')}catch{/* fine */}}
+/** …and with KONO in the look it has on. */
+export function rememberSplashLook(look:string|null){try{if(look)localStorage.setItem('kono-splash-look',look);else localStorage.removeItem('kono-splash-look')}catch{/* fine */}}

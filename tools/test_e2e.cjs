@@ -4201,6 +4201,15 @@ test('The front page: the isles in 3D behind it, each part comes to life as it�
   await page.getByRole('button',{name:'Try a small demo instead'}).click();await heading(page,'Today');assert.ok(await page.evaluate(()=>scrollY)<5,'Today opens at its top');await page.getByRole('button',{name:'Visit KONO’s island'}).waitFor();await context.close()
  }
 })
+test('KONO’s own color: the KONO on Today wears it, and so does the one on the next opening screen',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId;d.settings.parentMode=false;d.settings.theme='coral'
+ d.konoCare={...d.konoCare,[pid]:{profileId:pid,log:[{id:'b1',kind:'buy',at:'2026-05-01T12:00:00.000Z',item:'paint:sakura',n:0},{id:'p1',kind:'paint',at:'2026-05-01T12:01:00.000Z',item:'sakura'}]}}
+ await page.clock.setFixedTime(new Date('2026-05-05T15:00:00'));await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today');await go(page,'Today');await page.locator('.today-kono-face i').waitFor({state:'attached'})
+ await page.waitForFunction(()=>/kono\/sakura\.webp/.test(getComputedStyle(document.querySelector('.today-kono-face i')).backgroundImage))
+ assert.equal(await page.evaluate(()=>fetch('/landing/kono/sakura.webp').then(r=>r.ok&&r.headers.get('content-type'))),'image/webp')
+ // Held open, to look at it: the app would close it.
+ await page.route(/assets\/index-.*\.js/,r=>r.abort());await page.reload();assert.match(await page.locator('.ks-kono i').evaluate(e=>getComputedStyle(e).backgroundImage),/kono\/sakura\.webp/)
+})
 test('Break games: after a focus session KONO offers the arcade’s games for a break; one plays full screen and ends on its results, and the games stop when the five-minute break is over',async({context,page})=>{
  const cloud=fakeCloud()
  cloud.users.alice.plan.data.settings.parentMode=false // a student's focus session (a parent's Today leads with rides)

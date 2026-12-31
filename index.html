@@ -97,6 +97,8 @@
      var all=[['wave','KONO is waving hello'],['cheer','KONO is jumping for joy'],['pet','KONO is happy to see you'],['eat','KONO is having a cocoa'],['breathe','KONO is taking a deep breath'],['sleep','KONO is waking up']]
      var n=0;try{n=(Number(localStorage.getItem('kono-splash-n'))+1)%all.length;if(!(n>=0))n=0;localStorage.setItem('kono-splash-n',String(n))}catch(e){}
      var a=all[n];el.dataset.anim=a[0];el.querySelector('.ks-line').textContent=a[1]
+     // KONO in the look it has on (the app keeps it here)
+     try{var k=localStorage.getItem('kono-splash-look');if(k&&/^[a-z]+$/.test(k))el.querySelector('.ks-kono i').style.backgroundImage='url(/landing/kono/'+k+'.webp)'}catch(e){}
      if(a[0]==='sleep'){var z=document.createElement('span');z.className='ks-z';z.textContent='z';el.querySelector('.ks-kono').appendChild(z)}
      // The sky of the hour, or night in dark mode
      var h=new Date().getHours(),d=null;try{d=localStorage.getItem('kono-splash-dark')}catch(e){}

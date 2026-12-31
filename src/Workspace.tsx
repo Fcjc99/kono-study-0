@@ -52,7 +52,7 @@ import {lazyPage,lazyPanel} from './lazyPanel'
 import {ScheduleSetup,SharedWithMe,WeekRecap} from './pages/sharedPanels'
 import type {PageContext} from './pages/pageContext'
 import {autoIslandPhase,islandPosterSrc,loadIslandPoster} from './game/sanctuary/islandPoster'
-import {splashDone,rememberSplashDark} from './store/splash'
+import {splashDone,rememberSplashDark,rememberSplashLook} from './store/splash'
 import Modal from './components/Modal'
 import {labels,type Edit} from './store/entryLabels'
 import type {LiveWeatherState} from './game/weather/liveWeather'
@@ -537,6 +537,7 @@ function Workspace({store}:{store:Store}){
  const petGen=generation(careLog),petPoints=Math.max(0,bondPoints(sanctuaryProgress.totalCredits,careLog)-petGen.base)
  const evolved=konoForm(growth(petPoints).stage.id,careLog,petPath,careNow,petGen.gen)
  const paints=ownedPaints(careLog),paint=wornPaint(careLog,paints),look:LookId|null=paint??evolved.form?.id??null,furnitureOwned=ownedFurniture(careLog),house=data.konoCare?.[profile.id]?.house??[]
+ useEffect(()=>rememberSplashLook(look),[look])
  const wearPaint=(id:PaintId|null)=>{const now=new Date(),last=Math.max(-Infinity,...careLog.filter(e=>e.kind==='paint').map(e=>Date.parse(e.at)).filter(Number.isFinite));const at=new Date(Math.max(now.getTime(),last+1));logEvent({id:uid('care'),kind:'paint',at:at.toISOString(),item:id??''},now)}
  // KONO's home on the island: tap a house and KONO walks to its door and goes in, the island zooms into the
  // doorway, and KONO's house opens. With several houses, KONO lives in the one picked (or the first one).
@@ -1353,7 +1354,7 @@ function Workspace({store}:{store:Store}){
     {/* Today in two columns on a wide screen (one on a phone): what to do, then the week, the kids and the rest.
      * KONO's page is just the island. */}
     {(page==='Sanctuary'?[['sanctuary' as HomeWidget]]:[todayMain,todaySide]).map((ids,col)=><div key={col} className={page==='Sanctuary'?'today-col is-plain':'today-col '+(col?'today-side':'today-main')}>
-     {page==='Today'&&col===0&&<TodayTop skin={skin} tags={[...dueTodayList.filter(t=>!t.done).sort((a,b)=>(a.plannedTime??'99').localeCompare(b.plannedTime??'99')),...dueTodayList.filter(t=>t.done)].map(t=>({id:t.id,title:t.title,time:t.plannedTime?classTime(t.plannedTime):undefined,done:!!t.done}))} name={profile.name} hour={Number(nowClock.slice(0,2))} mood={mood} lateCount={overdue.length} coins={coins} coinLabel={'KONO Town: '+coinText(Math.max(0,coins))} showKono={islandSetting!=='off'} onKono={()=>navigate('Sanctuary')} onTown={()=>openTown('shops')}
+     {page==='Today'&&col===0&&<TodayTop skin={skin} look={look} tags={[...dueTodayList.filter(t=>!t.done).sort((a,b)=>(a.plannedTime??'99').localeCompare(b.plannedTime??'99')),...dueTodayList.filter(t=>t.done)].map(t=>({id:t.id,title:t.title,time:t.plannedTime?classTime(t.plannedTime):undefined,done:!!t.done}))} name={profile.name} hour={Number(nowClock.slice(0,2))} mood={mood} lateCount={overdue.length} coins={coins} coinLabel={'KONO Town: '+coinText(Math.max(0,coins))} showKono={islandSetting!=='off'} onKono={()=>navigate('Sanctuary')} onTown={()=>openTown('shops')}
      day={(()=>{const due=tasks.filter(t=>t.due===today),ex=ownExams.filter(e=>!e.done&&e.due>=today).sort((a,b)=>a.due.localeCompare(b.due))[0];return {due:due.length,done:due.filter(t=>t.done).length,test:ex?{title:ex.title||'Test',days:Math.round((Date.parse(ex.due+'T12:00:00')-Date.parse(today+'T12:00:00'))/864e5)}:null}})()}
      overdue={overdue.length&&(!familyLean||lateOpen)?<OverdueCard tasks={overdue} subjectName={id=>data.subjects.find(x=>x.id===id)?.name??''} onDone={id=>void run(async()=>{const saved=await save(d=>completeTask(d,id));if(saved)celebrateDone();return saved},'Assignment completed.',true,id)} onMove={moveToToday} onSpread={spreadOut} onLater={()=>setOverdueHiddenOn(localDate())} onFocus={(id,m)=>startFocusSession(id,m)}/>:null}
      family={parentMode&&profileKids.length?<Suspense fallback={null}><RidesToday data={view} profileId={profile.id} today={today} now={nowClock} me={myName} onWeek={()=>setPickupsOpen(true)} onOpen={e=>edit('calendarEvents',e as unknown as Entry)} onSetDriver={(ids,driver)=>void run(()=>save(d=>({...d,calendarEvents:d.calendarEvents.map(e=>ids.includes(e.id)?{...e,driver:driver||undefined}:e)})),driver?driver+' is driving.':'Driver cleared.')}/></Suspense>:null}

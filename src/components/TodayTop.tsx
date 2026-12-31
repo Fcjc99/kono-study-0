@@ -4,6 +4,7 @@ import {addDays} from '../store/studyScheduler'
 import {taskMinutes,type FreeWindow} from '../store/upNext'
 import {classTime} from '../store/classSchedule'
 import './today.css'
+import {poseSheet,type LookId} from '../store/konoLooks'
 import Icon from './Icon'
 import type {ComponentType} from 'react'
 import type {HangTag,HeroProps} from '../themes/heroTypes'
@@ -34,7 +35,9 @@ function startTimes(hour:number):[string,string][]{
  for(let h=Math.max(hour+1,7);h<=21&&out.length<4;h++)out.push([String(h).padStart(2,'0')+':00',(h%12||12)+(h<12?' AM':' PM')])
  return out
 }
-export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,review=null,subjectName,today,onFocus,onStudy,onDone,onPlan,onSteps,day,skin,tags=[]}:{
+export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showKono,onKono,onTown,overdue,next,free=null,firstStep=null,family=null,review=null,subjectName,today,onFocus,onStudy,onDone,onPlan,onSteps,day,skin,look=null,tags=[]}:{
+ /** KONO's color */
+ look?:LookId|null
  /** A theme that builds the hero its own way (Sakura: a branch with today's things hanging as tags). */
  skin?:Skin;tags?:HangTag[]
  /** Today at a glance, for the hero: what's due today and how much of it is done, and the next test. */
@@ -71,7 +74,7 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
    </div>
    <div className="today-hero-kono">
     <p><b>{hello}{name?', '+name:''}.</b> {line}</p>
-    <button type="button" className={'today-kono-face is-'+mood.id} aria-label="Visit KONO’s island" onClick={onKono}><span><img src="/landing/home-island.webp" alt="" width={410} height={279}/><i/></span></button>
+    <button type="button" className={'today-kono-face is-'+mood.id} aria-label="Visit KONO’s island" onClick={onKono}><span><img src="/landing/home-island.webp" alt="" width={410} height={279}/><i style={look?{backgroundImage:`url(${poseSheet(look)})`}:undefined}/></span></button>
    </div>
    <i className="th-sea" aria-hidden="true"/>
    <ul className="today-hero-stats" aria-label="Today at a glance">
