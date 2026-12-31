@@ -1,9 +1,10 @@
 /* KONO Seven and KONO Last Card: a wooden table with four robots across from you. */
 .game-screen[data-game=seven]{--g1:#0f5f78;--g2:#1d7f86;--g3:rgb(150 235 255/.4);--g4:rgb(255 225 150/.3)}
 .game-screen[data-game=last]{--g1:#5a3a8c;--g2:#a14672;--g3:rgb(255 200 150/.4);--g4:rgb(150 200 255/.3)}
-.game-screen.is-play:is([data-game=seven],[data-game=last]):not(#x){background:radial-gradient(90% 50% at 50% -5%,var(--g3),transparent 70%),linear-gradient(165deg,var(--g1),var(--g2))}
+.game-screen.is-play:is([data-game=seven],[data-game=last],[data-game=mahjong]):not(#x){background:radial-gradient(90% 50% at 50% -5%,var(--g3),transparent 70%),linear-gradient(165deg,var(--g1),var(--g2))}
 .card-table{--ink:#4a2f27;position:relative;display:grid;gap:10px;color:#fff;font-family:ui-rounded,'SF Pro Rounded','Hiragino Maru Gothic ProN',Nunito,Quicksand,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 .card-table button{touch-action:manipulation}
+.game-screen[data-game=mahjong]{--g1:#1e5c40;--g2:#2d7a63;--g3:rgb(210 255 190/.35);--g4:rgb(255 225 150/.3)}
 /* The robots */
 .card-table .robot-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 0;padding:0;list-style:none}
 .robot-seat{position:relative;display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;padding:6px 3px 7px;border:2.5px solid #0000!important;border-radius:18px 20px 17px 21px;background:rgb(255 255 255/.12);transition:background .25s,translate .25s}
@@ -27,7 +28,7 @@
 .shell-card.is-small{width:22px;height:27px;border-width:1.5px!important;border-radius:5px;box-shadow:none}.shell-card.is-small svg{display:none}.shell-card.is-small b{font-size:.8rem}.shell-card.is-small i{font-size:.72rem}.shell-card.is-small:is(.is-plus,.is-double) b{font-size:.62rem}
 .robot-shells{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;min-height:56px;align-content:flex-start}
 /* The 3D table, with a label over each robot */
-.game-screen:is([data-game=seven],[data-game=last]).is-play .game-screen-body>.card-table{max-width:760px}
+.game-screen:is([data-game=seven],[data-game=last],[data-game=mahjong]).is-play .game-screen-body>.card-table{max-width:760px}
 .table-wrap{position:relative}
 .table-3d{position:relative;height:clamp(290px,44dvh,470px);border:3px solid #6b3f22!important;border-radius:26px 30px 25px 31px;overflow:hidden;background:linear-gradient(#8fd0ee,#bfe6f5 45%,#a9d95f 46%);box-shadow:0 6px 0 #0004,0 24px 40px -22px #000a}
 .table-3d canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}.table-3d.is-ready canvas{opacity:1}
@@ -106,7 +107,7 @@
 .goal-pick{display:flex;gap:8px;justify-content:center}
 .game-screen .goal-pick button:not(#x):not(#y){flex:1;min-height:44px;margin:0;border:2.5px solid #4a2f27!important;border-radius:15px 17px 14px 18px!important;background:#fffaf0!important;color:#432010!important;font-weight:800;box-shadow:none!important}.game-screen .goal-pick button[aria-pressed=true]:not(#x):not(#y){background:#ffcb57!important}
 /* The app's cards repaint the edges of whatever is inside them (refresh.css); these keep their ink. */
-.card-table :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.card-back,.golf-gone,.robot-grid i,.passing,.table-3d,.tag-name,.robot-tag em){--edge:var(--ink)}
+.card-table :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.mah-tile,.card-back,.golf-gone,.robot-grid i,.passing,.table-3d,.tag-name,.robot-tag em){--edge:var(--ink)}
 .card-table .robot-seat{--edge:#0000}.card-table .robot-seat.is-up{--edge:#ffe08a}.card-table .shell-card.is-twin{--edge:#a32a1c}.card-table .my-seat.is-up{--edge:#ffcb57}.card-table .shell-slot{--edge:#c9a883}.card-table :is(.table-middle,.table-3d){--edge:#6b3f22}
 .card-table:not(#x):not(#y) :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.table-3d,.tag-name,.robot-tag em){border-color:var(--edge)!important}
 .tag-name i{font-style:normal;font-size:.8rem}
@@ -132,6 +133,29 @@
 .golf-gone{display:grid;place-items:center;border:2.5px dashed #c9a883!important;border-radius:13px;color:#3f6e24;font-size:1.4rem;font-weight:900}
 .golf-side{display:grid;gap:8px;justify-items:stretch}.golf-held{display:block;justify-self:center;width:62px;height:90px;rotate:3deg}
 .robot-grid{display:grid;grid-template-columns:repeat(3,17px);gap:2px}.robot-grid i{display:grid;place-items:center;height:23px;border:1.5px solid #4a2f27!important;border-radius:4px;background:var(--c,#8f6cc7);color:#2c1720;font-size:.72rem;font-style:normal;font-weight:900}.robot-grid .is-gone{visibility:hidden}
+/* KONO Mahjong: ivory tiles with a jade back */
+.mah-tile{display:inline-block;box-sizing:border-box;width:46px;aspect-ratio:3/4;border:2px solid #4a2f27!important;border-radius:7px 8px 6px 9px;background:#fffaf0 50%/100% 100% no-repeat;box-shadow:0 2px 0 #e6d5b5,0 5px 0 #2f9a68,0 6px 0 #1c5e40,0 9px 9px -3px #0005;vertical-align:top}
+.mah-tile.is-small{width:27px;border-width:1.5px!important;border-radius:5px;box-shadow:0 2px 0 #2f9a68,0 3px 0 #1c5e40}
+.mah-hand{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px 5px;max-width:420px;width:100%;margin:6px auto 4px;justify-self:center}
+.card-table .mah-hand button:not(#x):not(#y){position:relative;min-height:0;margin:0;padding:0 0 6px;border:0!important;border-radius:9px!important;background:none!important;box-shadow:none!important;opacity:1;cursor:pointer;transition:translate .18s cubic-bezier(.3,1.5,.5,1)}
+.card-table .mah-hand button:not(#x):not(#y):disabled{cursor:default}
+.mah-hand .mah-tile{width:100%}
+.card-table .mah-hand button.is-picked:not(#x):not(#y){translate:0 -9px}.mah-hand .is-picked .mah-tile{outline:3px solid #ffb52e;outline-offset:1px}
+.mah-hand .is-new .mah-tile{outline:2.5px dashed #2f7fae;outline-offset:1px}.mah-hand .is-new.is-picked .mah-tile{outline:3px solid #ffb52e}
+.mah-hand .is-hint::after{content:'💡';position:absolute;right:-4px;top:-9px;font-size:1rem}
+.card-table .mah-hand button:not(#x):not(#y):focus-visible{outline:4px solid #4a2f27;outline-offset:2px}
+.card-table .mah-help:not(#x):not(#y){min-height:36px;margin:0 0 0 auto;padding:2px 12px;border:2px solid #4a2f27!important;border-radius:13px 15px 12px 16px!important;background:#fffaf0!important;color:#432010!important;box-shadow:none!important;font-weight:850;font-size:.88rem}.card-table .mah-help[aria-pressed=true]:not(#x):not(#y){background:#ffdc8c!important}
+.is-mahjong .my-total{margin-right:auto}
+.mah-claim{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border-radius:16px;background:#d9efc8}.mah-claim .table-buttons{flex-wrap:wrap}.card-table .mah-claim .table-buttons button:not(#x):not(#y){flex:1 1 74px;min-height:48px}
+.is-chow{display:flex;align-items:center;justify-content:center;gap:7px}.is-chow>span{display:flex;gap:3px;padding-bottom:3px}
+.mah-row{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 3px}.mah-set{display:inline-flex;gap:2px;margin:0 5px}
+.mah-ready{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.mah-ready b{color:#2f6b1f}
+.mah-ponds{display:flex;flex-wrap:wrap;gap:6px 3px;min-height:74px;padding:10px;border:3px solid #6b3f22!important;border-radius:20px;background:#3f8f5c}.is-mahjong .robot-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mah-end .mah-tile.is-small{width:min(27px,6.1vw)}.mah-end .mah-set{margin:0 2px}
+.mah-end{display:grid;gap:10px;text-align:center}.mah-points{display:grid;gap:4px;width:min(100%,290px);margin:0 auto;padding:0;list-style:none}.mah-points li{display:flex;justify-content:space-between;padding:4px 12px;border-radius:10px;background:#f1e2c4;font-weight:750}
+.is-mahjong .table-3d{height:clamp(270px,39dvh,460px)}
+.mah-start{display:grid;gap:8px;width:100%}.mah-start p{margin:0;font-size:.92rem;font-weight:650}
+.gc-cards.is-tiles{background:linear-gradient(#4f9d63,#1e5c40)}.gc-cards.is-tiles i{background-size:100% 100%;border-radius:7px;box-shadow:0 4px 0 #2f9a68,0 6px 0 #1c5e40}
 /* Choosing how to play */
 .mode-pick{display:grid;gap:8px;width:100%}.mode-pick>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mode-pick>p{margin:0;min-height:4.1em;font-size:.92rem;font-weight:650;line-height:1.35}
 .game-screen .mode-pick button:not(#x):not(#y){display:grid;justify-items:center;gap:1px;min-height:58px;margin:0;padding:5px 3px;border:2.5px solid #4a2f27!important;border-radius:15px 17px 14px 18px!important;background:#fffaf0!important;color:#432010!important;box-shadow:none!important;font-size:.8rem;font-weight:850;line-height:1.1;cursor:pointer}.mode-pick button i{font-style:normal;font-size:1.25rem}
@@ -158,7 +182,7 @@
 }}
 [data-from='0']{--fy:190px}[data-from='1']{--fx:-170px}[data-from='2']{--fx:-60px}[data-from='3']{--fx:50px}[data-from='4']{--fx:150px}
 /* A phone on its side, and small phones */
-@media(max-height:480px) and (min-width:640px){.game-screen:is([data-game=seven],[data-game=last]).is-play .game-screen-body>.card-table{max-width:none;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}.table-3d{height:calc(100dvh - 94px)}.card-table>:is(.table-wrap,.table-3d){grid-row:1/span 2}.card-table .my-seat{position:relative;gap:6px;padding:9px 11px}.my-extras{position:absolute;right:112px;top:7px;gap:3px;flex-wrap:nowrap}.my-extras .shell-card{width:30px;height:38px}.my-extras .shell-card b{font-size:.85rem}.my-extras .shell-card small{display:none}.robot-shells{min-height:28px}.card-table.is-golf .table-3d{height:calc(100dvh - 94px)}.is-golf .golf-grid button:not(#x):not(#y),.is-golf .golf-held{width:46px!important;height:66px!important}.golf-grid{grid-template-columns:repeat(3,46px);gap:5px}.is-golf .play-card{width:46px;height:66px}.is-golf .play-card>b{width:34px;height:42px;font-size:1.35rem}.is-golf .play-card.is-special>b{height:32px;margin-bottom:12px}.my-hand{--cw:58px;--room:calc(50vw - 56px);padding-top:12px}.card-table .my-hand button:not(#x):not(#y){width:54px;height:78px}.my-hand .play-card{width:54px;height:78px}.is-golf .table-tip{display:none}.mode-pick>div{grid-template-columns:repeat(5,minmax(0,1fr))}.game-screen .mode-pick button:not(#x):not(#y){min-height:50px}.mode-pick>p{min-height:0}}
+@media(max-height:480px) and (min-width:640px){.game-screen:is([data-game=seven],[data-game=last],[data-game=mahjong]).is-play .game-screen-body>.card-table{max-width:none;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}.table-3d{height:calc(100dvh - 94px)}.card-table>:is(.table-wrap,.table-3d){grid-row:1/span 2}.card-table .my-seat{position:relative;gap:6px;padding:9px 11px}.my-extras{position:absolute;right:112px;top:7px;gap:3px;flex-wrap:nowrap}.my-extras .shell-card{width:30px;height:38px}.my-extras .shell-card b{font-size:.85rem}.my-extras .shell-card small{display:none}.robot-shells{min-height:28px}.card-table.is-golf .table-3d{height:calc(100dvh - 94px)}.is-golf .golf-grid button:not(#x):not(#y),.is-golf .golf-held{width:46px!important;height:66px!important}.golf-grid{grid-template-columns:repeat(3,46px);gap:5px}.is-golf .play-card{width:46px;height:66px}.is-golf .play-card>b{width:34px;height:42px;font-size:1.35rem}.is-golf .play-card.is-special>b{height:32px;margin-bottom:12px}.my-hand{--cw:58px;--room:calc(50vw - 56px);padding-top:12px}.card-table .my-hand button:not(#x):not(#y){width:54px;height:78px}.my-hand .play-card{width:54px;height:78px}.is-golf .table-tip{display:none}.is-mahjong .mah-hand{max-width:320px;gap:5px;margin:2px auto 0}.is-mahjong .mah-claim{padding:4px 8px}.is-mahjong .mah-claim .mah-tile:not(.is-small){width:36px}.is-mahjong .mah-row .is-small{width:23px}.is-mahjong .table-tip{min-height:0}.is-mahjong .mah-hand .mah-tile{width:36px}.card-table.is-mahjong .table-3d{height:calc(100dvh - 94px)}.mode-pick>div{grid-template-columns:repeat(5,minmax(0,1fr))}.game-screen .mode-pick button:not(#x):not(#y){min-height:50px}.mode-pick>p{min-height:0}}
 @media(max-width:370px){.play-card,.card-table .my-hand button:not(#x):not(#y){width:54px;height:80px}.robot-head{width:48px;height:45px}}
 /* The covers */
 .gc-cards{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#2a93a0,#0f5f78)}.game-cover.is-last .gc-cards{background:linear-gradient(#a14672,#5a3a8c)}

@@ -1,13 +1,15 @@
 import * as THREE from 'three'
+import {tileCanvas} from '../tileArt'
 import {faceName,type Side} from '../../store/lastCard'
 import type {Shell} from '../../store/sevenShells'
 import {FACE_ICON,HUE_INK,HUE_SIGN,NIGHT_INK,SHELL_NAME,SHELL_TINT} from '../../store/cardRobots'
 
 /** The faces and backs of the cards on the 3D table, painted once each. */
+export type TableGame='seven'|'last'|'tiles'
 /** A card's day side is its front; Flip Side cards have a night side where the others have a back. */
-export type Art={shell:Shell}|{card:Side&{pass?:boolean};night?:Side}
+export type Art={shell:Shell}|{card:Side&{pass?:boolean};night?:Side}|{tile:number}
 const W=220,H=316,INK='#4a2f27',CREAM='#fffaf0'
-export const artKey=(a:Art)=>'shell' in a?'s'+a.shell.k+('n' in a.shell?a.shell.n:''):'c'+(a.card.hue??'')+a.card.face+(a.card.pass?'p':'')
+export const artKey=(a:Art)=>'tile' in a?'t'+a.tile:'shell' in a?'s'+a.shell.k+('n' in a.shell?a.shell.n:''):'c'+(a.card.hue??'')+a.card.face+(a.card.pass?'p':'')
 export const nightKey=(s:Side)=>'n'+(s.hue??'')+s.face
 const font=(n:number)=>`900 ${n}px ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui,sans-serif`
 const mix=(a:string,b:string,t:number)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString()
@@ -61,9 +63,10 @@ function cardFace(c:Side&{pass?:boolean},night=false){
  })
 }
 export const paintNight=(s:Side)=>cardFace(s,true)
-export const paintFace=(a:Art)=>'shell' in a?shellFace(a.shell):cardFace(a.card)
+const tilePicture=(k:number)=>{const t=new THREE.CanvasTexture(tileCanvas(k));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+export const paintFace=(a:Art)=>'tile' in a?tilePicture(a.tile):'shell' in a?shellFace(a.shell):cardFace(a.card)
 /** The backs: striped sea shells for KONO Seven, KONO's own face for KONO Last Card. */
-export const paintBack=(game:'seven'|'last')=>sheet(g=>{
+export const paintBack=(game:TableGame)=>sheet(g=>{
  const [a,b]=game==='seven'?['#58b3c6','#3d94aa']:['#9a78d4','#7b5bb0'];paper(g,CREAM,a);g.save();g.beginPath();g.roundRect(20,20,W-40,H-40,24);g.clip();g.strokeStyle=b;g.lineWidth=13;for(let i=-H;i<W+H;i+=34){g.beginPath();g.moveTo(i,0);g.lineTo(i+H,H);g.stroke()}g.restore()
  g.fillStyle=CREAM;g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.arc(W/2,H/2,58,0,7);g.fill();g.stroke()
  if(game==='seven')text(g,'7',W/2,H/2+4,84,'#2b7d92')
@@ -71,8 +74,8 @@ export const paintBack=(game:'seven'|'last')=>sheet(g=>{
  gloss(g)
 })
 /** The cloth on the table: rings, a shell border, and (KONO Seven) a place for each of your seven. */
-export function paintCloth(game:'seven'|'last'){
- const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d')!,[mid,edge,line]=game==='seven'?['#46b1b4','#1f7f8c','#bdeeea']:['#9a77cf','#65449b','#e4d2ff']
+export function paintCloth(game:TableGame){
+ const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d')!,[mid,edge,line]=game==='seven'?['#46b1b4','#1f7f8c','#bdeeea']:game==='tiles'?['#5cae6e','#2c7a4c','#d3f3d0']:['#9a77cf','#65449b','#e4d2ff']
  const r=g.createRadialGradient(n/2,n/2,60,n/2,n/2,n/2);r.addColorStop(0,mid);r.addColorStop(1,edge);g.fillStyle=r;g.fillRect(0,0,n,n)
  // Woven, a little
  g.globalAlpha=.05;g.strokeStyle='#fff';g.lineWidth=2;for(let i=0;i<n;i+=9){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.moveTo(0,i);g.lineTo(n,i);g.stroke()}g.globalAlpha=1

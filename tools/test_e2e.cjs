@@ -5874,6 +5874,32 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
  }
 })
 
+test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; tiles are let go with two taps, hints point one out, and End gives the results',async({context,page})=>{
+ const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
+ await town.getByRole('button',{name:/KONO Mahjong/}).last().click()
+ const game=await startGame(page,'🀄 KONO Mahjong');await game.getByRole('region',{name:'Your tiles'}).waitFor()
+ assert.equal(await game.getByRole('list',{name:'Robots'}).locator('>li').count(),3)
+ const readable=async()=>{await faded(page);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
+ let let_=0,took=0
+ for(let i=0;i<40&&let_<4;i++){
+  await page.waitForFunction(()=>{const t=document.querySelector('.card-table.is-mahjong');return !t||t.dataset.phase==='done'||t.dataset.asked!==undefined||t.dataset.turn==='0'&&t.dataset.phase==='let'},null,{timeout:60000})
+  if(await game.getByRole('button',{name:'See the results'}).count())break
+  const claim=game.locator('.mah-claim .is-go')
+  if(await claim.count()){await claim.first().click();took++;continue}
+  if(!let_)await readable()
+  const tiles=game.locator('.mah-hand button'),n=await tiles.count(),hint=game.locator('.mah-hand .is-hint');assert.equal(await hint.count(),1,'a hint is shown');assert.equal(n%3,2)
+  await hint.click();assert.equal(await hint.getAttribute('aria-pressed'),'true');assert.equal(await tiles.count(),n,'one tap only picks it up');await hint.click();let_++
+  await page.waitForFunction(was=>document.querySelectorAll('.mah-hand button').length<was||document.querySelector('.mah-end'),n)
+ }
+ assert.ok(let_>0||took>0)
+ if(!await game.getByRole('button',{name:'See the results'}).count()){const hints=game.getByRole('button',{name:'💡 Hints'});await hints.click();assert.equal(await hints.getAttribute('aria-pressed'),'false')}
+ await game.getByRole('button',{name:'■ End'}).click();assert.equal(await game.getByRole('list',{name:'Final scores'}).locator('li').count(),4)
+})
+
 test('Round 57: KONO blast clears a full row (the squares empty and the score jumps)',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
  await page.clock.install({time:new Date('2026-10-15T15:00:00')})

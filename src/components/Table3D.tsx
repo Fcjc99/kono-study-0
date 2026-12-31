@@ -6,7 +6,7 @@ const ALL=[1,2,3,4]
 /** The 3D table (world3d/cardTable) for KONO Seven and KONO Last Card, with each robot's label kept over its head.
  * Everything it shows is also in the labels, the message line and your own cards, so the picture itself is hidden from
  * screen readers. `onFail`: this device can't show it, and the flat table is used instead. */
-export default function Table3D({game,view,label,onFail,bots=ALL}:{game:'seven'|'last';/** Which robots are here, in their seats */bots?:number[];view:TableView;label:(i:number)=>ReactNode;onFail:()=>void}){
+export default function Table3D({game,view,label,onFail,bots=ALL}:{game:'seven'|'last'|'tiles';/** Which robots are here, in their seats */bots?:number[];view:TableView;label:(i:number)=>ReactNode;onFail:()=>void}){
  const canvas=useRef<HTMLCanvasElement>(null),scene=useRef<CardTable|null>(null),now=useRef({view,onFail}),list=useRef<HTMLUListElement>(null),[up,setUp]=useState(false)
  useEffect(()=>{now.current={view,onFail}})
  useEffect(()=>{
