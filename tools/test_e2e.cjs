@@ -4170,6 +4170,25 @@ test('Bond hearts: KONO’s bond grows with what you do together; at 2 hearts a 
  await page.locator('.build-palette').getByRole('button',{name:'Add Heart cushion'}).click()
  await waitFor(()=>(data().sanctuaryDecor?.[pid]?.placements??[]).some(p=>p.assetId==='gift-cushion'),'the cushion never went on the island')
 })
+test('Focus by the campfire: KONO reads there in 3D, friends come as the session goes on, everyone cheers at the end, the choice is remembered, it passes axe, and without 3D the plain timer still works',async()=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ for(const flat of [false,true]){
+  const {context,page}=await freshPage({viewport:{width:412,height:915}}),cloud=fakeCloud();cloud.users.alice.plan.data.settings.parentMode=false;await signInAs(context,cloud,'alice')
+  if(flat)await page.addInitScript(()=>{const real=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...a){return /webgl/.test(kind)&&this.closest('.fm-scene')?null:real.call(this,kind,...a)}})
+  await page.clock.install({time:new Date('2026-09-15T15:00:00')});await page.clock.resume();await page.goto(BASE);await heading(page,'Today')
+  const open=async()=>{await page.locator('.today-top').getByRole('button',{name:/^Focus on: |Focus anyway/}).first().click()},focus=page.getByRole('dialog',{name:'Focus'}),fire=focus.getByRole('button',{name:'By the campfire'}),line=focus.locator('.fm-kono p')
+  await open();assert.equal(await fire.getAttribute('aria-pressed'),'false');await fire.click()
+  if(flat){await focus.getByText('This device can’t show the campfire.').waitFor({timeout:30000});assert.ok(await fire.isDisabled());await focus.getByRole('button',{name:'Start timer'}).click();await line.filter({hasText:/^KONO’s (reading|studying) with you\./}).waitFor();await context.close();continue}
+  await focus.locator('.fm-scene.is-up').waitFor({state:'attached',timeout:60000})
+  await page.addScriptTag({content:axeSrc});const scan=async()=>assert.deepEqual(await page.evaluate(async()=>(await axe.run('.focus-mode',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(' | '))),[]);await scan()
+  assert.ok(await focus.getByLabel('Minutes').isVisible(),'any length can still be typed');await focus.getByRole('button',{name:'15 min'}).click();await focus.getByRole('button',{name:'Start timer'}).click();await line.filter({hasText:/^KONO’s (reading|studying) with you\./}).waitFor()
+  await page.clock.fastForward(60000);await line.filter({hasText:/^\w+ came to study with you\.$/}).waitFor();await scan()
+  await page.clock.fastForward(7*60000);await line.filter({hasText:'That’s 4 of you by the fire with KONO.'}).waitFor()
+  await focus.getByRole('button',{name:'Fire sounds'}).click();assert.equal(await focus.getByRole('button',{name:'Fire sounds'}).getAttribute('aria-pressed'),'true')
+  await page.clock.fastForward(8*60000);await line.filter({hasText:'You did it! Everyone’s cheering for you.'}).waitFor();await focus.getByText('Session complete.').waitFor()
+  await focus.getByRole('button',{name:'Close focus'}).click();await open();assert.equal(await fire.getAttribute('aria-pressed'),'true','remembered');await context.close()
+ }
+})
 test('Break games: after a focus session KONO offers the arcade’s games for a break; one plays full screen and ends on its results, and the games stop when the five-minute break is over',async({context,page})=>{
  const cloud=fakeCloud()
  cloud.users.alice.plan.data.settings.parentMode=false // a student's focus session (a parent's Today leads with rides)

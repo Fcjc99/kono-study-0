@@ -55,3 +55,36 @@
 .focus-mode .fm-sounds.is-on:not(#x){background:#f0a1bf!important}
 .fm-mixer{margin:12px 0 0;padding:14px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);animation:fm-in .2s ease}
 .fm-mixer>p{margin:0 0 10px;font-size:.85rem;opacity:.85}
+
+/* Where to study, and the campfire (FocusScene): the picture fills the screen, the time stands in the sky above it. */
+.fm-places{display:flex;gap:6px;padding:4px;border-radius:99px;background:rgba(255,255,255,.08)}
+.focus-mode .fm-places button:not(#x){display:flex!important;align-items:center!important;gap:7px!important;min-height:40px!important;padding:0 16px!important;border-radius:99px!important;font-size:.9rem!important;font-weight:700!important}
+.focus-mode .fm-places button[aria-pressed=true]:not(#x){background:#fff!important;color:#2b1430!important}
+.fm-scene{position:fixed;inset:0;z-index:0;background:#22284f;overflow:hidden}
+.fm-scene canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity .7s}
+.fm-scene.is-up canvas{opacity:1}
+.fm-scene::after{content:'';position:absolute;inset:0;background:linear-gradient(#12173ad9 0,#12173a99 26%,#12173a00 46%,#12173a00 64%,#0d1230e6 92%)}
+.fm.has-scene{max-width:none;padding-inline:max(20px,calc(50vw - 280px))}
+.fm.has-scene>:not(.fm-scene){position:relative;z-index:1}
+.fm.has-scene .fm-body{align-content:start;gap:10px;padding-top:4px;text-shadow:0 1px 10px #12173a}
+.fm.has-scene .fm-sub{opacity:.95}
+.fm.has-scene.is-running .fm-sub{display:none}
+.fm.has-scene :is(.fm-eyebrow,.fm-ring small){opacity:.95}
+.fm.has-scene .fm-ring{width:auto;aspect-ratio:auto;margin:0;background:none;gap:6px}
+.fm.has-scene .fm-ring>div{width:auto;aspect-ratio:auto;background:none}
+.fm.has-scene .fm-ring span{font-size:clamp(3.4rem,17vw,5rem);line-height:1.05;font-weight:400}
+.fm.has-scene:not(:has(.fm-lengths)) .fm-ring::after{content:'';width:min(240px,60vw);height:8px;border-radius:8px;background:linear-gradient(90deg,#ffb347 calc(var(--p)*100%),rgba(255,255,255,.28) 0)}
+.fm.has-scene :is(.fm-places,.fm-presets){text-shadow:none}
+.focus-mode .has-scene .fm-presets button:not(#x):not([aria-pressed=true]),.has-scene .fm-places{background:#1a2048c7!important}
+.fm.has-scene .fm-exact{opacity:1;text-shadow:none}
+.focus-mode .has-scene .fm-exact input:not(#x){background:#1a2048c7!important;border-color:rgba(255,255,255,.4)!important}
+.fm.has-scene:has(.fm-lengths) .fm-kono{display:none}
+.fm.has-scene .fm-kono img{display:none}
+.fm.has-scene .fm-status{padding:7px 14px;border-radius:16px;background:#1a2048c7}
+.fm.has-scene .fm-kono p{margin:0;border-radius:16px;background:#1a2048c7;text-align:center;font-size:.92rem}
+.focus-mode .has-scene .fm-actions .fm-second:not(#x){background:#3a3f6be6!important}
+.fm.has-scene .fm-more[open]{padding:12px;border-radius:18px;background:#151a3df2;opacity:1}
+.fm.has-scene .fm-more{opacity:1}
+.focus-mode .fm-actions .fm-second:not(#x){grid-auto-flow:column!important;justify-content:center!important;gap:9px!important}
+/* A phone on its side: the time and the buttons on the left, the fire on the right */
+@media(max-height:560px) and (min-aspect-ratio:13/10){.fm.has-scene{padding-inline:max(20px,env(safe-area-inset-left)) calc(100vw - 380px)}.fm.has-scene .fm-body{gap:6px;padding:2px 0 8px}.fm.has-scene .fm-body h2{font-size:1.15rem}.fm.has-scene .fm-ring span{font-size:3rem}.fm.has-scene .fm-sub{display:none}.fm.has-scene .fm-actions{gap:8px}.focus-mode .has-scene .fm-actions button:not(#x){min-height:48px!important;font-size:.95rem!important}.fm-scene::after{background:linear-gradient(90deg,#12173ae6,#12173aa6 36%,#12173a00 58%)}}

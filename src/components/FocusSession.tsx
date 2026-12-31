@@ -6,6 +6,10 @@ import { lazyPanel } from '../lazyPanel'
 import ModalOverlay from './ModalOverlay'
 import './focus-mode.css'
 import {sound} from '../sound/prefs'
+import {crackle} from '../sound/crackle'
+import {FRIENDS} from '../store/konoFriends'
+import type {LookId} from '../store/konoLooks'
+import FocusScene from './FocusScene'
 
 
 // Break-time games with KONO (opened after a session finishes): loaded only when opened.
@@ -14,6 +18,8 @@ const BreakGames=lazyPanel(()=>import('./BreakGames'))
 type WakeLockSentinelLike = { release: () => Promise<void> }
 type NavigatorWithWakeLock = Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> } }
 
+/** By the campfire a friend comes to join you at each of these shares of the session. */
+const COME=[.03,.25,.5,.75]
 /** `label` is for studying with no assignment behind it ("Study for Cell biology test"); taskId is then ''. */
 export type FocusRequest={taskId:string;estimatedMinutes?:number;requestId:number;label?:string}
 /** Focus: a full-screen timer over the page, with KONO studying beside you. The assignment (or what you're
@@ -21,13 +27,16 @@ export type FocusRequest={taskId:string;estimatedMinutes?:number;requestId:numbe
  * assignment off (only ever when you say so). Closing it (✕ or Escape) ends the session. Options: lock this
  * device to the timer (full screen, the screen kept awake) and a quick study note. When a session runs to the
  * end, KONO brings a find (onSessionComplete) and a break game is offered. */
-export default function FocusSession({tasks,notes,onComplete,onSaveNote,onClose,subjectName=()=>'',draftKey='kono-focus-draft',focusRequest,onFocusActiveChange,onSessionComplete}:{draftKey?:string;tasks:Task[];notes:Note[];onComplete:(id:string)=>void;onSaveNote:(body:string)=>void|Promise<boolean>;onClose:()=>void;subjectName?:(id:string)=>string;focusRequest?:FocusRequest|null;onFocusActiveChange?:(active:boolean)=>void;onSessionComplete?:(minutes:number)=>void}){
+export default function FocusSession({tasks,notes,onComplete,onSaveNote,onClose,subjectName=()=>'',draftKey='kono-focus-draft',focusRequest,onFocusActiveChange,onSessionComplete,look=null,outfit=null}:{/** KONO's color and what it wears, for the campfire */look?:LookId|null;outfit?:string|null;draftKey?:string;tasks:Task[];notes:Note[];onComplete:(id:string)=>void;onSaveNote:(body:string)=>void|Promise<boolean>;onClose:()=>void;subjectName?:(id:string)=>string;focusRequest?:FocusRequest|null;onFocusActiveChange?:(active:boolean)=>void;onSessionComplete?:(minutes:number)=>void}){
  const [taskId,setTaskId]=useState(''),[studyLabel,setStudyLabel]=useState(''),[draft,setDraft]=useDraftState(draftKey,'')
  const [duration,setDuration]=useDraftState(draftKey+':duration',25*60)
  const [remaining,setRemaining]=useState(duration),[until,setUntil]=useState<number|null>(null),[now,setNow]=useState(0)
  const [lockPreferred,setLockPreferred]=useDraftState(draftKey+':lock',false)
  const [locked,setLocked]=useState(false),[interruptions,setInterruptions]=useState(0)
  const [breakGames,setBreakGames]=useState<number|null>(null)
+ // Where to study: a plain dark screen, or by the campfire with KONO in 3D. Remembered on this device.
+ const [place,setPlace]=useDraftState<'plain'|'fire'>(draftKey+':place','plain'),[noFire,setNoFire]=useState(false),[crackling,setCrackling]=useState(false),fire=place==='fire'&&!noFire
+ useEffect(()=>fire&&crackling?crackle():undefined,[crackling,fire])
  const wakeLockRef=useRef<WakeLockSentinelLike|null>(null)
  const rootRef=useRef<HTMLDivElement>(null)
  // A request (Up next's ▶ Focus, a time-block reminder) hands a specific task off here. Adjusted directly
@@ -84,9 +93,13 @@ export default function FocusSession({tasks,notes,onComplete,onSaveNote,onClose,
  const idle=until===null,running=until!==null&&!finished
  const subject=task?.subjectId?subjectName(task.subjectId):''
  const presets=[15,25,45,60]
- const bubble=finished?'All done! Stretch, have some water. 🍵':running?(task?'KONO’s reading with you. 📖':'KONO’s studying with you. 📖'):'Ready when you are.'
+ // Who comes to sit by the fire, a different few each day
+ const [friends]=useState(()=>{const d=new Date(),n=d.getDate()+d.getMonth()*31;return COME.map((_,i)=>FRIENDS[(n*3+i)%FRIENDS.length])})
+ const company=finished?COME.length:running||progress>0?COME.filter(c=>progress>=c).length:0,newest=friends[company-1]?.name.split(' ')[0]
+ const bubble=fire&&finished?'You did it! Everyone’s cheering for you.':fire&&running&&newest?(company===1?newest+' came to study with you.':newest+' came too. That’s '+(company+1)+' of you by the fire with KONO.'):finished?'All done! Stretch, have some water. 🍵':running?(task?'KONO’s reading with you. 📖':'KONO’s studying with you. 📖'):'Ready when you are.'
  return <ModalOverlay label="Focus" onClose={onClose} className="focus-mode">
-  <div className={'fm'+(running?' is-running':'')+(finished?' is-finished':'')} ref={rootRef}>
+  <div className={'fm'+(fire?' has-scene':'')+(running?' is-running':'')+(finished?' is-finished':'')} ref={rootRef}>
+  {fire&&<FocusScene doing={finished?'done':running?'studying':'ready'} company={company} friends={friends.map(f=>f.id)} look={look} outfit={outfit} onFail={()=>setNoFire(true)}/>}
   {locked?<div className="fm-lock">
    <span className="fm-eyebrow">Focus lock</span>
    <h2>{focusTitle}</h2>
@@ -94,7 +107,7 @@ export default function FocusSession({tasks,notes,onComplete,onSaveNote,onClose,
    {interruptions>0&&<p>You left this tab {interruptions} time{interruptions===1?'':'s'} during this session.</p>}
    <button type="button" className="fm-main" onClick={pause}>Pause &amp; exit focus lock</button>
   </div>:<>
-  <div className="fm-top"><button type="button" className="fm-close" aria-label="Close focus" onClick={onClose}>✕</button><span className="fm-eyebrow">Focus{subject?' · '+subject:''}</span></div>
+  <div className="fm-top"><button type="button" className="fm-close" aria-label="Close focus" onClick={onClose}>✕</button><span className="fm-eyebrow">Focus{subject?' · '+subject:''}</span>{fire&&<button type="button" className={'fm-sounds'+(crackling?' is-on':'')} aria-pressed={crackling} aria-label="Fire sounds" title="Fire sounds" onClick={()=>setCrackling(c=>!c)}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/>{crackling?<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>:<path d="m16 9.500 5 5m0-5-5 5"/>}</svg></button>}</div>
   <div className="fm-body">
    <h2>{focusTitle}</h2>
    {task&&idle&&open.length>1?<label className="fm-pick"><span>Change</span><select aria-label="Assignment" value={task.id} onChange={e=>{setStudyLabel('');setTaskId(e.target.value)}}>{open.map(t=><option key={t.id} value={t.id}>{t.title||'Untitled'}</option>)}</select></label>
@@ -106,6 +119,8 @@ export default function FocusSession({tasks,notes,onComplete,onSaveNote,onClose,
    {idle&&<div className="fm-lengths">
     <div className="fm-presets" role="group" aria-label="Quick lengths">{presets.map(m=><button type="button" key={m} aria-pressed={remaining===m*60} onClick={()=>setCustomDuration(m,0)}>{m} min</button>)}</div>
     <div className="fm-exact" role="group" aria-label="Session length"><input aria-label="Minutes" type="number" inputMode="numeric" min={0} max={180} value={Math.floor(remaining/60)} onChange={e=>setCustomDuration(Number(e.target.value)||0,remaining%60)}/><span aria-hidden="true">:</span><input aria-label="Seconds" type="number" inputMode="numeric" min={0} max={59} value={String(remaining%60).padStart(2,'0')} onChange={e=>setCustomDuration(Math.floor(remaining/60),Number(e.target.value)||0)}/></div>
+    <div className="fm-places" role="group" aria-label="Where to study"><button type="button" aria-pressed={!fire} onClick={()=>setPlace('plain')}>Plain</button><button type="button" aria-pressed={fire} disabled={noFire} onClick={()=>setPlace('fire')}><svg width="17" height="20" viewBox="0 0 17 20" aria-hidden="true"><path d="M8.500 0c1 4 6.500 6 6.500 12a6.500 6.500 0 0 1-13 0c0-3 1.500-4.500 2.500-6 .5 1.500 1.500 2 2 2C7 5.500 7 2.500 8.500 0z" fill="#ff8a2b"/><path d="M8.500 9c.5 2 3 3 3 5.500a3 3 0 0 1-6 0C5.500 12 8 11.500 8.500 9z" fill="#ffdf70"/></svg>By the campfire</button></div>
+    {noFire&&<p className="fm-sub">This device can’t show the campfire. KONO will read with you here.</p>}
    </div>}
    <div className="fm-kono"><img src={running?'/garden/kono/read.webp':finished?'/garden/kono/excited.webp':'/garden/kono/happy.webp'} alt="" width={64} height={64}/><p>{bubble}</p></div>
    {finished&&<p className="fm-status" role="status">Session complete. Take a short break.</p>}
