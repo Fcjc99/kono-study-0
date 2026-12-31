@@ -143,3 +143,4 @@ html[data-theme=coral]:not(#a):not(#b):not(#c):not(#d) .workbench :is(.kono-toda
 html[data-theme=coral]:not(#a):not(#b):not(#c):not(#d) .workbench .up-next.is-late .up-next-tag:not(#e):not(#f){background:#dbe6fb!important;color:#24406f!important}
 html[data-theme=coral]:not(#a):not(#b):not(#c):not(#d) .workbench :is(.up-next-links,.up-next) .link-button{font-weight:750}
 html[data-theme=coral]:not(#a):not(#b):not(#c):not(#d) .workbench .month-grid:not(#e):not(#f):not(#g):not(#h) :is(.month-day,.month-pills){background:none!important}
+html[data-theme=coral]:not(#a):not(#b):not(#c):not(#d) .workbench .today-trail{border:2.5px solid var(--out);box-shadow:0 5px 0 var(--drop)}

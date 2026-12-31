@@ -1,4 +1,5 @@
 import {useState,type FormEvent,type KeyboardEvent} from 'react'
+import {konoSheet} from '../store/konoLooks'
 import {parseQuickAdd,type QuickAddGuess} from '../store/quickAdd'
 import {classTime} from '../store/classSchedule'
 import {repeatLabel} from '../store/familyTodos'
@@ -44,7 +45,7 @@ export default function QuickAddBox({clashIn,subjects,people=[],today,initialTex
   :[g.subjectName,niceDate(g.due)+(g.dateFound?'':' (no date found, so tomorrow)'),g.time?classTime(g.time):''].filter(Boolean).join(' · ')
  const hint=people.length?'Try “soccer every Tue and Thu 4pm for Emma”, “dentist fri 3pm” or “clean house every sat”. Several at once: one per line.'.replace('Emma',people[0].name):'Try “math test thursday”, “essay due the 12th” or “math hw every fri”. Several at once: one per line.'
  return <form className="quick-add-box" onSubmit={submit}>
-  <label>Type it<textarea rows={many||text.includes('\n')?Math.min(6,Math.max(2,lines.length+1)):1} value={text} onChange={e=>setText(e.target.value)} onKeyDown={keys} autoFocus={!!initialText||!!link} placeholder="bio worksheet due fri" autoComplete="off" enterKeyHint="done" aria-describedby="quick-add-preview"/></label>
+  <label>Type it<span className="qa-kono" data-mood={many||guess?.dateFound?'got':text.trim()?'reading':'hello'} aria-hidden="true"><i style={konoSheet()}/></span><textarea rows={many||text.includes('\n')?Math.min(6,Math.max(2,lines.length+1)):1} value={text} onChange={e=>setText(e.target.value)} onKeyDown={keys} autoFocus={!!initialText||!!link} placeholder="bio worksheet due fri" autoComplete="off" enterKeyHint="done" aria-describedby="quick-add-preview"/></label>
   {many?<div id="quick-add-preview" className="quick-add-preview quick-add-many" aria-live="polite"><strong>{list.length} things to add</strong><ul>{list.map((g,i)=><li key={i}><strong>{kindOf(g)}: {g.title}</strong><span>{detail(g)}</span></li>)}</ul>{lines.length>20&&<small>Only the first 20 lines are added.</small>}</div>
   :<p id="quick-add-preview" className="quick-add-preview" aria-live="polite">{guess?<><strong>{kindOf(guess)}: {guess.title}</strong><span>{detail(guess)}</span>{link&&<span>🔗 {link.replace(/^https?:\/\//,'').slice(0,60)}</span>}</>:<span className="wb-muted">{hint}</span>}</p>}
   {(()=>{const all=many?list.flatMap(g=>g.event&&clashes?clashes(g):[]):guess?.event&&clashes?clashes(guess):[];return all.length?<div className="clash-warning" role="status"><strong>⚠️ Heads up</strong><ul>{all.slice(0,2).map(c=><li key={c.date+c.text}>{c.text}</li>)}</ul></div>:null})()}

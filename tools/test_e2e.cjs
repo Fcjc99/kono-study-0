@@ -4223,6 +4223,27 @@ test('The island look: the usual palette dresses the Planner and the day’s tas
   assert.deepEqual(errors,[]);await context.close()
  }
 })
+test('Each task is a little game: a stepping stone each on Today’s trail, KONO hops on as one is finished and the last lights the lighthouse; its plant blooms, and the Add box’s KONO reads along',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data;d.settings.parentMode=false;d.settings.theme='coral'
+ const pid=d.activeProfileId,T=(id,title,extra={})=>({id,profileId:pid,kidId:'',title,subjectId:'',due:'2026-05-05',priority:'medium',done:false,pinned:false,notes:'',estimatedMinutes:25,source:'manual',confidence:1,needsReview:false,subtasks:[],...extra})
+ d.tasks=[T('one','Spelling list'),T('two','Map quiz sheet',{subtasks:[{id:'a',title:'Color it',done:true},{id:'b',title:'Label it',done:false}]})]
+ await page.clock.setFixedTime(new Date('2026-05-05T15:00:00'));await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today');await go(page,'Today')
+ const trail=page.getByRole('region',{name:'Today’s trail'});await trail.waitFor()
+ assert.equal(await trail.locator('.trail-stone').count(),3,'the shore and a stone each')
+ await trail.getByRole('img',{name:'0 of 2 stepping stones crossed'}).waitFor()
+ const row=page.locator('.cozy-task-row[data-entry-id=two]');assert.equal(await row.getAttribute('data-grow'),'2','half its steps done: a bud')
+ await row.getByRole('button',{name:'Complete Map quiz sheet'}).click()
+ await trail.getByRole('img',{name:'1 of 2 stepping stones crossed'}).waitFor();await trail.getByText('1 more hop to the lighthouse').waitFor()
+ await page.locator('.up-next-done').first().click()
+ await trail.getByText('You made it! The lighthouse is lit.').waitFor();assert.equal(await page.locator('.today-trail.is-lit').count(),1)
+ await page.waitForFunction(()=>!document.querySelector('.alive-wash'),null,{timeout:5000})
+ await page.keyboard.press('Escape');await go(page,'Planner')
+ await page.getByRole('button',{name:/Tell KONO what to add/}).waitFor()
+ assert.equal(await page.locator('.cozy-task-row[data-entry-id=two]').first().getAttribute('data-grow'),'3','in bloom')
+ await page.getByRole('button',{name:'＋ Add',exact:true}).first().click()
+ const box=page.getByLabel('Type it');await box.fill('hmm');assert.equal(await page.locator('.qa-kono').getAttribute('data-mood'),'reading')
+ await box.fill('math test friday');await page.locator('.qa-kono[data-mood=got]').waitFor()
+})
 test('Break games: after a focus session KONO offers the arcade’s games for a break; one plays full screen and ends on its results, and the games stop when the five-minute break is over',async({context,page})=>{
  const cloud=fakeCloud()
  cloud.users.alice.plan.data.settings.parentMode=false // a student's focus session (a parent's Today leads with rides)
