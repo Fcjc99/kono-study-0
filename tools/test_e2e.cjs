@@ -115,7 +115,7 @@ const test=(name,fn)=>tests.push({name,fn})
 
 test('a new visitor is asked to sign in with email to start, and can try the demo instead',async({page})=>{
  await page.goto(BASE)
- await page.getByRole('heading',{name:'A little space for steady progress.'}).waitFor()
+ await page.getByRole('heading',{name:'Study a little. Grow an island.'}).waitFor()
  await page.getByLabel('Email address').waitFor()
  await page.getByRole('button',{name:'Email me a link to start'}).waitFor()
  assert.equal(await page.getByRole('button',{name:'Create my study plan'}).count(),0,'a plan can be created without an account')
@@ -4187,6 +4187,18 @@ test('Focus by the campfire: KONO reads there in 3D, friends come as the session
   await focus.getByRole('button',{name:'Fire sounds'}).click();assert.equal(await focus.getByRole('button',{name:'Fire sounds'}).getAttribute('aria-pressed'),'true')
   await page.clock.fastForward(8*60000);await line.filter({hasText:'You did it! Everyone’s cheering for you.'}).waitFor();await focus.getByText('Session complete.').waitFor()
   await focus.getByRole('button',{name:'Close focus'}).click();await open();assert.equal(await fire.getAttribute('aria-pressed'),'true','remembered');await context.close()
+ }
+})
+test('The front page: the isles in 3D behind it, each part comes to life as it’s scrolled to, "Start my island" goes back to the email box, the demo opens at the top of Today, and it passes axe by day and by night',async()=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ for(const [when,dark] of [['2026-05-05T15:00:00',false],['2026-05-05T21:30:00',true]]){
+  const {context,page}=await freshPage({viewport:{width:412,height:915},colorScheme:dark?'dark':'light'});await page.clock.install({time:new Date(when)});await page.clock.resume();await page.goto(BASE)
+  await page.getByRole('heading',{level:1,name:'Study a little. Grow an island.'}).waitFor();await page.locator('.ln-sea.is-up').waitFor({state:'attached',timeout:60000})
+  assert.ok(await page.locator('.landing').evaluate((e,c)=>e.classList.contains(c),dark?'is-night':'is-day'))
+  for(const part of ['Finish your homework, watch it grow','Never study alone','Then go and explore']){const h=page.getByRole('heading',{name:part});await h.scrollIntoViewIfNeeded();await page.locator('.ln-part.is-on',{has:h}).waitFor()}
+  await page.waitForTimeout(1200);await page.addScriptTag({content:axeSrc});assert.deepEqual(await page.evaluate(async()=>(await axe.run('.landing',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.slice(0,3).map(n=>n.target.join(' ')+' '+(n.any[0]?.message??'').slice(0,120)).join(' | '))),[],when)
+  await page.getByRole('button',{name:'Start my island'}).click();await page.waitForFunction(()=>document.activeElement?.type==='email');await page.waitForTimeout(900)
+  await page.getByRole('button',{name:'Try a small demo instead'}).click();await heading(page,'Today');assert.ok(await page.evaluate(()=>scrollY)<5,'Today opens at its top');await page.getByRole('button',{name:'Visit KONO’s island'}).waitFor();await context.close()
  }
 })
 test('Break games: after a focus session KONO offers the arcade’s games for a break; one plays full screen and ends on its results, and the games stop when the five-minute break is over',async({context,page})=>{

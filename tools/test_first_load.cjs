@@ -100,7 +100,8 @@ test('the opening animation is in the page, before #root, and the site\'s securi
  const hash="'sha256-"+require('node:crypto').createHash('sha256').update(inline[0]).digest('base64')+"'"
  const csp=JSON.parse(fs.readFileSync(path.join(ROOT,'vercel.json'),'utf8')).headers.flatMap(h=>h.headers).find(h=>h.key==='Content-Security-Policy').value
  assert.ok(csp.includes(hash),'index.html\'s inline script changed: put '+hash+' in vercel.json\'s script-src (replacing the old hash)')
- for(const m of inline[0].matchAll(/\['(\w+)',\d+,/g))assert.ok(fs.existsSync(path.join(ROOT,'public','garden','kono','anim',m[1]+'.webp')),m[1]+' sheet')
+ // …and the pictures it shows are in the build.
+ for(const m of html.matchAll(/\/landing\/[\w-]+\.webp/g))assert.ok(fs.existsSync(path.join(CLIENT,m[0])),m[0]+' missing from the build (tools/public-allowlist.json)')
 })
 
 test('one game\'s stylesheet never restyles every game\'s screen (a bare .game-screen-body outside break-games.css stretched all the start cards)',()=>{

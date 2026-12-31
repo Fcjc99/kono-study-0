@@ -62,15 +62,18 @@ export default function TodayTop({name,hour,mood,lateCount,coins,coinLabel,showK
  return <div className="today-top">
   {showKono&&Hero&&<Hero today={today} tags={tags} hello={hello+(name?', '+name:'')} line={line} pose={mood.pose} onKono={onKono} coins={coins} coinLabel={coinLabel} onTown={onTown} progress={day}/>}
   {showKono&&!Hero&&<section className="today-kono today-hero" aria-label="KONO">
-   {/* The day itself, big; then KONO and how it's going; then the day in a few numbers. */}
+   {/* The day itself, big, over a sky that follows the hour; KONO on its island says how it's going; then the day in a
+       few numbers, out on the water. */}
+   <i className="th-sky" aria-hidden="true"><i/><i/><i/></i>
    <div className="today-hero-head">
     <p className="today-hero-date"><small>{new Date(today+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}</small><strong>{new Date(today+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'})}</strong></p>
     {day&&day.due>0&&<span className="today-hero-ring" role="img" aria-label={day.done+' of '+day.due+' due today done'} style={{'--p':Math.round(day.done/day.due*100)} as React.CSSProperties}><b>{day.done}<small>/{day.due}</small></b><i>done</i></span>}
    </div>
    <div className="today-hero-kono">
-    <button type="button" className="today-kono-face" aria-label="Visit KONO’s island" onClick={onKono}><img src={mood.pose} alt="" width={56} height={56}/></button>
     <p><b>{hello}{name?', '+name:''}.</b> {line}</p>
+    <button type="button" className={'today-kono-face is-'+mood.id} aria-label="Visit KONO’s island" onClick={onKono}><span><img src="/landing/home-island.webp" alt="" width={410} height={279}/><i/></span></button>
    </div>
+   <i className="th-sea" aria-hidden="true"/>
    <ul className="today-hero-stats" aria-label="Today at a glance">
     {day&&<li className={day.due-day.done?'is-due':''}><b>{Math.max(0,day.due-day.done)}</b> due today</li>}
     {lateCount>0&&<li className="is-late"><b>{lateCount}</b> to catch up</li>}

@@ -83,21 +83,64 @@
 .home-grid.is-today .today-card .today-card-day{font-size:.95rem!important;margin:8px 0 4px!important}
 .home-grid.is-today .today-card .today-card-body{padding-top:4px!important;padding-bottom:4px!important}
 .today-summary .kicon{vertical-align:-3px}
-/* Overhaul: the hero (the day, KONO, the day in numbers) in the accent; Up next a white card under it. */
-:root .workbench .today-hero:not(#x):not(#y):not(#z){display:grid!important;gap:12px;padding:18px 18px 16px!important;border-radius:26px!important;border:0!important;color:#fff;background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,#fff 22%,transparent),transparent 55%),linear-gradient(140deg,color-mix(in srgb,var(--wb-accent) 92%,#fff),color-mix(in srgb,var(--wb-accent) 68%,#1b0f2e))!important;box-shadow:0 18px 40px -22px color-mix(in srgb,var(--wb-accent) 80%,#000)!important}
+/* The hero: a sky that follows the hour (Workspace › data-daylight), KONO on its island, and the sea along the bottom with
+   the day in numbers on it. White on every sky, so each one is deep enough to read on. Themes bring heroes of their own. */
+.today-hero{--sky:#1f6fb8;--low:#4a9bd3;--sea:#17649f;--deep:#114f83;}
+:root .workbench .today-hero:not(#x):not(#y):not(#z){position:relative;isolation:isolate;overflow:hidden;display:grid!important;gap:4px;padding:18px 18px 14px!important;border-radius:28px!important;border:0!important;color:#fff;background:linear-gradient(var(--sky),var(--low) 78%)!important;box-shadow:0 18px 36px -20px color-mix(in srgb,var(--sky) 80%,#000)!important}
+[data-daylight=morning] .today-hero{--sky:#3b6fb5;--low:#c06d78;--sea:#3a6c9f;--deep:#2b5583}
+[data-daylight=evening] .today-hero{--sky:#45408f;--low:#b2587a;--sea:#46508f;--deep:#353f7a}
+:is([data-daylight=night],[data-dark] .workbench) .today-hero{--sky:#141a44;--low:#38478f;--sea:#22397a;--deep:#182a60}
+.today-hero>.th-sky{position:absolute;inset:0;z-index:-2}
+.th-sky>i{position:absolute;width:86px;height:25px;border-radius:25px;background:#fff;opacity:.3;left:0;top:16%;animation:th-drift 34s linear infinite}
+.th-sky>i::before{content:'';position:absolute;left:16px;bottom:5px;width:38px;height:38px;border-radius:50%;background:inherit}
+.th-sky>i+i{top:44%;scale:.7;animation-duration:47s;animation-delay:-19s}
+.th-sky>i:last-child{top:9%;left:62%;width:46px;height:46px;scale:none;opacity:1;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe0,#ffd84f 70%);box-shadow:0 0 34px 12px #ffe98a66;animation:none}.th-sky>i:last-child::before{display:none}
+:root[data-dark] .th-sky>i:last-child,[data-daylight=night] .th-sky>i:last-child{background:#fff6d8;box-shadow:0 0 26px 6px #fff2c055}
+.today-hero>.th-sea{position:absolute;z-index:-1;left:0;right:0;bottom:0;height:62px;background:linear-gradient(var(--sea),var(--deep))}
+.th-sea::before,.th-sea::after{content:'';position:absolute;left:0;width:calc(100% + 80px);height:11px;bottom:calc(100% - 1px);background:radial-gradient(22px 12px at 50% 100%,var(--sea) 97%,#0000) 0 0/40px 11px repeat-x;animation:th-sea 3.4s linear infinite}
+.th-sea::after{bottom:auto;top:22px;opacity:.35;background:radial-gradient(22px 12px at 50% 100%,#fff3 97%,#0000) 0 0/80px 11px repeat-x;animation-duration:7s;animation-direction:reverse}
 .today-hero-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .today-hero-date{margin:0;display:grid;line-height:1.05}
-.today-hero-date small{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
-.today-hero-date strong{font-size:clamp(1.7rem,6vw,2.2rem);font-weight:850;letter-spacing:-.02em}
-.today-hero-ring{--p:0;flex:none;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;align-content:center;background:radial-gradient(closest-side,color-mix(in srgb,var(--wb-accent) 75%,#1b0f2e) 76%,transparent 78%),conic-gradient(#fff calc(var(--p)*1%),rgb(255 255 255/.22) 0)}
-.today-hero-ring b{font-size:1.15rem;font-weight:850;line-height:1}.today-hero-ring b small{font-size:.7rem;opacity:.8}.today-hero-ring i{font-style:normal;font-size:.6rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
-.today-hero-kono{display:flex;align-items:center;gap:12px}
-.workbench .today-hero .today-kono-face:not(#x){flex:none;width:58px!important;height:58px!important;border-radius:50%!important;background:#fff!important;border:0!important;padding:3px!important;box-shadow:0 6px 16px -8px rgb(0 0 0/.45)!important}
-.today-hero-kono p{margin:0;font-size:.95rem;line-height:1.35}
-.today-hero-stats{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
-.today-hero-stats>li{padding:5px 11px;border-radius:99px;background:rgb(255 255 255/.16);border:1px solid rgb(255 255 255/.24);font-size:.82rem;font-weight:600}
-.today-hero-stats>li.is-late{background:rgb(255 210 180/.28)}.today-hero-stats>li.is-coins{padding:0;border:0;background:none;margin-left:auto}
+.today-hero-date small{font-size:.76rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.today-hero-date strong{font-size:clamp(2rem,7.6vw,2.7rem);font-weight:900;letter-spacing:-.02em}
+.today-hero-ring{--p:0;flex:none;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;align-content:center;background:radial-gradient(closest-side,var(--deep) 76%,transparent 78%),conic-gradient(#ffd257 calc(var(--p)*1%),rgb(255 255 255/.3) 0)}
+.today-hero-ring b{font-size:1.15rem;font-weight:850;line-height:1}.today-hero-ring b small{font-size:.7rem}.today-hero-ring i{font-style:normal;font-size:.6rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.today-hero-kono{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,50%);align-items:center;margin:-6px -14px 0 0}
+.today-hero-kono>p{position:relative;margin:0;padding:11px 14px;border-radius:18px 20px 17px 21px;background:#fffaf0;font-size:.95rem;line-height:1.35}
+.today-hero-kono>p::after{content:'';position:absolute;left:calc(100% - 2px);top:46%;border:9px solid #0000;border-left:13px solid #fffaf0;border-right:0}
+.today-hero-kono>p,.today-hero-kono>p b{color:#4a2f27}
+.workbench .today-hero .today-kono-face:not(#x){position:relative;display:block!important;width:100%!important;height:auto!important;aspect-ratio:820/600;padding:0!important;border:0!important;border-radius:24px!important;background:none!important;box-shadow:none!important}
+.today-kono-face>span{position:absolute;inset:0;animation:th-float 4s ease-in-out infinite}
+.workbench .today-kono-face span>img{position:absolute;left:0;top:6%;width:100%;height:auto;image-rendering:auto}
+:is([data-daylight=night],[data-dark] .workbench) .today-kono-face span>img{filter:brightness(.8) saturate(.95)}
+.today-kono-face span>i{position:absolute;left:22%;top:21%;width:48%;aspect-ratio:1;background:url(/landing/kono.webp) 0 0/800% 100% no-repeat;transform-origin:50% 92%;animation:th-breathe 2s ease-in-out infinite}
+.today-kono-face:is(.is-busy,.is-worried) i{background-position:100% 0}.today-kono-face.is-calm i{background-position:71.429% 0}.today-kono-face.is-sleepy i{background-position:85.714% 0;animation-duration:3.6s}
+.today-kono-face.is-happy i{animation:th-wave 3s steps(1) infinite}.today-kono-face.is-celebrate i{background-position:28.571% 0;animation:th-jump .7s cubic-bezier(.3,0,.6,1) infinite}
+.today-kono-face:hover i,.today-kono-face:active i{background-position:28.571% 0;animation:th-jump .6s cubic-bezier(.3,0,.6,1) infinite}
+.today-hero-stats{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0;list-style:none}
+.today-hero-stats>li{padding:5px 11px;border-radius:99px;background:rgb(0 0 0/.24);border:1px solid rgb(255 255 255/.3);font-size:.82rem;font-weight:650}
+.today-hero-stats>li.is-coins{padding:0;border:0;background:none;margin-left:auto}
 .workbench .today-hero .today-coins:not(#x){min-height:30px!important;padding:0 12px!important;border-radius:99px!important;background:#fff!important;color:#6b4a00!important;border:0!important;font-weight:800}
+@media(min-width:700px){.today-hero-kono{grid-template-columns:minmax(0,1fr) minmax(0,min(46%,300px))}.today-hero-kono>p{font-size:1.05rem;padding:15px 18px;justify-self:end}}
+@keyframes th-drift{from{transform:translateX(-120px)}to{transform:translateX(1000px)}}
+@keyframes th-sea{to{transform:translateX(-80px)}}
+@keyframes th-float{50%{transform:translateY(-5px)}}
+@keyframes th-breathe{50%{transform:scale(1.03,.96)}}
+@keyframes th-wave{0%,38%,100%{background-position:0 0}34%{background-position:14.286% 0}50%,62%,74%{background-position:42.857% 0}56%,68%,80%{background-position:57.143% 0}86%{background-position:0 0}}
+@keyframes th-jump{0%,100%{transform:scale(1.1,.88)}50%{transform:translateY(-26%)}}
+/* Right after the opening screen (index.html › data-enter) the page bounces in, a piece at a time */
+@keyframes in-pop{from{opacity:0;transform:translateY(46px) scale(.93)}}
+@keyframes in-up{from{transform:translateY(120%)}}
+@media(prefers-reduced-motion:no-preference){
+ [data-enter] :is(.topbar,.today-top>*,.today-col>*,.home-widgets>*:not(.today-col)){animation:in-pop .7s cubic-bezier(.2,1.35,.4,1) .3s backwards}
+ [data-enter] .today-top>:nth-child(2){animation-delay:.42s}[data-enter] .today-top>:nth-child(n+3),[data-enter] .today-col>:nth-child(2){animation-delay:.52s}[data-enter] .today-col>:nth-child(n+3){animation-delay:.62s}
+ [data-enter] .today-col+.today-col>*{animation-delay:.56s}
+ [data-enter] .mobile-nav.is-tabbar{animation:in-up .6s cubic-bezier(.2,1.3,.4,1) .45s backwards}
+ [data-enter] .today-hero-kono>p{animation:in-pop .55s cubic-bezier(.2,1.5,.4,1) .95s backwards}
+ [data-enter] .today-hero .today-kono-face{animation:in-pop .8s cubic-bezier(.2,1.5,.4,1) .6s backwards}
+}
+@media(prefers-reduced-motion:reduce){.today-hero *,.today-hero *::before,.today-hero *::after{animation:none!important}}
+html[data-motion=reduced] .today-hero :is(*,*::before,*::after){animation:none!important}
 .workbench .up-next:not(.is-clear):not(#x){background:var(--wb-surface)!important;color:var(--wb-ink)!important;border:1px solid var(--wb-line)!important;box-shadow:inset 5px 0 0 var(--wb-accent),0 10px 30px -20px rgb(60 30 45/.4)!important}
 .workbench .up-next.is-late:not(#x){box-shadow:inset 5px 0 0 #7d9bd8,0 10px 30px -20px rgb(60 30 45/.4)!important}
 .workbench .up-next:not(.is-clear) .up-next-tag:not(#x){background:color-mix(in srgb,var(--wb-accent) 12%,transparent)!important;color:color-mix(in srgb,var(--wb-accent) 70%,var(--wb-ink))!important}
@@ -105,7 +148,7 @@
 .workbench .up-next:not(.is-clear) .up-next-focus:not(#x){background:var(--wb-accent)!important;color:#fff!important}
 .workbench .up-next:not(.is-clear) .up-next-done:not(#x){background:transparent!important;color:var(--wb-ink)!important;border:1px solid var(--wb-line)!important}
 .workbench .up-next .up-next-links button:not(#x):not(#y){border:0!important;text-decoration:underline;color:var(--wb-muted)!important}
-:root .workbench .today-hero:not(#x) :is(p,strong,small,b,i,li):not(.today-coins *):not(#y){color:#fff!important}
+:root .workbench .today-hero:not(#x) :is(p,strong,small,b,i,li):not(.today-coins *,.today-hero-kono *):not(#y){color:#fff!important}
 /* Contrast (axe, WCAG AA): the late card's heading and its quiet links. */
 .workbench .up-next.is-late .up-next-tag:not(#x):not(#y) span{color:#24406f!important}
 :root:not([data-dark]) .workbench .up-next .up-next-links button:not(#x):not(#y):not(#z){color:#5f5158!important;opacity:1!important}
