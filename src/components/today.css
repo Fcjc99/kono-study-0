@@ -91,7 +91,7 @@
 [data-daylight=evening] .today-hero{--sky:#45408f;--low:#b2587a;--sea:#46508f;--deep:#353f7a}
 :is([data-daylight=night],[data-dark] .workbench) .today-hero{--sky:#141a44;--low:#38478f;--sea:#22397a;--deep:#182a60}
 .today-hero>.th-sky{position:absolute;inset:0;z-index:-2}
-.th-sky>i{position:absolute;width:86px;height:25px;border-radius:25px;background:#fff;opacity:.3;left:0;top:16%;animation:th-drift 34s linear infinite}
+.th-sky>i{position:absolute;width:86px;height:25px;border-radius:25px;background:#fff;opacity:.3;left:0;top:16%;animation:th-drift 34s -13s linear infinite}
 .th-sky>i::before{content:'';position:absolute;left:16px;bottom:5px;width:38px;height:38px;border-radius:50%;background:inherit}
 .th-sky>i+i{top:44%;scale:.7;animation-duration:47s;animation-delay:-19s}
 .th-sky>i:last-child{top:9%;left:62%;width:46px;height:46px;scale:none;opacity:1;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe0,#ffd84f 70%);box-shadow:0 0 34px 12px #ffe98a66;animation:none}.th-sky>i:last-child::before{display:none}

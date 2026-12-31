@@ -2444,7 +2444,7 @@ test('Dark mode: follows a phone set to dark by default; Light and Dark in Look 
   const page=dark.page,isDark=()=>page.evaluate(()=>document.documentElement.dataset.dark==='true')
   await createPlan(page)
   assert.equal(await isDark(),true,'a phone in dark mode gets KONO in dark')
-  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.workbench')).backgroundColor),'rgb(22, 19, 26)')
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.workbench')).backgroundColor),'rgb(20, 26, 60)','the island look’s night sky')
   await go(page,'Settings');await settingsTab(page,'Look & feel')
   const choice=page.getByRole('group',{name:'Dark mode'})
   await choice.getByRole('button',{name:'☀️ Light'}).click()
@@ -4209,6 +4209,19 @@ test('KONO’s own color: the KONO on Today wears it, and so does the one on the
  assert.equal(await page.evaluate(()=>fetch('/landing/kono/sakura.webp').then(r=>r.ok&&r.headers.get('content-type'))),'image/webp')
  // Held open, to look at it: the app would close it.
  await page.route(/assets\/index-.*\.js/,r=>r.abort());await page.reload();assert.match(await page.locator('.ks-kono i').evaluate(e=>getComputedStyle(e).backgroundImage),/kono\/sakura\.webp/)
+})
+test('The island look: the usual palette dresses the Planner and the day’s tasks like the island, light and dark; a theme with a world of its own keeps it',async({context:first})=>{
+ for(const [theme,darkMode] of [['coral','light'],['coral','dark'],['mint','light']]){
+  const context=await first.browser().newContext({viewport:{width:412,height:915}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message))
+  const cloud=fakeCloud(),s=cloud.users.alice.plan.data.settings;s.parentMode=false;s.theme=theme;s.darkMode=darkMode
+  await signInAs(context,cloud,'alice');await page.goto(BASE);await go(page,'Planner')
+  const on=page.locator('.calendar-views button[aria-pressed=true],.calendar-views button[aria-current=page]').first();await on.waitFor()
+  const look=()=>on.evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(document.querySelector('.wb-header'),'::before').backgroundImage.includes('boat.webp')])
+  if(theme==='coral')await waitFor(async()=>{const [bg,boat]=await look();return bg==='rgb(255, 203, 87)'&&boat},'the island look never arrived')
+  else assert.equal((await look())[1],false,'its own look, not the island’s')
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing runs off the side')
+  assert.deepEqual(errors,[]);await context.close()
+ }
 })
 test('Break games: after a focus session KONO offers the arcade’s games for a break; one plays full screen and ends on its results, and the games stop when the five-minute break is over',async({context,page})=>{
  const cloud=fakeCloud()

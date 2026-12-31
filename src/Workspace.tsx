@@ -282,7 +282,7 @@ export default function WorkspaceApp(){
   delete root.dataset.team},[store.data.settings])
  // Dark mode (dark-mode.css): always, never, or following the phone's own setting.
  const phoneDark=usePrefersDark(),darkMode=store.data.settings.darkMode??'phone',dark=darkMode==='dark'||(darkMode==='phone'&&phoneDark)
- useEffect(()=>{const root=document.documentElement;if(dark)root.dataset.dark='true';else delete root.dataset.dark;for(const m of document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]'))m.content=dark?'#16131a':'#f8f5f3';if(isNativeApp())nativeStatusBar(dark);if(store.ready)rememberSplashDark(darkMode)},[dark,darkMode,store.ready])
+ useEffect(()=>{const root=document.documentElement;if(dark)root.dataset.dark='true';else delete root.dataset.dark;for(const m of document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]'))m.content=(skinOf(cozyPalette(store.data.settings.theme))?['#f8f5f3','#16131a']:['#fff6dc','#141a3c'])[+dark];if(isNativeApp())nativeStatusBar(dark);if(store.ready)rememberSplashDark(darkMode)},[dark,darkMode,store.ready,store.data.settings.theme])
  useEffect(()=>{delete document.documentElement.dataset.premium},[])
  if(!store.ready)return <main className="startup-card"><h1>KONO</h1><p role="status">Opening your study plan…</p><section className="kono-skel" aria-hidden="true"><i/><i/><i/><i/></section><StartupWait/></main>
  // AccountPanel (rendered inside Onboarding) shows its own SaveStatus in context -- a second
@@ -333,7 +333,9 @@ function Workspace({store}:{store:Store}){
   // …and until nothing on the page still says Loading (a panel's code arriving, the island's poster), so it
   // doesn't fade onto boxes that then fill in and push the page around. Never more than 4 s more.
   const settled=()=>new Promise<void>(done=>{const t0=performance.now();const check=()=>{if(gone)return;if(!document.querySelector('#root .lazy-panel-loading, #root [aria-busy="true"]')||performance.now()-t0>4000){done();return}window.setTimeout(check,80)};check()})
-  void ready.then(settled).then(()=>{if(!gone)requestAnimationFrame(()=>requestAnimationFrame(splashDone))})
+  // …and the usual palette's island look (themes/island.css), so the page isn't drawn twice.
+  const dressed=skinOf(cozyPalette(data.settings.theme))?undefined:Promise.race([import('./themes/island.css').catch(()=>undefined),new Promise(r=>window.setTimeout(r,2500))])
+  void Promise.all([ready,dressed]).then(settled).then(()=>{if(!gone)requestAnimationFrame(()=>requestAnimationFrame(splashDone))})
   return()=>{gone=true;splashDone()}},[]) // eslint-disable-line react-hooks/exhaustive-deps -- once, on opening
  const [page,setPage]=useState<Page>(pageFromURL),[more,setMore]=useState(false),[search,setSearch]=useState(false),[adding,setAdding]=useState(()=>!!readIncoming()||urlFlag('new')),[incoming]=useState(readIncoming),[pasting,setPasting]=useState(false),[pasted,setPasted]=useState(''),[scanningPlan,setScanningPlan]=useState(false),[editor,setEditor]=useState<Edit|null>(null),[message,setMessage]=useState('')
  const dismissMessage=useCallback(()=>setMessage(''),[setMessage])
@@ -450,7 +452,7 @@ function Workspace({store}:{store:Store}){
  // A palette with a world of its own (Sakura): its stylesheet and fonts load only once it's chosen.
  const paletteNow=cozyPalette(data.settings.theme)
  const skin=skinOf(paletteNow),[iconSetReady,setIconSetReady]=useState<string>('')
- useEffect(()=>{if(!skin)return;const files=SKIN_FILES[skin];void files.css().catch(()=>undefined);void files.icons().then(m=>{iconSets[skin]=m.default;setIconSetReady(skin)}).catch(()=>undefined)},[skin])
+ useEffect(()=>{if(!skin){void import('./themes/island.css').catch(()=>undefined);return}const files=SKIN_FILES[skin];void files.css().catch(()=>undefined);void files.icons().then(m=>{iconSets[skin]=m.default;setIconSetReady(skin)}).catch(()=>undefined)},[skin])
  const [familyBar]=useLocalSetting('kono-tabbar-family','on'),familyOnBar=familyBar!=='off'
  // Saving up for something in KONO Town (this device): progress shows in KONO's notes until it's bought.
  const [goalRaw,setGoalRaw]=useLocalSetting('kono-saving:'+profile.id,'')
