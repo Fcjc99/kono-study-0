@@ -19,5 +19,7 @@ export default function GameCover({game}:{game:string}){
   :game==='bloom'?<span className="gc-bloom">{['🍉','🥥','🍑','🍋','🍓','🍒'].map((e,i)=><i key={i} className={'is-'+i}>{e}</i>)}<b className="gc-bloom-drop">🫐</b></span>
   :game==='flap'?<span className="gc-flap"><i className="gc-pipe is-top"/><i className="gc-pipe is-bottom"/><img src="/garden/kono/happy.webp" alt="" loading="lazy"/></span>
   :game==='paper'?<span className="gc-paper"><i className="is-blue"/><i className="is-red"/><b className="gc-trail"/></span>
+  :game==='seven'?<span className="gc-cards">{['3','🐚','12','7'].map((x,i)=><i key={x} style={{'--i':i} as React.CSSProperties}>{x}</i>)}</span>
+  :game==='last'?<span className="gc-cards">{['#e8604f','#f6bd35','#5fae4c','#4a97dd'].map((c,i)=><i key={c} style={{'--i':i,'--c':c} as React.CSSProperties}>{['5','+2','8','1'][i]}</i>)}</span>
   :null}</span>
 }

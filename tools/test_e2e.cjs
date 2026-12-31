@@ -5805,6 +5805,51 @@ test('New arcade games: KONO Stack (a floor set down as it lines up builds the t
  await bloom.getByText(/You grew up to/).waitFor()
 })
 
+test('Card games: KONO Seven and KONO Last Card, each against four easy robots who take their turns by themselves; turn, stop, play, pick up, and End gives the results',async({context,page})=>{
+ const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click()
+ await town.getByRole('button',{name:'Cards',exact:true}).click()
+ await town.getByRole('button',{name:/KONO Seven/}).last().click()
+ const seven=await startGame(page,'🐚 KONO Seven')
+ await seven.getByRole('region',{name:'Your shells'}).waitFor();await seven.locator('.table-3d.is-ready').waitFor({timeout:30000});assert.equal(await seven.getByRole('list',{name:'Robots'}).locator('>li').count(),4)
+ const readable=async()=>{await page.waitForTimeout(600);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
+ const mine=()=>page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0'&&document.querySelector('.card-table')?.dataset.kind!=='waves'||[...document.querySelectorAll('.card-table button')].some(b=>b.textContent==='Next round'),null,{timeout:60000})
+ let stopped=false
+ for(let i=0;i<30;i++){
+  await mine()
+  if(await seven.getByRole('button',{name:'Next round'}).count())break
+  const choose=seven.getByRole('button',{name:/^(Choose|Keep it)/})
+  if(await choose.count()){await choose.first().click();continue}
+  const stop=seven.getByRole('button',{name:'Stop',exact:true})
+  if(await stop.isEnabled()){await stop.click();stopped=true}else await seven.getByRole('button',{name:'Turn one over'}).click()
+ }
+ await readable();await seven.getByRole('button',{name:'Next round'}).click()
+ await seven.getByText(/^Round 2\./).waitFor()
+ await seven.getByRole('button',{name:'■ End'}).click()
+ assert.equal(await seven.getByRole('list',{name:'Final scores'}).locator('li').count(),5);if(stopped)await seven.getByText(/You stopped in round 2/).waitFor()
+ await seven.getByRole('button',{name:'Done'}).click()
+
+ await town.getByRole('button',{name:/KONO Last Card/}).last().click()
+ const last=await startGame(page,'🃏 KONO Last Card')
+ await last.getByRole('region',{name:'Your cards'}).waitFor();const hand=last.locator('.my-hand button');assert.equal(await hand.count(),7)
+ for(let i=0;i<3;i++){
+  await page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0',null,{timeout:60000})
+  const before=await hand.count(),fits=last.locator('.my-hand .is-ok')
+  if(await fits.count()){
+   await fits.first().click()
+   const color=last.getByRole('group',{name:'Pick a color'}).getByRole('button',{name:'Leaf'});if(await color.count())await color.click()
+   await page.waitForFunction(n=>document.querySelectorAll('.my-hand button').length<n,before)
+  }else{
+   await last.getByRole('button',{name:/^Pick up a card/}).click();await page.waitForFunction(n=>document.querySelectorAll('.my-hand button').length>n,before)
+   const keep=last.getByRole('button',{name:'Keep it'});if(await keep.count())await keep.click()
+  }
+ }
+ await readable();await last.getByRole('button',{name:'■ End'}).click();await last.getByText(/You stopped with \d+ cards? left/).waitFor()
+})
+
 test('Round 57: KONO blast clears a full row (the squares empty and the score jumps)',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
  await page.clock.install({time:new Date('2026-10-15T15:00:00')})
