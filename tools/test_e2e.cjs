@@ -3307,6 +3307,7 @@ test('Round 3 Family: one kid at a time (or Everyone), setup in ⋯, the shared 
  const kids=page.getByRole('group',{name:'Whose family page'})
  await kids.getByRole('button',{name:'Emma',exact:false}).first().waitFor()
  const visible=async name=>page.locator('.kid-card').filter({hasText:name}).first().isVisible()
+ await page.locator('.kid-card').filter({hasText:'Emma'}).first().waitFor()
  assert.ok(await visible('Emma'));assert.ok(!(await visible('Leo')),'one kid at a time')
  await kids.getByRole('button',{name:/Leo/}).click()
  assert.ok(await visible('Leo'));assert.ok(!(await visible('Emma')))
