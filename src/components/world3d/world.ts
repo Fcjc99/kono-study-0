@@ -932,7 +932,8 @@ export class World extends Studio{
   {const was=this.swimming;this.swimming=afloat(k.at);if(was!==this.swimming){this.edge=0;if(this.swimming){this.o.onMoment('cast');if(!still)gait.poke(.9)}for(let i=0;i<9;i++)this.puff(new THREE.Vector3(k.at.x,-.35,k.at.z),0xeaf7ff,Math.sin(i*.7)*2,Math.cos(i*.7)*2)}}
   // Under it goes, down to where the bubbles come from, and up again with whoever it met
   const under=now<this.diving?1-(this.diving-now)/DIVE_MS:-1;this.floatie.visible=this.swimming&&under<0
-  if(under>.62&&!this.dove){this.dove=true;const {s,d}=this.deep.nearest(k.at);if(d<1.35&&!this.guestOf){this.deep.met(s,k.at);this.o.onMoment('catch');this.o.onLife({kind:'met',...this.o.fishFor('deep')})}else{this.o.onMoment('miss');this.o.onSay('',this.guestOf?'KONO had a good look round, and left everyone in peace.':'Only bubbles here. Swim right over a shadow, then dive.')}}
+  // (However slow the pictures come: a dive that's over before one was drawn near the bottom still finds something.)
+  if(this.diving&&!this.dove&&(under>.62||under<0)){this.dove=true;const {s,d}=this.deep.nearest(k.at);if(d<1.35&&!this.guestOf){this.deep.met(s,k.at);this.o.onMoment('catch');this.o.onLife({kind:'met',...this.o.fishFor('deep')})}else{this.o.onMoment('miss');this.o.onSay('',this.guestOf?'KONO had a good look round, and left everyone in peace.':'Only bubbles here. Swim right over a shadow, then dive.')}}
   const lift=this.swimming?-.78+(still?0:Math.sin(now/520)*.05)-(under>=0?Math.sin(Math.min(1,under)*Math.PI)*1.5:0):heightAt(k.at);k.y+=(lift-k.y)*(still||first?1:Math.min(1,dt*14))
   // A happy double hop with paws in the air when something goes well; looking about when nothing's happening
   const cheer=(now-this.joy)/1000,glad=this.joy>0&&cheer<.9
