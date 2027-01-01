@@ -498,13 +498,13 @@ export class CardTable extends Scene3D{
  }
  private stackHeight(){return .02+Math.ceil(this.view.pile/9)*(THICK+.004)}
  /** Where a robot's name goes on the picture: over its head. */
- label(i:number):Pin{const b=this.bots[i-1];if(this.game==='tiles'){const q=i===2?this.pin(0,TOP+.5,-3.3):this.pin(i===1?3.1:-3.1,TOP+.5,i===1?-2.5:-2.5);return {x:q.x-this.box.x,y:q.y-this.box.y}}const p=this.pin(b.at.x,Math.abs(b.at.x)<2&&this.bots.length>3?3.16:2.94,b.at.z);return {x:p.x-this.box.x,y:p.y-this.box.y}}
+ label(i:number):Pin{const b=this.bots[i-1];if(this.game==='tiles'){const q=i===2?this.pin(1.25,TOP+.4,-3.8):this.pin(i===1?3.1:-3.1,TOP+.5,i===1?-2.5:-2.5);return {x:q.x-this.box.x,y:q.y-this.box.y}}const p=this.pin(b.at.x,Math.abs(b.at.x)<2&&this.bots.length>3?3.16:2.94,b.at.z);return {x:p.x-this.box.x,y:p.y-this.box.y}}
  /** The picture is `w`×`h`; the table itself is meant for the part of it at `x`,`y`. */
  frame(x:number,y:number,bw:number,bh:number,w:number,h:number){
   const b=this.box,same=Math.abs(w-this.w)<.5&&Math.abs(h-this.h)<.5;if(same&&Math.abs(b.x-x)<.5&&Math.abs(b.y-y)<.5&&Math.abs(b.w-bw)<.5&&Math.abs(b.h-bh)<.5)return
   this.box={x,y,w:bw,h:bh};if(!same)this.resize(w,h);this.camera.aspect=bw/bh;this.fit(bw/bh);
  }
- protected fit(a:number){this.camera.fov=a<.95?33.4:a<1.35?28.900:25.200;/* Nothing comes closer than this, and far-off cards keep their faces in front of their edges */this.camera.near=1.2;if(this.game==='tiles')this.camera.fov=24;this.lift=a<.95?.02:.03}
+ protected fit(a:number){this.camera.fov=a<.95?33.4:a<1.35?28.900:25.200;/* Nothing comes closer than this, and far-off cards keep their faces in front of their edges */this.camera.near=1.2;this.lift=a<.95?.02:.03;if(this.game==='tiles'){this.camera.fov=24;this.lift=.045}}
  private frames=0
  /** Only the side of a resting card that can be seen is drawn. */
  private sides(o:THREE.Group,rest:boolean){
@@ -513,7 +513,7 @@ export class CardTable extends Scene3D{
  }
  protected move(now:number,dt:number){
   const still=this.still,t=now/1000,cam=this.camera,slim=cam.aspect<1.35;bendUniform.value.set(0,0,CURVE);this.focus.set(0,0,0)
-  const b=this.box;cam.aspect=b.w/b.h;const drift=still?0:Math.sin(t*.22)*.1,far=1+this.pull*.2;cam.position.set(drift,(slim?9.1:8.400)*far,(slim?10.800:10.400)*far);cam.lookAt(0,1.02,slim?-.55:-.62);if(this.game==='tiles'){const half=Math.tan(Math.PI/15),d=Math.max(3.5/(half*cam.aspect),3.45/half)*(1+this.pull*.1),z=.08;cam.position.set(drift*.4,TOP+d*.93,z+d*.367);cam.lookAt(0,TOP,z)}cam.setViewOffset(b.w,b.h,-b.x,-b.y-Math.round(b.h*this.lift),this.w,this.h);cam.updateMatrixWorld()
+  const b=this.box;cam.aspect=b.w/b.h;const drift=still?0:Math.sin(t*.22)*.1,far=1+this.pull*.2;cam.position.set(drift,(slim?9.1:8.400)*far,(slim?10.800:10.400)*far);cam.lookAt(0,1.02,slim?-.55:-.62);if(this.game==='tiles'){const half=Math.tan(Math.PI/15),d=Math.max(3.5/(half*cam.aspect),3.58/half)*(1+this.pull*.1),z=.08;cam.position.set(drift*.4,TOP+d*.93,z+d*.367);cam.lookAt(0,TOP,z)}cam.setViewOffset(b.w,b.h,-b.x,-b.y-Math.round(b.h*this.lift),this.w,this.h);cam.updateMatrixWorld()
   if(this.opening!==null){const late=now-this.opening+(this.pile.length?RIFFLE:0);this.opening=null;this.riffle=this.pile.length?now:0;for(const m of this.cards.values())m.born+=late}
   if(!still&&this.jolt>.001){cam.position.x+=Math.sin(now*.071)*this.jolt;cam.position.y+=Math.sin(now*.093)*this.jolt;cam.updateMatrixWorld()}
   // The shuffle: the deck splits in the middle of the table, the halves fall together, and it's put in its place
