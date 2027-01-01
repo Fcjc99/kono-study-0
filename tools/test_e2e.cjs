@@ -5862,7 +5862,7 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
   await town.getByRole('button',{name:/KONO Last Card/}).last().click()
   const game=page.getByRole('dialog',{name:'🃏 KONO Last Card'});await game.getByRole('group',{name:'Ways to play'}).getByRole('button',{name:mode}).click()
   if(mode===modes[0])await readable()
-  await game.getByRole('button',{name:'Play '+mode,exact:true}).click();await game.getByRole('region',{name:'Your cards'}).waitFor()
+  await game.getByRole('button',{name:'Play '+mode,exact:true}).click();await game.getByRole('region',{name:'Your cards'}).waitFor();await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
   assert.equal(await game.getByRole('list',{name:'Other players'}).locator('>li').count(),mode==='Teams'?3:4)
   if(mode==='Mini Golf'){
    assert.equal(await game.locator('.golf-grid .is-down').count(),5)
@@ -5870,7 +5870,7 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
    await page.waitForFunction(()=>document.querySelector('.is-golf').dataset.turn!=='0');await page.waitForFunction(()=>document.querySelector('.is-golf').dataset.turn==='0',null,{timeout:60000})
    await game.getByRole('button',{name:/^Take /}).click()
    // The card in hand can be dropped right onto the one it replaces.
-   const held=await game.locator('.golf-held').boundingBox(),spot=await game.locator('.golf-grid .is-ok').first().boundingBox();await page.mouse.move(held.x+30,held.y+45);await page.mouse.down();await page.mouse.move(held.x+10,held.y+40);await page.mouse.move(spot.x+30,spot.y+45);await page.mouse.up();await game.locator('.golf-held').waitFor({state:'detached'});assert.match(await game.locator('.table-line').textContent(),/You swapped in/)
+   await faded(page);const name=await game.locator('.golf-held [aria-label]').getAttribute('aria-label'),clear=await game.locator('.golf-gone').count(),held=await game.locator('.golf-held').boundingBox(),spot=await game.locator('.golf-grid .is-ok').first().boundingBox();await page.mouse.move(held.x+30,held.y+45);await page.mouse.down();await page.mouse.move(held.x+10,held.y+40);await page.mouse.move(spot.x+30,spot.y+45);await page.mouse.up();await game.locator('.golf-held').waitFor({state:'detached'});assert.ok((await game.locator('.golf-grid button').evaluateAll(l=>l.map(x=>x.getAttribute('aria-label')))).some(x=>x.endsWith(': '+name))||await game.locator('.golf-gone').count()>clear,name+' is in the grid now (or cleared its column)')
   }else await playLast(page,game,2)
   await readable()
   await game.getByRole('button',{name:'■ End'}).click().catch(()=>undefined);await game.getByRole('region',{name:'Results'}).waitFor();await game.getByRole('button',{name:'Done'}).click();await game.waitFor({state:'detached'})
@@ -5919,7 +5919,7 @@ test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; ti
  const town=page.getByRole('dialog',{name:'KONO Town'})
  await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
  await town.getByRole('button',{name:/KONO Mahjong/}).last().click()
- const game=await startGame(page,'🀄 KONO Mahjong');await game.getByRole('region',{name:'Your tiles'}).waitFor()
+ const game=await startGame(page,'🀄 KONO Mahjong');await game.getByRole('region',{name:'Your tiles'}).waitFor();await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
  assert.equal(await game.getByRole('list',{name:'Other players'}).locator('>li').count(),3)
  const readable=async()=>{await faded(page);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
  let let_=0,took=0
