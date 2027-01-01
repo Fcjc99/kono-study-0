@@ -1,7 +1,8 @@
 Sounds at KONO's card tables (public/audio/table)
 
 The card, tile and bell sounds are from "game-sound-effects" 0.2.6 (https://github.com/ChrisWu132/game-sfx), recordings by
-Kenney (https://kenney.nl), released under Creative Commons Zero (CC0 1.0). Trimmed and levelled for KONO.
+Kenney (https://kenney.nl); thunder, wings, fireworks and the other effects are from OpenGameArt and Freesound, by way of
+the same package. All are released under Creative Commons Zero (CC0 1.0). Trimmed and levelled for KONO.
 
 The calls in KONO Mahjong ("Pong!", "Tsumo!" and so on) were made with Open JTalk and the HTS Voice "Mei", with a pitch
 and pace for each player. The voice is used under Creative Commons Attribution 3.0, with this notice:

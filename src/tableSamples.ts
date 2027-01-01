@@ -24,6 +24,20 @@ export const SAMPLES:Record<string,Part[]>={
  yours:[{files:['yours'],vol:.7}],
  alert:[{files:['offer'],vol:1}],
  win:[{files:['win'],vol:1}],
+ // The special effects
+ thunder:[{files:['crackle'],vol:.5},{files:['slam'],vol:.7,at:.02},{files:['crackle'],vol:.42,at:.16},{files:['slam'],vol:.6,at:.17},{files:['thunder'],vol:1.5,at:.1}],
+ zap:[{files:['crackle'],vol:.7},{files:['slam'],vol:.8,at:.02},{files:['thunder'],vol:1.2,at:.08}],
+ quake:[{files:['slam'],vol:.95},{files:['rumble'],vol:1.7},{files:['blast'],vol:.5,at:.03}],
+ boom:[{files:['blast'],vol:1},{files:['rumble'],vol:1.5}],
+ swirl:[{files:['swirl-2'],vol:.45},{files:['swirl-1'],vol:.45,at:.12}],
+ magic:[{files:['magic-1','magic-2'],vol:.6}],
+ bloom:[{files:['bloom'],vol:.75},{files:['swirl-1'],vol:.25,at:.1}],
+ roar:[{files:['whoosh'],vol:.5},{files:['roar'],vol:.85,at:.12}],
+ flap:[{files:['flap'],vol:.5,every:.3,most:6}],
+ firework:[{files:['firework-1','firework-2'],vol:.42,every:.3,most:7}],
+ burst:[{files:['pop-1','pop-2'],vol:1},{files:['splash'],vol:.5,at:.04}],
+ bubble:[{files:['bubbles'],vol:.8}],
+ whoosh:[{files:['whoosh'],vol:.55}],
 }
 /** What's called out loud at the mahjong table, and by whom (by which friend it is; 0 is you). */
 export const CALLS=['pong','chow','kong','tsumo','ron','ready'] as const

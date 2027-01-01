@@ -11,7 +11,7 @@ const seeded=n=>()=>{n=(n+0x6D2B79F5)|0;let t=Math.imul(n^(n>>>15),1|n);t=(t+Mat
 let passed=0;const test=(name,fn)=>{fn();passed++;console.log('PASS '+name)}
 const SOUNDS=new Set(T.TABLE_SOUNDS),heard=new Set(),seen=new Set(),words=new Set()
 const check=(q,seats,where)=>{
- for(const b of q.beats){assert.ok(SOUNDS.has(b.s),where+': '+b.s);heard.add(b.s);if(b.s==='call-out'){assert.ok(P.CALLS.includes(b.call));called.add(b.bot+b.call)}assert.ok((b.at??0)>=0&&(b.at??0)<3200,where+' '+b.s+' comes in time');if(b.seat!==undefined)assert.ok(b.seat>=-1&&b.seat<=4,where+' seat '+b.seat)}
+ for(const b of q.beats){assert.ok(SOUNDS.has(b.s),where+': '+b.s);heard.add(b.s);if(b.s==='call-out'){assert.ok(P.CALLS.includes(b.call));called.add(b.bot+b.call)}assert.ok((b.at??0)>=0&&(b.at??0)<5200,where+' '+b.s+' comes in time');if(b.seat!==undefined)assert.ok(b.seat>=-1&&b.seat<=4,where+' seat '+b.seat)}
  for(const p of q.pows){seen.add(p.k);assert.ok(Number.isInteger(p.seat)&&p.seat>=-1&&p.seat<seats,where+': '+p.k+' at '+p.seat);assert.ok((p.at??0)>=0&&(p.at??0)<3200,where+' '+JSON.stringify(p))}
  assert.ok(q.beats.length<32&&q.pows.length<32,where+' isn’t a racket');if(q.word){words.add(q.word.text.replace(/\d+/,'N'));assert.ok(q.word.text.length<=18&&!/undefined|NaN/.test(q.word.text),where+': '+q.word.text)}
 }
@@ -22,7 +22,7 @@ test('Every sound can be played, at every level and seat, and nothing is played 
 test('Every recorded sound and call is there, is allowed in the build, and says where it comes from',()=>{
  const pub=path.resolve(root,'..','public'),allowed=new Set(JSON.parse(fs.readFileSync(path.join(__dirname,'public-allowlist.json'),'utf8'))),need=new Set([...Object.values(P.SAMPLES).flatMap(l=>l.flatMap(p=>p.files)),...[0,1,3,4].flatMap(b=>P.CALLS.map(c=>P.voiceFile(b,c)))].map(n=>'/audio/table/'+n+'.mp3'))
  for(const f of need){assert.ok(fs.existsSync(path.join(pub,f)),f);assert.ok(allowed.has(f),f+' is not allowed in the build')}
- const size=[...need].reduce((n,f)=>n+fs.statSync(path.join(pub,f)).size,0);assert.ok(size<400*1024,Math.round(size/1024)+' KB of table sounds')
+ const size=[...need].reduce((n,f)=>n+fs.statSync(path.join(pub,f)).size,0);assert.ok(size<620*1024,Math.round(size/1024)+' KB of table sounds')
  for(const f of fs.readdirSync(path.join(pub,'audio/table')))assert.ok(need.has('/audio/table/'+f),f+' is never played')
  for(const k of Object.keys(P.SAMPLES))assert.ok(SOUNDS.has(k),k);const t=fs.readFileSync(path.join(pub,'licenses/table-sounds.txt'),'utf8');assert.match(t,/CC0 1\.0/);assert.match(t,/HTS Voice "Mei"/)
 })
