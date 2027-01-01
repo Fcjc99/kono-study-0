@@ -5829,8 +5829,8 @@ test('Card games: KONO Seven and KONO Last Card, each against four easy robots w
   const stop=seven.getByRole('button',{name:'Stop',exact:true})
   if(await stop.isEnabled()){await stop.click();stopped=true}else await seven.getByRole('button',{name:'Turn one over'}).click()
  }
- await readable();await seven.getByRole('button',{name:'Next round'}).click()
- await seven.getByText(/^Round 2\./).waitFor()
+ // (It only says so until somebody plays, so look from before the click.)
+ await readable();await Promise.all([seven.getByText(/^Round 2\./).waitFor(),seven.getByRole('button',{name:'Next round'}).click()])
  await seven.getByRole('button',{name:'■ End'}).click()
  assert.equal(await seven.getByRole('list',{name:'Final scores'}).locator('li').count(),5);if(stopped)await seven.getByText(/You stopped in round 2/).waitFor()
  await seven.getByRole('button',{name:'Done'}).click()

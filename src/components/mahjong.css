@@ -21,7 +21,7 @@
 .card-table .mah-hand button:not(#x):not(#y):focus-visible{outline:4px solid #ffe07a;outline-offset:2px;z-index:6}
 @media(hover:hover){.card-table .mah-hand.is-mine button:not(#x):not(#y):not(.is-picked,.is-flying):hover{translate:0 -7px}}
 /* One line of buttons on a narrow screen: the bulb says it all */
-@media(max-width:719px),(max-height:480px){.is-mahjong .mah-help span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.is-mahjong .my-seat header:has(.mah-sort) .mah-made small{display:none}}
+@media(max-width:719px),(max-height:480px){.is-mahjong .mah-help span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.is-mahjong .my-seat header:is(:has(.mah-sort),:has(>b)) .mah-made small{display:none}.is-mahjong .my-seat header>b{font-size:.84rem;line-height:1.1;max-width:3.6em}}
 .game-screen[data-game=mahjong].is-play:not(#x) .game-screen-body>.card-table{max-width:900px}.is-mahjong>.your-turn{top:38%}
 /* Sets on the table, beside the rack */
 .is-deep.is-mahjong .my-seat>.mah-row{justify-content:flex-start;gap:6px 4px;padding:0 6px}.is-mahjong .my-seat>.mah-row .mah-set{margin:0;padding:5px 6px 8px;border-radius:12px;background:#241838c9}.is-mahjong .my-seat>.mah-row .is-small{width:34px}
@@ -38,7 +38,18 @@
 .mah-call .call-face{display:grid;justify-items:center;color:#3a1f2e}.mah-call .call-face svg{width:clamp(62px,15vw,104px);height:auto}.mah-call small{padding:0 9px 1px;border-radius:9px;background:#3a1f2e;color:#fff3d2;font-size:.92rem;font-weight:900}
 .mah-call b{color:#fffaf0;font-size:clamp(2.300rem,10.500vw,5rem);font-weight:950;line-height:1;-webkit-text-stroke:10px #3a1f2e;paint-order:stroke fill}
 .mah-call b small{display:block;width:max-content;margin:9px auto 0;padding:3px 13px 4px;-webkit-text-stroke:0;font-size:clamp(.95rem,3.400vw,1.35rem);line-height:1.2}.mah-call .call-tiles{display:flex;gap:3px;padding-bottom:9px}.mah-call .call-tiles .mah-tile{width:clamp(36px,9.500vw,66px)}.call-tiles i{display:block}.call-tiles .is-taken .mah-tile{outline:4px solid #fff;outline-offset:1px}
-.mah-call.is-win b{font-size:clamp(3rem,14vw,7rem);color:#ffe07a}
+.mah-call.is-win b{font-size:clamp(3rem,14vw,7rem)}
+/* Streaks of light behind it, and a flash as it comes */
+.mah-call>div{position:relative;overflow:hidden}.mah-call>div>*{position:relative}
+.mah-call>div::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#fff0 0 34px,#ffffff8c 38px 74px,#fff0 92px 150px) 0 20%/450px 7px repeat-x,repeating-linear-gradient(90deg,#fff0 0 88px,#ffffff66 92px 200px,#fff0 230px 320px) 0 74%/640px 13px repeat-x;opacity:.75}
+.mah-call::before{content:'';position:fixed;inset:-60vh -10vw;z-index:-1;background:radial-gradient(closest-side,#fff,#fff0);opacity:0}
+/* One tile away: the rack glows till it's won */
+.card-table[data-ready] .mah-hand{box-shadow:inset 0 3px 0 #ffffff38,inset 0 -5px 0 #0000003d,0 5px 0 #351a0e,0 0 0 3px #ffd34d,0 0 22px 7px #ffb52ecc}
+.card-table[data-ready] .mah-hand::before{content:'';position:absolute;inset:-34px 4px auto;height:34px;background:radial-gradient(closest-side,#ffe07a,#ff9f4300) 0 100%/46px 52px repeat-x,radial-gradient(closest-side,#ffb52ecc,#ff6a3d00) 21px 100%/38px 40px repeat-x;-webkit-mask:linear-gradient(#0000,#000);mask:linear-gradient(#0000,#000);opacity:.8;pointer-events:none;transform-origin:50% 100%}
+/* Light runs over a tile that's picked up, new, or won with */
+.mah-hand .is-picked::before{box-shadow:0 0 18px 9px #ffcf4d}
+.mah-hand button .mah-tile::before{content:'';position:absolute;inset:0;border-radius:7px;background:linear-gradient(115deg,#fff0 38%,#fffffff2 50%,#fff0 62%) 130% 0/260% 100% no-repeat;pointer-events:none}
+.is-won .mah-hand .mah-tile{outline:3px solid #ffd34d;box-shadow:inset 0 2px 0 #fff,0 3px 0 #e6d5b5,0 8px 0 var(--back,#2f9a68),0 10px 0 var(--deep,#1c5e40),0 0 20px 6px #ffcf4dcc}
 /* The hand that won */
 .is-deep.is-mahjong .mah-end{padding:13px 10px 15px;border-radius:24px 27px 23px 28px;background:#fff6e4;color:#4a2f27;box-shadow:0 5px 0 #0004}
 .mah-won{font-size:1.25rem;font-weight:900}.mah-end .mah-row{gap:12px 11px}.mah-end .mah-set{gap:2px;margin:0!important;padding:5px 5px 8px;border-radius:10px;background:#dff0cd}.mah-end .mah-set i{display:block;font-style:normal}.mah-end .mah-tile.is-small:not(#x){width:clamp(30px,8.300vw,44px)}.mah-end .is-last .mah-tile{outline:3px solid #f08a1d;outline-offset:1px}
@@ -64,15 +75,25 @@
 @keyframes mj-down{0%{transform:translateY(-34px) rotateX(-85deg);opacity:0}60%{transform:translateY(3px) rotateX(8deg);opacity:1}100%{transform:none}}
 @keyframes mj-row{from{transform:translateX(-26px);opacity:0}}
 @keyframes mj-plus{0%{transform:translateY(-26px) scale(.3);opacity:0}45%{transform:translateY(0) scale(1.3);opacity:1}100%{transform:none}}
+@keyframes mj-streak{to{background-position:900px 20%,1920px 74%}}
+@keyframes mj-flash{0%,4%{opacity:0}11%{opacity:.85}30%,100%{opacity:0}}
+@keyframes mj-quake{0%,38%,100%{translate:0}42%{translate:-9px 5px}47%{translate:8px -6px}53%{translate:-7px -4px}60%{translate:6px 5px}68%{translate:-4px 3px}78%{translate:3px -2px}}
+@keyframes mj-flame{0%,100%{transform:scaleY(.8);opacity:.62}50%{transform:scaleY(1.2) skewX(3deg);opacity:.95}}
+@keyframes mj-sheen{from{background-position:130% 0}to{background-position:-60% 0}}
+@keyframes mj-wave{30%{transform:translateY(-20px) rotate(-3deg)}60%{transform:translateY(3px)}}
 @keyframes mj-tick{0%{transform:scale(.3)}55%{transform:scale(1.5) rotate(-9deg)}100%{transform:none}}
 @media(prefers-reduced-motion:no-preference){html:not([data-motion=reduced]) .card-table{
  & .mah-hand.is-deal button{animation:mj-deal .62s calc(var(--k)*58ms) cubic-bezier(.3,.9,.4,1) backwards}& .mah-hand.is-deal .mah-tile::after{animation:mj-deal-back .62s calc(var(--k)*58ms) linear backwards}
  & .mah-hand .is-new{animation:mj-draw .86s cubic-bezier(.35,.8,.4,1) backwards}& .mah-hand .is-new .mah-tile::after{animation:mj-back .86s linear backwards}
  & .mah-hand .is-joy .mah-tile{animation:mj-joy .6s cubic-bezier(.3,.9,.4,1),mj-shine 1s}
  & .mah-hand .is-fit .mah-tile{animation:mj-wait .8s ease-in-out infinite}
+ & .mah-call>div::before{animation:mj-streak 1.6s linear both}& .mah-call::before{animation:mj-flash 1.6s ease-out both}
+ &[data-ready] .mah-hand::before{animation:mj-flame .75s ease-in-out infinite}& .mah-hand .is-picked .mah-tile::before{animation:mj-sheen .8s ease-in-out both}& .mah-hand .is-new .mah-tile::before{animation:mj-sheen .8s .8s ease-in-out both}
+ & .is-won .mah-hand button{animation:mj-wave .9s calc(var(--k)*60ms) ease-in-out infinite both}& .is-won .mah-hand .mah-tile::before{animation:mj-sheen 1.1s calc(var(--k)*60ms) linear infinite}
+ &:has(.mah-call.is-big) .my-seat{animation:mj-quake 1.6s both}
  & .mah-made i.is-on{animation:mj-tick .5s cubic-bezier(.3,1.4,.5,1)}
  & .mah-call>div{animation:mj-band 1.6s cubic-bezier(.3,.8,.4,1) both}& .mah-call b{animation:mj-shout 1.6s both}& .call-tiles i{animation:mj-left 1.6s calc(var(--i)*45ms) cubic-bezier(.3,.8,.4,1) backwards}& .call-tiles i.is-taken{animation:mj-take 1.6s cubic-bezier(.4,.7,.4,1) backwards}
- & .mah-scores em{animation:mj-plus .5s 3.400s cubic-bezier(.3,1.3,.5,1) backwards}
- & .mah-call.is-win :is(div,b){animation-duration:2.3s}
- & .mah-end .mah-set i{animation:mj-down .42s calc(1.500s + var(--i)*85ms) cubic-bezier(.3,1.1,.5,1) backwards}& .mah-points li{animation:mj-row .35s calc(2.800s + var(--i)*230ms) cubic-bezier(.3,1.2,.5,1) backwards}
+ & .mah-scores em{animation:mj-plus .5s 2.100s cubic-bezier(.3,1.3,.5,1) backwards}
+ & .mah-call.is-win :is(div,b){animation-duration:1.750s}
+ & .mah-end .mah-set i{animation:mj-down .42s calc(.15s + var(--i)*85ms) cubic-bezier(.3,1.1,.5,1) backwards}& .mah-points li{animation:mj-row .35s calc(1.400s + var(--i)*200ms) cubic-bezier(.3,1.2,.5,1) backwards}
 }}
