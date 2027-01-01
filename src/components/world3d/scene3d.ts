@@ -28,6 +28,15 @@ export abstract class Scene3D extends Studio{
  private slow=0
  /** Longer than this between pictures (ms) means the device is struggling */
  protected usual=25
+ /** How sharp the picture is (pixels for each point of the screen), step by step as a device struggles */
+ protected steps=[1.75,1.35,1.1,.85,.65,.5]
+ /** The least time between pictures (ms), when there's no need for more */
+ protected pace=0
+ private ups=0
+ private smooth=0
+ private held=false
+ /** The most pixels to draw, however big the screen is */
+ protected most=Infinity
  private gaps:number[]=[]
  private last=0
  private fence:WebGLSync|null=null
@@ -58,7 +67,7 @@ export abstract class Scene3D extends Studio{
   return p
  }
  resize(w:number,h:number){
-  if(!w||!h)return;this.w=w;this.h=h;this.ratio=Math.min(window.devicePixelRatio||1,[1.75,1.35,1.1,.85,.65,.5][this.slow]);this.renderer.setPixelRatio(this.ratio);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.fit(w/h);this.camera.updateProjectionMatrix()
+  if(!w||!h)return;this.w=w;this.h=h;this.ratio=Math.min(window.devicePixelRatio||1,this.steps[this.slow],Math.sqrt(this.most/(w*h)));this.renderer.setPixelRatio(this.ratio);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.fit(w/h);this.camera.updateProjectionMatrix()
   const a=w/h;if(a<1){this.sky.repeat.set(a,1);this.sky.offset.set((1-a)/2,0)}else{this.sky.repeat.set(1,1/a);this.sky.offset.set(0,1-1/a)}
  }
  protected abstract fit(aspect:number):void
@@ -67,8 +76,17 @@ export abstract class Scene3D extends Studio{
  private due(now:number):boolean{
   const gl=this.renderer.getContext() as WebGL2RenderingContext
   if(this.fence){if(now-this.sent<1500&&gl.getSyncParameter(this.fence,gl.SYNC_STATUS)===gl.UNSIGNALED)return false;gl.deleteSync(this.fence);this.fence=null;const took=now-this.sent;this.easy=took>60?now+Math.min(300,took*.4):0}
-  if(now<this.easy)return false
-  const gap=this.last?now-this.last:0;this.last=now;if(gap){this.gaps.push(gap);if(this.gaps.length>=(gap>200?5:45)){const usual=this.gaps.sort((a,b)=>a-b)[this.gaps.length>>1];this.gaps=[];if(this.slow<5&&usual>(this.slow<3?this.usual:this.usual*2.4)){this.slow=Math.min(5,this.slow+(usual>200?2:1));this.resize(this.w,this.h)}}}
+  if(now<this.easy){this.held=true;return false}
+  if(this.pace&&this.last&&now-this.last<this.pace-4)return false
+  const gap=this.last?now-this.last:0;this.last=now
+  // A gap this waited for on purpose says nothing about the device, and nor does coming back to the page.
+  if(!gap||this.held||gap>1500){this.held=false;return true}
+  this.gaps.push(gap);if(this.gaps.length<(gap>200?5:45))return true
+  const usual=this.gaps.sort((a,b)=>a-b)[this.gaps.length>>1],most=this.steps.length-1,slow=this.slow;this.gaps=[]
+  if(usual>Math.max(this.pace*1.5,this.slow<3?this.usual:this.usual*2.4)){this.smooth=0;this.slow=Math.min(most,this.slow+(usual>200?2:1))}
+  // A slow moment passes: after a while of keeping up easily it gets sharper again (a few times at most, so it never goes back and forth)
+  else if(this.slow&&this.ups<4&&usual<Math.max(this.pace*1.15,this.usual*.55)&&++this.smooth>=3){this.smooth=0;this.ups++;this.slow--}
+  if(this.slow!==slow)this.resize(this.w,this.h)
   return true
  }
  protected abstract move(now:number,dt:number):void

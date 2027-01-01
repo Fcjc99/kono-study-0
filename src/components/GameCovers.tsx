@@ -1,3 +1,5 @@
+import {tileUrl} from './tileArt'
+
 /** The arcade's game covers (BreakGames' game list): a small moving scene for each game, drawn in CSS
  * (break-games.css › .game-cover), so the list looks like a shelf of games, not a list of emoji.
  * KONO blast's piece drops into place; Meowdoku's cats sit in their colors; the gems twinkle; a striped
@@ -21,5 +23,6 @@ export default function GameCover({game}:{game:string}){
   :game==='paper'?<span className="gc-paper"><i className="is-blue"/><i className="is-red"/><b className="gc-trail"/></span>
   :game==='seven'?<span className="gc-cards">{['3','🐚','12','7'].map((x,i)=><i key={x} style={{'--i':i} as React.CSSProperties}>{x}</i>)}</span>
   :game==='last'?<span className="gc-cards">{['#e8604f','#f6bd35','#5fae4c','#4a97dd'].map((c,i)=><i key={c} style={{'--i':i,'--c':c} as React.CSSProperties}>{['5','+2','8','1'][i]}</i>)}</span>
+  :game==='mahjong'?<span className="gc-cards is-tiles">{[31,9,4,27].map((k,i)=><i key={k} style={{'--i':i,backgroundImage:`url(${tileUrl(k)})`} as React.CSSProperties}/>)}</span>
   :null}</span>
 }

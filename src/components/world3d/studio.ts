@@ -44,8 +44,12 @@ function ink(color:number,w:number,behind:number,pooled=false){
  m.onBeforeCompile=s=>{
   s.uniforms.uBend=bendUniform
   s.vertexShader='uniform vec3 uBend;\n'+(pooled?'attribute float pen;\n':'')+s.vertexShader.replace('#include <project_vertex>',`
-   vec4 wp=modelMatrix*vec4(transformed,1.0);
-   wp.xyz+=normalize(mat3(modelMatrix)*normal)*${pooled?'pen':w.toFixed(3)}*(.85+.5*sin(position.x*7.+position.y*5.)*sin(position.z*6.+position.y*9.));
+   mat4 place=modelMatrix;
+   #ifdef USE_INSTANCING
+   place=modelMatrix*instanceMatrix;
+   #endif
+   vec4 wp=place*vec4(transformed,1.0);
+   wp.xyz+=normalize(mat3(place)*normal)*${pooled?'pen':w.toFixed(3)}*(.85+.5*sin(position.x*7.+position.y*5.)*sin(position.z*6.+position.y*9.));
    float dz=wp.z-uBend.y,dx=(wp.x-uBend.x)*.35;
    wp.y-=(dz*dz+dx*dx)*uBend.z;
    vec4 mvPosition=viewMatrix*wp;mvPosition.xyz*=1.+${behind.toFixed(3)}/length(mvPosition.xyz);

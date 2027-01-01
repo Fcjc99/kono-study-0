@@ -1768,6 +1768,8 @@ const settle=async page=>{await page.waitForFunction(()=>document.getAnimations(
 const dragBy=async(page,from,to,steps=6)=>{await page.mouse.move(from.x,from.y);await page.mouse.down();await settle(page)
  for(let k=1;k<=steps;k++){await page.mouse.move(from.x+(to.x-from.x)*k/steps,from.y+(to.y-from.y)*k/steps);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(r)))}
  await page.mouse.up()}
+// Waits for whatever is fading in to finish (looping animations go on): something half faded reads as low contrast.
+const faded=page=>page.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming?.().iterations!==Infinity).map(a=>a.finished.catch(()=>undefined))),new Promise(r=>setTimeout(r,3000))]).then(()=>undefined))
 const startGame=async(page,title,label=/^(Start|Continue)/)=>{const d=page.getByRole('dialog',{name:title});await d.getByRole('region',{name:'Start'}).getByRole('button',{name:label}).click();return d}
 // KONO Beat has no start card (it opens on its song select), ■ End is on its pause sheet (❚❚), and the
 // settings are on a ⚙ sheet.
@@ -3305,6 +3307,7 @@ test('Round 3 Family: one kid at a time (or Everyone), setup in ⋯, the shared 
  const kids=page.getByRole('group',{name:'Whose family page'})
  await kids.getByRole('button',{name:'Emma',exact:false}).first().waitFor()
  const visible=async name=>page.locator('.kid-card').filter({hasText:name}).first().isVisible()
+ await page.locator('.kid-card').filter({hasText:'Emma'}).first().waitFor()
  assert.ok(await visible('Emma'));assert.ok(!(await visible('Leo')),'one kid at a time')
  await kids.getByRole('button',{name:/Leo/}).click()
  assert.ok(await visible('Leo'));assert.ok(!(await visible('Emma')))
@@ -3702,7 +3705,7 @@ async function isle3d(context,page,seed,cloud=fakeCloud(),when='2026-07-10T11:00
  const show=async()=>{await page.getByRole('navigation',{name:'Sanctuary view'}).getByRole('button',{name:'3D island'}).click();await view.waitFor();if(await view.locator('.w3-failed').count())return false;await act.waitFor({timeout:40000});return true}
  const open=async life=>{await page.goto(BASE);await heading(page,'Sanctuary');await (await kono(page)).getByRole('group',{name:'KONO’s stats'}).waitFor();if(life)await keep(life);await axeIn();return show()}
  const kept=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'null'),key),until=async(ok,why)=>{for(let i=0;i<60;i++){const l=await kept();if(l&&ok(l))return;await page.waitForTimeout(150)}assert.fail(why)}
- const scan=async what=>assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],what+' passes an axe scan')
+ const scan=async what=>{await faded(page);assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog.world3d'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target)),[],what+' passes an axe scan')}
  const openBag=async()=>{await view.getByRole('button',{name:/^Bag(, \d+ stamps? ready)?$/}).click();const b=view.getByRole('region',{name:'KONO’s bag'});await b.waitFor();return b}
  const near=async(name,where='Garden')=>{for(let i=0;i<4;i++){{const b=await openBag();await b.getByRole('button',{name:'Map',exact:true}).click();await b.getByRole('button',{name:where,exact:true}).click()}for(let k=0;k<50;k++){if(name.test(await act.getAttribute('aria-label')??''))return;await page.waitForTimeout(150)}}assert.fail('KONO never got there: '+await act.getAttribute('aria-label'))}
  // Bugs and friends wander about, so one may step in just before a tap and be who it's for: then it's asked again, as a player would
@@ -5814,7 +5817,7 @@ test('Card games: KONO Seven and KONO Last Card, each against four easy robots w
  await town.getByRole('button',{name:'Cards',exact:true}).click()
  await town.getByRole('button',{name:/KONO Seven/}).last().click()
  const seven=await startGame(page,'🐚 KONO Seven')
- await seven.getByRole('region',{name:'Your shells'}).waitFor();await seven.locator('.table-3d.is-ready').waitFor({timeout:30000});assert.equal(await seven.getByRole('list',{name:'Robots'}).locator('>li').count(),4)
+ await seven.getByRole('region',{name:'Your shells'}).waitFor();await seven.locator('.table-3d.is-ready').waitFor({timeout:30000});assert.equal(await seven.getByRole('list',{name:'Other players'}).locator('>li').count(),4)
  const readable=async()=>{await page.waitForTimeout(600);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
  const mine=()=>page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0'&&document.querySelector('.card-table')?.dataset.kind!=='waves'||[...document.querySelectorAll('.card-table button')].some(b=>b.textContent==='Next round'),null,{timeout:60000})
  let stopped=false
@@ -5832,22 +5835,102 @@ test('Card games: KONO Seven and KONO Last Card, each against four easy robots w
  assert.equal(await seven.getByRole('list',{name:'Final scores'}).locator('li').count(),5);if(stopped)await seven.getByText(/You stopped in round 2/).waitFor()
  await seven.getByRole('button',{name:'Done'}).click()
 
- await town.getByRole('button',{name:/KONO Last Card/}).last().click()
- const last=await startGame(page,'🃏 KONO Last Card')
- await last.getByRole('region',{name:'Your cards'}).waitFor();const hand=last.locator('.my-hand button');assert.equal(await hand.count(),7)
- for(let i=0;i<3;i++){
-  await page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0',null,{timeout:60000})
-  const before=await hand.count(),fits=last.locator('.my-hand .is-ok')
-  if(await fits.count()){
-   await fits.first().click()
-   const color=last.getByRole('group',{name:'Pick a color'}).getByRole('button',{name:'Leaf'});if(await color.count())await color.click()
-   await page.waitForFunction(n=>document.querySelectorAll('.my-hand button').length<n,before)
-  }else{
-   await last.getByRole('button',{name:/^Pick up a card/}).click();await page.waitForFunction(n=>document.querySelectorAll('.my-hand button').length>n,before)
-   const keep=last.getByRole('button',{name:'Keep it'});if(await keep.count())await keep.click()
-  }
+})
+
+/** Plays your turns in KONO Last Card, whatever the mode asks, until you've had `turns` of them (or it's over). */
+async function playLast(page,game,turns){
+ const at=()=>page.evaluate(()=>{const t=document.querySelector('.card-table.is-last');return t?{turn:t.dataset.turn,ask:t.dataset.ask??'',cards:document.querySelectorAll('.my-hand button').length,line:document.querySelector('.table-line')?.textContent??''}:null})
+ for(let had=0,i=0;had<turns&&i<60;i++){
+  await page.waitForFunction(()=>document.querySelector('.card-table.is-last')?.dataset.turn==='0'||document.querySelector('.game-result'),null,{timeout:90000})
+  const now=await at();if(!now)return
+  const robot=game.getByRole('button',{name:/^Choose /}),color=game.getByRole('group',{name:/^Pick a (color|lantern)$/}).locator('button:enabled').first()
+  if(now.ask==='give')await game.locator('.my-hand button').first().click()
+  else if(await color.count())await color.click()
+  else if(await robot.count())await robot.first().click()
+  else{had++;const fits=game.locator('.my-hand .is-ok');if(await fits.count())await fits.first().click();else await game.locator('.table-buttons .is-calm').last().click();const keep=game.getByRole('button',{name:'Keep it'});if(await keep.count())await keep.click()}
+  await page.waitForFunction(was=>{const t=document.querySelector('.card-table.is-last');return !t||t.dataset.turn!==was.turn||(t.dataset.ask??'')!==was.ask||document.querySelectorAll('.my-hand button').length!==was.cards||document.querySelector('.table-line').textContent!==was.line},now,{timeout:15000})
  }
- await readable();await last.getByRole('button',{name:'■ End'}).click();await last.getByText(/You stopped with \d+ cards? left/).waitFor()
+}
+for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Classic','Party','Teams','Bubble Pop','Storm']],['All Rainbows, Flip Side, Card Cannon, Lantern Grab and Mini Golf',['All Rainbows','Flip Side','Card Cannon','Lantern Grab','Mini Golf']]])test('KONO Last Card, ways to play: '+half+' each open from the start card, play against the robots and can be read',async({context,page})=>{
+ const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
+ const readable=async()=>{await page.waitForTimeout(500);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
+ for(const mode of modes){
+  await town.getByRole('button',{name:/KONO Last Card/}).last().click()
+  const game=page.getByRole('dialog',{name:'🃏 KONO Last Card'});await game.getByRole('group',{name:'Ways to play'}).getByRole('button',{name:mode}).click()
+  if(mode===modes[0])await readable()
+  await game.getByRole('button',{name:'Play '+mode,exact:true}).click();await game.getByRole('region',{name:'Your cards'}).waitFor()
+  assert.equal(await game.getByRole('list',{name:'Other players'}).locator('>li').count(),mode==='Teams'?3:4)
+  if(mode==='Mini Golf'){
+   assert.equal(await game.locator('.golf-grid .is-down').count(),5)
+   await game.getByRole('button',{name:'New card'}).click();await game.getByRole('button',{name:'Put it back'}).click();await game.locator('.golf-grid .is-down.is-ok').first().click()
+   await page.waitForFunction(()=>document.querySelector('.is-golf').dataset.turn!=='0');await page.waitForFunction(()=>document.querySelector('.is-golf').dataset.turn==='0',null,{timeout:60000})
+   await game.getByRole('button',{name:/^Take /}).click()
+   // The card in hand can be dropped right onto the one it replaces.
+   const held=await game.locator('.golf-held').boundingBox(),spot=await game.locator('.golf-grid .is-ok').first().boundingBox();await page.mouse.move(held.x+30,held.y+45);await page.mouse.down();await page.mouse.move(held.x+10,held.y+40);await page.mouse.move(spot.x+30,spot.y+45);await page.mouse.up();await game.locator('.golf-held').waitFor({state:'detached'});assert.match(await game.locator('.table-line').textContent(),/You swapped in/)
+  }else await playLast(page,game,2)
+  await readable()
+  await game.getByRole('button',{name:'■ End'}).click().catch(()=>undefined);await game.getByRole('region',{name:'Results'}).waitFor();await game.getByRole('button',{name:'Done'}).click();await game.waitFor({state:'detached'})
+ }
+})
+
+test('Card tables you can touch: a surprise box bursts open and its power is used, a card is thrown up onto the table, the pile and the robots can be tapped, a tile slides away, and with less motion nothing moves',async({context,page})=>{
+ const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.setViewportSize({width:412,height:915})
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
+ const open=async()=>{await town.getByRole('button',{name:/KONO Last Card/}).last().click();return page.getByRole('dialog',{name:'🃏 KONO Last Card'})}
+ /** Presses, slides up and lets go. */
+ const toss=async(el,up=170)=>{const b=await el.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();for(let i=1;i<=6;i++)await page.mouse.move(x+i,y-up*i/6);await page.mouse.up()}
+ let game=await open();await game.getByRole('button',{name:'Play Classic',exact:true}).click();await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
+ const mine=game.locator('.my-hand button'),line=game.locator('.table-line'),tray=game.getByRole('group',{name:'Surprise boxes'})
+ await tray.getByRole('button',{name:'Open a surprise box'}).click();await line.getByText(/^Inside: /).waitFor();await page.locator('.box-prize').waitFor();assert.equal(await tray.getByRole('button',{name:'Open a surprise box'}).count(),0)
+ const power=tray.getByRole('button',{name:/^Use /});assert.ok(await power.isEnabled());await power.click();await line.getByText(/^You use /).waitFor();assert.equal(await power.count(),0);assert.equal(await page.locator('.card-table').getAttribute('data-turn'),'0','it’s still your turn')
+ // A short pull springs back; a long one plays the card (or asks for its color first). Nothing fits: tap the pile.
+ const n=await mine.count(),ok=game.locator('.my-hand .is-ok'),canvas=game.locator('.table-3d'),b=await canvas.boundingBox()
+ await page.waitForTimeout(700)
+ if(await ok.count()){await toss(ok.last(),30);assert.equal(await mine.count(),n,'let go too soon, it springs back');await toss(ok.last());await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was||document.querySelector('.hue-pick'),n)}
+ else{await page.mouse.click(b.x+b.width*.28,b.y+b.height*.52);await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was,n)}
+ await page.mouse.click(b.x+b.width*.64,b.y+b.height*.25)
+ await game.getByRole('button',{name:'■ End'}).click();await game.getByRole('button',{name:'Done'}).click()
+ // Without the boxes, and with less motion: no tray, and nothing on the table is animated.
+ await page.emulateMedia({reducedMotion:'reduce'});game=await open();await game.getByRole('button',{name:/^Surprise boxes/}).click();await game.getByRole('button',{name:'Play Classic',exact:true}).click();await game.getByRole('region',{name:'Your cards'}).waitFor()
+ assert.equal(await game.getByRole('group',{name:'Surprise boxes'}).count(),0);assert.equal(await page.evaluate(()=>document.querySelector('.card-table').getAnimations({subtree:true}).filter(a=>a instanceof CSSAnimation).length),0)
+ await game.getByRole('button',{name:'■ End'}).click();await game.getByRole('button',{name:'Done'}).click()
+ await town.getByRole('button',{name:/KONO Mahjong/}).last().click();game=await startGame(page,'🀄 KONO Mahjong')
+ await page.waitForFunction(()=>{const t=document.querySelector('.card-table.is-mahjong');return t&&(t.dataset.turn==='0'&&t.dataset.phase==='let'||t.dataset.asked!==undefined)},null,{timeout:60000})
+ const tiles=game.locator('.mah-hand button');if(!await game.locator('.mah-claim').count()){const had=await tiles.count();await toss(tiles.nth(2));await page.waitForFunction(was=>document.querySelectorAll('.mah-hand button').length===was-1,had)}
+ await game.getByRole('button',{name:'■ End'}).click();await game.getByRole('button',{name:'Done'}).click()
+})
+
+test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; tiles are let go with two taps, hints point one out, and End gives the results',async({context,page})=>{
+ const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
+ await town.getByRole('button',{name:/KONO Mahjong/}).last().click()
+ const game=await startGame(page,'🀄 KONO Mahjong');await game.getByRole('region',{name:'Your tiles'}).waitFor()
+ assert.equal(await game.getByRole('list',{name:'Other players'}).locator('>li').count(),3)
+ const readable=async()=>{await faded(page);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
+ let let_=0,took=0
+ for(let i=0;i<40&&let_<4;i++){
+  await page.waitForFunction(()=>{const t=document.querySelector('.card-table.is-mahjong');return !t||t.dataset.phase==='done'||t.dataset.asked!==undefined||t.dataset.turn==='0'&&t.dataset.phase==='let'},null,{timeout:60000})
+  if(await game.getByRole('button',{name:'See the results'}).count())break
+  const claim=game.locator('.mah-claim .is-go')
+  if(await claim.count()){await claim.first().click();took++;continue}
+  if(!let_)await readable()
+  const tiles=game.locator('.mah-hand button'),n=await tiles.count(),hint=game.locator('.mah-hand .is-hint');assert.equal(await hint.count(),1,'a hint is shown');assert.equal(n%3,2)
+  await hint.click();assert.equal(await hint.getAttribute('aria-pressed'),'true');assert.equal(await tiles.count(),n,'one tap only picks it up');await hint.click();let_++
+  await page.waitForFunction(was=>document.querySelectorAll('.mah-hand button').length<was||document.querySelector('.mah-end'),n)
+ }
+ assert.ok(let_>0||took>0)
+ if(!await game.getByRole('button',{name:'See the results'}).count()){const hints=game.getByRole('button',{name:'💡 Hints'});await hints.click();assert.equal(await hints.getAttribute('aria-pressed'),'false')}
+ await game.getByRole('button',{name:'■ End'}).click();assert.equal(await game.getByRole('list',{name:'Final scores'}).locator('li').count(),4)
 })
 
 test('Round 57: KONO blast clears a full row (the squares empty and the score jumps)',async({context,page})=>{
