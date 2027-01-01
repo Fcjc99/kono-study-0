@@ -5817,7 +5817,7 @@ test('Card games: KONO Seven and KONO Last Card, each against four easy robots w
  await town.getByRole('button',{name:'Cards',exact:true}).click()
  await town.getByRole('button',{name:/KONO Seven/}).last().click()
  const seven=await startGame(page,'🐚 KONO Seven')
- await seven.getByRole('region',{name:'Your shells'}).waitFor();await seven.locator('.table-3d.is-ready').waitFor({timeout:30000});assert.equal(await seven.getByRole('list',{name:'Robots'}).locator('>li').count(),4)
+ await seven.getByRole('region',{name:'Your shells'}).waitFor();await seven.locator('.table-3d.is-ready').waitFor({timeout:30000});assert.equal(await seven.getByRole('list',{name:'Other players'}).locator('>li').count(),4)
  const readable=async()=>{await page.waitForTimeout(600);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
  const mine=()=>page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0'&&document.querySelector('.card-table')?.dataset.kind!=='waves'||[...document.querySelectorAll('.card-table button')].some(b=>b.textContent==='Next round'),null,{timeout:60000})
  let stopped=false
@@ -5863,7 +5863,7 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
   const game=page.getByRole('dialog',{name:'🃏 KONO Last Card'});await game.getByRole('group',{name:'Ways to play'}).getByRole('button',{name:mode}).click()
   if(mode===modes[0])await readable()
   await game.getByRole('button',{name:'Play '+mode,exact:true}).click();await game.getByRole('region',{name:'Your cards'}).waitFor()
-  assert.equal(await game.getByRole('list',{name:'Robots'}).locator('>li').count(),mode==='Teams'?3:4)
+  assert.equal(await game.getByRole('list',{name:'Other players'}).locator('>li').count(),mode==='Teams'?3:4)
   if(mode==='Mini Golf'){
    assert.equal(await game.locator('.golf-grid .is-down').count(),5)
    await game.getByRole('button',{name:'New card'}).click();await game.getByRole('button',{name:'Put it back'}).click();await game.locator('.golf-grid .is-down.is-ok').first().click()
@@ -5915,7 +5915,7 @@ test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; ti
  await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
  await town.getByRole('button',{name:/KONO Mahjong/}).last().click()
  const game=await startGame(page,'🀄 KONO Mahjong');await game.getByRole('region',{name:'Your tiles'}).waitFor()
- assert.equal(await game.getByRole('list',{name:'Robots'}).locator('>li').count(),3)
+ assert.equal(await game.getByRole('list',{name:'Other players'}).locator('>li').count(),3)
  const readable=async()=>{await faded(page);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
  let let_=0,took=0
  for(let i=0;i<40&&let_<4;i++){

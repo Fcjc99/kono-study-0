@@ -54,6 +54,6 @@ export default function Table3D({ref,game,view,label,onFail,onTap,prop=null,bots
   <canvas ref={canvas} aria-hidden="true"/>
   {word&&<strong key={word.n} className={'table-word is-'+word.tone+(word.to?' is-flying':'')} style={{'--tx':(word.to?.x??0)+'px','--ty':(word.to?.y??0)+'px',...(word.color===undefined?{}:{color:'#'+word.color.toString(16).padStart(6,'0')})} as CSSProperties} aria-hidden="true">{word.to&&<i/>}<span>{word.text}</span></strong>}
   {!up&&<p className="table-setting" role="status">Setting the table…</p>}
-  <ul className="table-labels" aria-label="Robots" ref={list}>{bots.map((_,k)=><li key={k}>{label(k+1)}</li>)}</ul>
+  <ul className="table-labels" aria-label="Other players" ref={list}>{bots.map((_,k)=><li key={k}>{label(k+1)}</li>)}</ul>
  </div>
 }

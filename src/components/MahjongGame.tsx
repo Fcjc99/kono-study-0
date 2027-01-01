@@ -53,7 +53,7 @@ export default function MahjongGame({ref,hands,sound,onEnd}:{ref:Ref<GameHandle>
  return <div className={'break-game card-table is-mahjong'+(flat?'':' is-deep')} data-turn={g.turn} data-phase={g.phase} data-asked={asked?'':undefined}>
   {!flat?<div className="table-wrap"><Table3D ref={table} onTap={tapped} game="tiles" bots={SEATED} view={view} onFail={()=>setFlat(true)} label={i=><RobotTag bot={BOTS[i]} active={g.turn===i&&g.phase!=='done'&&!asked} note={note(i)}><b aria-label={g.totals[i]+' points'}>{g.totals[i]}</b></RobotTag>}/>
    <ul className="table-status" aria-label="On the table"><li>{g.wall.length} tiles left</li></ul></div>
-  :<><ul className="robot-row" aria-label="Robots">{[1,2,3].map(i=><RobotSeat key={i} i={BOTS[i]} mood={mood(i)} active={g.turn===i&&g.phase!=='done'} note={note(i)}><span className="robot-score">{g.totals[i]}</span><span className="mah-row">{g.melds[i].flatMap(m=>m.tiles).map(t=><Tile key={t} t={t} small/>)}</span></RobotSeat>)}</ul>
+  :<><ul className="robot-row" aria-label="Other players">{[1,2,3].map(i=><RobotSeat key={i} i={BOTS[i]} mood={mood(i)} active={g.turn===i&&g.phase!=='done'} note={note(i)}><span className="robot-score">{g.totals[i]}</span><span className="mah-row">{g.melds[i].flatMap(m=>m.tiles).map(t=><Tile key={t} t={t} small/>)}</span></RobotSeat>)}</ul>
    <div className="mah-ponds" role="group" aria-label="Tiles let go">{g.ponds.flat().map(t=><Tile key={t} t={t} small/>)}</div></>}
   <p className="table-line" role="status">{g.told} {prompt}</p>
   <section className={'my-seat'+(asked||mine?' is-up':'')} aria-label="Your tiles">

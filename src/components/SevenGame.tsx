@@ -45,12 +45,12 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
   const quick=g.seats[0].state!=='in',t=window.setTimeout(()=>setG(s=>job.kind==='waves'?turnOver(s,Math.random):robotMove(s,Math.random)),job.kind==='waves'?950:g.last.what==='bust'?1900:quick?620:980)
   return()=>window.clearTimeout(t)
  },[g]) // eslint-disable-line react-hooks/exhaustive-deps -- a step at a time
- const h=g.last,who=seatName(h.who),you=h.who===0,to=h.to===undefined?'':h.to===h.who?(you?'yourself':'itself'):h.to===0?'you':seatName(h.to)
+ const h=g.last,who=seatName(h.who),you=h.who===0,to=h.to===undefined?'':h.to===h.who?(you?'yourself':'themself'):h.to===0?'you':seatName(h.to)
  const line=g.done==='game'?(places(g)[0]===0?'You win the game!':seatName(places(g)[0])+' wins the game.')
   :g.done==='round'?(h.what==='seven'?who+' turned over seven different shells! +'+SEVEN_BONUS+'.':'Everyone’s in. That’s round '+g.round+'.')
   :job.kind==='pick'&&mine?(g.pick!.shell.k==='tide'?'Low tide! Who has to stop with what they have?':g.pick!.shell.k==='waves'?'Three waves! Who has to turn over three?':'A spare Life ring. Who gets it?')
   :h.what==='bust'?(you?'Another '+(h.shell?.k==='num'?h.shell.n:'')+'! That’s a repeat, so nothing this round.':who+' got a second '+(h.shell?.k==='num'?h.shell.n:'')+' and is out this round.')
-  :h.what==='saved'?(you?'Your':who+'’s')+' Life ring saved '+(you?'you':'it')+' from a repeat!'
+  :h.what==='saved'?(you?'Your':who+'’s')+' Life ring saved '+(you?'you':'them')+' from a repeat!'
   :h.what==='safe'?(you?'You stop with '+worth(me)+'.':who+' stops with '+worth(g.seats[h.who])+'.')
   :h.what==='tide'?who+' sent'+' Low tide to '+to+'.':h.what==='waves'?who+' sent Three waves to '+to+'.':h.what==='ring'&&h.to!==h.who?who+' gave a Life ring to '+to+'.'
   :mine?(canStop(g,0)?'Your turn. Turn another, or stop with '+worth(me)+'?':'Your turn. Turn one over!')
@@ -70,7 +70,7 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
  },[g,moods,myGo])
  return <div className={'break-game card-table is-seven'+(flat?'':' is-deep')} data-turn={job.who} data-kind={job.kind}>
   {!flat?<Table3D ref={table} onTap={tapped} game="seven" view={view} onFail={()=>setFlat(true)} label={i=>{const s=g.seats[i];return <RobotTag i={i} active={job.who===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}><b aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}{!g.done&&s.state!=='bust'&&worth(s)>0&&<small> +{worth(s)}</small>}</b></RobotTag>}}/>
-  :<><ul className="robot-row" aria-label="Robots">{[1,2,3,4].map(i=>{const s=g.seats[i];return <RobotSeat key={i} i={i} mood={mood(i)} active={job.who===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}>
+  :<><ul className="robot-row" aria-label="Other players">{[1,2,3,4].map(i=>{const s=g.seats[i];return <RobotSeat key={i} i={i} mood={mood(i)} active={job.who===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}>
    <span className="robot-score" aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}<small>{!g.done&&s.state!=='bust'&&worth(s)>0?' +'+worth(s):''}</small></span>
    <span className={'robot-shells'+(s.state==='bust'?' is-bust':'')}>{s.nums.map(c=><ShellCard key={c.id} c={c} small/>)}{s.twin&&<ShellCard c={s.twin} small twin/>}{s.extras.map(c=><ShellCard key={c.id} c={c} small/>)}{s.ring&&<ShellCard c={s.ring} small/>}</span>
   </RobotSeat>})}</ul>
@@ -84,9 +84,9 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
    <div className="my-shells">{Array.from({length:7},(_,i)=>{const c=me.nums[i];return c?<ShellCard key={c.id} c={c} twin={me.twin!==null&&me.twin.k==='num'&&c.k==='num'&&me.twin.n===c.n}/>:<span key={'s'+i} className="shell-slot" aria-hidden="true">{i===6?'+'+SEVEN_BONUS:''}</span>})}</div>
    {(me.extras.length>0||me.ring||me.twin)&&<div className="my-extras">{me.twin&&<ShellCard c={me.twin} twin/>}{me.extras.map(c=><ShellCard key={c.id} c={c}/>)}{me.ring&&<ShellCard c={me.ring}/>}</div>}
    {g.done==='round'?<div className="table-buttons"><button type="button" className="is-go" onClick={()=>setG(nextRound(g))}>Next round</button></div>
-   :pickable.length>0?<div className="table-buttons">{pickable.includes(0)&&<button type="button" className="is-calm" onClick={()=>setG(give(g,0))}>{g.pick?.shell.k==='ring'?'Keep it':'Choose yourself'}</button>}<p className="table-tip">{pickable.some(i=>i>0)?'Or tap a robot up there.':''}</p></div>
+   :pickable.length>0?<div className="table-buttons">{pickable.includes(0)&&<button type="button" className="is-calm" onClick={()=>setG(give(g,0))}>{g.pick?.shell.k==='ring'?'Keep it':'Choose yourself'}</button>}<p className="table-tip">{pickable.some(i=>i>0)?'Or tap someone up there.':''}</p></div>
    :<><div className="table-buttons"><button type="button" className="is-go" disabled={!mine||job.kind!=='choose'} onClick={()=>setG(turnOver(g,Math.random))}>Turn one over</button><button type="button" className="is-calm" disabled={!mine||job.kind!=='choose'||!canStop(g,0)} onClick={()=>setG(stop(g))}>Stop</button></div>
-    <p className="table-tip">{me.state!=='in'?'You’re in for this round. Let’s see how the robots do.':me.nums.length===0?'A shell’s number is how many of it there are: lots of 12s, just one 1.':me.ring?'Your Life ring saves you from one repeat.':'Chance of a repeat: '+(chance<.12?'low':chance<.28?'medium':'high')+' ('+Math.round(chance*100)+'%)'}</p></>}
+    <p className="table-tip">{me.state!=='in'?'You’re in for this round. Let’s see how the others do.':me.nums.length===0?'A shell’s number is how many of it there are: lots of 12s, just one 1.':me.ring?'Your Life ring saves you from one repeat.':'Chance of a repeat: '+(chance<.12?'low':chance<.28?'medium':'high')+' ('+Math.round(chance*100)+'%)'}</p></>}
   </section>
  </div>
 }

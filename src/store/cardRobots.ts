@@ -1,9 +1,10 @@
-/** The four robots KONO Seven and KONO Last Card are played with. */
+/** The four friends the card games are played with (the code calls them robots, as they play by themselves): their
+ * shirt and its darker shade, skin, and hair (Moss's is a cap). */
 export const ROBOTS=[
- {name:'Beep',body:'#7cc4ef',dark:'#4f9fd6'},
- {name:'Rusty',body:'#f3a35c',dark:'#cf7a33'},
- {name:'Dot',body:'#f39ab8',dark:'#d36d92'},
- {name:'Moss',body:'#9ccf6a',dark:'#6fa53f'},
+ {name:'Bea',body:'#5fb4ea',dark:'#3c86c0',skin:'#a56a45',hair:'#3a2420'},
+ {name:'Rusty',body:'#f6b73c',dark:'#cf8a1d',skin:'#ffd9bb',hair:'#e0703a'},
+ {name:'Dot',body:'#f286ac',dark:'#c9588a',skin:'#f6cda0',hair:'#2e2636'},
+ {name:'Moss',body:'#7fc05a',dark:'#558f38',skin:'#d39a69',hair:'#5a3b28'},
 ]
 export const seatName=(i:number)=>i===0?'You':ROBOTS[i-1].name
 /** Each number shell's own color. */

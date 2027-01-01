@@ -9,8 +9,10 @@ export type TableSound=typeof TABLE_SOUNDS[number]
 export type Beat={s:TableSound;at?:number;seat?:number;level?:number;/** Which robot is speaking */bot?:number}
 /** Left to right, by seat, at a table of five. */
 const PAN=[0,-.6,-.25,.25,.6]
-/** Beep is small and high, Rusty low and rattly, Dot round and quick, Moss slow and soft. */
-const VOICE:{f:number;type:OscillatorType;pace:number}[]=[{f:0,type:'sine',pace:0},{f:880,type:'square',pace:.075},{f:330,type:'sawtooth',pace:.1},{f:660,type:'triangle',pace:.065},{f:392,type:'sine',pace:.13}]
+/** Bea is bright, Rusty scratchy and mid, Dot high and quick, Moss low and slow. They babble, as people in small towns do. */
+const VOICE=[{f:0,pace:0},{f:330,pace:.085},{f:220,pace:.09},{f:415,pace:.07},{f:156,pace:.12}]
+/** The two notes a mouth adds, for a, e, i, o and u. */
+const VOWELS=[[800,1250],[480,1900],[320,2300],[470,880],[350,760]] as const
 /** Short, dry sounds need more than ringing ones to be heard as loud. */
 const LOUD:Partial<Record<TableSound,number>>={slide:4.5,pick:4.5,grab:3.6,slap:3,deal:2.6,flip:2.3,clack:3,boom:2.3,burst:2.6,wave:2.3,gather:1.7,seven:1,win:1,kong:1,call:1.1,hello:2.4,glad:2.4,aww:2.4,bust:1.9}
 const last:Record<string,number>={}
@@ -70,9 +72,15 @@ export function tableSound(kind:TableSound,enabled:boolean,{seat=-1,level=0,bot=
   case 'unwrap':hiss(c,o,{at:t,dur:.05,vol:.4,type:'bandpass',freq:1700,q:.6});tone(c,o,{freq:240,to:960,at:t,dur:.12,vol:.3});for(let i=0;i<8;i++)bell(72+[0,4,7,12,16,19,24,28][i],t+.05+i*.045,.1,.7);break
   case 'snow':hiss(c,o,{at:t,dur:.2,vol:.2,type:'bandpass',freq:900,to:2600,q:.8});hiss(c,o,{at:t+.24,dur:.12,vol:.4,type:'lowpass',freq:1500,to:300});for(let i=0;i<4;i++)bell(91-i*3,t+.3+i*.07,.06,.6);break
   case 'hello':case 'glad':case 'aww':{
-   // Two to four beeps, up when it's pleased and down when it isn't
-   const v=VOICE[bot]??VOICE[1],tune=kind==='hello'?[0,7,4]:kind==='glad'?[0,4,7,12]:[5,2,-3],vol=v.type==='square'?.045:v.type==='sawtooth'?.055:.16
-   tune.forEach((k,i)=>{const f=v.f*2**(k/12),at=t+i*v.pace*1.5;tone(c,o,{type:v.type,freq:f,to:f*(kind==='aww'?.9:1.07),at,dur:v.pace*1.3,vol,attack:.008});tone(c,o,{type:'sine',freq:f/2,at,dur:v.pace,vol:vol*.8})});break
+   // Two to four syllables, up when they're pleased and down when they aren't
+   const v=VOICE[bot]??VOICE[1],tune=kind==='hello'?[0,5,2]:kind==='glad'?[0,4,7,9]:[4,1,-4]
+   tune.forEach((k,i)=>{
+    const at=t+i*v.pace*1.55,f=v.f*2**(k/12),src=c.createOscillator(),env=c.createGain(),len=v.pace*1.35
+    src.type='sawtooth';src.frequency.setValueAtTime(f*.96,at);src.frequency.linearRampToValueAtTime(f*(kind==='aww'?.86:1.06),at+len)
+    env.gain.setValueAtTime(.0001,at);env.gain.linearRampToValueAtTime(.3,at+.014);env.gain.exponentialRampToValueAtTime(.0001,at+len)
+    for(const [n,q] of VOWELS[(bot*2+i*3+(kind==='aww'?3:0))%5].entries()){const m=c.createBiquadFilter(),a=c.createGain();m.type='bandpass';m.frequency.value=q*(v.f>300?1.12:1);m.Q.value=6;a.gain.value=n?.5:1;src.connect(m).connect(a).connect(env)}
+    env.connect(o);src.start(at);src.stop(at+len+.05)
+   });break
   }
  }
 }

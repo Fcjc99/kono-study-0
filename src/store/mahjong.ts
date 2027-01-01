@@ -97,7 +97,7 @@ const copy=(g:Mahjong):Mahjong=>({...g,hands:g.hands.map(h=>[...h]),melds:g.meld
 function end(g:Mahjong){g.phase='done';g.over=g.hand>=g.length;return g}
 function finish(g:Mahjong,i:number,tile:number,from:number|null){
  const list=bonuses(g.hands[i],g.melds[i],from===null),points=list.reduce((n,b)=>n+b.points,0)
- g.win={who:i,from,tile,bonuses:list,points};g.totals[i]+=points;g.drawn=null;g.told='Mahjong! '+does(i,'win','wins')+(from===null?' with '+(i===0?'your':'its')+' own tile':' with '+(from===0?'your':who(from)+'’s')+' '+tileName(tile))+' for '+points+' points.'
+ g.win={who:i,from,tile,bonuses:list,points};g.totals[i]+=points;g.drawn=null;g.told='Mahjong! '+does(i,'win','wins')+(from===null?' with '+(i===0?'your':'their')+' own tile':' with '+(from===0?'your':who(from)+'’s')+' '+tileName(tile))+' for '+points+' points.'
  return end(g)
 }
 /** Takes a tile from the wall for whoever's turn it is. */

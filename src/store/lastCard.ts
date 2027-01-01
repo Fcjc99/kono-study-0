@@ -52,7 +52,7 @@ export type ModeInfo={id:Mode|'golf';emoji:string;name:string;how:string}
 export const MODES:ModeInfo[]=[
  {id:'classic',emoji:'🃏',name:'Classic',how:'Match the color or the number, and be first to play every card.'},
  {id:'party',emoji:'🎉',name:'Party',how:'Everyone points at someone, two players get tied together, and a card just like the top one can jump in any time.'},
- {id:'team',emoji:'🤝',name:'Teams',how:'You and Dot against Beep and Moss. Pass cards to each other; you win when you’ve both played every card.'},
+ {id:'team',emoji:'🤝',name:'Teams',how:'You and Dot against Bea and Moss. Pass cards to each other; you win when you’ve both played every card.'},
  {id:'pop',emoji:'🫧',name:'Bubble Pop',how:'Nothing fits? Turn over a bubble. The numbers add up until one bursts, and whoever burst it picks them all up.'},
  {id:'storm',emoji:'⛈️',name:'Storm',how:'No kindness here! +2 up to +10 pile onto each other, 7s swap hands, 0s pass them on, and 25 cards puts you out.'},
  {id:'wild',emoji:'🌈',name:'All Rainbows',how:'Every card fits, every time. Skip, swap and pick on each other to be first out.'},
@@ -159,7 +159,7 @@ function pickUp(g:Last,who:number,count:number,rng:Rng,tied=true):Card[]{
 /** Out of a Storm: too many cards. They go under the pile. */
 function drop(g:Last,who:number){
  g.gone[who]=true;g.pile.unshift(...g.hands[who]);g.hands[who]=[]
- also(g,does(g,who,'have','has')+' '+STORM_LIMIT+' cards. The storm wins, and '+(who===0?'you’re':'it’s')+' out!')
+ also(g,does(g,who,'have','has')+' '+STORM_LIMIT+' cards. The storm wins, and '+(who===0?'you’re':'they’re')+' out!')
  const left=others(g,-1);if(left.length===1)g.winner=left[0];else if(who===0)g.winner=left.sort((a,b)=>g.hands[a].length-g.hands[b].length)[0]
 }
 /** Pop: turns bubbles over, up to `count`, stopping when one bursts. */
@@ -218,7 +218,7 @@ function grabLamps(g:Last,who:number,own:number|null,n:number,rng:Rng,wanted:num
  const l=g.lamps!,free=own!==null?(l[own]===who?[]:[own]):[0,1,2,3].filter(k=>l[k]!==who).sort((a,b)=>Number(wanted.includes(b))-Number(wanted.includes(a))||Number(l[a]<0)-Number(l[b]<0)||rng()-.5).slice(0,n)
  if(!free.length){also(g,does(g,who,'already have','already has')+(own!==null?' that lantern.':' them all.'));return}
  for(const k of free){const from=l[k];l[k]=who;also(g,does(g,who,'grab','grabs')+' the '+LAMPS[k].name+(from<0?'':' from '+names(g,from))+'!')}
- if(l.every(x=>x===who)){const hand=g.hands[who],keep=hand.splice(Math.floor(rng()*hand.length),1)[0];g.pile.unshift(...hand);g.hands[who]=[keep];g.called[who]=who!==0;g.lamps=[-1,-1,-1,-1];also(g,'All four lanterns! Only one of '+(who===0?'your':'its')+' cards stays.')}
+ if(l.every(x=>x===who)){const hand=g.hands[who],keep=hand.splice(Math.floor(rng()*hand.length),1)[0];g.pile.unshift(...hand);g.hands[who]=[keep];g.called[who]=who!==0;g.lamps=[-1,-1,-1,-1];also(g,'All four lanterns! Only one of '+(who===0?'your':'their')+' cards stays.')}
 }
 /** Puts a card down. `pick` holds what the card needed to know (see `needs`). */
 export function play(old:Last,id:number,pick:Choice,rng:Rng,who=old.turn):Last{
@@ -278,7 +278,7 @@ export function play(old:Last,id:number,pick:Choice,rng:Rng,who=old.turn):Last{
 }
 function finish(g:Last,who:number,rng:Rng):Last{
  if(g.mode==='team'&&g.hands[partner(g,who)].length){g.gone[who]=true;also(g,does(g,who,'are','is')+' out of cards! '+(who===0?'Now '+name(g,2)+' has to finish.':partner(g,who)===0?'Now it’s up to you.':'')); return g}
- g.winner=who;g.last={...g.last,what:'out'};g.drawn=null;also(g,g.mode==='team'?(who%2?'The other team wins!':'You and '+name(g,2)+' win!'):who===0?'That was your last card!':'That was its last card!');void rng
+ g.winner=who;g.last={...g.last,what:'out'};g.drawn=null;also(g,g.mode==='team'?(who%2?'The other team wins!':'You and '+name(g,2)+' win!'):who===0?'That was your last card!':'That was their last card!');void rng
  return g
 }
 /** Flip side: every card in the game turns over, and the top one shows its other side. */
