@@ -26,7 +26,7 @@ const STEPS:Record<Guide,{pic:ReactNode;say:ReactNode}[]>={
  mahjong:[
   {pic:<><span className="how-set"><T k={4}/><T k={4}/><T k={4}/></span><span className="how-set"><T k={11}/><T k={12}/><T k={13}/></span></>,say:<>A <b>set</b> is three the same, or three in a row of one kind.</>},
   {pic:<><b>4 ×</b><span className="how-set"><T k={2}/><T k={2}/><T k={2}/></span><b>+</b><span className="how-set is-two"><T k={31}/><T k={31}/></span></>,say:<><b>Four sets and a pair</b> wins.</>},
-  {pic:<><b>+</b><T k={21}/><b>then let go of</b><T k={27}/></>,say:<>Each turn you get a tile and <b>let one go</b>. The 💡 points out one you can spare.</>},
+  {pic:<><b>+</b><T k={21}/><b>then let go of</b><T k={27}/></>,say:<>Each turn you get a tile and <b>let one go</b>. The 💡 points out one you can spare. Tap it twice or slide it up; slide tiles sideways to <b>move them</b>.</>},
   {pic:<><span className="how-button is-go">Pong</span><span className="how-button is-go">Chow</span></>,say:<>Someone lets go of a tile you need? These buttons appear, so you can <b>take it</b>.</>},
  ],
 }

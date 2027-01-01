@@ -5,7 +5,7 @@ import {HUES,hueName,name,POWERS,worth as worthOf,type Hue,type Last} from './la
 import {SHELL_TINT,seatName} from './cardRobots'
 import {worth,type Seven} from './sevenShells'
 import type {Golf} from './cardGolf'
-import {BOTS,canClaim,type Mahjong} from './mahjong'
+import {BOTS,canClaim,waits,type Mahjong} from './mahjong'
 
 /** What you hear, feel and see when something happens at a table: from how things were to how they are now.
  * The sounds are in tableSounds.ts, what the 3D table does is in world3d/cardTable.ts. */
@@ -136,13 +136,15 @@ export function mahjongCue(old:Mahjong,g:Mahjong):Cue{
  const q=none(),say=(s:'glad'|'aww',i:number,at:number)=>{if(i>0)q.beats.push({s,seat:SIDE[i],bot:BOTS[i],at})}
  if(g===old||g.n===old.n&&g.phase===old.phase&&g.told===old.told)return q
  if(g.hand!==old.hand){for(let i=0;i<12;i++)q.beats.push({s:i%2?'pick':'clack',at:i*70,seat:i%4,level:i});return q}
- if(g.win&&!old.win){const w=g.win.who;q.beats.push({s:'kong',seat:SIDE[w]},{s:w===0?'win':'safe',at:420});q.pows.push({k:'stars',seat:w,at:120,big:1});q.word={text:'Mahjong!',tone:w===0?'good':'cool'};say('glad',w,700);if(w===0)q.buzz='success';else if(g.win.from!==null)say('aww',g.win.from,900);return q}
+ if(g.win&&!old.win){const w=g.win.who;q.beats.push({s:'kong',seat:SIDE[w]},{s:w===0?'win':'safe',at:420});q.pows.push({k:'smoke',seat:-1,at:200},{k:'stars',seat:w,at:220,big:1},{k:'stars',seat:-1,at:900,big:1},{k:'stars',seat:w,at:1600,big:1});q.word={text:'Mahjong!',tone:w===0?'good':'cool'};say('glad',w,700);if(w===0)q.buzz='success';else if(g.win.from!==null)say('aww',g.win.from,900);return q}
  if(g.phase==='done'&&old.phase!=='done'){q.beats.push({s:'tide'});return q}
  const sets=(x:Mahjong)=>x.melds.reduce((n,m)=>n+m.length,0),word=/\b(Pong|Chow|Kong)\b/.exec(g.told)?.[1]
  if(sets(g)>sets(old)||word==='Kong'&&g.turn===old.turn&&g.melds[g.turn].flatMap(m=>m.tiles).length>old.melds[g.turn].flatMap(m=>m.tiles).length){
   const i=g.turn;q.beats.push({s:word==='Kong'?'kong':'call',seat:SIDE[i]});q.pows.push({k:'throw',seat:i},{k:'ripple',seat:i,at:380,big:1.5,color:0xffe07a},{k:'stars',seat:i,at:380});q.word={text:(word??'Pong')+'!',tone:i===0?'good':'cool'};say('glad',i,360);q.buzz=i===0?'great':undefined;return q}
  const ponds=(x:Mahjong)=>x.ponds.reduce((n,p)=>n+p.length,0)
- if(ponds(g)>ponds(old)){const by=g.last?.by??old.turn;q.beats.push({s:'clack',seat:SIDE[by],at:by===0?60:260,level:by*2});q.pows.push({k:'throw',seat:by});if(by===0)q.buzz='good'}
+ if(ponds(g)>ponds(old)){const by=g.last?.by??old.turn;// Held up, and down with a clack
+  q.beats.push({s:'whoosh',seat:SIDE[by]},{s:'clack',seat:SIDE[by],at:TOSS,level:by*2});q.pows.push({k:'throw',seat:by},{k:'slap',seat:by,at:TOSS});if(by===0)q.buzz='good'
+  if(by===0&&waits(g.hands[0],g.melds[0].length).length&&(old.drawn===null||!waits(old.hands[0].filter(t=>t!==old.drawn),g.melds[0].length).length)){q.beats.push({s:'rainbow',at:TOSS+120});q.pows.push({k:'stars',seat:0,at:TOSS+120});q.word={text:'One tile away!',tone:'good',at:TOSS+80};q.buzz='great'}}
  if(g.wall.length<old.wall.length&&(g.turn!==0||ponds(g)===ponds(old)))q.beats.push({s:'pick',seat:SIDE[g.turn]})
  if(g.turn===0&&g.phase==='let'&&old.phase==='draw')q.beats.push({s:'ding',level:0,at:120})
  if(canClaim(g,0)&&!canClaim(old,0)){q.beats.push({s:'alert',at:420});q.buzz='warn'}

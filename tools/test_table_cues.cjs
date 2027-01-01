@@ -39,7 +39,7 @@ test('KONO Seven, Mini Golf and KONO Mahjong: whole games, heard and seen',()=>{
   let f=G.newGolf(5,3,rng);for(let i=0;f.done!=='game'&&i<3000;i++){const old=f;f=f.done?G.nextHole(f,rng):G.robotGolf(f,rng);const q=C.golfCue(old,f);check(q,5,'golf');assert.ok(q.beats.length,'golf: '+f.told)}
   let m=M.newMahjong(4,rng);for(let i=0;!m.over&&i<3000;i++){const old=m;m=m.phase==='done'?M.nextHand(m,rng):m.phase==='claim'?M.settle(m,{kind:'pass'},rng):m.turn===0?(m.phase==='draw'?M.drawTile(m):M.own(m,0).win?M.winOwn(m):M.letGo(m,M.bestLets(m.hands[0],0,M.shown(m))[0])):M.robotTurn(m,rng);check(C.mahjongCue(old,m),4,'mahjong “'+m.told+'”')}
  }
- for(const w of ['Repeat!','Saved!','Seven shells!','Column cleared!','Mahjong!','Pong!'])assert.ok(words.has(w),w)
+ for(const w of ['Repeat!','Saved!','Seven shells!','Column cleared!','Mahjong!','Pong!','One tile away!'])assert.ok(words.has(w),w)
  for(const k of ['throw','slap','bolt','boom','bubble','burst','ripple','splash','stars','sleep','shock','open','snow'])assert.ok(seen.has(k),k+' is never seen')
  const never=[...SOUNDS].filter(s=>!heard.has(s)&&!['hello','nope','deal'].includes(s));assert.deepEqual(never,[],'never heard')
 })
