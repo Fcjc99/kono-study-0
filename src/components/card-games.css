@@ -265,6 +265,14 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
 .card-table .strip-help:not(#x):not(#y){flex:none;width:40px;min-height:40px;margin:0;padding:0;border:2px solid #4a2f27!important;border-radius:50%!important;background:#fffaf0!important;color:#432010!important;box-shadow:none!important;font-size:1.15rem;font-weight:900;cursor:pointer}.is-mahjong .strip-help:not(#x):not(#y){width:36px;min-height:36px}
 .card-table :is(.how-done,.strip-help,.strip-speed):not(#x):not(#y):focus-visible{outline:4px solid #2f8fd0;outline-offset:2px}
 @media(max-height:480px) and (min-width:640px){.how-to>div{width:min(100%,800px)}.how-to{place-items:start center}.card-table .how-done:not(#x):not(#y){position:sticky;bottom:0;min-height:44px}.how-pic{min-height:54px;gap:5px}.how-to p{font-size:.88rem}.how-to ol{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
+/* Light on your cards: it runs over the ones you can play, and special ones shine like foil */
+.my-hand .is-ok .play-card::before{content:'';position:absolute;inset:0;z-index:1;border-radius:10px;background:linear-gradient(112deg,#fff0 40%,#ffffffd9 50%,#fff0 60%) 140% 0/280% 100% no-repeat;pointer-events:none}
+.my-hand .is-ok .play-card.is-special::before{background:linear-gradient(112deg,#fff0 30%,#ff9fd266 40%,#ffffffe6 48%,#9fe8ff8c 56%,#fff0 66%) 140% 0/280% 100% no-repeat}
+/* Your last card: it's on fire */
+.is-last:not(.is-golf) .my-hand:has(>button:only-child)::before{content:'';position:absolute;left:50%;bottom:6px;width:170px;height:135px;translate:-50%;border-radius:50% 50% 42% 42%;background:radial-gradient(closest-side at 50% 66%,#fff3b0,#ffc53dcc 38%,#ff7a3d80 66%,#ff5a3d00);pointer-events:none;transform-origin:50% 100%}
+/* The edges of the picture light up with what happens: gold for good news, red for bad */
+.card-table.is-deep .table-wrap::after,.card-table.is-deep:not(:has(.table-wrap)) .table-3d::before{content:'';position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;box-shadow:inset 0 0 52px 9px var(--edge-light,#ffcf4d)}
+.card-table:has(.table-word.is-bad){--edge-light:#ff4a3d}.card-table:has(.table-word.is-cool){--edge-light:#8fdcff}
 /* What moves */
 @keyframes cg-yours{0%{transform:scale(.3);opacity:0}16%{transform:scale(1.14);opacity:1}26%,72%{transform:none;opacity:1}100%{transform:translateY(90px) scale(.6);opacity:0}}
 @keyframes cg-point{50%{transform:translateY(6px)}}
@@ -293,6 +301,9 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
 @keyframes cg-think{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(-2px)}}
 @keyframes cg-hop{0%,100%{transform:none}40%{transform:translateY(-9px) scale(.96,1.05)}70%{transform:scale(1.05,.93)}}
 @keyframes cg-call{50%{outline-color:#ffcb57}}
+@keyframes cg-foil{0%{background-position:140% 0}34%,100%{background-position:-70% 0}}
+@keyframes cg-blaze{0%,100%{transform:scale(.94,.9);opacity:.8}50%{transform:scale(1.04,1.1) skewX(2deg);opacity:1}}
+@keyframes cg-edge{0%{opacity:0}18%{opacity:.7}100%{opacity:0}}
 @keyframes cg-glow{50%{box-shadow:inset 0 0 0 3px #fffaf0,0 0 0 9px #ffe08a55}}
 @media(prefers-reduced-motion:no-preference){html:not([data-motion=reduced]) .card-table{
  & .shell-turned{animation:cg-in .45s cubic-bezier(.3,1.2,.5,1)}
@@ -302,6 +313,8 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
  & .card-robot{transform-origin:50% 90%}& .card-robot.is-think{animation:cg-think 1s ease-in-out infinite}& .card-robot.is-happy{animation:cg-hop .7s ease-in-out infinite}
  & .played .is-new{animation:cg-throw .42s cubic-bezier(.3,1,.4,1)}
  & .my-hand .is-shaking{animation:cg-shake .4s}& .my-hand button{animation:cg-draw .5s cubic-bezier(.3,1.1,.5,1) backwards;animation-delay:calc(var(--k,0)*48ms)}
+ & .my-hand .is-ok .play-card::before{animation:cg-foil 3.4s calc(var(--k,0)*.16s + .6s) ease-in-out infinite backwards}& .my-hand:has(>button:only-child)::before{animation:cg-blaze .7s ease-in-out infinite}
+ &:has(.table-word:is(.is-good,.is-bad)) .table-wrap::after,&:has(.table-word:is(.is-good,.is-bad)):not(:has(.table-wrap)) .table-3d::before{animation:cg-edge 1.2s ease-out both}
  & .golf-grid button{animation:cg-turn .5s cubic-bezier(.3,1.2,.5,1)}& .golf-held{animation:cg-draw .45s cubic-bezier(.3,1.1,.5,1)}
  & .box-body{animation:bx-body 2.3s both}& .box-opening .gift-lid{animation:bx-lid 2.3s both}& .box-prize{animation:bx-prize 2.3s both}& .box-rays{animation:bx-rays 2.3s linear both}& .box-opening>i{animation:bx-bit 2.3s both}
  & .power-box .gift-art{animation:bx-closed 3.4s infinite}& .power-box{animation:cg-pop .4s cubic-bezier(.3,1.4,.5,1)}& .power-next i.is-on{animation:cg-pop .35s}

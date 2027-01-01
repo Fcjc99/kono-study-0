@@ -138,7 +138,7 @@ export function mahjongCue(old:Mahjong,g:Mahjong):Cue{
  const q=none(),say=(s:'glad'|'aww',i:number,at:number)=>{if(i>0)q.beats.push({s,seat:SIDE[i],bot:BOTS[i],at})}
  if(g===old||g.n===old.n&&g.phase===old.phase&&g.told===old.told)return q
  if(g.hand!==old.hand){q.beats.push({s:'wash'});for(let i=0;i<12;i++)q.beats.push({s:i%2?'pick':'clack',at:900+i*58,seat:i%4,level:i});return q}
- if(g.win&&!old.win){const w=g.win.who;q.beats.push({s:'call-out',seat:SIDE[w],bot:BOTS[w],call:g.win.from===null?'tsumo':'ron'},{s:'kong',seat:SIDE[w],at:120},{s:w===0?'win':'safe',at:900});q.pows.push({k:'ripple',seat:w,at:60,big:2.4,color:0xffe07a},{k:g.win.from===null?'tsumo':'ron',seat:w,at:MAGIC_AT});q.word={text:g.win.from===null?'Tsumo!':'Ron!',tone:w===0?'good':'cool'};if(w===0)q.buzz='success';else if(g.win.from!==null)say('aww',g.win.from,900);return q}
+ if(g.win&&!old.win){const w=g.win.who;q.beats.push({s:'call-out',seat:SIDE[w],bot:BOTS[w],call:g.win.from===null?'tsumo':'ron'},{s:'kong',seat:SIDE[w],at:120},{s:w===0?'win':'safe',at:900});q.pows.push({k:'ripple',seat:w,at:60,big:2.4,color:0xffe07a},{k:g.win.from===null?'tsumo':'ron',seat:w,at:MAGIC_AT,/* a hand worth a lot */big:g.win.points>=30?1:0});q.word={text:g.win.from===null?'Tsumo!':'Ron!',tone:w===0?'good':'cool'};if(w===0)q.buzz='success';else if(g.win.from!==null)say('aww',g.win.from,900);return q}
  if(g.phase==='done'&&old.phase!=='done'){q.beats.push({s:'tide'});return q}
  const blooms=(x:Mahjong)=>x.flowers.flat().length
  const sets=(x:Mahjong)=>x.melds.reduce((n,m)=>n+m.length,0),word=/\b(Pong|Chow|Kong)\b/.exec(g.told)?.[1]

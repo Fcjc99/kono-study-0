@@ -76,7 +76,7 @@
 @keyframes mj-row{from{transform:translateX(-26px);opacity:0}}
 @keyframes mj-plus{0%{transform:translateY(-26px) scale(.3);opacity:0}45%{transform:translateY(0) scale(1.3);opacity:1}100%{transform:none}}
 @keyframes mj-streak{to{background-position:900px 20%,1920px 74%}}
-@keyframes mj-flash{0%,4%{opacity:0}11%{opacity:.85}30%,100%{opacity:0}}
+@keyframes mj-flash{0%,4%{opacity:0}13%{opacity:.34}36%,100%{opacity:0}}
 @keyframes mj-quake{0%,38%,100%{translate:0}42%{translate:-9px 5px}47%{translate:8px -6px}53%{translate:-7px -4px}60%{translate:6px 5px}68%{translate:-4px 3px}78%{translate:3px -2px}}
 @keyframes mj-flame{0%,100%{transform:scaleY(.8);opacity:.62}50%{transform:scaleY(1.2) skewX(3deg);opacity:.95}}
 @keyframes mj-sheen{from{background-position:130% 0}to{background-position:-60% 0}}
