@@ -465,7 +465,7 @@ export class CardTable extends Scene3D{
   * the console, as at a real table; what you hold stands along the edge, with the sets you've called at its end. */
  private layTile(c:Placed):{p:THREE.Vector3;q:THREE.Quaternion;s:number;high:number}{
   if(c.at==='show')return {p:new THREE.Vector3(0,TOP+1.3,.25),q:flat(0,.36),s:3.3,high:.2}
-  if(c.at==='mine')return {p:new THREE.Vector3((c.id%7-3)*.4,TOP+.4,5.4),q:flat(0,.3),s:1.5,high:.5}
+  if(c.at==='mine')return {p:new THREE.Vector3((c.i-(c.n-1)/2)*Math.min(.5,(this.box.w/Math.max(1,this.box.h)*6.2)/c.n),TOP+.4,5.1),q:flat(0,.3),s:1.5,high:.5}
   const a=c.seat*Math.PI/2,out=(x:number,y:number,z:number)=>new THREE.Vector3(x*Math.cos(a)+z*Math.sin(a),y,-x*Math.sin(a)+z*Math.cos(a))
   if(c.at==='pond'){const row=Math.min(2,Math.floor(c.i/6)),col=c.i-row*6,w=(TW+.012)*POND,h=(TH+.03)*POND;return {p:out((col-2.5)*w+.24,TOP+TD*POND/2,CONSOLE+.07+h/2+row*h),q:flat(a),s:POND,high:.7}}
   const wide=(TW+.015)*EDGE,x=(c.i-(c.n-1)/2)*wide,up=c.at==='rack'
@@ -503,6 +503,8 @@ export class CardTable extends Scene3D{
   for(const c of view.cards){
    const to=this.place(c);let m=this.cards.get(c.id)
    if(m&&!m.leaving&&m.at===c.at&&m.over===!!c.over&&m.leap===(c.leap??0)&&m.p1.distanceToSquared(to.p)<1e-4)continue
+   // One of yours, slid along in your hand: it isn't seen here, but it's thrown from there
+   if(m&&!m.leaving&&m.at==='mine'&&c.at==='mine'&&m.done){m.p1=to.p;m.q1=to.q;m.o.position.copy(to.p);m.o.quaternion.copy(to.q);continue}
    const fresh=!m||m.leaving
    if(!m){const o=this.cardFigure(c.art);this.scene.add(o);const from=this.game==='tiles'?new THREE.Vector3(0,TOP+.3,0):this.cannon&&!this.first&&(c.at==='hand'||c.at==='mine')?new THREE.Vector3(1.72,TOP+.7,.2):new THREE.Vector3(this.pileAt.x,TOP+this.stackHeight(),this.pileAt.z);o.position.copy(from);o.quaternion.copy(flat()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));m={o,at:c.at,p0:from,q0:o.quaternion.clone(),s0:1,p1:to.p,q1:to.q,s1:to.s,born:0,ms:0,high:0,leaving:false,spin:0,over:!!c.over,leap:0,side:0,seat:c.seat};this.cards.set(c.id,m)}
    const turned=m.over!==!!c.over,leaps=!this.still&&!!c.leap&&m.leap!==c.leap,moved=m.at!==c.at||fresh||turned||leaps;m.seat=c.seat;m.leap=c.leap??0;m.side=c.side??0;m.over=!!c.over;m.leaving=false;m.lit=this.game==='tiles'&&busy<4&&fresh;if(m.done)this.sides(m.o,false);m.done=false;m.at=c.at;m.p0=m.o.position.clone();m.q0=m.o.quaternion.clone();m.s0=m.o.scale.x;m.p1=to.p;m.q1=to.q;m.s1=to.s
@@ -515,7 +517,7 @@ export class CardTable extends Scene3D{
  }
  private stackHeight(){return .02+Math.ceil(this.view.pile/9)*(THICK+.004)}
  /** Where a robot's name goes on the picture: over its head. */
- label(i:number):Pin{const b=this.bots[i-1];if(this.game==='tiles'){const q=i===2?this.pin(1.25,TOP+.4,-3.8):this.pin(i===1?3.1:-3.1,TOP+.5,i===1?-2.5:-2.5);return {x:q.x-this.box.x,y:q.y-this.box.y}}const p=this.pin(b.at.x,Math.abs(b.at.x)<2&&this.bots.length>3?3.16:2.94,b.at.z);return {x:p.x-this.box.x,y:p.y-this.box.y}}
+ label(i:number):Pin{const b=this.bots[i-1];if(this.game==='tiles'){const q=i===2?(/* beside Dot, or under Dot's chin where there's no room */this.box.w<600?this.pin(0,TOP,-2.78):this.pin(1.25,TOP+.4,-3.8)):this.pin(i===1?3.1:-3.1,TOP+.5,i===1?-2.5:-2.5);return {x:q.x-this.box.x,y:q.y-this.box.y}}const p=this.pin(b.at.x,Math.abs(b.at.x)<2&&this.bots.length>3?3.16:2.94,b.at.z);return {x:p.x-this.box.x,y:p.y-this.box.y}}
  /** The picture is `w`×`h`; the table itself is meant for the part of it at `x`,`y`. */
  frame(x:number,y:number,bw:number,bh:number,w:number,h:number){
   const b=this.box,same=Math.abs(w-this.w)<.5&&Math.abs(h-this.h)<.5;if(same&&Math.abs(b.x-x)<.5&&Math.abs(b.y-y)<.5&&Math.abs(b.w-bw)<.5&&Math.abs(b.h-bh)<.5)return
