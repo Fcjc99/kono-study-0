@@ -131,7 +131,7 @@ export class CardTable extends Scene3D{
    barrel.add(gun);for(const [z,w] of [[-.12,.235],[.18,.2]]){const b=this.mesh(new THREE.TorusGeometry(w,.03,8,24),0xffcb57,{ink:.01});b.position.z=z;barrel.add(b)}
    const star=this.mesh(new THREE.SphereGeometry(.075,12,9),0xff7d8c,{ink:.012});star.position.set(0,.02,-.42);barrel.add(star);barrel.position.y=.36;barrel.rotation.x=-.34;o.add(barrel)
    for(const e of [-1,1]){const w=this.mesh(new THREE.TorusGeometry(.17,.045,9,22).rotateY(Math.PI/2),0xc98a4e,{ink:.014});w.position.set(e*.26,.21,-.02);o.add(w);const hub=this.mesh(new THREE.CylinderGeometry(.06,.06,.09,12).rotateZ(Math.PI/2),0xffcb57,{ink:.01});hub.position.copy(w.position);o.add(hub);const spoke=this.mesh(new THREE.BoxGeometry(.04,.3,.04),0xa9703f,{ink:false});spoke.position.copy(w.position);o.add(spoke);const two=spoke.clone();two.rotation.x=Math.PI/2;o.add(two)}
-   o.position.set(0,TOP,-1.02);o.scale.setScalar(1.15);s.add(o);this.cannon={o,barrel,kick:0,aim:0};return [o]
+   o.position.set(0,TOP,-1.02);o.rotation.y=.9;o.scale.setScalar(1.15);s.add(o);this.cannon={o,barrel,kick:0,aim:0};return [o]
   }
   if(this.prop==='bubbles'){
    const o=new THREE.Group(),bowl=this.mesh(new THREE.LatheGeometry(v([[0,0],[.24,0],[.26,.05],[.14,.09],[.36,.18],[.46,.36],[.42,.38],[.3,.2],[0,.14]]),30),0x7fc8ec,{ink:.018});o.add(bowl)
