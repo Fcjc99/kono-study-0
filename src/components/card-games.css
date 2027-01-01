@@ -377,3 +377,10 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
 @keyframes face-nod{50%{rotate:-6deg;translate:0 -6px}}
 @keyframes face-shake{25%{rotate:-4deg;translate:-2px -2px}75%{rotate:4deg;translate:2px -2px}}
 @keyframes face-bit{0%{opacity:0;transform:rotate(var(--a)) translateX(8px) rotate(calc(-1*var(--a))) scale(.3)}25%{opacity:1}65%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--r)) rotate(calc(-1*var(--a))) scale(1.1)}}
+/* How what you throw looks, on the start card */
+.game-screen .throw-pick{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%}.game-screen .throw-pick p{min-height:0;margin:0;font-size:.92rem;font-weight:650;text-align:center}
+.game-screen .throw-pick>div{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.game-screen .throw-pick button:not(#x):not(#y){display:grid;place-items:center;min-width:0;min-height:44px;margin:0;padding:2px;border:2.5px solid #4a2f27!important;border-radius:13px 15px 12px 16px!important;background:#fffaf0!important;box-shadow:none!important}
+.game-screen .throw-pick button[aria-pressed=true]:not(#x):not(#y){background:#4b3a78!important;box-shadow:0 0 0 3px #ffcb57!important}.throw-pick button svg{width:100%;max-width:32px;height:32px}
+@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduced]) .throw-pick button[aria-pressed=true] svg{animation:throw-toss .7s cubic-bezier(.3,1.5,.5,1)}}
+@keyframes throw-toss{0%{translate:0 14px;scale:.5;rotate:-40deg}55%{translate:0 -6px;scale:1.2;rotate:12deg}}

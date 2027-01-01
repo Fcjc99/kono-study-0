@@ -5,7 +5,8 @@ import {CARD_ART} from '../../store/cardArt'
 import {ROBOTS,type RobotMood} from '../../store/cardRobots'
 import type {Pow} from '../../store/tableCues'
 import {batch} from './batch'
-import {TableMagic} from './tableMagic'
+import {TableMagic,type Style} from './tableMagic'
+import {readThrow} from '../throwLook'
 import {lookOf,paintTable,paintTileBack,type LookId} from '../mahjongLook'
 import {artKey,LAMP_TINT,paintSticker,nightKey,paintBack,paintCloth,paintFace,paintNight,type Art,type TableGame} from './cardFaces'
 import {CURVE,N,shore} from './isleLand'
@@ -31,6 +32,8 @@ export type Prop='cannon'|'bubbles'|'lanterns'|'golf'
 const POND=1.55,EDGE=1.08,CONSOLE=1.02
 const WHITE=new THREE.Color(0xffffff)
 const BITS=130
+/** How each friend throws: Bea petals, Rusty flames, Dot bubbles and Moss leaves */
+const FRIENDS:Style[]=['petals','flame','bubbles','leaves']
 /** A mahjong tile */
 const TW=.27,TH=.36,TD=.19
 const TOP=1.06,R=2.95,/** The table: a big round one you sit close to, so its sides run off a narrow screen. Its far edge is R away */BIG=4.35,CZ=BIG-2.95,CW=.66,CH=.95,THICK=.022
@@ -105,7 +108,7 @@ export class CardTable extends Scene3D{
  private trail=0
  constructor(canvas:HTMLCanvasElement,game:TableGame,light:Light,still:boolean,who:number[]=[1,2,3,4],prop:Prop|null=null){
   // By lantern light at night, so the cards stay easy to read
-  super(canvas,light==='night'?'dusk':light,still);this.game=game;this.prop=prop;this.angles=[0,...(game==='tiles'?[90,0,-90]:who.length===3?[-38,0,38]:[-39.5,-15,15,39.5]).map(a=>a*Math.PI/180)];this.usual=45;this.most=1.3e6;this.steps=[1.75,1.5,1.3,1.15];this.renderer.shadowMap.autoUpdate=false
+  super(canvas,light==='night'?'dusk':light,still);this.game=game;this.who=who;this.prop=prop;this.angles=[0,...(game==='tiles'?[90,0,-90]:who.length===3?[-38,0,38]:[-39.5,-15,15,39.5]).map(a=>a*Math.PI/180)];this.usual=45;this.most=1.3e6;this.steps=[1.75,1.5,1.3,1.15];this.renderer.shadowMap.autoUpdate=false
   const s=this.scene,small=this.small,turf=[0x6f9f50,0x94c062,0xbdd97c];let v=41;const rnd=()=>{v=(v*16807)%2147483647;return v/2147483647}
   const land={c:{x:0,z:-.7},r:Array.from({length:N},(_,i)=>{const a=i/N*Math.PI*2;return 8.9+.45*Math.sin(a*3+2)+.3*Math.sin(a*5)})}
   const grass=bend(new THREE.MeshToonMaterial({map:ground(24,'summer',[],small),gradientMap:TOON})),make=scenery({kit:this.kit,scene:s,winter:false,small,rnd,turf,grass}),sand=this.soft(0xf4dcae,{paint:'plaster'}),wall=this.soft(0xd9a86c)
@@ -217,6 +220,10 @@ export class CardTable extends Scene3D{
  private cloths:THREE.Mesh[]=[]
  /** Mahjong's special effects */
  private magic:TableMagic|null=null
+ /** How you throw, and whose card is in the air */
+ private style:Style=readThrow()
+ private thrower=-1
+ private who:number[]
  private look:LookId='garden'
  /** Lays another cloth, and turns every tile's back to match. */
  private dress(id:LookId){
@@ -351,7 +358,13 @@ export class CardTable extends Scene3D{
   if(p.k==='slap')m.card(near,color,!!p.big);else if(p.k==='bolt')m.zap(near);else if(p.k==='boom'&&p.big)m.blast(near);else if(p.k==='burst')m.blast(near,[0x8fdcff,0xff9ec4,0xffffff]);else if(p.k==='splash')m.water(near,!!p.big)
   else if(p.k==='wheel')m.rainbow(near,color);else if(p.k==='sleep')m.sleepy(face);else if(p.k==='snow')m.snow(face);else if(p.k==='stars'&&!p.big||p.k==='open')m.glad(near);else if(p.k==='stars')m.triumph(near)
  }
+ /** How whoever threw it throws (nothing of its own for a card that only moves along). */
+ private styleOf(m:{at:Placed['at'];seat:number}):Style|null{
+  const by=m.at==='stack'?this.thrower:m.at==='pond'||m.at==='front'||m.at==='show'?m.seat:-1;if(by<0)return null
+  this.thrower=by;return by?FRIENDS[this.who[by-1]-1]??'stars':this.style
+ }
  private happen(p:Pow,now:number){
+  if(p.k==='throw')this.thrower=p.seat
   if(p.seat===0&&(p.k==='tsumo'||p.k==='ron'||p.k==='stars'&&p.big))this.cheer(now+(p.k==='stars'?300:900))
   const at=this.around(p.seat),color=p.color??0xffe07a;if(this.game!=='tiles')this.flourish(p,at,color)
   if(this.game==='tiles'&&p.k==='slap'){const c=this.view.cards.filter(c=>c.at==='pond'&&c.seat===p.seat).at(-1);if(c){const q=this.layTile(c).p;at.set(q.x,TOP,q.z);this.jolt=Math.max(this.jolt,.035);this.magic?.land(at,suitLight(c));return}}
@@ -507,7 +520,7 @@ export class CardTable extends Scene3D{
    if(m&&!m.leaving&&m.at==='mine'&&c.at==='mine'&&m.done){m.p1=to.p;m.q1=to.q;m.o.position.copy(to.p);m.o.quaternion.copy(to.q);continue}
    const fresh=!m||m.leaving
    if(!m){const o=this.cardFigure(c.art);this.scene.add(o);const from=this.game==='tiles'?new THREE.Vector3(0,TOP+.3,0):this.cannon&&!this.first&&(c.at==='hand'||c.at==='mine')?new THREE.Vector3(1.72,TOP+.7,.2):new THREE.Vector3(this.pileAt.x,TOP+this.stackHeight(),this.pileAt.z);o.position.copy(from);o.quaternion.copy(flat()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));m={o,at:c.at,p0:from,q0:o.quaternion.clone(),s0:1,p1:to.p,q1:to.q,s1:to.s,born:0,ms:0,high:0,leaving:false,spin:0,over:!!c.over,leap:0,side:0,seat:c.seat};this.cards.set(c.id,m)}
-   const turned=m.over!==!!c.over,leaps=!this.still&&!!c.leap&&m.leap!==c.leap,moved=m.at!==c.at||fresh||turned||leaps;m.seat=c.seat;m.leap=c.leap??0;m.side=c.side??0;m.over=!!c.over;m.leaving=false;m.lit=this.game==='tiles'&&busy<4&&fresh;if(m.done)this.sides(m.o,false);m.done=false;m.at=c.at;m.p0=m.o.position.clone();m.q0=m.o.quaternion.clone();m.s0=m.o.scale.x;m.p1=to.p;m.q1=to.q;m.s1=to.s
+   const turned=m.over!==!!c.over,leaps=!this.still&&!!c.leap&&m.leap!==c.leap,moved=m.at!==c.at||fresh||turned||leaps;m.seat=c.seat;m.leap=c.leap??0;m.side=c.side??0;m.over=!!c.over;m.leaving=false;m.lit=busy<4&&(this.game==='tiles'||this.game==='seven'&&!this.first&&c.at==='front')&&fresh||this.prop==='golf'&&!this.first&&c.at==='stack'&&!fresh&&m.at!=='stack';if(m.done)this.sides(m.o,false);m.done=false;m.at=c.at;m.p0=m.o.position.clone();m.q0=m.o.quaternion.clone();m.s0=m.o.scale.x;m.p1=to.p;m.q1=to.q;m.s1=to.s
     m.ms=this.still?1:moved?busy>12?460:620:260;m.high=moved?to.high:0;m.born=now+(!moved||this.still?0:busy>12?(c.at==='stack'?busy:Math.min(busy,c.i*seats+c.seat))*gap:wait);if(this.game==='tiles'&&busy>12)m.o.visible=false;else m.o.visible=true;if(leaps){m.ms=c.leap===2?2100:m.side?1250:c.leap===3?920:1000;if(m.side||c.leap===2)m.born=now;else wait+=c.leap===2?1500:560}m.spin=c.at==='stack'&&!leaps&&this.game!=='tiles'&&moved&&!this.still?((c.id%2)*2-1)*Math.PI*2:0;if(won&&c.leap!==2&&moved)m.born+=2150;/* the card that wins goes first, and then everyone shows their hand */if(moved)wait=busy<=12&&c.at==='stack'&&this.game!=='tiles'?Math.max(wait+gap,430):wait+gap
   }
   for(const [id,m] of this.cards)if(!keep.has(id)&&!m.leaving){this.sides(m.o,false);m.leaving=true;m.p0=m.o.position.clone();m.q0=m.o.quaternion.clone();m.s0=m.o.scale.x;m.p1=this.used();m.q1=flat((id%7-3)*.1);m.s1=1;m.ms=this.still?1:520;m.high=.5;m.born=now+(id%9)*28}
@@ -585,12 +598,13 @@ export class CardTable extends Scene3D{
     if(win)this.pull=u<down?Math.min(1,this.pull+dt*3.4):Math.max(0,this.pull-dt*7)
     if(u<down){const k=1-(1-Math.min(1,u/up))**3;m.o.position.lerpVectors(m.p0,air,k);m.o.quaternion.slerpQuaternions(m.q0,facing,k);m.o.scale.setScalar(m.s0+(big*(1+Math.max(0,u-up)*.16)-m.s0)*k);if(win)this.rays.position.copy(m.o.position).add(new THREE.Vector3(0,0,-.3).applyQuaternion(this.camera.quaternion))}
     else{const k=((u-down)/(1-down))**3;m.o.position.lerpVectors(air,m.p1,k);m.o.quaternion.slerpQuaternions(facing,m.q1,Math.min(1,k*1.4));m.o.scale.setScalar(big+(m.s1-big)*k)}
-    if(this.magic){const c=this.view.cards.find(c=>c.id===id);this.magic.follow(id,m.o.position,c?suitLight(c):0xffffff)}
+    if(this.magic){const c=this.view.cards.find(c=>c.id===id),style=this.styleOf(m);if(style)this.magic.trail(id,m.o.position,style);else this.magic.follow(id,m.o.position,c?suitLight(c):0xffffff)}
     continue
    }
    m.o.position.lerpVectors(m.p0,m.p1,q);m.o.position.y+=Math.sin(Math.PI*u)*m.high;m.o.quaternion.slerpQuaternions(m.q0,m.q1,ease(Math.min(1,Math.max(0,u*1.15-.05))));if(m.spin&&u<1)m.o.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),m.spin*(1-q)))
-   m.o.scale.setScalar(m.s0+(m.s1-m.s0)*q);if(m.lit&&this.magic&&u<1)this.magic.follow(id,m.o.position,0xa9e4ff)
+   m.o.scale.setScalar(m.s0+(m.s1-m.s0)*q);if(m.lit&&this.magic&&u<1){const style=this.styleOf(m);if(style)this.magic.trail(id,m.o.position,style);else this.magic.follow(id,m.o.position,0xa9e4ff)}
    if(u<1)continue
+   if((m.leap||m.lit)&&!m.leaving&&this.magic){const style=this.styleOf(m);if(style)this.magic.touch(m.p1,style,this.thrower===0?1:.55)}
    m.done=true;this.sides(m.o,true)
    if(m.leaving){this.scene.remove(m.o);this.cards.delete(id)}else if(m.at==='mine')m.o.visible=false
   }

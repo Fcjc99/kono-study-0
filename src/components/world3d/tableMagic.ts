@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type {LookId} from '../mahjongLook'
+import type {ThrowId} from '../throwLook'
 import {batch} from './batch'
 
 /** What mahjong's moves look like: light that trails a thrown tile, sparks where it lands, a show for each call, and a
@@ -8,8 +9,8 @@ import {batch} from './batch'
 type V=THREE.Vector3
 const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 /** The shapes a spark can have */
-const GLOW=0,STAR=1,PETAL=2,LEAF=3,BUBBLE=4
-type Shape=typeof GLOW|typeof STAR|typeof PETAL|typeof LEAF|typeof BUBBLE
+const GLOW=0,STAR=1,PETAL=2,LEAF=3,BUBBLE=4,FLAKE=5,FLAME=6,HEART=7
+type Shape=typeof GLOW|typeof STAR|typeof PETAL|typeof LEAF|typeof BUBBLE|typeof FLAKE|typeof FLAME|typeof HEART
 type Spark={p:V;v:V;life:number;fade:number;size:number;color:THREE.Color;shape:Shape;fall:number;drag:number;turn:number;spin:number;sway:number}
 const MOST=620,/** How many pieces a dragon is made of */BODY=58
 export const MAGIC:Record<LookId,{bits:Shape;colors:number[];/** The dragon: body, belly and mane */dragon:[number,number,number]}>={
@@ -19,6 +20,13 @@ export const MAGIC:Record<LookId,{bits:Shape;colors:number[];/** The dragon: bod
  honey:{bits:GLOW,colors:[0xffd34d,0xffa52e,0xfff3c0],dragon:[0xffb52e,0xfff3c0,0x9a5a1c]},
  night:{bits:STAR,colors:[0xfff2a8,0xc9c0ff,0xffffff],dragon:[0x8d7bff,0xe9e4ff,0xffe79a]},
 }
+/** The friends each have a way of throwing too: Moss's is all leaves. */
+export type Style=ThrowId|'leaves'
+const STYLE:Record<Style,{colors:number[];shape:Shape;/** How its trail drifts */up:number}>={
+ stars:{colors:[0xffd34d,0xfff3a8,0xffa94d],shape:STAR,up:0},flame:{colors:[0xff8a3d,0xff5a2e,0xffb53d],shape:FLAME,up:1},frost:{colors:[0xa6e9ff,0xe6fbff,0x6fcdf5],shape:FLAKE,up:-.3},petals:{colors:[0xffb3d1,0xff8fbb,0xffe3ee],shape:PETAL,up:-.2},
+ bubbles:{colors:[0x9be4ff,0xd6f6ff,0xffc6e4],shape:BUBBLE,up:.6},bolt:{colors:[0xffe14d,0x9fe8ff,0xffffff],shape:STAR,up:0},hearts:{colors:[0xffa3bd,0xffc9d8,0xff86a8],shape:HEART,up:.5},rainbow:{colors:[0xff7d78,0xffb03d,0xffe14d,0x7ccf5a,0x55b4f0,0xb48cff],shape:STAR,up:0},leaves:{colors:[0x8fe07a,0xffd34d,0x4fc07a],shape:LEAF,up:-.2},
+}
+const upright=(s:Shape)=>s===FLAME||s===HEART||s===BUBBLE
 const ease=(t:number)=>t<.5?2*t*t:1-(-2*t+2)**2/2,clamp=(x:number)=>Math.min(1,Math.max(0,x))
 
 /** A ribbon of light through some points, always turned to the camera. */
@@ -84,6 +92,9 @@ export class TableMagic{
      if(k==4){float e=smoothstep(.98,.86,r)*smoothstep(.62,.84,r),h=smoothstep(.2,.1,length(q-vec2(-.34,-.36)));float b=max(e*.85,h)+smoothstep(.9,.0,r)*.1;gl_FragColor=vec4(mix(t.rgb,vec3(1.),h)*b*t.a,b*t.a);return;}
      float m;if(k==2){vec2 w=vec2(p.x*1.5,p.y);m=smoothstep(.9,.82,length(w-vec2(0.,-.02)))*smoothstep(.0,.06,length(vec2(p.x*1.6,p.y+.92))-.2);}
      else if(k==3){float w=.52*(1.-p.y*p.y);m=smoothstep(w,w-.08,abs(p.x));m*=1.-.35*smoothstep(.06,.0,abs(p.x));}
+     else if(k==5){float n=mod(atan(p.y,p.x)+.5236,1.0472)-.5236;vec2 w=vec2(cos(n),abs(sin(n)))*r;m=max(smoothstep(.13,.05,w.y)*smoothstep(.96,.88,w.x),smoothstep(.13,.05,abs(w.y*.5-(w.x-.5)*.866))*step(.48,w.x)*smoothstep(.36,.28,w.y));}
+     else if(k==6){float u=clamp((.92-p.y)/1.8,0.,1.),w=1.18*pow(u,.42)*(1.-u);m=smoothstep(w,w-.16,abs(p.x));vec3 f=mix(t.rgb,vec3(1.,.93,.55),smoothstep(w*.75,w*.15,abs(p.x))*smoothstep(.75,.2,u));gl_FragColor=vec4(f*m*t.a*1.1,m*t.a*.85);return;}
+     else if(k==7){vec2 w=vec2(p.x*1.32,.16-p.y*1.3);float e=dot(w,w)-1.;m=smoothstep(.06,-.06,e*e*e-w.x*w.x*w.y*w.y*w.y);gl_FragColor=vec4(mix(t.rgb,vec3(1.),smoothstep(.34,.12,length(p-vec2(-.34,-.3)))*.8)*m*t.a,m*t.a);return;}
      else m=smoothstep(.95,.6,r);
      vec3 c=t.rgb*(.9+.14*p.y);gl_FragColor=vec4(c*m*t.a,m*t.a);
     }`}))
@@ -101,7 +112,7 @@ export class TableMagic{
  private beam(){const o=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,28,1,true).translate(0,.5,0),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{c:{value:new THREE.Color()},k:{value:0},t:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;uniform float k,t;varying vec2 u;void main(){float s=.62+.38*sin(u.x*50.+sin(u.y*5.-t*7.)*2.),a=pow(1.-u.y,1.5)*s*k;gl_FragColor=vec4(mix(c,vec3(1.),pow(1.-u.y,5.)*.7)*a,a*.35);}'}));o.visible=false;o.renderOrder=5;o.frustumCulled=false;return o}
  private shock(){const o=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{c:{value:new THREE.Color()},k:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;uniform float k;varying vec2 u;void main(){float r=length(u),w=.05+.16*k,a=smoothstep(w,0.,abs(r-.82))*k+smoothstep(.82,.2,.82-r+.2)*step(r,.82)*.16*k;gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(w*.4,0.,abs(r-.82))*.8)*a,a*.5);}'}));o.visible=false;o.renderOrder=4;o.frustumCulled=false;return o}
  private later(ms:number,run:()=>void){this.jobs.push({at:this.clock+ms,run})}
- private spark(p:V,speed:V,color:number,{size=.12,fade=1,shape=GLOW as Shape,fall=0,drag=1.2,spin=0,sway=0}={}){if(this.rich<1&&Math.random()>this.rich)return;const s:Spark={p:p.clone(),v:speed,life:0,fade,size,color:new THREE.Color(color),shape,fall,drag,turn:Math.random()*6.3,spin,sway};if(this.sparks.length<MOST)this.sparks.push(s);else this.sparks[Math.floor(Math.random()*MOST)]=s}
+ private spark(p:V,speed:V,color:number,{size=.12,fade=1,shape=GLOW as Shape,fall=0,drag=1.2,spin=0,sway=0,turn=Math.random()*6.3}={}){if(this.rich<1&&Math.random()>this.rich)return;const s:Spark={p:p.clone(),v:speed,life:0,fade,size,color:new THREE.Color(color),shape,fall,drag,turn,spin,sway};if(this.sparks.length<MOST)this.sparks.push(s);else this.sparks[Math.floor(Math.random()*MOST)]=s}
  private burst(p:V,colors:number[],n:number,{out=2.4,up=2,size=.13,fade=1.2,shape=GLOW as Shape,fall=3.2,drag=1.4,flat=false}={}){for(let i=0;i<n;i++){const a=i*2.399+Math.random()*.5,k=.35+Math.random()*.65;this.spark(p,v(Math.cos(a)*out*k,flat?.2*Math.random():up*(.35+Math.random()*.65),Math.sin(a)*out*k),colors[i%colors.length],{size:size*(.6+Math.random()*.8),fade:fade*(.75+Math.random()*.5),shape,fall,drag,spin:(Math.random()-.5)*9})}}
  private ring(p:V,color:number,size:number,pace=1.5){const s=this.shocks.reduce((a,b)=>b.life>a.life?b:a);s.life=0;s.size=size;s.pace=pace;s.o.position.set(p.x,this.top+.03+this.shocks.indexOf(s)*.004,p.z);(s.o.material as THREE.ShaderMaterial).uniforms.c.value.set(color)}
  private pillar(p:V,color:number,wide=.5,long=1.1){const b=this.beams.reduce((a,c)=>c.life>a.life?c:a);b.life=0;b.long=long;b.wide=wide;b.o.position.set(p.x,this.top,p.z);(b.o.material as THREE.ShaderMaterial).uniforms.c.value.set(color)}
@@ -113,6 +124,23 @@ export class TableMagic{
   let t=this.trails.find(t=>t.id===id);if(!t){t=this.trails.reduce((a,b)=>b.k<a.k?b:a);t.id=id;t.pts=[];t.color=color}
   t.k=1;const last=t.pts.at(-1);if(!last||last.distanceToSquared(p)>.0016)t.pts.push(p.clone());if(t.pts.length>20)t.pts.shift()
   const m=MAGIC[this.look];if(Math.random()<.75)this.spark(p.clone().add(v((Math.random()-.5)*.4,-.1,(Math.random()-.5)*.4)),v((Math.random()-.5)*.6,-.1,(Math.random()-.5)*.6),Math.random()<.5?color:m.colors[0],{size:.1+Math.random()*.1,fade:1.9,shape:Math.random()<.35?STAR:GLOW})
+ }
+ /** Somebody's own way of throwing (yours is chosen on the start card): what trails behind it… */
+ trail(id:number,p:V,style:Style){
+  const {colors,shape,up}=STYLE[style],r=()=>Math.random()-.5,c=style==='rainbow'?colors[Math.floor(this.clock/70)%colors.length]:colors[0]
+  this.follow(id,p,c);const t=this.trails.find(t=>t.id===id);if(t)t.color=c
+  for(let i=0;i<2;i++)this.spark(p.clone().add(v(r()*.5,r()*.3,r()*.5)),v(r()*.9,up+r()*.4,r()*.9),colors[Math.floor(Math.random()*colors.length)],{size:shape===FLAME?.26:.17,fade:shape===FLAME?1.9:1.1,shape,drag:1,spin:upright(shape)?0:r()*8,turn:upright(shape)?r()*.7:undefined,sway:shape===BUBBLE||shape===HEART?1:0})
+ }
+ /** …and what happens where it lands. `k`: how much of it. */
+ touch(p:V,style:Style,k=1){
+  const {colors,shape}=STYLE[style],q=p.clone().setY(this.top+.14),r=()=>Math.random()-.5,n=(x:number)=>Math.round(x*k);this.ring(q,colors[0],1.4+k*.8,1.6)
+  if(style==='flame'){this.quake=Math.max(this.quake,.05*k);for(let i=0;i<n(44);i++)this.later(i*9,()=>{const a=i*2.399,d=.25+(i%5)*.13;this.spark(v(q.x+Math.cos(a)*d*1.2,this.top+.12,q.z+Math.sin(a)*d),v(Math.cos(a)*.35,1.5+Math.random()*1.5,Math.sin(a)*.35),colors[i%colors.length],{size:.2+Math.random()*.2,fade:1.25,shape,drag:.9,turn:r()*.5})});this.burst(q,[0xffd34d,0xff8a3d],n(18),{out:3,up:3.4,size:.07,fade:.9})}
+  else if(style==='frost'){this.ring(q,0xffffff,1.2,2.6);this.pillar(q,colors[0],.3*k,.9);this.burst(q,colors,n(26),{out:3.2,up:2.1,size:.24,shape,fade:.62,fall:.9,drag:2.4});this.burst(q,[0xffffff,0xbff0ff],n(20),{out:3.6,up:.7,size:.08,fade:1.5,shape:STAR})}
+  else if(style==='bolt'){this.night(420,.24*k);this.strike(q,colors[0]);if(k>.8)this.later(90,()=>this.strike(q.clone().add(v(r()*.5,0,r()*.3)),colors[1]))}
+  else if(style==='bubbles'||style==='hearts')for(let i=0;i<n(24);i++)this.later(i*14,()=>this.spark(v(q.x+r()*1.1,this.top+.15,q.z+r()*.9),v(r()*1.5,1.1+Math.random()*1.5,r()*1.2),colors[i%colors.length],{size:.2+Math.random()*.22,fade:.6,shape,drag:.7,sway:1.3,turn:shape===HEART?r()*.6:0}))
+  else if(style==='rainbow'){colors.forEach((c,i)=>this.later(i*70,()=>this.ring(q,c,1.3+k+i*.22,1.5)));for(let i=0;i<n(54);i++)this.later(i*7,()=>{const a=-Math.PI+i/n(54)*Math.PI;this.spark(q,v(Math.cos(a)*2.7,2.6-Math.sin(a)*1.5,.4),colors[i%colors.length],{size:.27,fade:.8,shape:STAR,fall:2.6,drag:.7,spin:5})})}
+  else if(style==='stars'){this.burst(q,colors,n(30),{out:3.4,up:3.1,size:.17,shape,fade:.95});this.pillar(q,colors[0],.24*k,.8)}
+  else for(let i=0;i<n(36);i++)this.later(i*8,()=>{const a=i*.55,d=.3+i*.025;this.spark(v(q.x+Math.cos(a)*d,this.top+.15,q.z+Math.sin(a)*d),v(-Math.sin(a)*2.3+Math.cos(a)*.6,1.5,Math.cos(a)*2.3+Math.sin(a)*.6),colors[i%colors.length],{size:.2,fade:.7,shape,fall:1.2,drag:1.1,spin:6,sway:.5})})
  }
  /** Down it comes. */
  land(p:V,color:number){const m=MAGIC[this.look],q=p.clone().setY(this.top+.12);this.ring(q,color,1.25,2);this.burst(q,[color,0xffffff],20,{out:3,up:1.5,size:.1,fade:1.9});this.burst(q,m.colors,8,{out:3.1,up:2.2,size:.19,fade:1.15,shape:m.bits,fall:2.2,drag:1.5})}

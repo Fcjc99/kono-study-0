@@ -5816,6 +5816,8 @@ test('Card games: KONO Seven and KONO Last Card, each against four easy robots w
  await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click()
  await town.getByRole('button',{name:'Cards',exact:true}).click()
  await town.getByRole('button',{name:/KONO Seven/}).last().click()
+ // How what you throw looks is yours to choose, and it's kept.
+ await page.getByRole('group',{name:'Your throw'}).getByRole('button',{name:'Flame'}).click();await page.getByText('Your throw: Flame').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('kono-card-throw')),'flame')
  const seven=await startGame(page,'🐚 KONO Seven')
  await seven.getByRole('region',{name:'Your shells'}).waitFor();await seven.locator('.table-3d.is-ready').waitFor({timeout:30000});assert.equal(await seven.getByRole('list',{name:'Other players'}).locator('>li').count(),4)
  // Say something with a face, and a friend answers.
