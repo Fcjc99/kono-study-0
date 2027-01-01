@@ -167,3 +167,13 @@ export function mahjongTalk(old:Mahjong,g:Mahjong):{seat:number;text:string}|nul
 /** Where a mahjong seat sits, as places at a table of five (for left and right). */
 const SIDE=[0,4,2,1]
 export const HUE_TINTS=HUES.map(x=>TINT[x])
+
+const GRUMBLE=['Hey!','Oh no!','Ouch!','Not again!','Oof!'],GLEE=['Hehe!','Take that!','Yes!','Ta-da!'],SORRY=['Sorry!','Oopsie!','Hehe, sorry!']
+/** What a friend says out loud about it, if anything: whoever it happened to, or whoever did it to you. `n` counts up, so
+ * they don't all say the same. */
+export function chatter(c:Cue,n:number):{seat:number;text:string;sad:boolean;at:number}|null{
+ const hurt=c.beats.find(b=>b.s==='aww'&&(b.seat??0)>0),glad=c.beats.find(b=>b.s==='glad'&&(b.seat??0)>0),you=c.pows.some(p=>p.seat===0&&(p.k==='bolt'||p.k==='shock'))
+ if(hurt)return {seat:hurt.seat!,text:GRUMBLE[n%GRUMBLE.length],sad:true,at:hurt.at??0}
+ if(you&&glad)return {seat:glad.seat!,text:SORRY[n%SORRY.length],sad:false,at:(glad.at??0)+900}
+ return glad&&n%2===0?{seat:glad.seat!,text:GLEE[(n>>1)%GLEE.length],sad:false,at:glad.at??0}:null
+}

@@ -53,5 +53,5 @@ export default function TableFaces({bots,sound,onReply,onHop}:{bots:number[];sou
   <p className="is-hidden-look" role="status">{heard}</p>
  </div>
 }
-/** What a friend says back, under their name. */
-export const FriendSays=({r,bot}:{r:Reply;bot:number})=><span className={'friend-says at-'+r.side} aria-hidden="true"><RobotFace i={bot} mood={r.mood}/><b>{r.text}</b></span>
+/** What a friend says: under their name with their face, or in place of their name when you can see them. */
+export const FriendSays=({r,bot,face}:{r:Reply;bot:number;face:boolean})=><span className={'friend-says '+(face?'at-'+r.side:'is-over')} aria-hidden="true">{face&&<RobotFace i={bot} mood={r.mood}/>}<b>{r.text}</b></span>
