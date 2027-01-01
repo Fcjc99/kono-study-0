@@ -5851,7 +5851,7 @@ async function playLast(page,game,turns){
   await page.waitForFunction(was=>{const t=document.querySelector('.card-table.is-last');return !t||t.dataset.turn!==was.turn||(t.dataset.ask??'')!==was.ask||document.querySelectorAll('.my-hand button').length!==was.cards||document.querySelector('.table-line').textContent!==was.line},now,{timeout:15000})
  }
 }
-for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Classic','Party','Teams','Bubble Pop','Storm']],['All Rainbows, Flip Side, Card Cannon and Mini Golf',['All Rainbows','Flip Side','Card Cannon','Mini Golf']]])test('KONO Last Card, ways to play: '+half+' each open from the start card, play against the robots and can be read',async({context,page})=>{
+for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Classic','Party','Teams','Bubble Pop','Storm']],['All Rainbows, Flip Side, Card Cannon, Lantern Grab and Mini Golf',['All Rainbows','Flip Side','Card Cannon','Lantern Grab','Mini Golf']]])test('KONO Last Card, ways to play: '+half+' each open from the start card, play against the robots and can be read',async({context,page})=>{
  const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
@@ -5873,6 +5873,36 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
   await readable()
   await game.getByRole('button',{name:'■ End'}).click().catch(()=>undefined);await game.getByRole('region',{name:'Results'}).waitFor();await game.getByRole('button',{name:'Done'}).click();await game.waitFor({state:'detached'})
  }
+})
+
+test('Card tables you can touch: a surprise box bursts open and its power is used, a card is thrown up onto the table, the pile and the robots can be tapped, a tile slides away, and with less motion nothing moves',async({context,page})=>{
+ const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.setViewportSize({width:412,height:915})
+ await page.goto(BASE);await heading(page,'Sanctuary')
+ await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
+ const town=page.getByRole('dialog',{name:'KONO Town'})
+ await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
+ const open=async()=>{await town.getByRole('button',{name:/KONO Last Card/}).last().click();return page.getByRole('dialog',{name:'🃏 KONO Last Card'})}
+ /** Presses, slides up and lets go. */
+ const toss=async(el,up=170)=>{const b=await el.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();for(let i=1;i<=6;i++)await page.mouse.move(x+i,y-up*i/6);await page.mouse.up()}
+ let game=await open();await game.getByRole('button',{name:'Play Classic',exact:true}).click();await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
+ const mine=game.locator('.my-hand button'),line=game.locator('.table-line'),tray=game.getByRole('group',{name:'Surprise boxes'})
+ await tray.getByRole('button',{name:'Open a surprise box'}).click();await line.getByText(/^Inside: /).waitFor();await page.locator('.box-opening').waitFor();assert.equal(await tray.getByRole('button',{name:'Open a surprise box'}).count(),0)
+ const power=tray.getByRole('button',{name:/^Use /});assert.ok(await power.isEnabled());await power.click();await line.getByText(/^You use /).waitFor();assert.equal(await power.count(),0);assert.equal(await page.locator('.card-table').getAttribute('data-turn'),'0','it’s still your turn')
+ // A short pull springs back; a long one plays the card (or asks for its color first). Nothing fits: tap the pile.
+ const n=await mine.count(),ok=game.locator('.my-hand .is-ok'),canvas=game.locator('.table-3d canvas'),b=await canvas.boundingBox()
+ await page.waitForTimeout(700)
+ if(await ok.count()){await toss(ok.last(),30);assert.equal(await mine.count(),n,'let go too soon, it springs back');await toss(ok.last());await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was||document.querySelector('.hue-pick'),n)}
+ else{await page.mouse.click(b.x+b.width*.42,b.y+b.height*.5);await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was,n)}
+ await page.mouse.click(b.x+b.width*.64,b.y+b.height*.25)
+ await game.getByRole('button',{name:'■ End'}).click();await game.getByRole('button',{name:'Done'}).click()
+ // Without the boxes, and with less motion: no tray, and nothing on the table is animated.
+ await page.emulateMedia({reducedMotion:'reduce'});game=await open();await game.getByRole('button',{name:/^Surprise boxes/}).click();await game.getByRole('button',{name:'Play Classic',exact:true}).click();await game.getByRole('region',{name:'Your cards'}).waitFor()
+ assert.equal(await game.getByRole('group',{name:'Surprise boxes'}).count(),0);assert.equal(await page.evaluate(()=>document.querySelector('.card-table').getAnimations({subtree:true}).filter(a=>a instanceof CSSAnimation).length),0)
+ await game.getByRole('button',{name:'■ End'}).click();await game.getByRole('button',{name:'Done'}).click()
+ await town.getByRole('button',{name:/KONO Mahjong/}).last().click();game=await startGame(page,'🀄 KONO Mahjong')
+ await page.waitForFunction(()=>{const t=document.querySelector('.card-table.is-mahjong');return t&&(t.dataset.turn==='0'&&t.dataset.phase==='let'||t.dataset.asked!==undefined)},null,{timeout:60000})
+ const tiles=game.locator('.mah-hand button');if(!await game.locator('.mah-claim').count()){const had=await tiles.count();await toss(tiles.nth(2));await page.waitForFunction(was=>document.querySelectorAll('.mah-hand button').length===was-1,had)}
+ await game.getByRole('button',{name:'■ End'}).click();await game.getByRole('button',{name:'Done'}).click()
 })
 
 test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; tiles are let go with two taps, hints point one out, and End gives the results',async({context,page})=>{

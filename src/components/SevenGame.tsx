@@ -1,12 +1,13 @@
 import {useEffect,useImperativeHandle,useMemo,useRef,useState,type Ref} from 'react'
 import './card-games.css'
 import {canStop,give,newSeven,nextRound,places,risk,robotMove,SEVEN_BONUS,stop,targets,todo,turnOver,worth,type Seven,type Shell} from '../store/sevenShells'
-import {gameSound} from '../konoSounds'
 import type {GameHandle} from './GameScreen'
-import {vibrate} from '../game/haptics'
 import {seatName,SHELL_NAME,SHELL_TINT,type RobotMood} from '../store/cardRobots'
 import {RobotSeat,RobotTag} from './CardRobots'
-import Table3D from './Table3D'
+import Table3D,{type TableHandle,type Tap} from './Table3D'
+import {sevenCue} from '../store/tableCues'
+import {tableSound} from '../tableSounds'
+import {useTableCues} from './tableFeel'
 import type {Placed} from './world3d/cardTable'
 
 /** A shell card: a number on a scallop in its own color, or what a special one does. */
@@ -24,6 +25,7 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
  const [g,setG]=useState<Seven>(()=>newSeven(5,goal,Math.random))
  // The table in 3D, unless this device can't.
  const [flat,setFlat]=useState(false)
+ const table=useRef<TableHandle>(null);useTableCues(g,sevenCue,sound,table,'cards',0)
  const now=useRef(g),ended=useRef(false),end=useRef(onEnd)
  useEffect(()=>{now.current=g;end.current=onEnd},[g,onEnd])
  const finish=(finished:boolean)=>{
@@ -42,12 +44,6 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
   const quick=g.seats[0].state!=='in',t=window.setTimeout(()=>setG(s=>job.kind==='waves'?turnOver(s,Math.random):robotMove(s,Math.random)),job.kind==='waves'?950:quick?620:980)
   return()=>window.clearTimeout(t)
  },[g]) // eslint-disable-line react-hooks/exhaustive-deps -- a step at a time
- // What just happened, heard and felt.
- useEffect(()=>{
-  const h=g.last;if(!h.n)return
-  gameSound(h.what==='bust'?'nope':h.what==='seven'?'big':h.what==='saved'||h.what==='safe'?'score':'place',sound)
-  if(h.who===0&&h.what==='bust')vibrate([30,40,30])
- },[g.last]) // eslint-disable-line react-hooks/exhaustive-deps -- once each
  const h=g.last,who=seatName(h.who),you=h.who===0,to=h.to===undefined?'':h.to===h.who?(you?'yourself':'itself'):h.to===0?'you':seatName(h.to)
  const line=g.done==='game'?(places(g)[0]===0?'You win the game!':seatName(places(g)[0])+' wins the game.')
   :g.done==='round'?(h.what==='seven'?who+' turned over seven different shells! +'+SEVEN_BONUS+'.':'Everyone’s in. That’s round '+g.round+'.')
@@ -59,6 +55,9 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
   :mine?(canStop(g,0)?'Your turn. Turn another, or stop with '+worth(me)+'?':'Your turn. Turn one over!')
   :h.what==='deal'?'Round '+g.round+'. '+seatName(g.turn)+(g.turn===0?' start.':' starts.'):who+' turned over '+(h.shell?.k==='num'?'a '+h.shell.n:h.shell?.k==='plus'?'+'+h.shell.n:h.shell?.k==='double'?'Double':h.shell?SHELL_NAME[h.shell.k]:'a shell')+'.'
  const pickable=mine&&job.kind==='pick'?targets(g):[],chance=risk(g,0)
+ const myGo=mine&&job.kind==='choose'&&!g.done
+ // A tap on the table itself: turn a shell over, pick a robot, or just say hello.
+ const tapped=(t:Tap)=>{if(typeof t==='object'){if(pickable.includes(t.robot))setG(give(g,t.robot));else{table.current?.tickle(t.robot);tableSound('hello',sound,{seat:t.robot})}}else if(t==='pile'){if(myGo)setG(turnOver(g,Math.random));else tableSound('nope',sound,{seat:0})}}
  const mood=(i:number):RobotMood=>{const s=g.seats[i];return s.state==='bust'?'sad':g.done?(s.got===Math.max(...g.seats.map(x=>x.got))?'happy':'idle'):s.state!=='in'?'asleep':job.who===i?'think':'idle'}
  const state=(i:number)=>{const s=g.seats[i];return g.done?'+'+s.got:s.state==='bust'?'Repeat!':s.state==='safe'?'Stopped':s.state==='tide'?'Low tide':null}
  // Where every shell lies on the 3D table.
@@ -66,10 +65,10 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
  const view=useMemo(()=>{
   const cards:Placed[]=g.seats.flatMap((s,seat)=>{const all=[...s.nums,...(s.twin?[s.twin]:[]),...s.extras,...(s.ring?[s.ring]:[])];return all.map((shell,i)=>({id:shell.id,art:{shell},at:'front' as const,seat,i,n:all.length,twin:shell===s.twin}))})
   for(const x of [...(g.pick?[g.pick]:[]),...g.later])cards.push({id:x.shell.id,art:{shell:x.shell},at:'stack',seat:x.by,i:0,n:1})
-  return {active:todo(g).who,moods:moods.split(',') as RobotMood[],dir:1 as const,pile:g.pile.length,cards}
- },[g,moods])
+  return {active:todo(g).who,moods:moods.split(',') as RobotMood[],dir:1 as const,pile:g.pile.length,cards,invite:myGo?'pile' as const:undefined}
+ },[g,moods,myGo])
  return <div className="break-game card-table is-seven" data-turn={job.who} data-kind={job.kind}>
-  {!flat?<Table3D game="seven" view={view} onFail={()=>setFlat(true)} label={i=>{const s=g.seats[i];return <RobotTag i={i} active={job.who===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}><b aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}{!g.done&&s.state!=='bust'&&worth(s)>0&&<small> +{worth(s)}</small>}</b></RobotTag>}}/>
+  {!flat?<Table3D ref={table} onTap={tapped} game="seven" view={view} onFail={()=>setFlat(true)} label={i=>{const s=g.seats[i];return <RobotTag i={i} active={job.who===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}><b aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}{!g.done&&s.state!=='bust'&&worth(s)>0&&<small> +{worth(s)}</small>}</b></RobotTag>}}/>
   :<><ul className="robot-row" aria-label="Robots">{[1,2,3,4].map(i=>{const s=g.seats[i];return <RobotSeat key={i} i={i} mood={mood(i)} active={job.who===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}>
    <span className="robot-score" aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}<small>{!g.done&&s.state!=='bust'&&worth(s)>0?' +'+worth(s):''}</small></span>
    <span className={'robot-shells'+(s.state==='bust'?' is-bust':'')}>{s.nums.map(c=><ShellCard key={c.id} c={c} small/>)}{s.twin&&<ShellCard c={s.twin} small twin/>}{s.extras.map(c=><ShellCard key={c.id} c={c} small/>)}{s.ring&&<ShellCard c={s.ring} small/>}</span>
@@ -80,7 +79,7 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
   </div></>}
   <p className="table-line" role="status">{line}</p>
   <section className={'my-seat'+(mine?' is-up':'')+(me.state==='bust'?' is-bust':'')} aria-label="Your shells">
-   <header><b>You</b><span className="my-total">{me.total}<small> / {g.goal}</small></span><span className="my-round" aria-label={'This round: '+worth(me)}>{me.state==='bust'?'Repeat!':'+'+worth(me)}</span></header>
+   <header><b>You</b><span className="my-total">{me.total}<small> / {g.goal}</small></span><span key={worth(me)+me.state} className="my-round" aria-label={'This round: '+worth(me)}>{me.state==='bust'?'Repeat!':'+'+worth(me)}</span></header>
    <div className="my-shells">{Array.from({length:7},(_,i)=>{const c=me.nums[i];return c?<ShellCard key={c.id} c={c} twin={me.twin!==null&&me.twin.k==='num'&&c.k==='num'&&me.twin.n===c.n}/>:<span key={'s'+i} className="shell-slot" aria-hidden="true">{i===6?'+'+SEVEN_BONUS:''}</span>})}</div>
    {(me.extras.length>0||me.ring||me.twin)&&<div className="my-extras">{me.twin&&<ShellCard c={me.twin} twin/>}{me.extras.map(c=><ShellCard key={c.id} c={c}/>)}{me.ring&&<ShellCard c={me.ring}/>}</div>}
    {g.done==='round'?<div className="table-buttons"><button type="button" className="is-go" onClick={()=>setG(nextRound(g))}>Next round</button></div>

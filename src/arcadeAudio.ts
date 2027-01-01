@@ -4,7 +4,7 @@
  * follows Settings › Sounds (the caller passes it); the music also has its own on/off switch (🎵 in a
  * game's header), kept on this device. Browsers only allow sound after a tap, and every game starts
  * from one. */
-export type Theme='candy'|'gems'|'meow'|'flap'|'paper'|'blast'|'flow'|'teeter'|'bloom'
+export type Theme='candy'|'gems'|'meow'|'flap'|'paper'|'blast'|'flow'|'teeter'|'bloom'|'cards'|'tiles'
 let room:GainNode|null=null,muffle:BiquadFilterNode|null=null,duck:GainNode|null=null
 let ctx:AudioContext|null=null,master:GainNode|null=null,musicBus:GainNode|null=null,fxBus:GainNode|null=null,echo:GainNode|null=null,noise:AudioBuffer|null=null
 function audio(){
@@ -34,6 +34,8 @@ function audio(){
  if(ctx.state==='suspended')void ctx.resume().catch(()=>undefined)
  return ctx
 }
+/** For the card tables (src/tableSounds.ts): where effects are played, and what they're made from. */
+export function bench(){const c=audio();return c&&fxBus?{c,out:fxBus,tone,hiss,hz}:null}
 /** Resume only from an explicit visitor gesture; does not start music. */
 export function unlockArcadeAudio(){audio()}
 const hz=(midi:number)=>440*2**((midi-69)/12)
@@ -141,6 +143,20 @@ const SONGS:Record<Exclude<Theme,'teeter'|'bloom'>,Song>&Partial<Record<Theme,So
   {inst:'bell',oct:24,vel:0.5,bars:['0...2...1...4...']},
   {inst:'kick',bars:['x.......x.......']},{inst:'snare',vel:0.6,bars:['....x.......x...']},{inst:'hat',vel:0.7,bars:['x.x.x.x.x.x.x.x.']},
  ]},
+ // The card table: a light, swinging stroll, C6 – A7 – Dm7 – G7.
+ cards:{bpm:104,chords:[C('C3','E3','G3','A3'),C('A2','C#3','E3','G3'),C('D3','F3','A3','C4'),C('G2','B2','D3','F3')],tracks:[
+  {inst:'bass',oct:-12,bars:['0...2...1...2.3.']},
+  {inst:'keys',oct:12,len:2,vel:0.8,bars:['....123.....1.3.','..1...2...123...']},
+  {inst:'pluck',melody:true,vel:0.8,bars:['G5 . . E5 . . A5 . . . G5 . E5 . . .','G5 . . E5 . . C#5 . . . . . E5 . . .','F5 . . A5 . . F5 . . . D5 . F5 . . .','. . B4 . D5 . F5 . . . D5 . . . . .']},
+  {inst:'kick',vel:0.4,bars:['x.......x.......']},{inst:'brush',bars:['....x.......x..x']},{inst:'hat',vel:0.45,bars:['x..xx..xx..xx..x']},
+ ]},
+ // The mahjong table: calm plucked strings on five notes over a slow pad, a little wood block.
+ tiles:{bpm:76,chords:[C('C3','G3','E4'),C('A2','E3','C4'),C('F2','C3','A3'),C('G2','D3','B3')],tracks:[
+  {inst:'pad',oct:12,len:16,vel:0.7,bars:['0...............']},
+  {inst:'pluck',melody:true,vel:1.1,bars:['E5 . . G5 . . A5 . . . G5 . E5 . D5 .','C5 . . D5 . . E5 . . . . . A4 . . .','C5 . . A4 . . C5 . D5 . . . E5 . . .','D5 . . E5 . G5 . . D5 . . . . . . .']},
+  {inst:'bell',oct:24,vel:0.35,bars:['0.......1.......','2...............']},
+  {inst:'bass',oct:-12,vel:0.7,bars:['0.........1.....']},{inst:'brush',vel:0.6,bars:['........x.......']},
+ ]},
 }
 
 const MUSIC_KEY='kono-arcade-music'
@@ -164,7 +180,7 @@ const RECORDED=new Set<Theme>(['candy','gems','blast','flow','teeter','bloom'])
 // Sound", the KONO main theme, "Floating Pads" and "Shimmering Motif", about 11 minutes before one repeats.
 const KONO_PLAYLIST=['/audio/medal-cove/sanctuary-mix.mp3','/audio/medal-cove/coin-sound.mp3','/audio/main-theme.mp3','/audio/games/flow-1.mp3','/audio/games/flow-2.mp3']
 const TRACK_SRC:Partial<Record<Theme,string[]>>={teeter:KONO_PLAYLIST,bloom:KONO_PLAYLIST}
-const missing=new Set<Theme>([...(['candy','gems','meow','flap','paper','blast','flow'] as Theme[])].filter(t=>!RECORDED.has(t)))
+const missing=new Set<Theme>([...(['candy','gems','meow','flap','paper','blast','flow','cards','tiles'] as Theme[])].filter(t=>!RECORDED.has(t)))
 /** The track before this one, still finishing its fade-out while the next copy plays over it (a loop). */
 let tail:HTMLAudioElement|null=null
 function stopTrack(fade=0){

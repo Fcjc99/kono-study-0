@@ -123,10 +123,25 @@ test('Card Cannon: it often does nothing and sometimes a lot; Fire goes on until
  for(let k=0;k<30;k++)assert.ok(size(go('cannon',card('fire',null),{},{},k).hands[1])>7)
  const d=L.play(table('cannon',[card('dump','coral',1),card(3,'coral',2),card(4,'coral',3),...REST]),1,{},seeded(1));assert.equal(size(d.hands[0]),3);assert.equal(L.top(d).face,'dump')
 })
-for(const mode of ['classic','party','team','pop','storm','wild','flip','cannon'])test('Every game of '+mode+' finishes, keeps every card, never leaves anyone stuck, and you win at least your share against easy robots',()=>{
- let wins=0,turns=0;const games=250
+test('Lantern Grab: a sign takes its lantern from anyone, each keeps off its own kind of card, and all four leave you one card',()=>{
+ const deck=L.cards('grab');for(let k=0;k<4;k++)assert.equal(deck.filter(c=>c.lamp===k).length,8)
+ let g=go('grab',card(4,'coral',500,{lamp:2}));assert.deepEqual(plain(g.lamps),[-1,-1,0,-1]);assert.equal(go('grab',card(4,'coral',500,{lamp:2}),{},{lamps:[1,1,3,1]}).lamps[2],0,'taken from whoever has it')
+ const faces=['one','two','four','nap'];faces.forEach((f,k)=>{const c=card(f,f==='four'?null:'coral'),held=[-1,-1,-1,-1];held[k]=1;const a=go('grab',c,{},{lamps:held});assert.equal(size(a.hands[1]),7,f+' is kept off');assert.equal(a.turn,1);assert.match(a.told,/Lantern keeps it off/);assert.notEqual(go('grab',c).turn,1)})
+ g=go('grab',card(4,'coral',500,{lamp:2}),{},{lamps:[0,0,-1,0]});assert.equal(size(g.hands[0]),1);assert.deepEqual(plain(g.lamps),[-1,-1,-1,-1]);assert.ok(L.canCall(g,0));assert.deepEqual(plain(go('grab',card('grab2')).lamps).filter(x=>x===0).length,2)
+})
+test('Surprise boxes: closed until opened, one power a turn, and each does what it says; three cards played bring another',()=>{
+ const give=(kind,more={})=>{const g=L.newLast('classic',seeded(3),true);return {...table('classic',[card(4,'coral',500),...REST]),powers:{...g.powers,boxes:[[{id:1,kind,open:false}],[],[],[],[]]},...more}},use=(kind,more)=>{const g=give(kind,more);assert.equal(L.spendPower(g,0,1,seeded(1)),g,'a closed box can’t be used');return L.spendPower(L.openBox(g,0,1),0,1,seeded(1))}
+ const fresh=L.newLast('classic',seeded(3),true);assert.ok(fresh.powers.boxes.every(b=>b.length===1&&!b[0].open));assert.equal(L.newLast('classic',seeded(3)).powers,undefined)
+ let g=use('tidy');assert.equal(size(g.hands[0]),2);assert.equal(g.turn,0,'it’s still your turn');assert.equal(g.powers.boxes[0].length,0);assert.ok(!L.canUse(g,0,'snow'),'one a turn')
+ g=use('gift');assert.equal(size(g.hands[0]),3);assert.equal(g.hands.slice(1).flat().length,29);assert.equal(use('paint').hue,'sun')
+ g=L.play(use('snow'),500,{},seeded(1));assert.equal(g.turn,2);assert.match(g.told,/snowed in/);g=L.play(use('again'),500,{},seeded(1));assert.equal(g.turn,0);assert.match(g.told,/Encore/)
+ g={...use('umbrella'),turn:4};g.hands=[g.hands[0],...g.hands.slice(1,4),[card('two','coral',700),...g.hands[4]]];const dry=L.play(g,700,{},seeded(1),4);assert.equal(size(dry.hands[0]),4);assert.ok(!dry.powers.umbrella[0]);assert.match(dry.told,/umbrella keeps/)
+ let c=give('snow');c.powers.boxes[0]=[];for(let k=0;k<3;k++)c=L.play({...c,turn:0,hands:[[card(5,'coral',600+k),...REST],...c.hands.slice(1)],hue:'coral'},600+k,{},seeded(k));assert.equal(c.powers.boxes[0].length,1)
+})
+for(const [mode,boxes] of ['classic','party','team','pop','storm','wild','flip','cannon','grab'].flatMap(m=>[[m,false],[m,true]]))test('Every game of '+mode+(boxes?' with surprise boxes':'')+' finishes, keeps every card, never leaves anyone stuck, and you win at least your share against easy robots',()=>{
+ let wins=0,turns=0;const games=boxes?150:250
  for(let k=0;k<games;k++){
-  const rng=seeded(k+77);let g=L.newLast(mode,rng),steps=0;const total=x=>x.pile.length+x.stack.length+(x.heap?.length??0)+x.hands.reduce((n,h)=>n+h.length,0),had=total(g)
+  const rng=seeded(k+77);let g=L.newLast(mode,rng,boxes),steps=0;const total=x=>x.pile.length+x.stack.length+(x.heap?.length??0)+x.hands.reduce((n,h)=>n+h.length,0),had=total(g)
   while(g.winner===null){
    assert.ok(++steps<4000,'it ends');const before=g
    const many=h=>g.hands[0].filter(c=>c.hue===h).length,best=[...L.HUES].sort((a,b)=>many(b)-many(a))[0],foe=L.others(g,0).filter(i=>i!==L.partner(g,0)).sort((a,b)=>size(g.hands[a])-size(g.hands[b]))[0]
@@ -134,6 +149,7 @@ for(const mode of ['classic','party','team','pop','storm','wild','flip','cannon'
    else if(g.turn!==0){assert.ok(!g.gone[g.turn],'nobody who’s out gets a turn');g=L.robotPlay(g,rng)}
    else{
     if(L.canCall(g,0))g=L.call(g,0)
+    const box=g.powers?.boxes[0].find(b=>L.canUse(g,0,b.kind));if(box)g=L.spendPower(L.openBox(g,0,box.id),0,box.id,rng)
     const can=L.playable(g),worth=c=>c.face==='swap'||(mode==='storm'&&(c.face===7||c.face===0))?(size(g.hands[foe])<size(g.hands[0])?20:-9):c.hue?many(c.hue)+(typeof c.face==='number'?0:1.5):-1
     const pick=[...can].sort((a,b)=>worth(b)-worth(a))[0];g=pick?L.play(g,pick.id,{hue:best,to:foe,to2:L.others(g,foe).find(i=>i!==0)},rng):L.draw(g,rng)
    }

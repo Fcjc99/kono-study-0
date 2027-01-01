@@ -7,9 +7,11 @@ import {FACE_ICON,HUE_INK,HUE_SIGN,NIGHT_INK,SHELL_NAME,SHELL_TINT} from '../../
 /** The faces and backs of the cards on the 3D table, painted once each. */
 export type TableGame='seven'|'last'|'tiles'
 /** A card's day side is its front; Flip Side cards have a night side where the others have a back. */
-export type Art={shell:Shell}|{card:Side&{pass?:boolean};night?:Side}|{tile:number}
+export type Art={shell:Shell}|{card:Side&{pass?:boolean;lamp?:number};night?:Side}|{tile:number}
 const W=220,H=316,INK='#4a2f27',CREAM='#fffaf0'
-export const artKey=(a:Art)=>'tile' in a?'t'+a.tile:'shell' in a?'s'+a.shell.k+('n' in a.shell?a.shell.n:''):'c'+(a.card.hue??'')+a.card.face+(a.card.pass?'p':'')
+/** The lanterns' colors, in order (store/lastCard › LAMPS). */
+export const LAMP_TINT=['#ff7d78','#55b4f0','#7ccf5a','#ffcb3d']
+export const artKey=(a:Art)=>'tile' in a?'t'+a.tile:'shell' in a?'s'+a.shell.k+('n' in a.shell?a.shell.n:''):'c'+(a.card.hue??'')+a.card.face+(a.card.pass?'p':'')+(a.card.lamp!==undefined?'l'+a.card.lamp:'')
 export const nightKey=(s:Side)=>'n'+(s.hue??'')+s.face
 const font=(n:number)=>`900 ${n}px ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui,sans-serif`
 const mix=(a:string,b:string,t:number)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString()
@@ -40,7 +42,7 @@ function shellFace(c:Shell){
  })
 }
 function sign(g:CanvasRenderingContext2D,hue:keyof typeof HUE_SIGN,x:number,y:number,k:number,c:string){g.save();g.translate(x,y);g.scale(k,k);const p=new Path2D(HUE_SIGN[hue]);g.fillStyle=g.strokeStyle=c;g.lineWidth=hue==='leaf'||hue==='wave'?3.4:1.5;if(hue==='coral'||hue==='sun')g.fill(p);g.stroke(p);g.restore()}
-function cardFace(c:Side&{pass?:boolean},night=false){
+function cardFace(c:Side&{pass?:boolean;lamp?:number},night=false){
  return sheet(g=>{
   const paperC=night?'#2a2150':CREAM,oval=night?'#1d1640':CREAM,[bright,dark]=c.hue?(night?NIGHT_INK:HUE_INK)[c.hue]:night?['#fff','#fff3d2']:['#fff',INK]
   if(c.hue){const l=g.createLinearGradient(0,0,0,H);l.addColorStop(0,mix(bright,'#ffffff',.16));l.addColorStop(1,mix(bright,night?'#1d1640':dark,.25));paper(g,paperC,l)}
@@ -58,6 +60,7 @@ function cardFace(c:Side&{pass?:boolean},night=false){
   // What a special card is called, along the foot
   if(typeof f!=='number'){const s=faceName(f);if(!/^\+/.test(s)){g.fillStyle=oval;g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.roundRect(17,H-70,W-34,46,16);g.fill();g.stroke();text(g,s,W/2,H-46,Math.min(34,250/s.length*1.32),dark)}}
   if(c.hue)for(const turn of typeof f==='number'?[0,1]:[0]){g.save();if(turn){g.translate(W,H);g.rotate(Math.PI)}g.fillStyle=oval;g.beginPath();g.roundRect(28,28,typeof f==='number'?72:46,44,15);g.fill();sign(g,c.hue,33,32,1.5,dark);if(typeof f==='number')text(g,String(f),84,52,36,dark);g.restore()}
+  if(c.lamp!==undefined){const x=W-50,y=52;g.fillStyle=LAMP_TINT[c.lamp];g.strokeStyle=INK;g.lineWidth=6;g.lineJoin='round';g.beginPath();g.moveTo(x-16,y-18);g.lineTo(x+16,y-18);g.lineTo(x+23,y+10);g.lineTo(x+13,y+25);g.lineTo(x-13,y+25);g.lineTo(x-23,y+10);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(x-10,y-26);g.lineTo(x+10,y-26);g.moveTo(x,y-26);g.lineTo(x,y-36);g.stroke()}
   if(c.pass){g.fillStyle='#ffcb57';g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.arc(W-48,50,24,0,7);g.fill();g.stroke();text(g,'⇄',W-48,51,34,INK)}
   gloss(g)
  })
