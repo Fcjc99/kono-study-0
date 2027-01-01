@@ -5929,7 +5929,7 @@ test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; ti
   const claim=game.locator('.mah-claim .is-go')
   if(await claim.count()){await claim.first().click();took++;continue}
   if(!let_){
-   await readable();await settle(page)
+   await readable();await settle(page);assert.match(await game.locator('.table-tip').innerText(),/to go|ready/i,'says how far off a win is')
    // Slid along the rack a tile stays where it's put (nothing is let go); Sort puts them back.
    const names=()=>game.locator('.mah-hand button').evaluateAll(l=>l.map(b=>b.dataset.card)),was=await names(),a=await game.locator('.mah-hand button').nth(1).boundingBox(),b=await game.locator('.mah-hand button').nth(5).boundingBox()
    await dragBy(page,{x:a.x+a.width/2,y:a.y+a.height/2},{x:b.x+b.width/2,y:b.y+b.height/2})

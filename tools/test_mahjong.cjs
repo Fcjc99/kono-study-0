@@ -6,7 +6,7 @@ const seeded=n=>()=>{n=(n+0x6D2B79F5)|0;let t=Math.imul(n^(n>>>15),1|n);t=(t+Mat
 let passed=0;const test=(name,fn)=>{fn();passed++;console.log('PASS '+name)}
 /** '123d 555b EE rr' to tiles: d dots, b bamboo, c characters; ESWN winds; r g w dragons. */
 const T=text=>{const used=new Array(34).fill(0),out=[];for(const g of text.split(' ')){const s='dbc'.indexOf(g.at(-1));if(s>=0&&/^\d/.test(g))for(const d of g.slice(0,-1)){const k=s*9+Number(d)-1;out.push(k*4+used[k]++)}else for(const h of g){const k=27+'ESWNrgw'.indexOf(h);out.push(k*4+used[k]++)}}return out}
-const table=(mine,more={})=>{const g=M.newMahjong(1,seeded(2)),used=new Set(mine),free=Array.from({length:136},(_,i)=>i).filter(t=>!used.has(t)).map((t,i)=>[i*37%101,t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return {...g,hands:[mine,...[1,2,3].map(()=>free.splice(0,13))],wall:free,...more}}
+const table=(mine,more={})=>{const g=M.newMahjong(1,seeded(2)),used=new Set(mine),free=Array.from({length:136},(_,i)=>i).filter(t=>!used.has(t)).map((t,i)=>[i*37%101,t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return {...g,flowers:[[],[],[],[]],hands:[mine,...[1,2,3].map(()=>free.splice(0,13))],wall:free,...more}}
 
 test('A win is four sets and a pair, however mixed, or seven pairs; called sets count',()=>{
  for(const h of ['123d 456d 789b 111c EE','111d 222d 333d EEE rr','123d 123d 123d 99c www','11d 22d 33b 44b 55c EE rr'])assert.ok(M.wins(T(h),0),h)
@@ -39,6 +39,11 @@ test('Points: a plain hand is 10, and special ones add to it',()=>{
  assert.deepEqual(plain(p('123d 456d 789b 111c EE')),['Winning hand','Nothing called']);assert.ok(p('111d 222d 333d 555d 99d').includes('All one suit'));assert.ok(p('111d 222b 333c EEE rr').includes('All Pongs'));assert.ok(p('123d 456d 789d rrr EE').includes('Red Dragon Pong'))
  assert.equal(M.bonuses(T('123d 456d 789b EE'),[{kind:'chow',tiles:T('123c'),from:3}],false).reduce((n,b)=>n+b.points,0),10)
 })
+test('Flowers and seasons go beside the hand for a few points, and another tile is taken',()=>{
+ const g={...table(T('55d 34b EE 123c 789c w')),phase:'draw'};g.wall=[20,138];const a=M.drawTile(g);assert.equal(a.phase,'draw');assert.equal(a.turn,0);assert.deepEqual(plain(a.flowers[0]),[138]);assert.equal(a.hands[0].length,13);assert.match(a.told,/Sunflower/)
+ const b=M.drawTile(a);assert.equal(b.phase,'let');assert.equal(b.drawn,20);assert.equal(M.kindName(M.kindOf(143)),'Winter')
+ const p=x=>plain(M.bonuses(T('123d 456d 789b EE'),[{kind:'chow',tiles:T('123c'),from:3}],false,x)).slice(1);assert.deepEqual(p({flowers:[137]}),[{name:'A flower',points:2}]);assert.deepEqual(p({flowers:[140,141,142,143],last:true}).map(b=>b.points),[10,8,10])
+})
 test('Whole games finish with every tile accounted for, and an ordinary player wins more hands than their share',()=>{
  let mine=0,drawn=0,all=0,turns=0;const t0=Date.now()
  for(let k=0;k<120;k++){
@@ -49,7 +54,7 @@ test('Whole games finish with every tile accounted for, and an ordinary player w
    else if(g.turn!==0)g=M.robotTurn(g,rng)
    else if(g.phase==='draw')g=M.drawTile(g)
    else g=M.own(g,0).win?M.winOwn(g):M.letGo(g,M.bestLets(g.hands[0],g.melds[0].length,[])[0])
-   assert.notEqual(g,before);const tiles=[...g.wall,...g.hands.flat(),...g.ponds.flat(),...g.melds.flat().flatMap(m=>m.tiles)];assert.equal(tiles.length,136);assert.equal(new Set(tiles).size,136)
+   assert.notEqual(g,before);const tiles=[...g.wall,...g.hands.flat(),...g.ponds.flat(),...g.melds.flat().flatMap(m=>m.tiles),...g.flowers.flat()];assert.equal(tiles.length,144);assert.equal(new Set(tiles).size,144);assert.ok(!g.hands.flat().some(M.isFlower),'no flower is ever in a hand')
    if(g.phase!=='done')g.hands.forEach((h,i)=>assert.equal(h.length+g.melds[i].length*3,g.phase==='let'&&g.turn===i?14:13))
   }
   all++;turns+=steps;if(!g.win)drawn++;else{if(g.win.who===0)mine++;assert.ok(M.wins(g.hands[g.win.who],g.melds[g.win.who].length))}

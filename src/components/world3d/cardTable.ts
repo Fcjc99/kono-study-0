@@ -132,9 +132,9 @@ export class CardTable extends Scene3D{
    this.face2=new THREE.PlaneGeometry(TW*.86,TH*.88)
   }
   this.edge=game==='tiles'?bend(new THREE.MeshToonMaterial({color:0xffffff,vertexColors:true,gradientMap:TOON})):this.soft(0x6b4433);this.back=this.paperOf(paintBack(game))
-  if(game==='tiles'){for(const m of [this.edge,this.inkFor(0x8a5a3a,.016)]){const all=new THREE.InstancedMesh(this.body,m,136);all.count=0;all.frustumCulled=false;all.receiveShadow=!this.bodies.length;this.bodies.push(all);s.add(all)}
+  if(game==='tiles'){for(const m of [this.edge,this.inkFor(0x8a5a3a,.016)]){const all=new THREE.InstancedMesh(this.body,m,144);all.count=0;all.frustumCulled=false;all.receiveShadow=!this.bodies.length;this.bodies.push(all);s.add(all)}
    // Their shadows come from a third, unseen: one that's drawn and casts shadows too is a frame late whenever shadows are
-   const dark=new THREE.InstancedMesh(this.body,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),136);dark.instanceMatrix=this.bodies[0].instanceMatrix;dark.count=0;dark.frustumCulled=false;dark.castShadow=true;this.bodies.push(dark);s.add(dark)}
+   const dark=new THREE.InstancedMesh(this.body,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),144);dark.instanceMatrix=this.bodies[0].instanceMatrix;dark.count=0;dark.frustumCulled=false;dark.castShadow=true;this.bodies.push(dark);s.add(dark)}
   else for(let i=0;i<12;i++){const c=this.cardFigure(null);c.position.set(this.pileAt.x+Math.sin(i*7)*.012,TOP+.015+i*(THICK+.004),this.pileAt.z+Math.cos(i*5)*.012);c.quaternion.copy(flat(Math.sin(i*3)*.03)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));s.add(c);this.pile.push(c)}
   // ── The robots
   // Each friend is joined into a few pieces: what moves by itself stays apart

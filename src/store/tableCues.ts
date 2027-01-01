@@ -5,7 +5,7 @@ import {HUES,hueName,name,POWERS,worth as worthOf,type Hue,type Last} from './la
 import {SHELL_TINT,seatName} from './cardRobots'
 import {worth,type Seven} from './sevenShells'
 import type {Golf} from './cardGolf'
-import {BOTS,canClaim,waits,type Mahjong} from './mahjong'
+import {BOTS,canClaim,tileName,waits,type Mahjong} from './mahjong'
 
 /** What you hear, feel and see when something happens at a table: from how things were to how they are now.
  * The sounds are in tableSounds.ts, what the 3D table does is in world3d/cardTable.ts. */
@@ -138,9 +138,11 @@ export function mahjongCue(old:Mahjong,g:Mahjong):Cue{
  if(g.hand!==old.hand){for(let i=0;i<12;i++)q.beats.push({s:i%2?'pick':'clack',at:i*70,seat:i%4,level:i});return q}
  if(g.win&&!old.win){const w=g.win.who;q.beats.push({s:'kong',seat:SIDE[w]},{s:w===0?'win':'safe',at:420});q.pows.push({k:'smoke',seat:-1,at:200},{k:'stars',seat:w,at:220,big:1},{k:'stars',seat:-1,at:900,big:1},{k:'stars',seat:w,at:1600,big:1});q.word={text:'Mahjong!',tone:w===0?'good':'cool'};say('glad',w,700);if(w===0)q.buzz='success';else if(g.win.from!==null)say('aww',g.win.from,900);return q}
  if(g.phase==='done'&&old.phase!=='done'){q.beats.push({s:'tide'});return q}
+ const blooms=(x:Mahjong)=>x.flowers.flat().length
  const sets=(x:Mahjong)=>x.melds.reduce((n,m)=>n+m.length,0),word=/\b(Pong|Chow|Kong)\b/.exec(g.told)?.[1]
  if(sets(g)>sets(old)||word==='Kong'&&g.turn===old.turn&&g.melds[g.turn].flatMap(m=>m.tiles).length>old.melds[g.turn].flatMap(m=>m.tiles).length){
   const i=g.turn;q.beats.push({s:word==='Kong'?'kong':'call',seat:SIDE[i]});q.pows.push({k:'throw',seat:i},{k:'ripple',seat:i,at:380,big:1.5,color:0xffe07a},{k:'stars',seat:i,at:380});q.word={text:(word??'Pong')+'!',tone:i===0?'good':'cool'};say('glad',i,360);q.buzz=i===0?'great':undefined;return q}
+ if(blooms(g)>blooms(old)){const i=g.turn;q.beats.push({s:'pick',seat:SIDE[i]},{s:'rainbow',seat:SIDE[i],at:420});q.pows.push({k:'stars',seat:i,at:420},{k:'ripple',seat:i,at:420,big:1.3,color:0xffa9cf});q.word={text:tileName(g.flowers[i].at(-1)!)+'!',tone:i===0?'good':'cool',at:380};if(i===0)q.buzz='good';return q}
  const ponds=(x:Mahjong)=>x.ponds.reduce((n,p)=>n+p.length,0)
  if(ponds(g)>ponds(old)){const by=g.last?.by??old.turn;// Held up, and down with a clack
   q.beats.push({s:'whoosh',seat:SIDE[by]},{s:'clack',seat:SIDE[by],at:TOSS,level:by*2});q.pows.push({k:'throw',seat:by},{k:'slap',seat:by,at:TOSS});if(by===0)q.buzz='good'
@@ -149,6 +151,16 @@ export function mahjongCue(old:Mahjong,g:Mahjong):Cue{
  if(g.turn===0&&g.phase==='let'&&old.phase==='draw')q.beats.push({s:'ding',level:0,at:120})
  if(canClaim(g,0)&&!canClaim(old,0)){q.beats.push({s:'alert',at:420});q.buzz='warn'}
  return q
+}
+/** What a friend says about it: a few words in a bubble by their name. Somebody who's nearly there says so, so you know. */
+export function mahjongTalk(old:Mahjong,g:Mahjong):{seat:number;text:string}|null{
+ if(old===g||old.hand!==g.hand)return null
+ if(g.win&&!old.win){const {who,from}=g.win;return who===0?{seat:from||2,text:'Well played!'}:{seat:who,text:from===0?'Thank you!':'Hooray!'}}
+ const f=g.flowers.findIndex((l,i)=>l.length>old.flowers[i].length);if(f>=0)return f?{seat:f,text:'How pretty!'}:{seat:2,text:'Lucky you!'}
+ const m=g.melds.findIndex((l,i)=>l.length>old.melds[i].length);if(m===0){const from=g.melds[0].at(-1)!.from;return from?{seat:from,text:'You’re welcome!'}:null}
+ const by=g.last&&g.last!==old.last?g.last.by:0;if(!by)return null
+ const n=g.melds[by].length,before=old.drawn===null?[]:old.hands[by].filter(t=>t!==old.drawn)
+ return waits(g.hands[by],n).length&&!waits(before,n).length?{seat:by,text:'One tile to go…'}:null
 }
 /** Where a mahjong seat sits, as places at a table of five (for left and right). */
 const SIDE=[0,4,2,1]

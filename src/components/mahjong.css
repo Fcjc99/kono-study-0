@@ -25,6 +25,8 @@
 .game-screen[data-game=mahjong].is-play:not(#x) .game-screen-body>.card-table{max-width:900px}.is-mahjong>.your-turn{top:38%}
 /* Sets on the table, beside the rack */
 .is-deep.is-mahjong .my-seat>.mah-row{justify-content:flex-start;gap:6px 4px;padding:0 6px}.is-mahjong .my-seat>.mah-row .mah-set{margin:0;padding:5px 6px 8px;border-radius:12px;background:#241838c9}.is-mahjong .my-seat>.mah-row .is-small{width:34px}
+.is-mahjong .my-seat>.mah-row .is-bloom{background:#7b2f5ac9}.is-mahjong .is-look{justify-content:center;gap:4px;color:#fff3d2}.is-mahjong .is-look .is-small{width:27px}.is-mahjong .is-look small{font-weight:850}
+.is-mahjong .robot-tag em{padding:3px 10px 4px;font-size:.86rem;white-space:nowrap}
 /* Somebody calls */
 .mah-call{position:fixed;left:0;right:0;top:41%;z-index:25;pointer-events:none;translate:0 -50%;rotate:-3deg}
 .mah-call>div{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,30px);margin:0 -24px;padding:12px 30px 16px;border-block:5px solid #3a1f2e;background:linear-gradient(#fff5,#fff0 45%),var(--tone);box-shadow:0 9px 0 #0004}

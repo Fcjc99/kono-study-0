@@ -34,12 +34,13 @@ test('KONO Last Card, every mode: each card, pick-up and power is heard and seen
  for(const w of ['Night side!','Boom! +N','Pop! +N','Swap!','+N coming!','Blocked!','Grab!','Umbrella!','Snowball!','You nap!','All four!'])assert.ok(words.has(w),w)
 })
 test('KONO Seven, Mini Golf and KONO Mahjong: whole games, heard and seen',()=>{
- for(let k=0;k<25;k++){
+ const said=new Set();for(let k=0;k<25;k++){
   const rng=seeded(k+1);let g=S.newSeven(5,100,rng);for(let i=0;g.done!=='game'&&i<3000;i++){const old=g,j=S.todo(g);g=g.done==='round'?S.nextRound(g):j.kind==='waves'?S.turnOver(g,rng):S.robotMove(g,rng);const q=C.sevenCue(old,g);check(q,5,'seven');assert.ok(q.beats.length,'seven is silent after '+g.last.what)}
   let f=G.newGolf(5,3,rng);for(let i=0;f.done!=='game'&&i<3000;i++){const old=f;f=f.done?G.nextHole(f,rng):G.robotGolf(f,rng);const q=C.golfCue(old,f);check(q,5,'golf');assert.ok(q.beats.length,'golf: '+f.told)}
-  let m=M.newMahjong(4,rng);for(let i=0;!m.over&&i<3000;i++){const old=m;m=m.phase==='done'?M.nextHand(m,rng):m.phase==='claim'?M.settle(m,{kind:'pass'},rng):m.turn===0?(m.phase==='draw'?M.drawTile(m):M.own(m,0).win?M.winOwn(m):M.letGo(m,M.bestLets(m.hands[0],0,M.shown(m))[0])):M.robotTurn(m,rng);check(C.mahjongCue(old,m),4,'mahjong “'+m.told+'”')}
+  let m=M.newMahjong(4,rng);for(let i=0;!m.over&&i<3000;i++){const old=m;m=m.phase==='done'?M.nextHand(m,rng):m.phase==='claim'?M.settle(m,{kind:'pass'},rng):m.turn===0?(m.phase==='draw'?M.drawTile(m):M.own(m,0).win?M.winOwn(m):M.letGo(m,M.bestLets(m.hands[0],0,M.shown(m))[0])):M.robotTurn(m,rng);check(C.mahjongCue(old,m),4,'mahjong “'+m.told+'”');const s=C.mahjongTalk(old,m);if(s){assert.ok(s.seat>0&&s.seat<4);said.add(s.text)}}
  }
- for(const w of ['Repeat!','Saved!','Seven shells!','Column cleared!','Mahjong!','Pong!','One tile away!'])assert.ok(words.has(w),w)
+ for(const w of ['Repeat!','Saved!','Seven shells!','Column cleared!','Mahjong!','Pong!','One tile away!','Lotus!','Winter!'])assert.ok(words.has(w),w)
+ for(const t of ['Lucky you!','How pretty!','One tile to go…','Well played!','Thank you!'])assert.ok(said.has(t),t+' is never said')
  for(const k of ['throw','slap','bolt','boom','bubble','burst','ripple','splash','stars','sleep','shock','open','snow'])assert.ok(seen.has(k),k+' is never seen')
  const never=[...SOUNDS].filter(s=>!heard.has(s)&&!['hello','nope','deal'].includes(s));assert.deepEqual(never,[],'never heard')
 })
