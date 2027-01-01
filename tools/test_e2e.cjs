@@ -5934,6 +5934,7 @@ test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; ti
    const names=()=>game.locator('.mah-hand button').evaluateAll(l=>l.map(b=>b.dataset.card)),was=await names(),a=await game.locator('.mah-hand button').nth(1).boundingBox(),b=await game.locator('.mah-hand button').nth(5).boundingBox()
    await dragBy(page,{x:a.x+a.width/2,y:a.y+a.height/2},{x:b.x+b.width/2,y:b.y+b.height/2})
    const moved=was.filter((_,i)=>i!==1);moved.splice(5,0,was[1]);assert.deepEqual(await names(),moved,'the tile stays where it was put')
+   assert.equal(await game.locator('.mah-hand button').evaluateAll(l=>new Set(l.map(b=>b.offsetTop)).size),1,'on a wide screen they stay in one row')
    await game.getByRole('button',{name:'Sort',exact:true}).click();assert.deepEqual(await names(),was);assert.equal(await game.getByRole('button',{name:'Sort',exact:true}).count(),0)
   }
   const tiles=game.locator('.mah-hand button'),n=await tiles.count(),hint=game.locator('.mah-hand .is-hint');assert.equal(await hint.count(),1,'a hint is shown');assert.equal(n%3,2)
