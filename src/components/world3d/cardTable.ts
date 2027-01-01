@@ -355,7 +355,7 @@ export class CardTable extends Scene3D{
   if(p.seat===0&&(p.k==='tsumo'||p.k==='ron'||p.k==='stars'&&p.big))this.cheer(now+(p.k==='stars'?300:900))
   const at=this.around(p.seat),color=p.color??0xffe07a;if(this.game!=='tiles')this.flourish(p,at,color)
   if(this.game==='tiles'&&p.k==='slap'){const c=this.view.cards.filter(c=>c.at==='pond'&&c.seat===p.seat).at(-1);if(c){const q=this.layTile(c).p;at.set(q.x,TOP,q.z);this.jolt=Math.max(this.jolt,.035);this.magic?.land(at,suitLight(c));return}}
-  const m=this.magic;if(m){if(p.k==='chow'||p.k==='pong'||p.k==='kong'||p.k==='flower'||p.k==='ready'){m[p.k](at);return}if(p.k==='tsumo'||p.k==='ron'){this.dipAt=now+500;const last=this.view.cards.filter(c=>c.at==='pond').at(-1);m.win(at,p.k==='ron'&&last?this.around(p.seat,1):null,!!p.big);return}}
+  const m=this.magic;if(m){if(p.k==='chow'||p.k==='pong'||p.k==='kong'||p.k==='flower'||p.k==='ready'){m[p.k](at);if(p.k!=='ready')this.act(p.seat,'twirl',now);return}if(p.k==='tsumo'||p.k==='ron'){this.dipAt=now+500;this.bots.forEach((_,i)=>this.act(i+1,i+1===p.seat?'twirl':p.seat?'shock':'giggle',now+900+i*120));const last=this.view.cards.filter(c=>c.at==='pond').at(-1);m.win(at,p.k==='ron'&&last?this.around(p.seat,1):null,!!p.big);return}}
   if(p.k==='throw')this.act(p.seat,'throw',now)
   else if(p.k==='slap'){for(let i=0;i<7;i++){const a=i/7*Math.PI*2;this.puff(new THREE.Vector3(at.x+Math.cos(a)*.42,TOP+.1,at.z+Math.sin(a)*.5),0xfff3dc,Math.cos(a)*1.9,Math.sin(a)*1.9)}this.ripple(at,color,1.15+(p.big??0)*.5);this.jolt=Math.max(this.jolt,.018+(p.big??0)*.05)}
   else if(p.k==='bolt'){this.boltLife=0;this.bolt.position.set(at.x*(p.seat>0?1.45:1),p.seat>0?3.1:2.2,at.z*(p.seat>0?1.45:1)+(p.seat>0?.5:0));this.flash=1;this.jolt=Math.max(this.jolt,.16);this.burst(new THREE.Vector3(at.x,TOP+.3,at.z),[0xffe14d,0xfff6c9,0xff9f43],20);this.act(p.seat,'shock',now)}
@@ -530,7 +530,7 @@ export class CardTable extends Scene3D{
  private dipAt=-1e9
  private swoop(now:number,dt:number){
   if(this.still)return
-  if(!this.begun){this.begun=now;this.low=1}
+  if(!this.begun){this.begun=now;this.low=1;this.bots.forEach((_,i)=>this.act(i+1,'wave',now+1500+i*260))}
   const since=now-this.begun,dip=(now-this.dipAt)/1000;this.low=since<3200?1-Math.max(0,Math.min(1,(since-1300)/1900)):Math.max(0,Math.min(1,this.low+((dip>0&&dip<3.7?.46:0)-this.low)*Math.min(1,dt*2.2)))
  }
  /** Only the side of a resting card that can be seen is drawn. */
