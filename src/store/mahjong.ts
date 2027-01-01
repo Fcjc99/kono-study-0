@@ -58,6 +58,8 @@ export function wins(tiles:number[],melds:number):boolean{
 }
 /** The kinds that would finish this hand. */
 export const waits=(tiles:number[],melds:number)=>tiles.length!==13-melds*3?[]:Array.from({length:34},(_,k)=>k).filter(k=>counts(tiles)[k]<4&&wins([...tiles,k*4],melds))
+/** Which of your friends would win with one more tile. */
+export const nearly=(g:Mahjong)=>g.hands.map((h,i)=>i>0&&g.phase!=='done'&&waits(h.filter(t=>g.turn!==i||t!==g.drawn),g.melds[i].length).length>0)
 /** How many tiles away from being ready (0 is ready to win, -1 is a win): the smaller the better. */
 export function distance(tiles:number[],melds:number):number{
  const c=counts(tiles),need=4-melds;let best=8

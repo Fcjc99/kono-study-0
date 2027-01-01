@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
-import {BOTS,kindName,kindOf,sortOut,who,type Mahjong} from '../store/mahjong'
+import {BOTS,kindOf,sortOut,who,type Mahjong} from '../store/mahjong'
 import {KonoFace,RobotFace} from './CardRobots'
 import {Tile} from './MahjongHand'
 
@@ -27,12 +27,17 @@ export default function MahjongCall({g}:{g:Mahjong}){
  </div>
 }
 
+/** Where everyone stands after a hand, with what the winner just added. */
+export function MahjongScores({g}:{g:Mahjong}){
+ const best=Math.max(...g.totals)
+ return <ol className="mah-scores" aria-label={'After hand '+g.hand+' of '+g.length}>{g.totals.map((t,i)=>{const first=best>0&&t===best,won=g.win?.who===i?g.win.points:0;return <li key={i} className={first?'is-first':undefined}><span aria-hidden="true">{i?<RobotFace i={BOTS[i]} mood={first?'happy':'idle'}/>:<KonoFace/>}</span><small>{who(i)}</small><strong>{t}</strong>{won>0&&<em>+{won}</em>}</li>})}</ol>
+}
+
 /** The hand that won, in its sets and laid down one tile after another, and its points counted up. */
 export function MahjongWin({g}:{g:Mahjong}){
  const w=g.win!,hand=g.hands[w.who],s=sortOut(hand),pairs=s.rest.length?[...new Set(hand.map(kindOf))].map(k=>hand.filter(t=>kindOf(t)===k)):null
  const groups=[...g.melds[w.who].map(m=>m.tiles),...(pairs??[...s.sets,s.pair])].filter(x=>x.length),starts=groups.map((_,i)=>groups.slice(0,i).reduce((n,x)=>n+x.length,0))
  return <><b className="mah-won">{w.who===0?'Your winning hand':who(w.who)+'’s winning hand'}</b>
   <div className="mah-row">{groups.map((m,i)=><span key={i} className="mah-set">{m.map((t,j)=><i key={t} className={t===w.tile?'is-last':undefined} style={{'--i':starts[i]+j} as CSSProperties}><Tile t={t} small/></i>)}</span>)}</div>
-  <p className="mah-with">The last one: <b>{kindName(kindOf(w.tile))}</b></p>
   <ul className="mah-points">{w.bonuses.map((b,i)=><li key={b.name} style={{'--i':i} as CSSProperties}><span>{b.name}</span><b>+{b.points}</b></li>)}{w.bonuses.length>1&&<li className="is-all" style={{'--i':w.bonuses.length} as CSSProperties}><span>Altogether</span><b>{w.points}</b></li>}</ul></>
 }

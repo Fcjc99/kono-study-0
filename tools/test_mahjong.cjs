@@ -19,6 +19,13 @@ test('How far a hand is from ready, what it waits for, and which tile to let go'
  assert.equal(M.kindName(M.kindOf(M.bestLets(T('123d 456d 78b 111c EE S'),0)[0])),'South Wind')
  for(let k=0;k<60;k++){const g=M.newMahjong(1,seeded(k));for(const h of g.hands){const d=M.distance(h,0);assert.ok(d>=0&&d<=6);const w=M.waits(h,0);assert.equal(d===0,w.length>0)}}
 })
+test('What earns more points is listed as it counts, and a friend one tile away is marked',()=>{
+ const how=fs.readFileSync(path.resolve(__dirname,'../src/components/HowTo.tsx'),'utf8'),rules=fs.readFileSync(path.resolve(__dirname,'../src/store/mahjong.ts'),'utf8')
+ const told=Object.fromEntries([...how.match(/const MORE[^\n]*/)[0].matchAll(/\['([^']+)',(\d+)/g)].map(m=>[m[1],Number(m[2])])),real=Object.fromEntries([...rules.matchAll(/name:'([^']+)',points:(\d+)/g)].map(m=>[m[1],Number(m[2])]))
+ for(const [n,p] of Object.entries(real))if(!/^(Winning hand|All four )/.test(n))assert.equal(told[n],p,n)
+ assert.equal(told['All four flowers or seasons'],real['All four seasons']);assert.equal(told['Each flower'],M.bonuses(T('EE'),[],false,{flowers:[136]}).find(b=>b.name==='A flower').points)
+ const g=table(T('123d 456d 789b 111c E'));g.hands[2]=T('123d 456d 789b 222c S');const near=plain(M.nearly(g));assert.equal(near[0],false);assert.equal(near[2],true);assert.ok(!plain(M.nearly({...g,phase:'done'})).includes(true))
+})
 test('What a hand has so far: its finished sets, a pair, and the rest',()=>{
  const a=M.sortOut(T('123d 555b 78c EE w'));assert.equal(a.sets.length,2);assert.equal(a.pair.length,2);assert.equal(a.rest.length,3)
  for(let k=0;k<80;k++){const h=M.newMahjong(1,seeded(k)).hands[0],s=M.sortOut(h);assert.deepEqual(plain([...s.sets.flat(),...s.pair,...s.rest]).sort((x,y)=>x-y),plain(h),'every tile once')}

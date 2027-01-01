@@ -31,6 +31,8 @@ const STEPS:Record<Guide,{pic:ReactNode;say:ReactNode}[]>={
   {pic:<><T k={34}/><T k={37}/><T k={39}/><b>+2</b></>,say:<><b>Flowers and seasons</b> are little extras: they go beside your hand, and you get another tile.</>},
  ],
 }
+/** What a winning mahjong hand can earn on top (the names and points of store/mahjong's `bonuses`), with a picture of each. */
+const MORE:[string,number,number[]][]=[['All honors',60,[27,28,31,32]],['All one suit',40,[9,10,11,12]],['One suit and honors',20,[0,1,2,27]],['All Pongs',20,[4,4,4,20]],['Seven pairs',20,[3,3,24,24]],['Dragon Pong',10,[31,31,31]],['Nothing called',10,[]],['The very last tile',10,[]],['All four flowers or seasons',10,[34,35,36,37]],['Drew it yourself',5,[]],['Each Kong',5,[8,8,8,8]],['Each flower',2,[34]]]
 export default function HowTo({game,title,extra,onClose}:{game:Guide;title:string;/** What's special about this way to play */extra?:string;onClose:()=>void}){
  const go=useRef<HTMLButtonElement>(null)
  useEffect(()=>go.current?.focus({preventScroll:true}),[])
@@ -38,6 +40,7 @@ export default function HowTo({game,title,extra,onClose}:{game:Guide;title:strin
   <div><h3>{title}</h3>
    {extra&&<p className="how-extra">{extra}</p>}
    <ol>{STEPS[game].map((s,i)=><li key={i}><div className="how-pic" aria-hidden="true">{s.pic}</div><p>{s.say}</p></li>)}</ol>
+   {game==='mahjong'&&<details className="how-more"><summary>What earns more points</summary><ul>{MORE.map(([name,points,kinds])=><li key={name}><span aria-hidden="true">{kinds.map((k,i)=><T key={i} k={k}/>)}</span><b>{name}</b><strong>+{points}</strong></li>)}</ul></details>}
    <button ref={go} type="button" className="is-go how-done" onClick={onClose}>Got it, let’s play</button></div>
  </section>
 }
