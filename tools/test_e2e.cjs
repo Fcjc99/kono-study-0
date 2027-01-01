@@ -5928,7 +5928,15 @@ test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; ti
   if(await game.getByRole('button',{name:'See the results'}).count())break
   const claim=game.locator('.mah-claim .is-go')
   if(await claim.count()){await claim.first().click();took++;continue}
-  if(!let_)await readable()
+  if(!let_){
+   await readable();await settle(page)
+   // Slid along the rack a tile stays where it's put (nothing is let go); Sort puts them back.
+   const names=()=>game.locator('.mah-hand button').evaluateAll(l=>l.map(b=>b.dataset.card)),was=await names(),a=await game.locator('.mah-hand button').nth(1).boundingBox(),b=await game.locator('.mah-hand button').nth(5).boundingBox()
+   await dragBy(page,{x:a.x+a.width/2,y:a.y+a.height/2},{x:b.x+b.width/2,y:b.y+b.height/2})
+   const moved=was.filter((_,i)=>i!==1);moved.splice(5,0,was[1]);assert.deepEqual(await names(),moved,'the tile stays where it was put')
+   assert.equal(await game.locator('.mah-hand button').evaluateAll(l=>new Set(l.map(b=>b.offsetTop)).size),1,'on a wide screen they stay in one row')
+   await game.getByRole('button',{name:'Sort',exact:true}).click();assert.deepEqual(await names(),was);assert.equal(await game.getByRole('button',{name:'Sort',exact:true}).count(),0)
+  }
   const tiles=game.locator('.mah-hand button'),n=await tiles.count(),hint=game.locator('.mah-hand .is-hint');assert.equal(await hint.count(),1,'a hint is shown');assert.equal(n%3,2)
   await hint.click();assert.equal(await hint.getAttribute('aria-pressed'),'true');assert.equal(await tiles.count(),n,'one tap only picks it up');await hint.click();let_++
   await page.waitForFunction(was=>document.querySelectorAll('.mah-hand button').length<was||document.querySelector('.mah-end'),n)
