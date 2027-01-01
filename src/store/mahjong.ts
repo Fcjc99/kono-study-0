@@ -17,7 +17,7 @@ export const kindOf=(t:number)=>t>>2
 const SUITS=['Dots','Bamboo','Characters'],HONORS=['East','South','West','North','Red Dragon','Green Dragon','White Dragon']
 export const tileName=(t:number)=>kindName(kindOf(t))
 export const kindName=(k:number)=>k<27?(k%9+1)+' '+SUITS[Math.floor(k/9)]:k<31?HONORS[k-27]+' Wind':HONORS[k-27]
-/** Beep sits on your right and plays after you, Dot across, Moss on your left. */
+/** Bea sits on your right and plays after you, Dot across, Moss on your left. */
 export const BOTS=[0,1,3,4]
 export const who=(i:number)=>i===0?'You':ROBOTS[BOTS[i]-1].name
 const does=(i:number,you:string,they:string)=>who(i)+' '+(i===0?you:they)

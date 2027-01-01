@@ -105,7 +105,7 @@ export function newLast(mode:Mode,rng:Rng,boxes=false):Last{
 export const top=(g:Last)=>g.stack[g.stack.length-1]
 export const partner=(g:Last,who:number)=>g.mode==='team'?(who+2)%4:-1
 export const name=(g:Last,i:number)=>i===0?'You':ROBOTS[g.bots[i]-1].name
-/** "You play" or "Beep plays". */
+/** "You play" or "Bea plays". */
 const does=(g:Last,i:number,you:string,they:string)=>name(g,i)+' '+(i===0?you:they)
 const names=(g:Last,i:number)=>i===0?'you':name(g,i)
 const many=(n:number)=>n===1?'a card':n+' cards'

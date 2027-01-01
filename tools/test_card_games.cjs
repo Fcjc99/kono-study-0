@@ -63,7 +63,7 @@ test('Last Card: 108 cards; seven each; the pile starts on a number; color or si
 })
 test('Last Card: Nap skips, U-turn turns round, +2 and Rainbow +4 give cards and skip, Rainbow picks the color',()=>{
  assert.equal(go('classic',card('nap')).turn,2);const u=go('classic',card('turn'));assert.equal(u.dir,-1);assert.equal(u.turn,4)
- const two=go('classic',card('two'));assert.equal(size(two.hands[1]),9);assert.equal(two.turn,2);assert.match(two.told,/^You played Coral \+2\. Beep picks up 2 cards\.$/)
+ const two=go('classic',card('two'));assert.equal(size(two.hands[1]),9);assert.equal(two.turn,2);assert.match(two.told,/^You played Coral \+2\. Bea picks up 2 cards\.$/)
  const four=go('classic',card('four',null));assert.equal(size(four.hands[1]),11);assert.equal(four.hue,'wave');assert.equal(four.turn,2)
 })
 test('Last Card: forget to call your last card and you pick up two when your turn comes; call it and you don’t; going out wins what the others hold',()=>{
