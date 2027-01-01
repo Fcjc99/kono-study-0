@@ -39,9 +39,13 @@ export default function Table3D({ref,game,view,label,onFail,onTap,prop=null,bots
    if(gone)return
    const s=scene.current=new CardTable(el,game,lightAt(new Date().getHours()),still,bots,prop);s.tell(now.current.view);size();seen.observe(box)
    const frame=(t:number)=>{
-    raf=requestAnimationFrame(frame);size();if(document.hidden||still&&drawn>2&&t-last<120||!s.draw(t))return;last=t
-    // The labels follow the robots, and stay on the picture
-    ;[...(list.current?.children??[])].forEach((li,i)=>{const p=s.label(i+1),half=(li as HTMLElement).offsetWidth/2+4;(li as HTMLElement).style.transform=`translate(${Math.max(half,Math.min(box.clientWidth-half,p.x)).toFixed(1)}px,${Math.max((li as HTMLElement).offsetHeight+4,p.y).toFixed(1)}px) translate(-50%,-100%)`})
+    raf=requestAnimationFrame(frame);if(document.hidden||still&&drawn>2&&t-last<120)return
+    if(drawn<9||drawn%12===0)size()
+    if(!s.draw(t))return
+    last=t
+    // The labels follow the friends, and stay on the picture. (All the reading first, then the writing; and only when they've moved.)
+    const all=[...(list.current?.children??[])] as HTMLElement[],wide=box.clientWidth,sizes=all.map(li=>[li.offsetWidth/2+4,li.offsetHeight+4])
+    all.forEach((li,i)=>{const p=s.label(i+1),x=Math.max(sizes[i][0],Math.min(wide-sizes[i][0],p.x)),y=Math.max(sizes[i][1],p.y),was=li.dataset.at?.split(' ').map(Number);if(was&&Math.abs(was[0]-x)<.7&&Math.abs(was[1]-y)<.7)return;li.dataset.at=x+' '+y;li.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`})
     if(++drawn===2)setUp(true)
    }
    raf=requestAnimationFrame(frame)

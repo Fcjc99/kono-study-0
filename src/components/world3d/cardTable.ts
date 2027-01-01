@@ -19,7 +19,7 @@ import {bend,bendUniform,TOON} from './studio'
 export type Placed={id:number;art:Art;at:'stack'|'front'|'hand'|'mine'|'grid'|'held'|'pond'|'rack'|'meld'|'show';seat:number;i:number;n:number;/** Turned sideways: the repeat that ended it */twin?:boolean;/** Its other side is up: the night side, or its back */over?:boolean;/** It leaps at you before it comes down: 1 for a special card, 2 for the one that wins. A new number makes it leap again */leap?:number;/** Leaping as one of two: to the left or the right */side?:number}
 export type TableView={active:number;moods:RobotMood[];dir:1|-1;pile:number;cards:Placed[];/** Flip Side after dark */dark?:boolean;/** What you can tap on the table now: it glows */invite?:'pile'|'stack'|'both';/** Closed surprise boxes in front of each robot, by seat */boxes?:number[];/** Lantern Grab: whose each lantern is (-1: nobody's) */lamps?:number[];/** The color in play, which the arrows round the pile take on */tint?:number;/** Nothing fits: an arrow bounces over the pile */must?:boolean}
 type Move={o:THREE.Group;at:Placed['at'];p0:THREE.Vector3;q0:THREE.Quaternion;s0:number;p1:THREE.Vector3;q1:THREE.Quaternion;s1:number;born:number;ms:number;high:number;leaving:boolean;spin:number;over:boolean;leap:number;side:number;/** Lying still */done?:boolean}
-type Bot={o:THREE.Group;head:THREE.Group;eyes:Record<'open'|'happy'|'sad'|'asleep',THREE.Object3D>;mouths:Record<'smile'|'grin'|'frown'|'snooze',THREE.Object3D>;hands:THREE.Object3D[];p:number;at:THREE.Vector3;since:number;mood:RobotMood;turn:number;act:{k:'throw'|'giggle'|'wave'|'twirl'|'shock';born:number}|null}
+type Bot={o:THREE.Group;head:THREE.Group;eyes:Record<'open'|'happy'|'sad'|'asleep',THREE.Object3D>;mouths:Record<'smile'|'grin'|'frown'|'snooze',THREE.Object3D>;hands:THREE.Object3D[];p:number;at:THREE.Vector3;since:number;mood:RobotMood;turn:number;look:number;act:{k:'throw'|'giggle'|'wave'|'twirl'|'shock';born:number}|null}
 type Bit={p:THREE.Vector3;v:THREE.Vector3;life:number;fade:number;spin:number;size:number;fall:number}
 /** What stands on the table in some modes */
 export type Prop='cannon'|'bubbles'|'lanterns'|'golf'
@@ -95,7 +95,7 @@ export class CardTable extends Scene3D{
  private trail=0
  constructor(canvas:HTMLCanvasElement,game:TableGame,light:Light,still:boolean,who:number[]=[1,2,3,4],prop:Prop|null=null){
   // By lantern light at night, so the cards stay easy to read
-  super(canvas,light==='night'?'dusk':light,still);this.game=game;this.prop=prop;this.angles=[0,...(game==='tiles'?[38.5,0,-38.5]:who.length===3?[-38,0,38]:[-39.5,-15,15,39.5]).map(a=>a*Math.PI/180)];this.usual=45;this.most=1.3e6
+  super(canvas,light==='night'?'dusk':light,still);this.game=game;this.prop=prop;this.angles=[0,...(game==='tiles'?[38.5,0,-38.5]:who.length===3?[-38,0,38]:[-39.5,-15,15,39.5]).map(a=>a*Math.PI/180)];this.usual=45;this.most=1.3e6;this.steps=[1.75,1.5,1.3,1.15];this.renderer.shadowMap.autoUpdate=false
   const s=this.scene,small=this.small,turf=[0x6f9f50,0x94c062,0xbdd97c];let v=41;const rnd=()=>{v=(v*16807)%2147483647;return v/2147483647}
   const land={c:{x:0,z:-.7},r:Array.from({length:N},(_,i)=>{const a=i/N*Math.PI*2;return 8.9+.45*Math.sin(a*3+2)+.3*Math.sin(a*5)})}
   const grass=bend(new THREE.MeshToonMaterial({map:ground(24,'summer',[],small),gradientMap:TOON})),make=scenery({kit:this.kit,scene:s,winter:false,small,rnd,turf,grass}),sand=this.soft(0xf4dcae,{paint:'plaster'}),wall=this.soft(0xd9a86c)
@@ -130,7 +130,8 @@ export class CardTable extends Scene3D{
   if(game==='tiles'){for(const m of [this.edge,this.inkFor(0x8a5a3a,.016)]){const all=new THREE.InstancedMesh(this.body,m,136);all.count=0;all.frustumCulled=false;all.castShadow=all.receiveShadow=!this.bodies.length;this.bodies.push(all);s.add(all)}}
   else for(let i=0;i<12;i++){const c=this.cardFigure(null);c.position.set(this.pileAt.x+Math.sin(i*7)*.012,TOP+.015+i*(THICK+.004),this.pileAt.z+Math.cos(i*5)*.012);c.quaternion.copy(flat(Math.sin(i*3)*.03)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));s.add(c);this.pile.push(c)}
   // ── The robots
-  who.forEach((id,k)=>this.bots.push(this.robot(id,k+1)))
+  // Each friend is joined into a few pieces: what moves by itself stays apart
+  who.forEach((id,k)=>{const b=this.robot(id,k+1),faces=[...Object.values(b.eyes),...Object.values(b.mouths)];for(const g of Object.values(b.eyes))batch(g,new Set(),this.pool);batch(b.head,new Set(faces),this.pool);batch(b.o,new Set<THREE.Object3D>([b.head,...b.hands]),this.pool);this.bots.push(b)})
   this.effects();const moving=[...this.stand(),...(game==='last'?this.wrap():[])]
   batch(s,new Set<THREE.Object3D>([...moving,this.bitMesh,this.bolt,...this.rings.map(r=>r.o),...this.bubbles.map(b=>b.o),...this.halos,this.arrow,this.wheel.o,this.rays,...this.stamps.map(x=>x.o),...this.bots.map(b=>b.o),...this.pile,...this.sway,this.spots,this.round,...this.bodies]),this.pool,12)
  }
@@ -197,7 +198,7 @@ export class CardTable extends Scene3D{
  }
  /** Surprise boxes stand beside each robot; one more is kept for opening. */
  private wrap():THREE.Object3D[]{
-  const all:THREE.Object3D[]=[];for(const b of this.bots){const list:THREE.Group[]=[];for(let k=0;k<3;k++){const {o}=this.gift(),a=b.turn,x=.8+(k===2?.02:k*.05),p=new THREE.Vector3(-x,k===2?TOP+.33:TOP,.62+(k===1?.36:k===2?.16:0)).applyAxisAngle(new THREE.Vector3(0,1,0),a);o.position.set(b.at.x+p.x,p.y,b.at.z+p.z);o.rotation.y=a+k*.35-.2;o.scale.setScalar(.85);o.visible=false;this.scene.add(o);list.push(o);all.push(o)}this.gifts.push(list)}
+  const all:THREE.Object3D[]=[];for(const b of this.bots){const list:THREE.Group[]=[];for(let k=0;k<3;k++){const {o}=this.gift(),a=b.turn,x=.8+(k===2?.02:k*.05),p=new THREE.Vector3(-x,k===2?TOP+.33:TOP,.62+(k===1?.36:k===2?.16:0)).applyAxisAngle(new THREE.Vector3(0,1,0),a);o.position.set(b.at.x+p.x,p.y,b.at.z+p.z);o.rotation.y=a+k*.35-.2;o.scale.setScalar(.85);batch(o,new Set(),this.pool);o.visible=false;this.scene.add(o);list.push(o);all.push(o)}this.gifts.push(list)}
   const {o,lid}=this.gift();o.visible=false;this.scene.add(o);this.popping={o,lid,life:1};all.push(o);return all
  }
  /** Something to see, now or in a moment. */
@@ -321,7 +322,7 @@ export class CardTable extends Scene3D{
   mouths.frown.position.y-=.07
   const hands=[-1,1].map(e=>{const h=ball(.125,skin);add(h,e*.42,TOP+.12,.62);return h})
   this.inkW=was;add(head,0,2.02,.04);const at0=this.spot(seat,R+.55);o.position.copy(at0);o.rotation.y=Math.atan2(-at0.x*.75,-at0.z+1.6);this.scene.add(o);o.traverse(m=>{if(m!==o)m.castShadow=(m as THREE.Mesh).isMesh?m.castShadow:false})
-  return {o,head,eyes,mouths,hands,p:i*1.7,at:at0,since:0,mood:'idle',turn:o.rotation.y,act:null}
+  return {o,head,eyes,mouths,hands,p:i*1.7,at:at0,since:0,mood:'idle',turn:o.rotation.y,look:0,act:null}
  }
  private glow(color:number){const k='lit'+color;let m=this.mats.get(k);if(!m){m=bend(new THREE.MeshBasicMaterial({color,toneMapped:false}));this.mats.set(k,m)}return m}
  /** Where a card lies (or is held), which way it faces, and how big it is. */
@@ -339,7 +340,7 @@ export class CardTable extends Scene3D{
    return {p:p.setY(up?TOP+TH*.38:TOP+TD*.38),q:up?new THREE.Quaternion().setFromEuler(new THREE.Euler(-.08,Math.PI-a,0,'YXZ')):flat(c.seat===2?0:-a),s:.76,high:.4}
   }
   if(c.at==='held'){const m=c.seat?this.spot(c.seat,R*.5):new THREE.Vector3(0,0,1);return {p:m.setY(TOP+.75),q:flat(0,.75),s:c.seat?.8:1.1,high:.3}}
-  if(c.at==='grid'){const col=c.i%3-1,row=Math.floor(c.i/3)-.5;if(!c.seat)return {p:new THREE.Vector3(col*.74,lie,2.15+row*.98),q:flat(),s:1.02,high:.8};const m=this.spot(c.seat,R*.64);return {p:new THREE.Vector3(m.x+col*.36,lie,m.z-.02+row*.5),q:flat(),s:.5,high:.8}}
+  if(c.at==='grid'){const col=c.i%3-1,row=Math.floor(c.i/3)-.5;if(!c.seat)return {p:new THREE.Vector3(col*.74,lie,2.15+row*.98),q:flat(),s:1.02,high:.8};const m=this.plot(c.seat);return {p:new THREE.Vector3(m.x+col*.47,lie,m.z+.2+row*.66),q:flat(),s:.66,high:.8}}
   if(c.at==='stack')return {p:new THREE.Vector3(this.used().x+Math.sin(c.id*3.1)*.06,lie+c.i*(THICK+.004),this.used().z+Math.cos(c.id*2.3)*.06),q:flat(((c.id*47)%30-15)*Math.PI/180),s:this.prop==='golf'?1.12:1.4,high:.95}
   if(c.at==='mine')return {p:new THREE.Vector3((c.i-(c.n-1)/2)*Math.min(.5,3.4/Math.max(1,c.n)),.9,5.6),q:flat(0,.9),s:1,high:.8}
   if(c.at==='hand'){
@@ -348,9 +349,12 @@ export class CardTable extends Scene3D{
   }
   // In front of you: seven places in a row. In front of a robot: two short rows.
   if(c.seat===0){const gap=Math.min(.64,4.3/Math.max(6.5,c.n));return {p:new THREE.Vector3((c.i-(Math.min(7,Math.max(c.n,1))-1)/2)*gap,lie+c.i*.004,2.35),q:flat(c.twin?.5:0),s:.95,high:1.5}}
-  const m=this.spot(c.seat,R*.62),col=c.i%4,row=Math.floor(c.i/4),many=Math.min(4,c.n)
-  return {p:new THREE.Vector3(m.x+(col-(many-1)/2)*.31,lie+c.i*.005,m.z-.25+row*.45),q:flat(c.twin?.45:0),s:.62,high:1.1}
+  const m=this.plot(c.seat),col=c.i%4,row=Math.floor(c.i/4),many=Math.min(4,c.n)
+  return {p:new THREE.Vector3(m.x+(col-(many-1)/2)*.37,lie+c.i*.005,m.z-.1+row*.58),q:flat(c.twin?.45:0),s:.75,high:1.1}
  }
+ /** Where a friend's own cards lie. With four of them, the two at the ends have theirs further in, round the curve of
+  * the table, so everyone's can be big enough to read. */
+ private plot(seat:number){if(this.bots.length<4)return this.spot(seat,R*.64);const end=seat===1||seat===4,side=seat<3?-1:1;return new THREE.Vector3(side*(end?2.26:.8),0,end?-.72:-1.86)}
  private used(){return this.game==='tiles'?new THREE.Vector3(0,TOP+.1,0):this.game==='seven'?new THREE.Vector3(1.6,TOP+THICK,.45):this.prop==='golf'?new THREE.Vector3(.58,TOP,.5):new THREE.Vector3(.1,TOP,.95)}
  tell(view:TableView){
   const now=performance.now(),old=this.view;this.view=view
@@ -364,23 +368,29 @@ export class CardTable extends Scene3D{
    if(m&&!m.leaving&&m.at===c.at&&m.over===!!c.over&&m.leap===(c.leap??0)&&m.p1.distanceToSquared(to.p)<1e-4)continue
    const fresh=!m||m.leaving
    if(!m){const o=this.cardFigure(c.art);this.scene.add(o);const from=this.game==='tiles'?new THREE.Vector3(0,TOP+.3,-.1):this.cannon&&!this.first&&(c.at==='hand'||c.at==='mine')?new THREE.Vector3(1.72,TOP+.7,.2):new THREE.Vector3(this.pileAt.x,TOP+this.stackHeight(),this.pileAt.z);o.position.copy(from);o.quaternion.copy(flat()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));m={o,at:c.at,p0:from,q0:o.quaternion.clone(),s0:1,p1:to.p,q1:to.q,s1:to.s,born:0,ms:0,high:0,leaving:false,spin:0,over:!!c.over,leap:0,side:0};this.cards.set(c.id,m)}
-   const turned=m.over!==!!c.over,leaps=!this.still&&!!c.leap&&m.leap!==c.leap,moved=m.at!==c.at||fresh||turned||leaps;m.leap=c.leap??0;m.side=c.side??0;m.over=!!c.over;m.leaving=false;m.done=false;m.at=c.at;m.p0=m.o.position.clone();m.q0=m.o.quaternion.clone();m.s0=m.o.scale.x;m.p1=to.p;m.q1=to.q;m.s1=to.s
+   const turned=m.over!==!!c.over,leaps=!this.still&&!!c.leap&&m.leap!==c.leap,moved=m.at!==c.at||fresh||turned||leaps;m.leap=c.leap??0;m.side=c.side??0;m.over=!!c.over;m.leaving=false;if(m.done)this.sides(m.o,false);m.done=false;m.at=c.at;m.p0=m.o.position.clone();m.q0=m.o.quaternion.clone();m.s0=m.o.scale.x;m.p1=to.p;m.q1=to.q;m.s1=to.s
     m.ms=this.still?1:moved?busy>12?460:620:260;m.high=moved?to.high:0;m.born=now+(!moved||this.still?0:busy>12?(c.at==='stack'?busy:Math.min(busy,c.i*seats+c.seat))*gap:wait);if(this.game==='tiles'&&busy>12)m.o.visible=false;else m.o.visible=true;if(leaps){m.ms=c.leap===2?2100:m.side?1250:1000;if(m.side||c.leap===2)m.born=now;else wait+=c.leap===2?1500:560}m.spin=c.at==='stack'&&!leaps&&this.game!=='tiles'&&moved&&!this.still?((c.id%2)*2-1)*Math.PI*2:0;if(won&&c.leap!==2&&moved)m.born+=2150;/* the card that wins goes first, and then everyone shows their hand */if(moved)wait=busy<=12&&c.at==='stack'&&this.game!=='tiles'?Math.max(wait+gap,430):wait+gap
   }
-  for(const [id,m] of this.cards)if(!keep.has(id)&&!m.leaving){m.leaving=true;m.p0=m.o.position.clone();m.q0=m.o.quaternion.clone();m.s0=m.o.scale.x;m.p1=this.used();m.q1=flat((id%7-3)*.1);m.s1=1;m.ms=this.still?1:520;m.high=.5;m.born=now+(id%9)*28}
+  for(const [id,m] of this.cards)if(!keep.has(id)&&!m.leaving){this.sides(m.o,false);m.leaving=true;m.p0=m.o.position.clone();m.q0=m.o.quaternion.clone();m.s0=m.o.scale.x;m.p1=this.used();m.q1=flat((id%7-3)*.1);m.s1=1;m.ms=this.still?1:520;m.high=.5;m.born=now+(id%9)*28}
   this.lamps.forEach((l,k)=>{const who=view.lamps?.[k]??-1;if(who!==l.who){l.who=who;l.from=l.o.position.clone();l.to=this.lampAt(k,who);l.born=now+(this.still?-2000:500+k*90)}})
   if(old.dir!==view.dir)this.turned=now
   this.pile.forEach((c,i)=>{c.visible=i<Math.ceil(view.pile/9)});this.first=false
  }
  private stackHeight(){return .02+Math.ceil(this.view.pile/9)*(THICK+.004)}
  /** Where a robot's name goes on the picture: over its head. */
- label(i:number):Pin{const b=this.bots[i-1],p=this.pin(b.at.x,2.98,b.at.z);return {x:p.x-this.box.x,y:p.y-this.box.y}}
+ label(i:number):Pin{const b=this.bots[i-1],p=this.pin(b.at.x,Math.abs(b.at.x)<2&&this.bots.length>3?3.16:2.94,b.at.z);return {x:p.x-this.box.x,y:p.y-this.box.y}}
  /** The picture is `w`×`h`; the table itself is meant for the part of it at `x`,`y`. */
  frame(x:number,y:number,bw:number,bh:number,w:number,h:number){
   const b=this.box,same=Math.abs(w-this.w)<.5&&Math.abs(h-this.h)<.5;if(same&&Math.abs(b.x-x)<.5&&Math.abs(b.y-y)<.5&&Math.abs(b.w-bw)<.5&&Math.abs(b.h-bh)<.5)return
   this.box={x,y,w:bw,h:bh};if(!same)this.resize(w,h);this.camera.aspect=bw/bh;this.fit(bw/bh);
  }
  protected fit(a:number){this.camera.fov=a<.95?33.4:a<1.35?28.900:25.200;/* Nothing comes closer than this, and far-off cards keep their faces in front of their edges */this.camera.near=1.2;this.lift=a<.95?.02:.03}
+ private frames=0
+ /** Only the side of a resting card that can be seen is drawn. */
+ private sides(o:THREE.Group,rest:boolean){
+  const [,front,back]=o.children.length>2?o.children:[null,null,o.children[1]];if(!back||this.game==='tiles')return
+  const up=!rest||new THREE.Vector3(0,0,1).applyQuaternion(o.quaternion).dot(this.camera.position.clone().sub(o.position))>0;if(front)front.visible=up;back.visible=!rest||!up
+ }
  protected move(now:number,dt:number){
   const still=this.still,t=now/1000,cam=this.camera,slim=cam.aspect<1.35;bendUniform.value.set(0,0,CURVE);this.focus.set(0,0,0)
   const b=this.box;cam.aspect=b.w/b.h;const drift=still?0:Math.sin(t*.22)*.1,far=1+this.pull*.2;cam.position.set(drift,(slim?9.1:8.400)*far,(slim?10.800:10.400)*far);cam.lookAt(0,1.02,slim?-.55:-.62);cam.setViewOffset(b.w,b.h,-b.x,-b.y-Math.round(b.h*this.lift),this.w,this.h);cam.updateMatrixWorld()
@@ -409,9 +419,11 @@ export class CardTable extends Scene3D{
    const i=this.bots.indexOf(b)+1,on=v.active===i,mood:RobotMood=a&&a.k!=='throw'?a.k==='shock'?'sad':'happy':b.mood,e=(now-b.since)/1000,blink=!still&&(t+b.p)%4.3<.13
    b.eyes.open.visible=(mood==='idle'||mood==='think')&&!blink;b.eyes.happy.visible=mood==='happy';b.eyes.sad.visible=mood==='sad';b.eyes.asleep.visible=mood==='asleep'||blink&&(mood==='idle'||mood==='think')
    b.eyes.open.position.x=still?0:mood==='think'?Math.sin(t*2.6)*.02:Math.sin(t*.6+b.p)*.012
+   // They follow the game: whoever's up, or you; and their own cards when it's their turn
+   const eye=v.active>0&&!on?this.bots[v.active-1]?.at:null,want=eye?Math.max(-.62,Math.min(.62,Math.atan2(eye.x-b.at.x,eye.z-b.at.z+2.4)-b.turn)):on?Math.sin(t*1.8)*.1:0;b.look+=(want-b.look)*(still?1:Math.min(1,dt*4.5))
    b.mouths.grin.visible=mood==='happy';b.mouths.frown.visible=mood==='sad';b.mouths.snooze.visible=mood==='asleep';b.mouths.smile.visible=mood==='idle'||mood==='think'
    const hop=still?0:a?.k==='shock'?arc*.34:mood==='happy'?Math.abs(Math.sin(t*5.4+b.p))*.2:0,sag=mood==='sad'?Math.min(1,e*3):mood==='asleep'?.5:0
-   b.o.position.y=hop;b.head.rotation.set(sag*.3+(still?0:Math.sin(t*1.3+b.p)*.02),still?0:on?Math.sin(t*1.8)*.1:0,still?0:mood==='think'?Math.sin(t*3)*.07:mood==='sad'?.1:Math.sin(t*.9+b.p)*.025);b.head.position.y=2.02-sag*.07+(still?0:Math.sin(t*1.6+b.p)*.014)
+   b.o.position.y=hop;b.head.rotation.set(sag*.3+(still?0:Math.sin(t*1.3+b.p)*.02),b.look,still?0:mood==='think'?Math.sin(t*3)*.07:mood==='sad'?.1:Math.sin(t*.9+b.p)*.025);b.head.position.y=2.02-sag*.07+(still?0:Math.sin(t*1.6+b.p)*.014)
    b.o.rotation.y=b.turn+(a?.k==='twirl'?ease(u)*Math.PI*2:0);if(a?.k==='giggle')b.head.rotation.z+=Math.sin(u*34)*.13*(1-u);else if(a?.k==='throw')b.head.rotation.x+=arc*.22
    b.hands.forEach((h,j)=>{const reach=a?.k==='throw'&&j?arc:0,hi=a?.k==='wave'&&j?Math.min(1,arc*2.4):0;h.position.z=.62+reach*.62;h.position.x=(j?.42:-.42)*(1-reach*.5)+hi*(.22+Math.sin(u*26)*.16);h.position.y=TOP+.12+reach*.3+hi*.95+(still||a&&a.k!=='shock'?0:mood==='happy'?Math.abs(Math.sin(t*7+j))*.5:on?Math.max(0,Math.sin(t*6+j*2.2))*.08:0)})
   }
@@ -429,11 +441,16 @@ export class CardTable extends Scene3D{
    m.o.position.lerpVectors(m.p0,m.p1,q);m.o.position.y+=Math.sin(Math.PI*u)*m.high;m.o.quaternion.slerpQuaternions(m.q0,m.q1,ease(Math.min(1,Math.max(0,u*1.15-.05))));if(m.spin&&u<1)m.o.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),m.spin*(1-q)))
    m.o.scale.setScalar(m.s0+(m.s1-m.s0)*q)
    if(u<1)continue
-   m.done=true
+   m.done=true;this.sides(m.o,true)
    if(m.leaving){this.scene.remove(m.o);this.cards.delete(id)}else if(m.at==='mine')m.o.visible=false
   }
   if(this.bodies.length&&this.stirred){let n=0;for(const m of this.cards.values()){if(!m.o.visible)continue;m.o.updateMatrix();for(const b of this.bodies)b.setMatrixAt(n,m.o.matrix);n++}for(const b of this.bodies){b.count=n;b.instanceMatrix.needsUpdate=true}this.stirred=false}
   if(!still)this.tickEffects(now,dt)
+  // Shadows follow what moves; when it's quiet they're redrawn now and then, and pictures come at a calmer pace
+  let busy=this.riffle>0||this.waiting.length>0||this.bits.length>0||this.boltLife<1||this.wheel.life<1||this.pull>0||this.stamps.some(x=>x.life<1)||this.bots.some(b=>b.act);if(!busy)for(const m of this.cards.values())if(!m.done){busy=true;break}
+  this.pace=busy?15:33;this.frames++;this.renderer.shadowMap.needsUpdate=this.frames<4||this.frames%(busy?2:5)===0
+  // Only the top card of the pile shows its back
+  if(!this.riffle){let top=-1;this.pile.forEach((c,i)=>{if(c.visible)top=i});this.pile.forEach((c,i)=>{c.children[1].visible=i===top})}else for(const c of this.pile)c.children[1].visible=true
   if(!still)this.sway.forEach((o,i)=>{o.rotation.z=Math.sin(t*.8+i*1.7)*.02})
  }
  dispose(){for(const m of this.faces.values()){(m as THREE.MeshToonMaterial).map?.dispose();m.dispose()}for(const m of [this.back,this.edge]){(m as THREE.MeshToonMaterial).map?.dispose();m.dispose()}super.dispose()}
