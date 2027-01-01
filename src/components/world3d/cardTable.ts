@@ -355,7 +355,7 @@ export class CardTable extends Scene3D{
   if(p.seat===0&&(p.k==='tsumo'||p.k==='ron'||p.k==='stars'&&p.big))this.cheer(now+(p.k==='stars'?300:900))
   const at=this.around(p.seat),color=p.color??0xffe07a;if(this.game!=='tiles')this.flourish(p,at,color)
   if(this.game==='tiles'&&p.k==='slap'){const c=this.view.cards.filter(c=>c.at==='pond'&&c.seat===p.seat).at(-1);if(c){const q=this.layTile(c).p;at.set(q.x,TOP,q.z);this.jolt=Math.max(this.jolt,.035);this.magic?.land(at,suitLight(c));return}}
-  const m=this.magic;if(m){if(p.k==='chow'||p.k==='pong'||p.k==='kong'||p.k==='flower'||p.k==='ready'){m[p.k](at);return}if(p.k==='tsumo'||p.k==='ron'){const last=this.view.cards.filter(c=>c.at==='pond').at(-1);m.win(at,p.k==='ron'&&last?this.around(p.seat,1):null,!!p.big);return}}
+  const m=this.magic;if(m){if(p.k==='chow'||p.k==='pong'||p.k==='kong'||p.k==='flower'||p.k==='ready'){m[p.k](at);return}if(p.k==='tsumo'||p.k==='ron'){this.dipAt=now+500;const last=this.view.cards.filter(c=>c.at==='pond').at(-1);m.win(at,p.k==='ron'&&last?this.around(p.seat,1):null,!!p.big);return}}
   if(p.k==='throw')this.act(p.seat,'throw',now)
   else if(p.k==='slap'){for(let i=0;i<7;i++){const a=i/7*Math.PI*2;this.puff(new THREE.Vector3(at.x+Math.cos(a)*.42,TOP+.1,at.z+Math.sin(a)*.5),0xfff3dc,Math.cos(a)*1.9,Math.sin(a)*1.9)}this.ripple(at,color,1.15+(p.big??0)*.5);this.jolt=Math.max(this.jolt,.018+(p.big??0)*.05)}
   else if(p.k==='bolt'){this.boltLife=0;this.bolt.position.set(at.x*(p.seat>0?1.45:1),p.seat>0?3.1:2.2,at.z*(p.seat>0?1.45:1)+(p.seat>0?.5:0));this.flash=1;this.jolt=Math.max(this.jolt,.16);this.burst(new THREE.Vector3(at.x,TOP+.3,at.z),[0xffe14d,0xfff6c9,0xff9f43],20);this.act(p.seat,'shock',now)}
@@ -523,6 +523,16 @@ export class CardTable extends Scene3D{
  }
  protected fit(a:number){this.camera.fov=a<.95?33.4:a<1.35?28.900:25.200;/* Nothing comes closer than this, and far-off cards keep their faces in front of their edges */this.camera.near=1.2;this.lift=a<.95?.02:.03;if(this.game==='tiles'){this.camera.fov=24;this.lift=.045}}
  private frames=0
+ /** Mahjong's camera: 0 looks down on the table, 1 is low, by your friends. It starts low and rises as the tiles are
+  * dealt, and comes down a little to watch somebody win. */
+ private low=0
+ private begun=0
+ private dipAt=-1e9
+ private swoop(now:number,dt:number){
+  if(this.still)return
+  if(!this.begun){this.begun=now;this.low=1}
+  const since=now-this.begun,dip=(now-this.dipAt)/1000;this.low=since<3200?1-Math.max(0,Math.min(1,(since-1300)/1900)):Math.max(0,Math.min(1,this.low+((dip>0&&dip<3.7?.46:0)-this.low)*Math.min(1,dt*2.2)))
+ }
  /** Only the side of a resting card that can be seen is drawn. */
  private sides(o:THREE.Group,rest:boolean){
   const [,front,back]=o.children.length>2?o.children:[null,null,o.children[1]];if(!back||this.game==='tiles')return
@@ -530,7 +540,7 @@ export class CardTable extends Scene3D{
  }
  protected move(now:number,dt:number){
   const still=this.still,t=now/1000,cam=this.camera,slim=cam.aspect<1.35;bendUniform.value.set(0,0,CURVE);this.focus.set(0,0,0)
-  const b=this.box;cam.aspect=b.w/b.h;const drift=still?0:Math.sin(t*.22)*.1,far=1+this.pull*.2;cam.position.set(drift,(slim?9.1:8.400)*far,(slim?10.800:10.400)*far);cam.lookAt(0,1.02,slim?-.55:-.62);if(this.game==='tiles'){const half=Math.tan(Math.PI/15),d=Math.max(3.5/(half*cam.aspect),3.58/half)*(1+this.pull*.1),z=.08;cam.position.set(drift*.4,TOP+d*.93,z+d*.367);cam.lookAt(0,TOP,z)}cam.setViewOffset(b.w,b.h,-b.x,-b.y-Math.round(b.h*this.lift),this.w,this.h);cam.updateMatrixWorld()
+  const b=this.box;cam.aspect=b.w/b.h;const drift=still?0:Math.sin(t*.22)*.1,far=1+this.pull*.2;cam.position.set(drift,(slim?9.1:8.400)*far,(slim?10.800:10.400)*far);cam.lookAt(0,1.02,slim?-.55:-.62);if(this.game==='tiles'){const half=Math.tan(Math.PI/15),d=Math.max(3.5/(half*cam.aspect),3.58/half)*(1+this.pull*.1),z=.08;cam.position.set(drift*.4,TOP+d*.93,z+d*.367);const aim=new THREE.Vector3(0,TOP,z);this.swoop(now,dt);if(this.low>.001){const k=ease(this.low);cam.position.lerp(new THREE.Vector3(Math.sin(now/2600)*1.3*k,TOP+d*.3,d*.72),k);aim.lerp(new THREE.Vector3(0,TOP+.55,-.9),k)}cam.lookAt(aim)}cam.setViewOffset(b.w,b.h,-b.x,-b.y-Math.round(b.h*this.lift),this.w,this.h);cam.updateMatrixWorld()
   if(this.opening!==null){const late=now-this.opening+(this.pile.length?RIFFLE:0);this.opening=null;this.riffle=this.pile.length?now:0;for(const m of this.cards.values())m.born+=late}
   if(!still&&this.jolt>.001){cam.position.x+=Math.sin(now*.071)*this.jolt;cam.position.y+=Math.sin(now*.093)*this.jolt;cam.updateMatrixWorld()}
   // The shuffle: the deck splits in the middle of the table, the halves fall together, and it's put in its place
