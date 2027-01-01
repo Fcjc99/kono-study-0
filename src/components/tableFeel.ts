@@ -4,6 +4,7 @@ import {haptic} from '../game/haptics'
 import {openCue,type Cue} from '../store/tableCues'
 import {playBeats,readyTable,tableSound} from '../tableSounds'
 import type {TableHandle} from './Table3D'
+import {THROW_SOUND,readThrow} from './throwLook'
 
 /** How KONO's tables feel, shared by KONO Seven, KONO Last Card, Mini Golf and KONO Mahjong: what each thing that
  * happens sounds and looks like, cards and tiles you can throw, and hands that make room. */
@@ -17,7 +18,10 @@ export function useTableCues<G>(g:G,make:(old:G,g:G)=>Cue,sound:boolean,table:Re
  useEffect(()=>{const open=playBeats(openCue(cards).beats,sound),list=stops.current;return()=>{open();for(const s of list.splice(0))s()}},[]) // eslint-disable-line react-hooks/exhaustive-deps -- the deal, once
  useEffect(()=>{
   const old=was.current;if(old===g)return
-  was.current=g;const c=make(old,g);table.current?.cue(c);stops.current=[...stops.current.slice(-3),playBeats(c.beats,sound)];if(c.buzz)haptic(c.buzz)
+  was.current=g;const c=make(old,g);table.current?.cue(c)
+  // Your own way of throwing has a sound of its own where the card comes down
+  const soft=c.pows.some(p=>p.k==='throw'&&p.seat===0)?THROW_SOUND[readThrow()]:undefined,down=c.pows.find(p=>p.k==='slap'||p.k==='ripple');if(soft&&down&&!still())c.beats.push({s:soft,seat:0,at:(down.at??0)+40})
+  stops.current=[...stops.current.slice(-3),playBeats(c.beats,sound)];if(c.buzz)haptic(c.buzz)
  },[g]) // eslint-disable-line react-hooks/exhaustive-deps -- once for each change
 }
 

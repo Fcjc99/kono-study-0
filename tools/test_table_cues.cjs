@@ -53,6 +53,8 @@ test('KONO Seven, Mini Golf and KONO Mahjong: whole games, heard and seen',()=>{
  for(const b of [0,1,3,4])for(const c of ['tsumo','ron'])assert.ok(called.has(b+c)||b+c==='0ron',b+' never calls '+c)/* (here you pass on every tile offered) */;for(const b of [1,3,4])assert.ok(called.has(b+'pong'));assert.ok(called.has('0ready'))
  for(const t of ['Lucky you!','How pretty!','One tile to go…','Well played!','Thank you!'])assert.ok(said.has(t),t+' is never said')
  for(const k of ['throw','slap','bolt','boom','bubble','burst','ripple','splash','stars','sleep','shock','open','snow'])assert.ok(seen.has(k),k+' is never seen')
+ // (Your way of throwing has a sound of its own: components/tableFeel.)
+ const TL=load('components/throwLook.ts');for(const t of TL.THROWS){const k=TL.THROW_SOUND[t.id];assert.ok(k||t.id==='stars',t.id);if(k){assert.ok(SOUNDS.has(k),k);heard.add(k)}}
  const never=[...SOUNDS].filter(s=>!heard.has(s)&&!['hello','nope','deal'].includes(s));assert.deepEqual(never,[],'never heard')
 })
 console.log(passed+'/'+passed+' table sound and motion checks passed.')
