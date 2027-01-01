@@ -67,6 +67,9 @@ export default function Table3D({ref,game,view,label,onFail,onTap,prop=null,bots
   return()=>{gone=true;cancelAnimationFrame(raf);seen.disconnect();scene.current?.dispose();scene.current=null}
  },[game,bots,prop])
  useEffect(()=>scene.current?.tell(view),[view])
+ // Thinking it over? Somebody says there's no hurry (once a turn).
+ const yours=view.active===0
+ useEffect(()=>{if(!yours)return;const t=talk.current,a=window.setTimeout(()=>{const n=t.n++;setReply({seat:n%bots.length+1,text:['Take your time!','Hmm, tricky!','No rush!'][n%3],mood:'think',side:game!=='tiles'||n%bots.length===1?'mid':n%bots.length?'left':'right'})},16000),b=window.setTimeout(()=>setReply(null),19000);return()=>{window.clearTimeout(a);window.clearTimeout(b)}},[yours,bots,game])
  return <div className={'table-3d'+(up?' is-ready':'')} onPointerMove={onTap&&point} onClick={onTap&&(e=>{if((e.target as Element).closest('button'))return;const h=at(e);if(h)onTap(h)})}>
   {intro&&<TableIntro bots={bots} leaving={out}/>}
   <canvas ref={canvas} aria-hidden="true"/>

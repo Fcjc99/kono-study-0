@@ -6,7 +6,7 @@ import {ROBOTS,type RobotMood} from '../../store/cardRobots'
 import type {Pow} from '../../store/tableCues'
 import {batch} from './batch'
 import {TableMagic,type Style} from './tableMagic'
-import {readThrow} from '../throwLook'
+import {readThrow,slamming} from '../throwLook'
 import {lookOf,paintTable,paintTileBack,type LookId} from '../mahjongLook'
 import {artKey,LAMP_TINT,paintSticker,nightKey,paintBack,paintCloth,paintFace,paintNight,type Art,type TableGame} from './cardFaces'
 import {CURVE,N,shore} from './isleLand'
@@ -23,7 +23,7 @@ import {konoNow} from '../../store/konoNow'
  * there before come from the pile or from whoever played them, and the ones that are gone go to the used pile. */
 export type Placed={id:number;art:Art;at:'stack'|'front'|'hand'|'mine'|'grid'|'held'|'pond'|'rack'|'meld'|'show';seat:number;i:number;n:number;/** Turned sideways: the repeat that ended it */twin?:boolean;/** Its other side is up: the night side, or its back */over?:boolean;/** It leaps at you before it comes down: 1 for a special card, 2 for the one that wins. A new number makes it leap again */leap?:number;/** Leaping as one of two: to the left or the right */side?:number}
 export type TableView={active:number;moods:RobotMood[];dir:1|-1;pile:number;cards:Placed[];/** Flip Side after dark */dark?:boolean;/** What you can tap on the table now: it glows */invite?:'pile'|'stack'|'both';/** Closed surprise boxes in front of each robot, by seat */boxes?:number[];/** Lantern Grab: whose each lantern is (-1: nobody's) */lamps?:number[];/** The color in play, which the arrows round the pile take on */tint?:number;/** Nothing fits: an arrow bounces over the pile */must?:boolean;/** Mahjong: the tile just let go, and the console's names and points, by seat */fresh?:number;/** Mahjong: the kind of tile you're holding up; the others like it on the table glow */match?:number;/** Mahjong: which table (mahjongLook.ts) */look?:LookId;console?:{names:string[];points:number[]}}
-type Move={o:THREE.Group;at:Placed['at'];p0:THREE.Vector3;q0:THREE.Quaternion;s0:number;p1:THREE.Vector3;q1:THREE.Quaternion;s1:number;born:number;ms:number;high:number;leaving:boolean;spin:number;over:boolean;leap:number;side:number;seat:number;/** Lying still */done?:boolean;/** Just taken from the wall: light comes with it */lit?:boolean}
+type Move={o:THREE.Group;at:Placed['at'];p0:THREE.Vector3;q0:THREE.Quaternion;s0:number;p1:THREE.Vector3;q1:THREE.Quaternion;s1:number;born:number;ms:number;high:number;leaving:boolean;spin:number;over:boolean;leap:number;side:number;seat:number;/** Lying still */done?:boolean;/** Just taken from the wall: light comes with it */lit?:boolean;/** Jumping, as one was slammed down beside it: since when, and how high */hop?:{at:number;up:number}}
 type Bot={o:THREE.Group;head:THREE.Group;eyes:Record<'open'|'happy'|'sad'|'asleep',THREE.Object3D>;mouths:Record<'smile'|'grin'|'frown'|'snooze',THREE.Object3D>;hands:THREE.Object3D[];p:number;at:THREE.Vector3;since:number;mood:RobotMood;turn:number;look:number;/** How far the head is tipped back */up?:number;act:{k:'throw'|'giggle'|'wave'|'twirl'|'shock';born:number}|null}
 type Bit={p:THREE.Vector3;v:THREE.Vector3;life:number;fade:number;spin:number;size:number;fall:number}
 /** What stands on the table in some modes */
@@ -363,6 +363,11 @@ export class CardTable extends Scene3D{
   const by=m.at==='stack'?this.thrower:m.at==='pond'||m.at==='front'||m.at==='show'?m.seat:-1;if(by<0)return null
   this.thrower=by;return by?FRIENDS[this.who[by-1]-1]??'stars':this.style
  }
+ /** Slammed down: everything on the table jumps, the nearest first and highest. */
+ private slam(from:{o:THREE.Object3D;p1:THREE.Vector3},now:number){
+  this.magic?.slam(from.p1);for(const m of this.cards.values()){if(!m.done||m.leaving||!m.o.visible||m.o===from.o)continue;const d=Math.hypot(m.p1.x-from.p1.x,m.p1.z-from.p1.z);m.hop={at:now+d*55,up:.34/(1+d*.55)}}
+  this.bots.forEach((_,i)=>this.act(i+1,'shock',now+120+i*60));this.jolt=Math.max(this.jolt,.2)
+ }
  private happen(p:Pow,now:number){
   if(p.k==='throw')this.thrower=p.seat
   if(p.seat===0&&(p.k==='tsumo'||p.k==='ron'||p.k==='stars'&&p.big))this.cheer(now+(p.k==='stars'?300:900))
@@ -590,7 +595,10 @@ export class CardTable extends Scene3D{
    b.hands.forEach((h,j)=>{const reach=a?.k==='throw'&&j?arc:0,hi=a?.k==='wave'&&j?Math.min(1,arc*2.4):0;h.position.z=.62+reach*.62;h.position.x=(j?.42:-.42)*(1-reach*.5)+hi*(.22+Math.sin(u*26)*.16);h.position.y=TOP+.12+reach*.3+hi*.95+(still||a&&a.k!=='shock'?0:mood==='happy'?Math.abs(Math.sin(t*7+j))*.5:on?Math.max(0,Math.sin(t*6+j*2.2))*.08:0)})
   }
   for(const [id,m] of this.cards){
-   if(m.done&&!m.leaving)continue
+   if(m.done&&!m.leaving){
+    if(m.hop){const u=(now-m.hop.at)/340;if(u>=0){this.stirred=true;const y=u<1?Math.sin(u*Math.PI)*m.hop.up:u<1.6?Math.sin((u-1)/.6*Math.PI)*m.hop.up*.22:0;m.o.position.y=m.p1.y+y;m.o.quaternion.copy(m.q1);if(u<1)m.o.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.sin(u*Math.PI*2)*m.hop.up*.5*(id%2?1:-1)));if(u>=1.6)m.hop=undefined}}
+    continue
+   }
    this.stirred=true;const u=Math.min(1,Math.max(0,(now-m.born)/m.ms)),q=ease(u);if(now<m.born&&m.ms>1)continue;if(!m.o.visible)m.o.visible=true
    if(m.leap&&u<1&&m.ms>800){
     // At you, big; a moment in the air; and down hard
@@ -604,7 +612,7 @@ export class CardTable extends Scene3D{
    m.o.position.lerpVectors(m.p0,m.p1,q);m.o.position.y+=Math.sin(Math.PI*u)*m.high;m.o.quaternion.slerpQuaternions(m.q0,m.q1,ease(Math.min(1,Math.max(0,u*1.15-.05))));if(m.spin&&u<1)m.o.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),m.spin*(1-q)))
    m.o.scale.setScalar(m.s0+(m.s1-m.s0)*q);if(m.lit&&this.magic&&u<1){const style=this.styleOf(m);if(style)this.magic.trail(id,m.o.position,style);else this.magic.follow(id,m.o.position,0xa9e4ff)}
    if(u<1)continue
-   if((m.leap||m.lit)&&!m.leaving&&this.magic){const style=this.styleOf(m);if(style)this.magic.touch(m.p1,style,this.thrower===0?1:.55)}
+   if((m.leap||m.lit)&&!m.leaving&&this.magic){const style=this.styleOf(m);if(style){const hard=this.thrower===0&&slamming();this.magic.touch(m.p1,style,this.thrower?.55:hard?1.6:1);if(hard)this.slam(m,now)}}
    m.done=true;this.sides(m.o,true)
    if(m.leaving){this.scene.remove(m.o);this.cards.delete(id)}else if(m.at==='mine')m.o.visible=false
   }
@@ -613,7 +621,7 @@ export class CardTable extends Scene3D{
   this.party(now,dt)
   if(this.magic){if(this.frames===90){this.magic.warm();if(!this.kono)this.invite();this.renderer.compile(this.scene,cam)}this.magic.rich=1-.65*this.strain;this.magic.tick(now,cam,this.renderer.domElement.height*(b.h/Math.max(1,this.h)));this.jolt=Math.max(this.jolt,this.magic.quake);this.magic.quake=0}
   // Shadows follow what moves; when it's quiet they're redrawn now and then, and pictures come at a calmer pace
-  let busy=!!this.magic?.busy||!!this.kono?.o.visible||this.riffle>0||this.waiting.length>0||this.bits.length>0||this.boltLife<1||this.wheel.life<1||this.pull>0||this.stamps.some(x=>x.life<1)||this.bots.some(b=>b.act);if(!busy)for(const m of this.cards.values())if(!m.done){busy=true;break}
+  let busy=!!this.magic?.busy||!!this.kono?.o.visible||this.riffle>0||this.waiting.length>0||this.bits.length>0||this.boltLife<1||this.wheel.life<1||this.pull>0||this.stamps.some(x=>x.life<1)||this.bots.some(b=>b.act);if(!busy)for(const m of this.cards.values())if(!m.done||m.hop){busy=true;break}
   this.pace=busy?15:33;this.frames++;this.renderer.shadowMap.needsUpdate=this.frames<4||this.frames%(busy?2:5)===0
   // Only the top card of the pile shows its back
   if(!this.riffle){let top=-1;this.pile.forEach((c,i)=>{if(c.visible)top=i});this.pile.forEach((c,i)=>{c.children[1].visible=i===top})}else for(const c of this.pile)c.children[1].visible=true

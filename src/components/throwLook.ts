@@ -7,3 +7,7 @@ export const readThrow=():ThrowId=>{try{const v=localStorage.getItem(KEY);return
 export const saveThrow=(id:ThrowId)=>{try{localStorage.setItem(KEY,id)}catch{/* not kept */}}
 /** What it sounds like when it lands, softly, on top of the card's own sound. */
 export const THROW_SOUND:Partial<Record<ThrowId,TableSound>>={flame:'flare',frost:'snow',petals:'whoosh',bubbles:'bubble',bolt:'spark',hearts:'ding',rainbow:'magic'}
+/** A hard flick slams it down: the table jumps with it. */
+let slammed=-1e9
+export const slam=()=>{slammed=performance.now()}
+export const slamming=()=>performance.now()-slammed<2600

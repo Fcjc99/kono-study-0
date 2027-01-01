@@ -26,6 +26,7 @@ export const SAMPLES:Record<string,Part[]>={
  win:[{files:['win'],vol:1}],
  // The special effects
  thunder:[{files:['crackle'],vol:.5},{files:['slam'],vol:.7,at:.02},{files:['crackle'],vol:.42,at:.16},{files:['slam'],vol:.6,at:.17},{files:['thunder'],vol:1.5,at:.1}],
+ slam:[{files:['slam'],vol:.8},{files:['thud'],vol:.7}],
  spark:[{files:['crackle'],vol:.34}],
  flare:[{files:['whoosh'],vol:.34},{files:['crackle'],vol:.16,at:.12}],
  zap:[{files:['crackle'],vol:.7},{files:['slam'],vol:.8,at:.02},{files:['thunder'],vol:1.2,at:.08}],

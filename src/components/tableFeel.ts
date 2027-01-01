@@ -4,7 +4,7 @@ import {haptic} from '../game/haptics'
 import {openCue,type Cue} from '../store/tableCues'
 import {playBeats,readyTable,tableSound} from '../tableSounds'
 import type {TableHandle} from './Table3D'
-import {THROW_SOUND,readThrow} from './throwLook'
+import {slam,slamming,THROW_SOUND,readThrow} from './throwLook'
 
 /** How KONO's tables feel, shared by KONO Seven, KONO Last Card, Mini Golf and KONO Mahjong: what each thing that
  * happens sounds and looks like, cards and tiles you can throw, and hands that make room. */
@@ -12,23 +12,26 @@ const still=()=>document.documentElement.dataset.motion==='reduced'||matchMedia(
 
 /** Plays what happened each time the game changes (`make`, store/tableCues), and the table's music. */
 export function useTableCues<G>(g:G,make:(old:G,g:G)=>Cue,sound:boolean,table:RefObject<TableHandle|null>,music:'cards'|'tiles',cards:number){
- const was=useRef(g),stops=useRef<(()=>void)[]>([])
+ const was=useRef(g),stops=useRef<(()=>void)[]>([]),jolts=useRef<number[]>([])
  useEffect(()=>readyTable(sound,music==='tiles'),[music,sound])
  useEffect(()=>{startMusic(music,sound);return()=>stopMusic()},[music,sound])
- useEffect(()=>{const open=playBeats(openCue(cards).beats,sound),list=stops.current;return()=>{open();for(const s of list.splice(0))s()}},[]) // eslint-disable-line react-hooks/exhaustive-deps -- the deal, once
+ useEffect(()=>{const open=playBeats(openCue(cards).beats,sound),list=stops.current,hits=jolts.current;return()=>{open();for(const j of hits)window.clearTimeout(j);for(const s of list.splice(0))s()}},[]) // eslint-disable-line react-hooks/exhaustive-deps -- the deal, once
  useEffect(()=>{
   const old=was.current;if(old===g)return
   was.current=g;const c=make(old,g);table.current?.cue(c)
   // Your own way of throwing has a sound of its own where the card comes down
-  const soft=c.pows.some(p=>p.k==='throw'&&p.seat===0)?THROW_SOUND[readThrow()]:undefined,down=c.pows.find(p=>p.k==='slap'||p.k==='ripple');if(soft&&down&&!still())c.beats.push({s:soft,seat:0,at:(down.at??0)+40})
+  const thrown=c.pows.some(p=>p.k==='throw'&&p.seat===0),soft=thrown?THROW_SOUND[readThrow()]:undefined,down=thrown?c.pows.find(p=>p.k==='slap'||p.k==='ripple'):undefined,at=down?.at??0
+  if(down&&!still()){if(soft)c.beats.push({s:soft,seat:0,at:at+40});if(slamming()){c.beats.push({s:'slam',seat:0,at});jolts.current.push(window.setTimeout(()=>haptic('heavy'),at));if(!c.word)table.current?.cue({beats:[],pows:[],word:{text:'Slam!',tone:'cool',at}})}}
   stops.current=[...stops.current.slice(-3),playBeats(c.beats,sound)];if(c.buzz)haptic(c.buzz)
  },[g]) // eslint-disable-line react-hooks/exhaustive-deps -- once for each change
 }
 
+/** A flick this fast slams it (pixels a ms) */
+const HARD=1.5
 /** Throw a card: press one, slide it up (or onto `target`), and let go. A plain tap still works as before, and so do
  * the keyboard and screen readers: this only adds to the button underneath. Cards are found by `data-throw`. */
 export function useThrow({can,drop,sound,target,above,ready,slide,settle}:{/** Counts as soon as it's over the top of this, instead of a good way up */above?:RefObject<HTMLElement|null>;/** Whether one can go now; if not, it can still be moved about */ready?:()=>boolean;/** It's over its own hand, here (null: above it) */slide?:(el:HTMLElement,id:number,at:{x:number;y:number}|null)=>void;/** Let go over its own hand */settle?:(el:HTMLElement,id:number)=>void;can:(id:number)=>boolean;/** Let go above: true if it went */drop:(id:number,over:Element|null)=>boolean;sound:boolean;/** Only counts over one of these */target?:string}){
- const held=useRef<{el:HTMLElement;id:number;x:number;y:number;on:boolean;pointer:number;far:boolean;vx:number;lastX:number}|null>(null),skip=useRef(false)
+ const held=useRef<{el:HTMLElement;id:number;x:number;y:number;on:boolean;pointer:number;far:boolean;vx:number;lastX:number;/** How fast it's going up, in pixels a ms */vy:number;lastY:number;lastT:number}|null>(null),skip=useRef(false)
  const table=(el:Element)=>el.closest<HTMLElement>('.card-table')
  const over=(x:number,y:number)=>target?document.elementsFromPoint(x,y).find(e=>e.matches(target)||e.closest(target))?.closest(target)??null:null
  const let_go=()=>{const h=held.current;held.current=null;if(!h)return;table(h.el)?.removeAttribute('data-aim');h.el.classList.remove('is-flying');for(const k of ['translate','rotate','scale'])h.el.style.removeProperty(k)}
@@ -39,14 +42,14 @@ export function useThrow({can,drop,sound,target,above,ready,slide,settle}:{/** C
    const h=held.current;if(!h||h.pointer!==e.pointerId)return
    const dx=e.clientX-h.x,dy=e.clientY-h.y
    if(!h.on){if(Math.hypot(dx,dy)<9)return;h.on=true;h.el.classList.add('is-flying');tableSound('grab',sound,{seat:0});haptic('select')}
-   h.vx=h.vx*.7+(e.clientX-h.lastX)*.3;h.lastX=e.clientX
+   h.vx=h.vx*.7+(e.clientX-h.lastX)*.3;h.lastX=e.clientX;{const ms=e.timeStamp-h.lastT;if(ms>0){h.vy=h.vy*.5+(h.lastY-e.clientY)/ms*.5;h.lastY=e.clientY;h.lastT=e.timeStamp}}
    h.el.style.translate=`${dx}px ${dy}px`;if(!still()){h.el.style.rotate=Math.max(-16,Math.min(16,h.vx*2.2)).toFixed(1)+'deg';h.el.style.scale='1.12'}
    const far=(!ready||ready())&&(target?!!over(e.clientX,e.clientY):above?.current?e.clientY<above.current.getBoundingClientRect().top-12:dy<-58);slide?.(h.el,h.id,far?null:{x:e.clientX,y:e.clientY})
    if(far!==h.far){h.far=far;table(h.el)?.toggleAttribute('data-aim',far);if(far)haptic('select')}
   }
   const up=(e:Ev)=>{
    const h=held.current;if(!h||h.pointer!==e.pointerId)return
-   const far=h.far,at=over(e.clientX,e.clientY);skip.current=h.on;window.setTimeout(()=>{skip.current=false},0)
+   const far=h.far,at=over(e.clientX,e.clientY);skip.current=h.on;if(h.on&&far&&h.vy>HARD&&e.timeStamp-h.lastT<90&&!still())slam();window.setTimeout(()=>{skip.current=false},0)
    if(h.on&&far&&drop(h.id,at)){const t=table(h.el);t?.removeAttribute('data-aim');held.current=null;
     // It's gone if the game took it; if the game wants to know more first (a color, who), it slides back to wait
     window.setTimeout(()=>{if(h.el.isConnected){held.current=h;let_go()}},60);return}
@@ -63,7 +66,7 @@ export function useThrow({can,drop,sound,target,above,ready,slide,settle}:{/** C
   onPointerDown:(e:PointerEvent<HTMLElement>)=>{
    skip.current=false;if(e.button||held.current)return
    const el=(e.target as Element).closest<HTMLElement>('[data-throw]'),id=Number(el?.dataset.throw);if(!el||!can(id))return
-   held.current={el,id,x:e.clientX,y:e.clientY,on:false,pointer:e.pointerId,far:false,vx:0,lastX:e.clientX}
+   held.current={el,id,x:e.clientX,y:e.clientY,on:false,pointer:e.pointerId,far:false,vx:0,lastX:e.clientX,vy:0,lastY:e.clientY,lastT:e.timeStamp}
   },
   // The press that ends a throw isn't also a tap
   onClickCapture:(e:MouseEvent<HTMLElement>)=>{if(skip.current){skip.current=false;e.preventDefault();e.stopPropagation()}},

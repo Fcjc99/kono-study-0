@@ -42,7 +42,7 @@ export default function TableFaces({bots,sound,onReply,onHop}:{bots:number[];sou
  useEffect(()=>{const q=jobs;return()=>{for(const j of q.current)window.clearTimeout(j)}},[])
  const say=(f:typeof FACES[number])=>{
   for(const j of jobs.current)window.clearTimeout(j)
-  const k=++n.current,seat=k*2%bots.length+1,[text,mood]=f.back[(k+Math.floor(k/3))%f.back.length]
+  const k=++n.current,seat=(k-1)%bots.length+1,[text,mood]=f.back[(k+Math.floor(k/3))%f.back.length]
   setOpen(false);setSaid({k:f.k,n:k});setHeard('You: '+f.say);onReply(null);tableSound('pick',sound,{seat:0})
   jobs.current=[window.setTimeout(()=>{onReply({seat,text,mood});onHop(seat);setHeard(ROBOTS[bots[seat-1]-1].name+': '+text);tableSound(f.voice,sound,{seat,bot:bots[seat-1]})},1050),window.setTimeout(()=>setSaid(null),2100),window.setTimeout(()=>onReply(null),3200)]
  }

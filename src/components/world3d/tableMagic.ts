@@ -131,6 +131,8 @@ export class TableMagic{
   this.follow(id,p,c);const t=this.trails.find(t=>t.id===id);if(t)t.color=c
   for(let i=0;i<2;i++)this.spark(p.clone().add(v(r()*.5,r()*.3,r()*.5)),v(r()*.9,up+r()*.4,r()*.9),colors[Math.floor(Math.random()*colors.length)],{size:shape===FLAME?.26:.17,fade:shape===FLAME?1.9:1.1,shape,drag:1,spin:upright(shape)?0:r()*8,turn:upright(shape)?r()*.7:undefined,sway:shape===BUBBLE||shape===HEART?1:0})
  }
+ /** It came down hard. */
+ slam(p:V){const q=p.clone().setY(this.top+.1);this.night(620,.3);this.ring(q,0xffffff,4.4,1.5);this.later(70,()=>this.ring(q,0xffe07a,3,1.7));this.burst(q,[0xfff3dc,0xffffff,0xffe07a],34,{out:5,up:1.1,size:.12,fade:1.5});this.quake=Math.max(this.quake,.2)}
  /** …and what happens where it lands. `k`: how much of it. */
  touch(p:V,style:Style,k=1){
   const {colors,shape}=STYLE[style],q=p.clone().setY(this.top+.14),r=()=>Math.random()-.5,n=(x:number)=>Math.round(x*k);this.ring(q,colors[0],1.4+k*.8,1.6)

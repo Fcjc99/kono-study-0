@@ -4,7 +4,7 @@ import {loadSamples,playSample,say,type Call} from './tableSamples'
 /** What you hear at KONO's tables (KONO Seven, KONO Last Card, Mini Golf and KONO Mahjong): paper, wood and ivory, the
  * weather of Storm, bubbles, a toy cannon, and every robot in a voice of its own. Written here, like the arcade's other
  * effects, and placed left or right by who it comes from. */
-export const TABLE_SOUNDS=['thunder','quake','swirl','magic','bloom','roar','flap','firework','call-out','wash','slide','flip','slap','shuffle','deal','clack','pick','shell','bust','saved','safe','seven','gather','zap','bubble','burst','click','boom','whoosh','swap','nap','back','rainbow','yours','alert','call','kong','win','grab','nope','tide','wave','ding','hello','glad','aww','rattle','unwrap','snow','spark','flare'] as const
+export const TABLE_SOUNDS=['thunder','quake','swirl','magic','bloom','roar','flap','firework','call-out','wash','slide','flip','slap','shuffle','deal','clack','pick','shell','bust','saved','safe','seven','gather','zap','bubble','burst','click','boom','whoosh','swap','nap','back','rainbow','yours','alert','call','kong','win','grab','nope','tide','wave','ding','hello','glad','aww','rattle','unwrap','snow','spark','flare','slam'] as const
 export type TableSound=typeof TABLE_SOUNDS[number]
 /** A sound in a moment: what, when (ms from now), whose seat (0 is you; -1 the middle), and how big. */
 export type Beat={s:TableSound;at?:number;seat?:number;level?:number;/** Which robot is speaking */bot?:number;/** What's called out */call?:Call}
@@ -55,7 +55,7 @@ export function tableSound(kind:TableSound,enabled:boolean,{seat=-1,level=0,bot=
   case 'bubble':for(let i=0;i<3;i++)tone(c,o,{freq:300+i*130+n*30,to:620+i*190+n*30,at:t+i*.075,dur:.075,vol:.19});break
   case 'firework':case 'burst':hiss(c,o,{at:t,dur:.06,vol:.5,type:'bandpass',freq:1800,q:.5});tone(c,o,{freq:900,to:160,at:t,dur:.11,vol:.4,attack:.001});for(let i=0;i<5;i++)tone(c,o,{freq:1300+((i*7)%5)*260,to:2200,at:t+.07+i*.045,dur:.04,vol:.06});break
   case 'click':wood(520,t,.34);wood(390,t+.09,.24);break
-  case 'quake':case 'roar':case 'boom':tone(c,o,{freq:150,to:32,at:t,dur:.55,vol:.75,attack:.002});hiss(c,o,{at:t,dur:.45,vol:.45,type:'lowpass',freq:1500,to:110,q:.5});hiss(c,o,{at:t,dur:.04,vol:.3,freq:2500});break
+  case 'quake':case 'roar':case 'slam':case 'boom':tone(c,o,{freq:150,to:32,at:t,dur:.55,vol:.75,attack:.002});hiss(c,o,{at:t,dur:.45,vol:.45,type:'lowpass',freq:1500,to:110,q:.5});hiss(c,o,{at:t,dur:.04,vol:.3,freq:2500});break
   case 'swirl':case 'flap':case 'flare':case 'whoosh':hiss(c,o,{at:t,dur:.55,vol:.3,type:'bandpass',freq:300,to:3200,q:.9});for(let i=0;i<5;i++)bell(69+i*3,t+.2+i*.06,.06,.7);break
   case 'swap':tone(c,o,{freq:420,to:840,at:t,dur:.2,vol:.16});tone(c,o,{freq:840,to:420,at:t+.17,dur:.2,vol:.16});paper(t+.34);break
   case 'nap':for(const [i,f] of [330,262,208].entries())tone(c,o,{type:'triangle',freq:f,to:f*.86,at:t+i*.17,dur:.24,vol:.2,attack:.03});break
