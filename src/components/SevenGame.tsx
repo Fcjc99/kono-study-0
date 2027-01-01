@@ -42,7 +42,7 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
   if(g.done==='game'){const t=window.setTimeout(()=>finish(true),2200);return()=>window.clearTimeout(t)}
   if(g.done==='round'||(job.who===0&&job.kind!=='waves'))return
   // Once you're in, the robots play the round out faster.
-  const quick=g.seats[0].state!=='in',t=window.setTimeout(()=>setG(s=>job.kind==='waves'?turnOver(s,Math.random):robotMove(s,Math.random)),job.kind==='waves'?950:quick?620:980)
+  const quick=g.seats[0].state!=='in',t=window.setTimeout(()=>setG(s=>job.kind==='waves'?turnOver(s,Math.random):robotMove(s,Math.random)),job.kind==='waves'?950:g.last.what==='bust'?1900:quick?620:980)
   return()=>window.clearTimeout(t)
  },[g]) // eslint-disable-line react-hooks/exhaustive-deps -- a step at a time
  const h=g.last,who=seatName(h.who),you=h.who===0,to=h.to===undefined?'':h.to===h.who?(you?'yourself':'itself'):h.to===0?'you':seatName(h.to)
@@ -64,11 +64,11 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
  // Where every shell lies on the 3D table.
  const moods=[1,2,3,4].map(mood).join()
  const view=useMemo(()=>{
-  const cards:Placed[]=g.seats.flatMap((s,seat)=>{const all=[...s.nums,...(s.twin?[s.twin]:[]),...s.extras,...(s.ring?[s.ring]:[])];return all.map((shell,i)=>({id:shell.id,art:{shell},at:'front' as const,seat,i,n:all.length,twin:shell===s.twin}))})
+  const cards:Placed[]=g.seats.flatMap((s,seat)=>{const all=[...s.nums,...(s.twin?[s.twin]:[]),...s.extras,...(s.ring?[s.ring]:[])];return all.map((shell,i)=>({id:shell.id,art:{shell},at:'front' as const,seat,i,n:all.length,twin:shell===s.twin,...(s.twin&&shell.k==='num'&&s.twin.k==='num'&&shell.n===s.twin.n?{leap:1,side:shell===s.twin?1:-1}:{})}))})
   for(const x of [...(g.pick?[g.pick]:[]),...g.later])cards.push({id:x.shell.id,art:{shell:x.shell},at:'stack',seat:x.by,i:0,n:1})
   return {active:todo(g).who,moods:moods.split(',') as RobotMood[],dir:1 as const,pile:g.pile.length,cards,invite:myGo?'pile' as const:undefined}
  },[g,moods,myGo])
- return <div className="break-game card-table is-seven" data-turn={job.who} data-kind={job.kind}>
+ return <div className={'break-game card-table is-seven'+(flat?'':' is-deep')} data-turn={job.who} data-kind={job.kind}>
   {!flat?<Table3D ref={table} onTap={tapped} game="seven" view={view} onFail={()=>setFlat(true)} label={i=>{const s=g.seats[i];return <RobotTag i={i} active={job.who===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}><b aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}{!g.done&&s.state!=='bust'&&worth(s)>0&&<small> +{worth(s)}</small>}</b></RobotTag>}}/>
   :<><ul className="robot-row" aria-label="Robots">{[1,2,3,4].map(i=>{const s=g.seats[i];return <RobotSeat key={i} i={i} mood={mood(i)} active={job.who===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}>
    <span className="robot-score" aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}<small>{!g.done&&s.state!=='bust'&&worth(s)>0?' +'+worth(s):''}</small></span>

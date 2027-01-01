@@ -1,6 +1,7 @@
 import type {Beat} from '../tableSounds'
 import type {Haptic} from '../game/haptics'
-import {HUES,name,POWERS,worth as worthOf,type Hue,type Last} from './lastCard'
+import type {ArtName} from './cardArt'
+import {HUES,hueName,name,POWERS,worth as worthOf,type Hue,type Last} from './lastCard'
 import {SHELL_TINT,seatName} from './cardRobots'
 import {worth,type Seven} from './sevenShells'
 import type {Golf} from './cardGolf'
@@ -8,20 +9,26 @@ import {BOTS,canClaim,type Mahjong} from './mahjong'
 
 /** What you hear, feel and see when something happens at a table: from how things were to how they are now.
  * The sounds are in tableSounds.ts, what the 3D table does is in world3d/cardTable.ts. */
-export type Pow={k:'throw'|'slap'|'bolt'|'boom'|'bubble'|'burst'|'ripple'|'splash'|'stars'|'sleep'|'shock'|'open'|'snow';/** Whose place (0 is you, -1 the middle) */seat:number;/** In how many ms */at?:number;color?:number;big?:number}
-export type Word={text:string;tone:'good'|'bad'|'cool';at?:number}
+export type Pow={k:'throw'|'slap'|'bolt'|'boom'|'bubble'|'burst'|'ripple'|'splash'|'stars'|'sleep'|'shock'|'open'|'snow'|'stamp'|'wheel'|'smoke';/** Whose place (0 is you, -1 the middle) */seat:number;/** In how many ms */at?:number;color?:number;big?:number;/** A stamp's picture, or what it says */art?:ArtName;text?:string}
+export type Word={text:string;tone:'good'|'bad'|'cool'|'banner';at?:number;/** Bursts out like a comic, then flies to this seat's name */seat?:number;color?:number}
 export type Cue={beats:Beat[];pows:Pow[];word?:Word;buzz?:Haptic}
 /** How long a card takes to come down. */
 export const LAND=540
+/** How long a special card takes, leaping at you first; and the one that wins. */
+export const LEAP=980,WIN_LEAP=2050
+/** Whether a card leaps before it lands. */
+export const leaps=(g:Last)=>g.winner!==null?2:g.last.card&&typeof g.last.card.face!=='number'&&g.last.what!=='deal'?1:0
+/** The color in play, as the table shows it. */
+export const tintOf=(g:Last)=>(g.dark?NIGHT:TINT)[g.hue]
 const TINT:Record<Hue,number>={coral:0xff7d78,sun:0xffcb3d,leaf:0x7ccf5a,wave:0x55b4f0},NIGHT:Record<Hue,number>={coral:0xea5fa8,sun:0xf58a3a,leaf:0x2fbfae,wave:0x9a78f0}
 const none=():Cue=>({beats:[],pows:[]})
 
 /** The deal a game opens with. */
-export const openCue=(cards:number):Cue=>({beats:cards?[{s:'shuffle',at:80},{s:'deal',at:640,level:Math.min(12,cards)}]:[{s:'shuffle',at:80}],pows:[]})
+export const openCue=(cards:number):Cue=>({beats:cards?[{s:'shuffle',at:80},{s:'deal',at:1180,level:Math.min(12,cards)}]:[{s:'shuffle',at:80}],pows:[]})
 
 export function lastCue(old:Last,g:Last):Cue{
  const q=none(),h=g.last,bot=(i:number)=>g.bots[i],say=(s:'hello'|'glad'|'aww',i:number,at:number)=>{if(i>0)q.beats.push({s,seat:i,bot:bot(i),at})}
- g.called.forEach((c,i)=>{if(c&&!old.called[i]&&h===old.last&&g.hands[i].length<=2){q.beats.push({s:'alert',seat:i});say('glad',i,260);q.word={text:'Last card!',tone:'good'};q.pows.push({k:'stars',seat:i})}})
+ g.called.forEach((c,i)=>{if(c&&!old.called[i]&&h===old.last&&g.hands[i].length<=2){q.beats.push({s:'alert',seat:i});say('glad',i,260);q.word={text:'Last card!',tone:'good',seat:i};q.pows.push({k:'stars',seat:i})}})
  if(h===old.last)return q
  // A robot opens a surprise box (yours has its own opening), or a power is used.
  if(h.what==='power'){
@@ -34,17 +41,19 @@ export function lastCue(old:Last,g:Last):Cue{
   return q
  }
  const told=g.told,played=h.what!=='draw'&&h.what!=='pass'&&g.stack.length+(g.heap?.length??0)!==old.stack.length+(old.heap?.length??0)&&!!h.card
- const by=h.what==='forgot'?old.turn:h.who,hit=played?LAND:0,tint=(g.dark?NIGHT:TINT)[g.hue]
+ const by=h.what==='forgot'?old.turn:h.who,hit=played?g.winner!==null&&old.winner===null?WIN_LEAP:typeof h.card!.face==='number'?LAND:LEAP:0,tint=(g.dark?NIGHT:TINT)[g.hue]
  if(played){
-  q.beats.push({s:'slide',seat:by},{s:'slap',seat:-1,at:LAND,level:typeof h.card!.face==='number'?0:3});q.pows.push({k:'throw',seat:by},{k:'slap',seat:-1,at:LAND,color:tint,big:typeof h.card!.face==='number'?0:1})
+  q.beats.push({s:'slide',seat:by},{s:'slap',seat:-1,at:hit,level:typeof h.card!.face==='number'?0:3});q.pows.push({k:'throw',seat:by},{k:'slap',seat:-1,at:hit,color:tint,big:typeof h.card!.face==='number'?0:1})
   if(typeof h.card!.face!=='number')say('glad',by,120)
-  if(!h.card!.hue)q.beats.push({s:'rainbow',at:LAND+60})
+  if(typeof h.card!.face!=='number')q.beats.push({s:'whoosh',seat:by,at:60})
+  if(!h.card!.hue&&g.mode!=='wild'&&!g.heap&&g.winner===null&&!g.ask){q.beats.push({s:'rainbow',at:hit+60});q.pows.push({k:'wheel',seat:-1,at:hit+40,color:tint});q.word={text:hueName(g.hue,g.dark)+'!',tone:'cool',at:hit+520,color:tint}}
  }else if(h.what==='pass')q.beats.push({s:'slide',seat:h.who})
- const f=played?h.card!.face:null,after=hit+(played?260:120)
+ // The card that wins has the table to itself
+ const f=played&&hit!==WIN_LEAP?h.card!.face:null,after=hit+(played?260:120)
  if(f==='flip'){q.beats.push({s:'whoosh',at:after-120});q.word={text:g.dark?'Night side!':'Day side!',tone:'cool',at:after-100};q.pows.push({k:'ripple',seat:-1,at:after,big:3,color:g.dark?0x9a78f0:0xffe07a})}
- if(f==='turn'||f==='back4'){q.beats.push({s:'back',at:after});if(f==='turn'&&/other way/.test(told))q.word={text:'U-turn!',tone:'cool',at:after}}
+ if(f==='turn'||f==='back4'){q.beats.push({s:'back',at:after});q.pows.push({k:'stamp',seat:-1,at:Math.max(0,after-160),art:'turn'});if(f==='turn'&&/other way/.test(told))q.word={text:'U-turn!',tone:'cool',at:after}}
  if(f==='nap'||f==='nap2'||f==='napall'){
-  const who=h.to??-1;q.beats.push({s:'nap',seat:who,at:after});if(h.to!==undefined)q.pows.push({k:'sleep',seat:h.to,at:after});else g.hands.forEach((_,i)=>{if(i!==by&&!g.gone[i])q.pows.push({k:'sleep',seat:i,at:after+i*90})})
+  const who=h.to??-1;q.beats.push({s:'nap',seat:who,at:after});if(h.to!==undefined)q.pows.push({k:'stamp',seat:h.to,at:Math.max(0,after-160),art:'napall'},{k:'sleep',seat:h.to,at:after+900});else g.hands.forEach((_,i)=>{if(i!==by&&!g.gone[i])q.pows.push({k:'sleep',seat:i,at:after+i*90})})
   if(h.to===0||f==='napall')q.word={text:f==='napall'?'Everyone naps!':'You nap!',tone:h.to===0?'bad':'cool',at:after}
  }
  const moved=/All four lanterns|swaps? hands|pass their hand|trades? a card|traded a card/.test(told)
@@ -58,7 +67,7 @@ export function lastCue(old:Last,g:Last):Cue{
  if(f==='heap')q.beats.push({s:'gather',at:after,level:g.heap?.length??3})
  // The cannon and the bubbles
  const pop=/POP!/.test(told),lucky=/Lucky bubble/.test(told),boom=/BOOM!/.test(told),click=!boom&&/Click…/.test(told)
- const gains=moved?[]:g.hands.map((x,i)=>x.length-old.hands[i].length+(played&&i===by?1:0))
+ const gains=moved||hit===WIN_LEAP?[]:g.hands.map((x,i)=>x.length-old.hands[i].length+(played&&i===by?1:0))
  const most=gains.reduce((m,n,i)=>n>(gains[m]??0)?i:m,0),got=gains[most]??0
  if(boom||click){const at=boom?most:h.to??h.who;q.beats.push({s:'click',at:after},...(boom?[{s:'boom' as const,at:after+230}]:[]));q.pows.push({k:'boom',seat:at,at:after+(boom?230:0),big:boom?1:0});q.word={text:boom?'Boom! +'+got:'Click… phew!',tone:boom?'bad':'good',at:after+(boom?230:90)}}
  if(pop){q.beats.push({s:'bubble',at:after-100,level:g.shown.length},{s:'burst',at:after+260,seat:most});q.pows.push({k:'bubble',seat:-1,at:after-120,big:3},{k:'burst',seat:most,at:after+260});q.word={text:'Pop! +'+got,tone:'bad',at:after+260}}
@@ -71,11 +80,11 @@ export function lastCue(old:Last,g:Last):Cue{
  gains.forEach((n,i)=>{
   if(n<=0)return
   q.beats.push({s:'gather',seat:i,at:after+blown,level:n})
-  if(n>=2){say('aww',i,after+blown+300);if(!boom&&!pop)q.pows.push(g.mode==='storm'&&n>=2||n>=4?{k:'bolt',seat:i,at:after}:{k:'shock',seat:i,at:after+150});if(!boom&&!pop&&i===most)q.word={text:h.what==='forgot'?'Forgot! +'+n:'+'+n+'!',tone:'bad',at:after};if(!boom&&!pop&&(g.mode==='storm'||n>=4))q.beats.push({s:'zap',seat:i,at:after,level:n})}
+  if(n>=2){say('aww',i,after+blown+300);if(!boom&&!pop&&i===most)q.pows.push({k:'stamp',seat:i,at:Math.max(0,after-160),text:'+'+n,color:0xff8a7a});if(!boom&&!pop)q.pows.push(g.mode==='storm'&&n>=2||n>=4?{k:'bolt',seat:i,at:after+820}:{k:'shock',seat:i,at:after+820});if(!boom&&!pop&&i===most)q.word={text:h.what==='forgot'?'Forgot! +'+n:'+'+n+'!',tone:'bad',at:after};if(!boom&&!pop&&(g.mode==='storm'||n>=4))q.beats.push({s:'zap',seat:i,at:after+820,level:n})}
   if(i===0&&n>=2)q.buzz='heavy'
  })
  g.gone.forEach((x,i)=>{if(x&&!old.gone[i]){q.beats.push({s:g.mode==='team'?'safe':'bust',seat:i,at:after+200});q.pows.push({k:g.mode==='team'?'stars':'splash',seat:i,at:after+200});q.word={text:g.mode==='team'?'Finished!':'Out!',tone:g.mode==='team'?'good':'bad',at:after+200}}})
- if(g.winner!==null&&old.winner===null){const yours=g.winner===0||g.mode==='team'&&g.winner===2;q.beats.push({s:yours?'win':'safe',at:hit+60});say('glad',g.winner,hit+200);q.pows.push({k:'stars',seat:g.winner,at:hit+60,big:1});q.word={text:g.winner===0?'You win!':name(g,g.winner)+' wins!',tone:yours?'good':'cool',at:hit+60};q.buzz=yours?'success':undefined}
+ if(g.winner!==null&&old.winner===null){const yours=g.winner===0||g.mode==='team'&&g.winner===2;q.beats.push({s:yours?'win':'safe',at:hit+60});say('glad',g.winner,hit+200);q.pows.push({k:'smoke',seat:-1,at:hit},{k:'stars',seat:g.winner,at:hit+120,big:1});q.beats.push({s:'whoosh',at:200},{s:'boom',at:hit});q.word={text:g.winner===0?'You win!':name(g,g.winner)+' wins!',tone:yours?'good':'cool',at:hit+60};q.buzz=yours?'success':undefined}
  else if(g.ask&&!old.ask)q.beats.push({s:'yours',at:after+150})
  else if(g.turn===0&&old.turn!==0)q.beats.push({s:'yours',at:after+220+blown})
  if(h.to===0&&!q.buzz)q.buzz='warn'
@@ -98,11 +107,12 @@ export function sevenCue(old:Seven,g:Seven):Cue{
    if(c?.k==='plus'||c?.k==='double'){q.beats.push({s:'ding',seat:h.who,at:LAND+90,level:c.k==='double'?7:3});q.pows.push({k:'stars',seat:h.who,at:LAND});q.word={text:c.k==='double'?'Double!':'+'+c.n+'!',tone:'good',at:LAND}}
    if(c?.k==='tide'||c?.k==='waves')q.beats.push({s:'alert',at:LAND})
    if(h.what==='ring'){q.beats.push({s:'saved',seat:h.to??h.who,at:LAND});q.pows.push({k:'stars',seat:h.to??h.who,at:LAND})}
-   if(h.what==='bust'){q.beats.push({s:'bust',seat:h.who,at:LAND});q.pows.push({k:'splash',seat:h.who,at:LAND,big:1});q.word={text:'Repeat!',tone:'bad',at:LAND};say('aww',h.who,LAND+420);if(h.who===0)q.buzz='miss'}
+   if(h.what==='bust'){q.beats.push({s:'whoosh',at:120},{s:'bust',seat:h.who,at:LEAP});q.pows.push({k:'splash',seat:h.who,at:LEAP,big:1});q.word={text:'Repeat!',tone:'bad',at:LAND+560};say('aww',h.who,LAND+420);if(h.who===0)q.buzz='miss'}
    if(h.what==='saved'){q.beats.push({s:'saved',seat:h.who,at:LAND});q.pows.push({k:'splash',seat:h.who,at:LAND},{k:'stars',seat:h.who,at:LAND+160});q.word={text:'Saved!',tone:'good',at:LAND};if(h.who===0)q.buzz='great'}
    if(h.what==='seven'){q.beats.push({s:'seven',seat:h.who,at:LAND+120});q.pows.push({k:'stars',seat:h.who,at:LAND+120,big:1});q.word={text:'Seven shells!',tone:'good',at:LAND+120};q.buzz=h.who===0?'success':undefined}
   }
  }
+ if(g.done==='round'&&old.done!=='round'&&h.what!=='seven')q.word={text:'Round '+g.round+' over!',tone:'banner',at:h.what==='bust'?LEAP+900:500}
  if(g.done==='game'&&old.done!=='game'){const best=g.seats.reduce((m,s,i)=>s.total>g.seats[m].total?i:m,0);q.beats.push({s:best===0?'win':'safe',at:900});q.pows.push({k:'stars',seat:best,at:900,big:1});q.word={text:best===0?'You win!':seatName(best)+' wins!',tone:'good',at:900}}
  else if(!g.done&&g.turn===0&&old.turn!==0&&g.seats[0].state==='in')q.beats.push({s:'yours',at:LAND+260})
  return q

@@ -1,13 +1,13 @@
 import {useEffect,useImperativeHandle,useMemo,useRef,useState,type CSSProperties,type Ref} from 'react'
 import './card-games.css'
-import {answer,call,canCall,canUse,cardName,draw,hueName,HUES,jumpers,keep,LAMPS,name,needs,newLast,nextUp,openBox,POWERS,others,partner,play,playable,points,robotPlay,top,spendPower,type Card,type Choice,type Last,type Mode,type PowerKind} from '../store/lastCard'
+import {answer,call,canCall,canUse,cardName,cardPoints,draw,hueName,HUES,jumpers,keep,LAMPS,name,needs,newLast,nextUp,openBox,POWERS,others,partner,play,playable,points,robotPlay,top,spendPower,type Card,type Choice,type Last,type Mode,type PowerKind} from '../store/lastCard'
 import type {GameHandle} from './GameScreen'
 import type {RobotMood} from '../store/cardRobots'
 import {RobotSeat,RobotTag} from './CardRobots'
 import PowerTray,{BoxOpening} from './PowerTray'
 import PlayCard,{Sign} from './PlayCard'
 import Table3D,{type TableHandle,type Tap} from './Table3D'
-import {lastCue} from '../store/tableCues'
+import {lastCue,leaps,tintOf} from '../store/tableCues'
 import {playBeats,tableSound} from '../tableSounds'
 import {haptic} from '../game/haptics'
 import {useMakeRoom,useTableCues,useThrow} from './tableFeel'
@@ -37,10 +37,10 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  const mine=g.turn===0&&g.winner===null&&!g.ask,can=mine?playable(g):[],twins=jumpers(g,0)
  useEffect(()=>{
   if(ended.current)return
-  if(g.winner!==null){const t=window.setTimeout(finish,2100);return()=>window.clearTimeout(t)}
+  if(g.winner!==null){const t=window.setTimeout(finish,4900);return()=>window.clearTimeout(t)}
   if(g.turn===0||g.ask)return
   // Long enough to read what just happened.
-  const t=window.setTimeout(()=>{setHeld(null);setG(s=>s.turn===0||s.winner!==null||s.ask?s:robotPlay(s,Math.random))},g.drawn?650:Math.min(2300,800+g.told.length*9))
+  const t=window.setTimeout(()=>{setHeld(null);setG(s=>s.turn===0||s.winner!==null||s.ask?s:robotPlay(s,Math.random))},g.drawn?650:Math.min(3100,900+g.told.length*10+(leaps(g)?900:0)))
   return()=>window.clearTimeout(t)
  },[g])
  // A surprise box opening over the table.
@@ -67,15 +67,15 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  const naming=g.ask?.kind==='roulette'||held&&!choosing&&!lighting&&want?.hue
  const h=g.last
  const mood=(i:number):RobotMood=>g.gone[i]?'asleep':g.winner!==null?(g.winner===i||g.winner===partner(g,i)?'happy':'sad'):h.to===i&&h.card?.face==='nap'?'asleep':h.to===i&&h.count?'sad':g.turn===i?'think':'idle'
- const note=(i:number)=>g.gone[i]?(g.mode==='team'?'Finished!':'Out!'):g.hands[i].length===1&&g.called[i]?'Last card!':h.to===i&&h.count?'+'+h.count:h.to===i&&h.card?.face==='nap'?'Zzz':null
+ const note=(i:number)=>g.winner!==null&&g.hands[i].length?'−'+g.hands[i].reduce((n,c)=>n+cardPoints(c),0):g.gone[i]?(g.mode==='team'?'Finished!':'Out!'):g.hands[i].length===1&&g.called[i]?'Last card!':h.to===i&&h.count?'+'+h.count:h.to===i&&h.card?.face==='nap'?'Zzz':null
  const badge=(i:number)=>g.mode==='team'?(i===2?'💛':'🔷'):g.link?.includes(i)?'🔗':g.powers?.frozen===i?'❄️':g.powers?.umbrella[i]?'☂️':undefined
  const hand=useMemo(()=>[...g.hands[0]].sort((a,b)=>(a.hue?HUES.indexOf(a.hue):9)-(b.hue?HUES.indexOf(b.hue):9)||String(a.face).localeCompare(String(b.face))),[g.hands])
  const mayDraw=mine&&!g.drawn&&!held
  // Where every card is on the 3D table.
  const moods=[1,2,3,4].filter(i=>i<g.hands.length).map(mood).join()
  const view=useMemo(()=>{
-  const pile=(g.heap??g.stack).slice(-7),cards:Placed[]=[...pile.map((card,i)=>({id:card.id,art:art(card),at:'stack' as const,seat:0,i,n:pile.length,over:card.dark})),...g.hands.flatMap((list,seat)=>(seat?list:hand).map((card,i)=>({id:card.id,art:art(card),at:seat?'hand' as const:'mine' as const,seat,i,n:list.length,over:card.dark})))]
-  return {active:g.winner===null?g.ask?0:g.turn:-1,moods:moods.split(',') as RobotMood[],dir:g.dir,pile:g.pile.length,cards,dark:g.dark,lamps:g.lamps??undefined,boxes:g.powers?.boxes.map(b=>b.length),invite:mayDraw?'pile' as const:undefined}
+  const pile=(g.heap??g.stack).slice(-7),cards:Placed[]=[...pile.map((card,i)=>({id:card.id,art:art(card),at:'stack' as const,seat:0,i,n:pile.length,over:card.dark,leap:i===pile.length-1?leaps(g):0})),...g.hands.flatMap((list,seat)=>(seat?list:hand).map((card,i)=>({id:card.id,art:art(card),at:seat?(g.winner!==null?'front' as const:'hand' as const):'mine' as const,seat,i,n:list.length,over:card.dark})))]
+  return {active:g.winner===null?g.ask?0:g.turn:-1,moods:moods.split(',') as RobotMood[],dir:g.dir,pile:g.pile.length,cards,dark:g.dark,tint:tintOf(g),must:mayDraw&&!playable(g).length,lamps:g.lamps??undefined,boxes:g.powers?.boxes.map(b=>b.length),invite:mayDraw?'pile' as const:undefined}
  },[g,moods,hand,mayDraw])
  // What picking up is called here.
  const pickWord=g.heap?'Take the heap ('+g.heap.length+')':g.owed?'Pick up '+g.owed.n:g.mode==='pop'?'Turn over a bubble':g.mode==='cannon'?'Press the cannon':'Pick up'
@@ -104,7 +104,7 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  const on=g.heap?g.heap[g.heap.length-1]:top(g),hue=g.heap?on.hue??g.hue:g.hue
  const color=g.mode==='wild'?null:<span className={'hue-now is-'+hue+(g.dark?' is-night':'')}><Sign hue={hue}/>{hueName(hue,g.dark)}</span>
  const prompt=choosing?(want!.pair?held!.pick.to===undefined?'Who do you tie together? Pick the first.':'And the second?':'Who? Tap a robot.'):lighting?(want!.lamps>1?held!.pick.lamps?.length?'And which other lantern?':'Which two lanterns? Pick the first.':'Which lantern do you want?'):naming?'Pick a color.':pointing||g.ask?'':mine?(g.drawn?'It fits! '+(g.mode==='storm'?'Play it.':'Play it or keep it?'):can.length?'Your turn.':g.owed?'You can’t add to it.':g.heap?'Nothing matches the heap.':'Nothing fits.'):twins.length?'You have the twin. Jump in!':g.winner===null&&nextUp(g)===0?'You’re next.':''
- return <div className={'break-game card-table is-last'+(g.dark?' is-dark-side':'')} data-turn={g.ask?0:g.turn} data-hue={hue} data-mode={mode} data-ask={g.ask?.kind}>
+ return <div className={'break-game card-table is-last'+(flat?'':' is-deep')+(g.dark?' is-dark-side':'')} data-turn={g.ask?0:g.turn} data-hue={hue} data-mode={mode} data-ask={g.ask?.kind}>
   {!flat?<div className="table-wrap"><Table3D ref={table} onTap={tapped} prop={mode==='cannon'?'cannon':mode==='pop'?'bubbles':mode==='grab'?'lanterns':null} game="last" bots={bots} view={view} onFail={()=>setFlat(true)} label={i=>{const n=g.hands[i].length;return <RobotTag bot={g.bots[i]} badge={badge(i)} active={g.turn===i&&g.winner===null&&!g.ask} note={note(i)} onPick={pickable.includes(i)?()=>choose(i):undefined} pickLabel={'Choose '+name(g,i)}><b aria-label={n+(n===1?' card':' cards')}>{n}</b></RobotTag>}}/>{state}{color}</div>
   :<><ul className="robot-row" aria-label="Robots">{seats.map(i=>{const n=g.hands[i].length;return <RobotSeat key={i} i={g.bots[i]} mood={mood(i)} active={g.turn===i&&g.winner===null} note={note(i)} onPick={pickable.includes(i)?()=>choose(i):undefined} pickLabel={'Choose '+name(g,i)}>
    <span className="robot-hand" role="img" aria-label={n+(n===1?' card':' cards')}>{Array.from({length:Math.min(n,7)},(_,k)=><i key={k} style={{'--k':k-(Math.min(n,7)-1)/2} as CSSProperties}/>)}<b>{n}</b></span>
@@ -123,7 +123,7 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
    :<div className="table-buttons">{choosing?<>{pickable.includes(0)&&<button type="button" className="is-calm" onClick={()=>choose(0)}>Choose yourself</button>}<span className="hand-count">Tap a robot</span><button type="button" className="is-calm" onClick={()=>setHeld(null)}>Back</button></>
     :g.ask?<span className="hand-count">{g.ask.kind==='give'?'Tap the card you want to pass':'Tap the robot you point at'}</span>
     :g.drawn&&mine?<><button type="button" className="is-go" onClick={()=>put(g.drawn!)}>Play it</button>{g.mode!=='storm'&&<button type="button" className="is-calm" onClick={()=>setG(keep(g,Math.random))}>Keep it</button>}</>
-    :<><span className="hand-count">{g.gone[0]?(g.mode==='team'?'You’re done! Go, '+name(g,2)+'!':'You’re out'):g.called[0]&&g.hands[0].length<=2?'You called it: last card!':g.hands[0].length+(g.hands[0].length===1?' card':' cards')}</span>
+    :<><span className="hand-count">{g.gone[0]?(g.mode==='team'?'You’re done! Go, '+name(g,2)+'!':'You’re out'):g.called[0]&&g.hands[0].length<=2?'📣 Called it!':g.hands[0].length+(g.hands[0].length===1?' card':' cards')}</span>
      {canCall(g,0)&&<button type="button" className="is-go is-shout" onClick={()=>setG(call(g,0))}>Last card!</button>}
      <button type="button" className={'is-calm'+(asking?' is-shout':'')} disabled={noPick} aria-label={pickAria} onClick={pickUp}>{pickWord}</button></>}</div>}
    <PowerTray g={g} onOpen={unwrap} onUse={useBox}/>

@@ -28,6 +28,8 @@ export abstract class Scene3D extends Studio{
  private slow=0
  /** Longer than this between pictures (ms) means the device is struggling */
  protected usual=25
+ /** The most pixels to draw, however big the screen is */
+ protected most=Infinity
  private gaps:number[]=[]
  private last=0
  private fence:WebGLSync|null=null
@@ -58,7 +60,7 @@ export abstract class Scene3D extends Studio{
   return p
  }
  resize(w:number,h:number){
-  if(!w||!h)return;this.w=w;this.h=h;this.ratio=Math.min(window.devicePixelRatio||1,[1.75,1.35,1.1,.85,.65,.5][this.slow]);this.renderer.setPixelRatio(this.ratio);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.fit(w/h);this.camera.updateProjectionMatrix()
+  if(!w||!h)return;this.w=w;this.h=h;this.ratio=Math.min(window.devicePixelRatio||1,[1.75,1.35,1.1,.85,.65,.5][this.slow],Math.sqrt(this.most/(w*h)));this.renderer.setPixelRatio(this.ratio);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.fit(w/h);this.camera.updateProjectionMatrix()
   const a=w/h;if(a<1){this.sky.repeat.set(a,1);this.sky.offset.set((1-a)/2,0)}else{this.sky.repeat.set(1,1/a);this.sky.offset.set(0,1-1/a)}
  }
  protected abstract fit(aspect:number):void

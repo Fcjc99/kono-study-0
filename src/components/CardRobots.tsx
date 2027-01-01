@@ -3,7 +3,7 @@ import {ROBOTS,type RobotMood} from '../store/cardRobots'
 
 
 /** A robot's face: an antenna, a screen with eyes for its mood, and its own shape of head. */
-function RobotFace({i,mood}:{i:number;mood:RobotMood}){
+export function RobotFace({i,mood}:{i:number;mood:RobotMood}){
  const b=ROBOTS[i-1],ink='#4a2f27'
  const eye=(x:number)=>mood==='happy'?<path d={`M${x-4} 33q4-6 8 0`} fill="none" stroke="#bff6ff" strokeWidth="3"/>
   :mood==='sad'?<path d={`M${x-3.500} 28l7 7m0-7l-7 7`} stroke="#ffc1b0" strokeWidth="3"/>

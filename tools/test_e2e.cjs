@@ -5891,10 +5891,10 @@ test('Card tables you can touch: a surprise box bursts open and its power is use
  await tray.getByRole('button',{name:'Open a surprise box'}).click();await line.getByText(/^Inside: /).waitFor();await page.locator('.box-prize').waitFor();assert.equal(await tray.getByRole('button',{name:'Open a surprise box'}).count(),0)
  const power=tray.getByRole('button',{name:/^Use /});assert.ok(await power.isEnabled());await power.click();await line.getByText(/^You use /).waitFor();assert.equal(await power.count(),0);assert.equal(await page.locator('.card-table').getAttribute('data-turn'),'0','it’s still your turn')
  // A short pull springs back; a long one plays the card (or asks for its color first). Nothing fits: tap the pile.
- const n=await mine.count(),ok=game.locator('.my-hand .is-ok'),canvas=game.locator('.table-3d canvas'),b=await canvas.boundingBox()
+ const n=await mine.count(),ok=game.locator('.my-hand .is-ok'),canvas=game.locator('.table-3d'),b=await canvas.boundingBox()
  await page.waitForTimeout(700)
  if(await ok.count()){await toss(ok.last(),30);assert.equal(await mine.count(),n,'let go too soon, it springs back');await toss(ok.last());await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was||document.querySelector('.hue-pick'),n)}
- else{await page.mouse.click(b.x+b.width*.42,b.y+b.height*.58);await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was,n)}
+ else{await page.mouse.click(b.x+b.width*.28,b.y+b.height*.52);await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was,n)}
  await page.mouse.click(b.x+b.width*.64,b.y+b.height*.25)
  await game.getByRole('button',{name:'■ End'}).click();await game.getByRole('button',{name:'Done'}).click()
  // Without the boxes, and with less motion: no tray, and nothing on the table is animated.

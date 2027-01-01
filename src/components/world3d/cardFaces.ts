@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import {tileCanvas} from '../tileArt'
-import {artOf,CARD_ART,paintArt} from '../../store/cardArt'
+import {artOf,CARD_ART,paintArt,type Layer} from '../../store/cardArt'
 import {faceName,type Side} from '../../store/lastCard'
 import type {Shell} from '../../store/sevenShells'
 import {FACE_ICON,HUE_INK,HUE_SIGN,NIGHT_INK,SHELL_NAME,SHELL_TINT} from '../../store/cardRobots'
@@ -70,6 +70,19 @@ export const paintNight=(s:Side)=>cardFace(s,true)
 const tilePicture=(k:number)=>{const t=new THREE.CanvasTexture(tileCanvas(k));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 export const paintFace=(a:Art)=>'tile' in a?tilePicture(a.tile):'shell' in a?shellFace(a.shell):cardFace(a.card)
 /** The backs: striped sea shells for KONO Seven, KONO's own face for KONO Last Card. */
+/** A picture or a word as a thick sticker that can stand up off the table: dark sides, a cream rim, and the picture. */
+export function paintSticker(what:Layer[]|string,color='#ffe07a'){
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d')!;g.lineJoin=g.lineCap='round';g.textAlign='center';g.textBaseline='middle'
+ const all=(line:number,ink:string,y:number)=>{
+  g.strokeStyle=g.fillStyle=ink
+  if(typeof what==='string'){g.font='900 '+(what.length>2?96:124)+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif';g.lineWidth=line*4.6;g.strokeText(what,128,122+y);g.fillText(what,128,122+y)}
+  else{g.save();g.translate(32,24+y);g.scale(4,4);for(const [d,fill,w=2.6] of what){const p=new Path2D(d);g.lineWidth=w+line;g.stroke(p);if(fill)g.fill(p)}g.restore()}
+ }
+ for(let y=18;y>=0;y-=2)all(6.5,'#4a2f27',y)
+ all(4.2,CREAM,0)
+ if(typeof what==='string'){g.fillStyle=color;g.fillText(what,128,122)}else paintArt(g,what,32,24,4)
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t
+}
 export const paintBack=(game:TableGame)=>sheet(g=>{
  const [a,b]=game==='seven'?['#58b3c6','#3d94aa']:['#9a78d4','#7b5bb0'];paper(g,CREAM,a);g.save();g.beginPath();g.roundRect(20,20,W-40,H-40,24);g.clip();g.strokeStyle=b;g.lineWidth=13;for(let i=-H;i<W+H;i+=34){g.beginPath();g.moveTo(i,0);g.lineTo(i+H,H);g.stroke()}g.restore()
  g.fillStyle=CREAM;g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.arc(W/2,H/2,58,0,7);g.fill();g.stroke()

@@ -40,8 +40,8 @@ export default function GolfGame({ref,sound,onEnd}:{ref:Ref<GameHandle>;sound:bo
   return {active:g.done?-1:g.turn,moods:moods.split(',') as RobotMood[],dir:g.dir,pile:g.pile.length,cards,invite:mayLift?'both' as const:undefined}
  },[g,moods,mayLift])
  const can=(at:number)=>{const p=g.grids[0][at];return mine&&!!g.held&&!!p&&(!putting||!p.up)}
- return <div className="break-game card-table is-last is-golf" data-turn={g.turn} data-mode="golf" data-held={g.held?'':undefined}>
-  {!flat?<Table3D ref={table} onTap={tapped} game="last" view={view} onFail={()=>setFlat(true)} label={i=><RobotTag i={i} active={g.turn===i&&!g.done} note={note(i)}><b aria-label={g.totals[i]+' points'}>{g.totals[i]}</b></RobotTag>}/>
+ return <div className={'break-game card-table is-last is-golf'+(flat?'':' is-deep')} data-turn={g.turn} data-mode="golf" data-held={g.held?'':undefined}>
+  {!flat?<Table3D ref={table} onTap={tapped} prop="golf" game="last" view={view} onFail={()=>setFlat(true)} label={i=><RobotTag i={i} active={g.turn===i&&!g.done} note={note(i)}><b aria-label={g.totals[i]+' points'}>{g.totals[i]}</b></RobotTag>}/>
   :<ul className="robot-row" aria-label="Robots">{[1,2,3,4].map(i=><RobotSeat key={i} i={i} mood={mood(i)} active={g.turn===i&&!g.done} note={note(i)}><span className="robot-score">{g.totals[i]}</span><span className="robot-grid">{g.grids[i].map((p,k)=><i key={k} className={!p?'is-gone':p.up?'is-'+(p.card.hue??'rainbow'):''}>{p?.up?typeof p.card.face==='number'?p.card.face:'★':''}</i>)}</span></RobotSeat>)}</ul>}
   <p className="table-line" role="status">{g.told} {mine?(!g.held?'Your turn.':putting?'Tap one of your face-down cards to turn it over.':'Tap one of yours to swap it out.'):''}</p>
   <section className={'my-seat'+(mine?' is-up':'')} aria-label="Your cards">

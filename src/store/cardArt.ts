@@ -19,6 +19,7 @@ export const CARD_ART={
  nap2:[[moon(17,19,.92),SUN],[moon(33,33,.78),'#c7b2f7'],['M33 7h8l-8 8h8',null,2.8]],
  napall:[[moon(18,26,1.28),SUN],['M29 9h7l-7 7h7M37 20h7l-7 7h7',null,2.8]],
  flip:sunMoon,
+ turn:[['M7 20Q10 7 25 7q9 0 14 7l5-4v16H28l6-6q-4-5-10-5-7 0-9 7z',WAVE],['M41 28Q38 41 23 41q-9 0-14-7l-5 4V22h16l-6 6q4 5 10 5 7 0 9-7z',CORAL]],
  until:[['M30 30L42 42',null,8],['M30 30L42 42',null,4,'#c98a4e'],[o(20,20,15),CREAM],...[CORAL,SUN,LEAF,WAVE].map((c,i):Layer=>[wedge(20,20,10.5,i,4),c,1.6])],
  dump:broom,
  swap:[card(6,10,'h13q2 0 2 2v18q0 2-2 2h-13q-2 0-2-2v-18q0-2 2-2z',CORAL),card(29,16,'h13q2 0 2 2v18q0 2-2 2h-13q-2 0-2-2v-18q0-2 2-2z',WAVE),['M17 6q9-4 16 4M34 4v7h-7M31 43q-9 3-16-4M14 45v-7h7',null,3]],
@@ -39,6 +40,8 @@ export const CARD_ART={
  waves:[['M3 25Q5 8 22 7q14 0 14 11-5-6-10-2t2 9q8 5 17-1v20H3z',WAVE],['M9 27Q11 15 21 13',null,2.600,'#ffffff'],['M3 36q6-5 11 0t11 0 11 0 9-1v9H3z','#2f8fd0'],[o(39,9,2.400),CREAM,1.8],[o(33,4,1.600),CREAM,1.6]],
  ring:[[o(24,24,19),CREAM],[wedge(24,24,19,0,8)+wedge(24,24,19,2,8)+wedge(24,24,19,4,8)+wedge(24,24,19,6,8),CORAL,1.8],[o(24,24,19),null],[o(24,24,8),'#bfeaff']],
  // The ways to play
+ /** KONO's face, in the middle of the color petals */
+ classicFace:[[o(24,24,19),'#f6d59a'],['M17 21v3M31 21v3',null,4.200],['M19 30q5 5 10 0',null,2.800],[o(13,28,2),'#ff9fb4',.1,'#ff9fb4'],[o(35,28,2),'#ff9fb4',.1,'#ff9fb4']],
  classic:[['M9 13l12-4q2-1 3 1l7 22q1 2-1 3l-12 4q-2 1-3-1L8 16q-1-2 1-3z',CORAL],['M20 9h13q2 0 2 2v24q0 2-2 2H20q-2 0-2-2V11q0-2 2-2z',SUN],['M32 11l12 4q2 1 1 3l-7 22q-1 2-3 1l-12-4q-2-1-1-3l7-22q1-2 3-1z',WAVE],[o(33.500,26,5),CREAM,2]],
  party:[['M5 43L15 17q13 2 17 16z',PLUM],['M12 25q9 4 11 12M9 33q5 2 7 6',null,4.400],['M12 25q9 4 11 12M9 33q5 2 7 6',null,2,SUN],['M15 17q9-4 15 3t2 13q-8 1-14-5T15 17z','#7a5bc4'],['M27 17q-1-8 5-11M33 23q6-3 11 1',null,2.800,CORAL],[star(40,11,5),SUN,1.8],[o(20,7,2.400),WAVE,1.6],[o(42,34,2.400),LEAF,1.6]],
  team:[[o(15,18,8),'#6fb7e8'],[o(33,18,8),CORAL],['M3 42q0-14 12-14 7 0 9 5 2-5 9-5 12 0 12 14z',SUN],['M12 18v1M18 18v1M30 18v1M36 18v1',null,3.200],['M24 42q-7-5-5-9 3-3 5 1 2-4 5-1 2 4-5 9z',CORAL,1.8]],
