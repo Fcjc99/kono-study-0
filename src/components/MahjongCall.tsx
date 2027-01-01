@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {BOTS,kindOf,sortOut,who,type Mahjong} from '../store/mahjong'
 import {KonoFace,RobotFace} from './CardRobots'
+import {Feeling} from './TableFaces'
 import {Tile} from './MahjongHand'
 
 type Call={key:number;who:number;word:string;/** How a hand was won */how?:string;tiles:number[];taken?:number}
@@ -22,7 +23,7 @@ export default function MahjongCall({g}:{g:Mahjong}){
  },[g])
  if(!call)return null
  return <div key={call.key} className={'mah-call'+(call.tiles.length?'':' is-win')+(call.tiles.length===4?' is-big':'')} style={{'--tone':TONE[call.who]} as CSSProperties} aria-hidden="true">
-  <div><span className="call-face">{call.who?<RobotFace i={BOTS[call.who]} mood="happy"/>:<KonoFace/>}<small>{who(call.who)}</small></span><b>{call.word}{call.how&&<small>{call.how}</small>}</b>
+  <div><span className="call-face">{call.who?<RobotFace i={BOTS[call.who]} mood="happy"/>:<Feeling k="cheer"/>}<small>{who(call.who)}</small></span><b>{call.word}{call.how&&<small>{call.how}</small>}</b>
    {call.tiles.length>0&&<span className="call-tiles">{call.tiles.map((t,i)=><i key={t} className={t===call.taken?'is-taken':undefined} style={{'--i':i} as CSSProperties}><Tile t={t} named={false}/></i>)}</span>}</div>
  </div>
 }

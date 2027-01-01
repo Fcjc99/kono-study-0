@@ -10,7 +10,7 @@ import {BOTS,canClaim,tileName,waits,type Mahjong} from './mahjong'
 /** What you hear, feel and see when something happens at a table: from how things were to how they are now.
  * The sounds are in tableSounds.ts, what the 3D table does is in world3d/cardTable.ts. */
 export type Pow={k:'throw'|'slap'|'bolt'|'boom'|'bubble'|'burst'|'ripple'|'splash'|'stars'|'sleep'|'shock'|'open'|'snow'|'stamp'|'wheel'|'smoke'|/* mahjong's own (tableMagic.ts) */'chow'|'pong'|'kong'|'flower'|'ready'|'tsumo'|'ron';/** Whose place (0 is you, -1 the middle) */seat:number;/** In how many ms */at?:number;color?:number;big?:number;/** A stamp's picture, or what it says */art?:ArtName;text?:string}
-export type Word={text:string;tone:'good'|'bad'|'cool'|'banner';at?:number;/** Bursts out like a comic, then flies to this seat's name */seat?:number;color?:number}
+export type Word={text:string;tone:'good'|'bad'|'cool'|'banner';at?:number;/** Bursts out like a comic, then flies to this seat's name */seat?:number;color?:number;/** Goes right across the table, with the face of whoever says it (their seat): for the big moments */cut?:number}
 export type Cue={beats:Beat[];pows:Pow[];word?:Word;buzz?:Haptic}
 /** How long a card takes to come down. */
 export const LAND=540
@@ -32,7 +32,7 @@ export const openCue=(cards:number):Cue=>({beats:cards?[{s:'shuffle',at:80},{s:'
 
 export function lastCue(old:Last,g:Last):Cue{
  const q=none(),h=g.last,bot=(i:number)=>g.bots[i],say=(s:'hello'|'glad'|'aww',i:number,at:number)=>{if(i>0)q.beats.push({s,seat:i,bot:bot(i),at})}
- g.called.forEach((c,i)=>{if(c&&!old.called[i]&&h===old.last&&g.hands[i].length<=2){q.beats.push({s:'alert',seat:i});say('glad',i,260);q.word={text:'Last card!',tone:'good',seat:i};q.pows.push({k:'stars',seat:i})}})
+ let call:Word|undefined;g.called.forEach((c,i)=>{if(c&&!old.called[i]&&h===old.last&&g.hands[i].length<=2){q.beats.push({s:'alert',seat:i});say('glad',i,260);q.word=call={text:'Last card!',tone:'good',/* once the card is down */at:h===old.last?0:1150,cut:i};q.pows.push({k:'stars',seat:i})}})
  if(h===old.last)return q
  // A robot opens a surprise box (yours has its own opening), or a power is used.
  if(h.what==='power'){
@@ -88,11 +88,13 @@ export function lastCue(old:Last,g:Last):Cue{
   if(i===0&&n>=2)q.buzz='heavy'
  })
  g.gone.forEach((x,i)=>{if(x&&!old.gone[i]){q.beats.push({s:g.mode==='team'?'safe':'bust',seat:i,at:after+200});q.pows.push({k:g.mode==='team'?'stars':'splash',seat:i,at:after+200});q.word={text:g.mode==='team'?'Finished!':'Out!',tone:g.mode==='team'?'good':'bad',at:after+200}}})
- if(g.winner!==null&&old.winner===null){const yours=g.winner===0||g.mode==='team'&&g.winner===2;q.beats.push({s:yours?'win':'safe',at:hit+60});say('glad',g.winner,hit+200);q.pows.push({k:'smoke',seat:-1,at:hit},{k:'stars',seat:g.winner,at:hit+120,big:1});q.beats.push({s:'whoosh',at:200},{s:'boom',at:hit},{s:'flap',at:hit+450,level:6},{s:'firework',at:hit+620,level:7});q.word={text:g.winner===0?'You win!':name(g,g.winner)+' wins!',tone:yours?'good':'cool',at:hit+60};q.buzz=yours?'success':undefined}
+ if(g.winner!==null&&old.winner===null){const yours=g.winner===0||g.mode==='team'&&g.winner===2;q.beats.push({s:yours?'win':'safe',at:hit+60});say('glad',g.winner,hit+200);q.pows.push({k:'smoke',seat:-1,at:hit},{k:'stars',seat:g.winner,at:hit+120,big:1});q.beats.push({s:'whoosh',at:200},{s:'boom',at:hit},{s:'flap',at:hit+450,level:6},{s:'firework',at:hit+620,level:7});q.word={text:g.winner===0?'You win!':name(g,g.winner)+' wins!',tone:yours?'good':'cool',at:hit+60,cut:g.winner};q.buzz=yours?'success':undefined}
  else if(g.ask&&!old.ask)q.beats.push({s:'yours',at:after+150})
  else if(g.turn===0&&old.turn!==0)q.beats.push({s:'yours',at:after+220+blown})
  if(h.to===0&&!q.buzz)q.buzz='warn'
  else if(by===0&&played&&!q.buzz)q.buzz='good'
+ // Nothing else is said over “Last card!” but a win
+ if(call&&q.word?.cut===undefined)q.word=call
  return q
 }
 
@@ -113,11 +115,11 @@ export function sevenCue(old:Seven,g:Seven):Cue{
    if(h.what==='ring'){q.beats.push({s:'saved',seat:h.to??h.who,at:LAND});q.pows.push({k:'stars',seat:h.to??h.who,at:LAND})}
    if(h.what==='bust'){q.beats.push({s:'whoosh',at:120},{s:'bust',seat:h.who,at:LEAP});q.pows.push({k:'splash',seat:h.who,at:LEAP,big:1});q.word={text:'Repeat!',tone:'bad',at:LAND+560};say('aww',h.who,LAND+420);if(h.who===0)q.buzz='miss'}
    if(h.what==='saved'){q.beats.push({s:'saved',seat:h.who,at:LAND});q.pows.push({k:'splash',seat:h.who,at:LAND},{k:'stars',seat:h.who,at:LAND+160});q.word={text:'Saved!',tone:'good',at:LAND};if(h.who===0)q.buzz='great'}
-   if(h.what==='seven'){q.beats.push({s:'seven',seat:h.who,at:LAND+120});q.pows.push({k:'stars',seat:h.who,at:LAND+120,big:1});q.word={text:'Seven shells!',tone:'good',at:LAND+120};q.buzz=h.who===0?'success':undefined}
+   if(h.what==='seven'){q.beats.push({s:'seven',seat:h.who,at:LAND+120});q.pows.push({k:'stars',seat:h.who,at:LAND+120,big:1});q.word={text:'Seven shells!',tone:'good',at:LAND+120,cut:h.who};q.buzz=h.who===0?'success':undefined}
   }
  }
  if(g.done==='round'&&old.done!=='round'&&h.what!=='seven')q.word={text:'Round '+g.round+' over!',tone:'banner',at:h.what==='bust'?LEAP+900:500}
- if(g.done==='game'&&old.done!=='game'){const best=g.seats.reduce((m,s,i)=>s.total>g.seats[m].total?i:m,0);q.beats.push({s:best===0?'win':'safe',at:900},{s:'flap',at:1200,level:6},{s:'firework',at:1400,level:7});q.pows.push({k:'stars',seat:best,at:900,big:1});q.word={text:best===0?'You win!':seatName(best)+' wins!',tone:'good',at:900}}
+ if(g.done==='game'&&old.done!=='game'){const best=g.seats.reduce((m,s,i)=>s.total>g.seats[m].total?i:m,0);q.beats.push({s:best===0?'win':'safe',at:900},{s:'flap',at:1200,level:6},{s:'firework',at:1400,level:7});q.pows.push({k:'stars',seat:best,at:900,big:1});q.word={text:best===0?'You win!':seatName(best)+' wins!',tone:'good',at:900,cut:best}}
  else if(!g.done&&g.turn===0&&old.turn!==0&&g.seats[0].state==='in')q.beats.push({s:'yours',at:LAND+260})
  return q
 }
@@ -129,7 +131,7 @@ export function golfCue(old:Golf,g:Golf):Cue{
  const top=g.stack[g.stack.length-1]
  q.beats.push({s:'flip',seat:who},{s:'slap',at:LAND});q.pows.push({k:'throw',seat:who},{k:'slap',seat:-1,at:LAND,color:top?.hue?TINT[top.hue]:0xfff3dc})
  if(/cleared/.test(g.told)){q.beats.push({s:'saved',seat:who,at:LAND+80});q.pows.push({k:'stars',seat:who,at:LAND+80});q.word={text:'Column cleared!',tone:'good',at:LAND+80};if(who)q.beats.push({s:'glad',seat:who,bot,at:LAND+300});else q.buzz='great'}
- if(g.done){const all=g.done==='game'?g.totals:g.got,low=all.indexOf(Math.min(...all));q.beats.push({s:low===0?'win':'safe',at:LAND+350},...(g.done==='game'?[{s:'flap' as const,at:LAND+650,level:6},{s:'firework' as const,at:LAND+850,level:7}]:[]));q.pows.push({k:'stars',seat:low,at:LAND+350,big:g.done==='game'?1:0});q.word={text:low===0?(g.done==='game'?'You win!':'Lowest hole!'):seatName(low)+(g.done==='game'?' wins!':' was lowest'),tone:low===0?'good':'cool',at:LAND+350}}
+ if(g.done){const all=g.done==='game'?g.totals:g.got,low=all.indexOf(Math.min(...all));q.beats.push({s:low===0?'win':'safe',at:LAND+350},...(g.done==='game'?[{s:'flap' as const,at:LAND+650,level:6},{s:'firework' as const,at:LAND+850,level:7}]:[]));q.pows.push({k:'stars',seat:low,at:LAND+350,big:g.done==='game'?1:0});q.word={text:low===0?(g.done==='game'?'You win!':'Lowest hole!'):seatName(low)+(g.done==='game'?' wins!':' was lowest'),tone:low===0?'good':'cool',at:LAND+350,cut:low}}
  else if(g.turn===0&&who!==0)q.beats.push({s:'yours',at:LAND+220})
  return q
 }

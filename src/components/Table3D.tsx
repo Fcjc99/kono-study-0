@@ -1,7 +1,10 @@
 import {useEffect,useImperativeHandle,useRef,useState,type CSSProperties,type PointerEvent,type ReactNode,type Ref} from 'react'
 import {lightAt} from '../store/konoWorld'
 import TableIntro from './TableIntro'
-import TableFaces,{FriendSays,type Reply} from './TableFaces'
+import {RobotFace} from './CardRobots'
+import {ROBOTS} from '../store/cardRobots'
+import './mahjong.css'
+import TableFaces,{Feeling,FriendSays,type Reply} from './TableFaces'
 import {chatter,type Cue,type Word} from '../store/tableCues'
 import type {CardTable,Prop,TableView} from './world3d/cardTable'
 
@@ -13,19 +16,24 @@ const ALL=[1,2,3,4]
 /** The 3D table (world3d/cardTable) for KONO Seven and KONO Last Card, with each robot's label kept over its head.
  * Everything it shows is also in the labels, the message line and your own cards, so the picture itself is hidden from
  * screen readers. `onFail`: this device can't show it, and the flat table is used instead. */
+/** A big moment goes right across the table, with the face of whoever it is. */
+const CutIn=({word,bot}:{word:string;bot:number})=><div className="mah-call is-cut" style={{'--tone':bot?TONE[bot-1]:'#ffcb57'} as CSSProperties} aria-hidden="true"><div><span className="call-face">{bot?<RobotFace i={bot} mood="happy"/>:<Feeling k="cheer"/>}<small>{bot?ROBOTS[bot-1].name:'You'}</small></span><b>{word}</b></div></div>
+const TONE=['#8fd0f5','#ffae6b','#ff9ccc','#9fdc7a']
 const calm=()=>document.documentElement.dataset.motion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches
 export default function Table3D({ref,game,view,label,onFail,onTap,prop=null,bots=ALL,sound}:{sound:boolean;ref?:Ref<TableHandle>;game:'seven'|'last'|'tiles';/** A tap on a robot, the pile or the played cards: the same things have buttons below, so this is an extra */onTap?:(at:Tap)=>void;prop?:Prop|null;/** Which robots are here, in their seats */bots?:number[];view:TableView;label:(i:number)=>ReactNode;onFail:()=>void}){
  const canvas=useRef<HTMLCanvasElement>(null),scene=useRef<CardTable|null>(null),now=useRef({view,onFail}),list=useRef<HTMLUListElement>(null),[up,setUp]=useState(false)
  const [reply,setReply]=useState<Reply|null>(null)
  const talk=useRef<{n:number;jobs:number[]}>({n:0,jobs:[]})
- const [word,setWord]=useState<(Word&{n:number;to?:{x:number;y:number}})|null>(null),words=useRef<{n:number;jobs:number[]}>({n:0,jobs:[]})
+ const [word,setWord]=useState<(Word&{n:number;to?:{x:number;y:number}})|null>(null),words=useRef<{n:number;jobs:number[];cut:number}>({n:0,jobs:[],cut:0})
  useImperativeHandle(ref,()=>({
   cue:c=>{scene.current?.pow(c.pows)
    // A friend says something about it (at the mahjong table they have words of their own)
    const t=talk.current,said=game==='tiles'?null:chatter(c,t.n);if(said){t.n++;for(const j of t.jobs)window.clearTimeout(j);t.jobs=[window.setTimeout(()=>setReply({seat:said.seat,text:said.text,mood:said.sad?'sad':'happy',side:'mid'}),said.at+80),window.setTimeout(()=>setReply(null),said.at+1750)]}
-   const w0=c.word,q=words.current;if(!w0)return;
+   const w0=c.word,q=words.current;if(!w0)return
+   // Nothing talks over a big moment but another one
+   const t0=performance.now();if(w0.cut!==undefined)q.cut=t0+(w0.at??0)+1600;else if(t0<q.cut)return;
    // A word for someone flies to their name at the end
-   const li=w0.seat?list.current?.children[w0.seat-1] as HTMLElement|undefined:undefined,box=canvas.current?.parentElement?.getBoundingClientRect(),r=li?.getBoundingClientRect(),w={...w0,to:r&&box?{x:r.left+r.width/2-box.left-box.width/2,y:r.top+r.height/2-box.top-box.height*.44}:w0.seat===0&&box?{x:0,y:box.height*.56}:undefined};for(const j of q.jobs)window.clearTimeout(j);const n=++q.n;q.jobs=[window.setTimeout(()=>setWord({...w,n}),w.at??0),window.setTimeout(()=>setWord(null),(w.at??0)+(w.tone==='banner'?1900:1250))]},
+   const li=w0.seat?list.current?.children[w0.seat-1] as HTMLElement|undefined:undefined,box=canvas.current?.parentElement?.getBoundingClientRect(),r=li?.getBoundingClientRect(),w={...w0,to:r&&box?{x:r.left+r.width/2-box.left-box.width/2,y:r.top+r.height/2-box.top-box.height*.44}:w0.seat===0&&box?{x:0,y:box.height*.56}:undefined};for(const j of q.jobs)window.clearTimeout(j);const n=++q.n;q.jobs=[window.setTimeout(()=>setWord({...w,n}),w.at??0),window.setTimeout(()=>setWord(null),(w.at??0)+(w.tone==='banner'?1900:w.cut!==undefined?1600:1250))]},
   tickle:i=>scene.current?.tickle(i),
  }),[game])
  useEffect(()=>{const q=words.current,t=talk.current;return()=>{for(const j of [...q.jobs,...t.jobs])window.clearTimeout(j)}},[])
@@ -62,7 +70,8 @@ export default function Table3D({ref,game,view,label,onFail,onTap,prop=null,bots
  return <div className={'table-3d'+(up?' is-ready':'')} onPointerMove={onTap&&point} onClick={onTap&&(e=>{if((e.target as Element).closest('button'))return;const h=at(e);if(h)onTap(h)})}>
   {intro&&<TableIntro bots={bots} leaving={out}/>}
   <canvas ref={canvas} aria-hidden="true"/>
-  {word&&<strong key={word.n} className={'table-word is-'+word.tone+(word.to?' is-flying':'')} style={{'--tx':(word.to?.x??0)+'px','--ty':(word.to?.y??0)+'px',...(word.color===undefined?{}:{color:'#'+word.color.toString(16).padStart(6,'0')})} as CSSProperties} aria-hidden="true">{word.to&&<i/>}<span>{word.text}</span></strong>}
+  {word?.cut!==undefined&&<CutIn key={word.n} word={word.text} bot={word.cut?bots[word.cut-1]:0}/>}
+  {word&&word.cut===undefined&&<strong key={word.n} className={'table-word is-'+word.tone+(word.to?' is-flying':'')} style={{'--tx':(word.to?.x??0)+'px','--ty':(word.to?.y??0)+'px',...(word.color===undefined?{}:{color:'#'+word.color.toString(16).padStart(6,'0')})} as CSSProperties} aria-hidden="true">{word.to&&<i/>}<span>{word.text}</span></strong>}
   {!up&&<p className="table-setting" role="status">Setting the table…</p>}
   <ul className="table-labels" aria-label="Other players" ref={list}>{bots.map((_,k)=><li key={k}>{label(k+1)}{reply?.seat===k+1&&<FriendSays key={reply.text} r={reply} bot={bots[k]} face={game==='tiles'}/>}</li>)}</ul>
   {up&&<TableFaces bots={bots} sound={sound} onHop={i=>scene.current?.tickle(i)} onReply={r=>{for(const j of talk.current.jobs)window.clearTimeout(j);/* their words stay on the picture */const x=Number((list.current?.children[(r?.seat??1)-1] as HTMLElement|undefined)?.dataset.at?.split(' ')[0]??0)/(list.current?.clientWidth||1);setReply(r&&{...r,side:x<.34?'left':x>.66?'right':'mid'})}}/>}

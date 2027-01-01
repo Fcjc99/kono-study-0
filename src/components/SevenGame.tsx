@@ -42,7 +42,7 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
  // Everyone but you moves by itself, one step at a time, slowly enough to follow.
  useEffect(()=>{
   if(ended.current)return
-  if(g.done==='game'){const t=window.setTimeout(()=>finish(true),2200);return()=>window.clearTimeout(t)}
+  if(g.done==='game'){const t=window.setTimeout(()=>finish(true),4700);return()=>window.clearTimeout(t)}
   if(how.open||g.done==='round'||(job.who===0&&job.kind!=='waves'))return
   // Once you're in, the robots play the round out faster.
   const quick=g.seats[0].state!=='in',t=window.setTimeout(()=>setG(s=>job.kind==='waves'?turnOver(s,Math.random):robotMove(s,Math.random)),(job.kind==='waves'?1300:g.last.what==='bust'?2700:quick?1000:1900)*speed.pace)

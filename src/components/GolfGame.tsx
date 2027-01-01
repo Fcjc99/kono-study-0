@@ -26,7 +26,7 @@ export default function GolfGame({ref,sound,onEnd}:{ref:Ref<GameHandle>;sound:bo
  const mine=g.turn===0&&!g.done,open=g.stack[g.stack.length-1] as GolfCard|undefined
  useEffect(()=>{
   if(ended.current)return
-  if(g.done==='game'){const t=window.setTimeout(()=>finish(true),2600);return()=>window.clearTimeout(t)}
+  if(g.done==='game'){const t=window.setTimeout(()=>finish(true),4700);return()=>window.clearTimeout(t)}
   if(g.done||g.turn===0||how.open)return
   const t=window.setTimeout(()=>setG(s=>s.turn===0||s.done?s:robotGolf(s,Math.random)),(g.held?1500:1700)*speed.pace)
   return()=>window.clearTimeout(t)

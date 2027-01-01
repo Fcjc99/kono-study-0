@@ -3,7 +3,7 @@ import {ROBOTS,type RobotMood} from '../store/cardRobots'
 import {tableSound} from '../tableSounds'
 import {RobotFace} from './CardRobots'
 
-type Face='cheer'|'laugh'|'wow'|'sad'|'luck'
+export type Face='cheer'|'laugh'|'wow'|'sad'|'luck'
 /** What a friend says back, and how they look saying it. */
 export type Reply={seat:number;text:string;mood:RobotMood;side:'left'|'mid'|'right'}
 const FACES:{k:Face;say:string;back:[string,RobotMood][];voice:'glad'|'aww'|'hello'}[]=[
@@ -15,7 +15,7 @@ const FACES:{k:Face;say:string;back:[string,RobotMood][];voice:'glad'|'aww'|'hel
 ]
 const WOOL='M32 6c5-3 8 0 8 3 5-1 8 2 7 6 5 1 7 5 5 9 4 3 4 8 1 11 2 5 0 9-4 10-1 5-5 7-9 6-2 4-6 5-8 3-3 2-7 1-8-3-5 1-8-2-8-6-5-1-6-5-5-10-3-3-3-8 1-11-2-4 0-8 5-9-1-4 2-7 7-6 0-3 3-6 8-3z'
 /** KONO, feeling it. */
-function Feeling({k}:{k:Face}){
+export function Feeling({k}:{k:Face}){
  const line={fill:'none',strokeWidth:3.2}
  return <svg viewBox="-4 -2 72 66" aria-hidden="true" stroke="#4a2f27" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
   <path d={WOOL} fill="#f6d59a"/><path d="M17 20q5-7 13-8" fill="none" stroke="#fff3d2" strokeWidth="3.4" opacity=".8"/>
