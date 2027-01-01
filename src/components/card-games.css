@@ -386,4 +386,4 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
 @keyframes throw-toss{0%{translate:0 14px;scale:.5;rotate:-40deg}55%{translate:0 -6px;scale:1.2;rotate:12deg}}
 .mah-call.is-cut b{font-size:clamp(1.900rem,8.800vw,4.600rem)}@media(max-height:480px){.mah-call.is-cut b{font-size:2.700rem}}
 /* On a phone each way to play says what it is; the line above them would push it off the screen */
-@media(max-width:600px){.game-screen[data-game=last] .game-start>.game-result-line{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.game-screen[data-game=last] .game-start>.game-start-art:not(#x){height:98px;min-height:98px;flex:none}}
+@media(max-width:600px){.game-screen[data-game=last] .game-start>.game-result-line{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.game-screen[data-game=last] .game-start>.game-start-art:not(#x){height:74px;min-height:74px;flex:none}.mode-pick>p{min-height:2.7em}}
