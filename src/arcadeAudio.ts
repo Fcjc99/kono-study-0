@@ -173,13 +173,13 @@ let track:HTMLAudioElement|null=null
  * KONO blast ("Satisfying Resolutions"), and KONO Flow's five (flow-1 … flow-5: "Floating Pads",
  * "Shimmering Motif", "Late Night Pulse", "Soaring Euphoria", "Transcendent Arpeggios"). Add a game here when its file goes in public/audio/games (and in
  * tools/public-allowlist.json). */
-const RECORDED=new Set<Theme>(['candy','gems','blast','flow','teeter','bloom'])
+const RECORDED=new Set<Theme>(['candy','gems','blast','flow','teeter','bloom','cards','tiles'])
 // Games that play the KONO playlist (Medal Cove's songs) instead of one track: each song crossfades into
 // the next, starting from a different one each time so a long game isn't the same tune over and over.
 // Full-length songs only (Medal Cove's short cues are for its events): "Both tracks · alternating", "Coin
 // Sound", the KONO main theme, "Floating Pads" and "Shimmering Motif", about 11 minutes before one repeats.
 const KONO_PLAYLIST=['/audio/medal-cove/sanctuary-mix.mp3','/audio/medal-cove/coin-sound.mp3','/audio/main-theme.mp3','/audio/games/flow-1.mp3','/audio/games/flow-2.mp3']
-const TRACK_SRC:Partial<Record<Theme,string[]>>={teeter:KONO_PLAYLIST,bloom:KONO_PLAYLIST}
+const TRACK_SRC:Partial<Record<Theme,string[]>>={teeter:KONO_PLAYLIST,bloom:KONO_PLAYLIST,/* and the card tables, and mahjong */cards:KONO_PLAYLIST,tiles:KONO_PLAYLIST}
 const missing=new Set<Theme>([...(['candy','gems','meow','flap','paper','blast','flow','cards','tiles'] as Theme[])].filter(t=>!RECORDED.has(t)))
 /** The track before this one, still finishing its fade-out while the next copy plays over it (a loop). */
 let tail:HTMLAudioElement|null=null

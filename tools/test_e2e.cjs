@@ -5919,7 +5919,9 @@ test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; ti
  const town=page.getByRole('dialog',{name:'KONO Town'})
  await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
  await town.getByRole('button',{name:/KONO Mahjong/}).last().click()
- const game=await startGame(page,'🀄 KONO Mahjong');await game.getByRole('region',{name:'Your tiles'}).waitFor();await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
+ // Each table has a cloth, tile backs and a rack of its own; the one picked is used, and kept.
+ const tables=page.getByRole('group',{name:'Table',exact:true});await tables.waitFor();assert.equal(await tables.getByRole('button').count(),5);assert.equal(await tables.getByRole('button',{name:'Jade'}).getAttribute('aria-pressed'),'true');await tables.getByRole('button',{name:'Tide'}).click();assert.equal(await tables.getByRole('button',{name:'Tide'}).getAttribute('aria-pressed'),'true')
+ const game=await startGame(page,'🀄 KONO Mahjong');await game.getByRole('region',{name:'Your tiles'}).waitFor();assert.equal(await game.locator('.card-table').getAttribute('data-look'),'tide');assert.equal(await page.evaluate(()=>localStorage.getItem('kono-mahjong-table')),'tide');await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
  assert.equal(await game.getByRole('list',{name:'Other players'}).locator('>li').count(),3)
  const readable=async()=>{await faded(page);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
  let let_=0,took=0
@@ -5929,7 +5931,8 @@ test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; ti
   const claim=game.locator('.mah-claim .is-go')
   if(await claim.count()){await claim.first().click();took++;continue}
   if(!let_){
-   await readable();await settle(page)
+   await game.getByRole('button',{name:'How to play'}).click();await game.getByText('What earns more points').click();assert.equal(await game.locator('.how-more li').count(),12);await readable();await game.getByRole('button',{name:/let’s play/}).click()
+   await readable();await settle(page);assert.match(await game.locator('.table-tip').innerText(),/to go|ready/i,'says how far off a win is')
    // Slid along the rack a tile stays where it's put (nothing is let go); Sort puts them back.
    const names=()=>game.locator('.mah-hand button').evaluateAll(l=>l.map(b=>b.dataset.card)),was=await names(),a=await game.locator('.mah-hand button').nth(1).boundingBox(),b=await game.locator('.mah-hand button').nth(5).boundingBox()
    await dragBy(page,{x:a.x+a.width/2,y:a.y+a.height/2},{x:b.x+b.width/2,y:b.y+b.height/2})
