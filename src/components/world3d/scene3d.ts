@@ -37,6 +37,8 @@ export abstract class Scene3D extends Studio{
  private held=false
  /** The most pixels to draw, however big the screen is */
  protected most=Infinity
+ /** How hard the device is finding it: 0 not at all, 1 as much as it goes */
+ protected get strain(){return this.slow/(this.steps.length-1)}
  private gaps:number[]=[]
  private last=0
  private fence:WebGLSync|null=null

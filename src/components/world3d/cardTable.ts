@@ -13,7 +13,9 @@ import {palmFigure} from './isleProps'
 import {ground} from './paint'
 import {scenery} from './scenery'
 import {Scene3D,type Pin} from './scene3d'
-import {bend,bendUniform,TOON} from './studio'
+import {bend,bendUniform,TOON,type KonoFigure} from './studio'
+import {Gait} from './gait'
+import {konoNow} from '../../store/konoNow'
 
 /** The table KONO Seven and KONO Last Card are played at: a round wooden table on a little island, four robots across
  * from you, and real cards that flip over, fly and land. The game says where every card is (`tell`); cards that weren't
@@ -328,6 +330,20 @@ export class CardTable extends Scene3D{
  }
  private ripple(at:THREE.Vector3,color:number,size:number){const r=this.rings.reduce((a,b)=>b.life>a.life?b:a);r.life=0;r.size=size;r.o.position.set(at.x,TOP+.02,at.z);(r.o.material as THREE.MeshBasicMaterial).color.set(color)}
  private act(seat:number,k:NonNullable<Bot['act']>['k'],now:number){const b=this.bots[seat-1];if(b)b.act={k,born:now}}
+ /** KONO, who drops in to celebrate when you win. */
+ private kono:{k:KonoFigure;o:THREE.Group;gait:Gait;born:number}|null=null
+ private invite(){
+  const k=this.buildKono(konoNow.look,konoNow.outfit,this.night),o=new THREE.Group(),gait=new Gait();batch(k.body,new Set([...this.blinkers.flatMap(b=>b.eyes),...k.paws,...k.feet,k.cup]),this.pool);o.add(k.group);o.visible=false;this.scene.add(o);k.at={x:0,z:0};k.yaw=0
+  const tiles=this.game==='tiles';o.position.set(0,tiles?TOP+.15:TOP,tiles?.3:1.55);o.rotation.x=tiles?-.62:-.12;gait.onLand=()=>{this.jolt=Math.max(this.jolt,.1);this.magic?.card(o.position,0xffe07a,true)};return this.kono={k,o,gait,born:0}
+ }
+ private cheer(now:number){const c=this.kono??this.invite();c.born=now;c.o.visible=true;c.gait.arrive(now)}
+ private party(now:number,dt:number){
+  const c=this.kono;if(!c?.o.visible)return
+  const s=(now-c.born)/1000;if(s>6){c.o.visible=false;return}
+  // In with a bump, a few big hops with a turn in the middle, a wave, and off
+  const hop=s>1&&s<4.4?Math.abs(Math.sin((s-1)*3.7)):0,spin=s>2.2&&s<3.05?ease((s-2.2)/.85)*Math.PI*2:0;c.k.yaw=spin+(s<4.4?Math.sin(s*2.4)*.25:0);if(s>4.5&&s-dt<=4.5)c.gait.wave(now)
+  c.gait.pose(c.k,{now,dt,still:false,ground:0,jump:hop*.62,glad:s<4.4});c.o.scale.setScalar((this.game==='tiles'?1.6:1.28)*(s>5.6?Math.max(.001,1-(s-5.6)/.4):1))
+ }
  /** Light on top of what happens at the round table: on the table for you, by a friend for them. */
  private flourish(p:Pow,at:THREE.Vector3,color:number){
   const m=this.magic;if(!m)return
@@ -336,6 +352,7 @@ export class CardTable extends Scene3D{
   else if(p.k==='wheel')m.rainbow(near,color);else if(p.k==='sleep')m.sleepy(face);else if(p.k==='snow')m.snow(face);else if(p.k==='stars'&&!p.big||p.k==='open')m.glad(near);else if(p.k==='stars')m.triumph(near)
  }
  private happen(p:Pow,now:number){
+  if(p.seat===0&&(p.k==='tsumo'||p.k==='ron'||p.k==='stars'&&p.big))this.cheer(now+(p.k==='stars'?300:900))
   const at=this.around(p.seat),color=p.color??0xffe07a;if(this.game!=='tiles')this.flourish(p,at,color)
   if(this.game==='tiles'&&p.k==='slap'){const c=this.view.cards.filter(c=>c.at==='pond'&&c.seat===p.seat).at(-1);if(c){const q=this.layTile(c).p;at.set(q.x,TOP,q.z);this.jolt=Math.max(this.jolt,.035);this.magic?.land(at,suitLight(c));return}}
   const m=this.magic;if(m){if(p.k==='chow'||p.k==='pong'||p.k==='kong'||p.k==='flower'||p.k==='ready'){m[p.k](at);return}if(p.k==='tsumo'||p.k==='ron'){const last=this.view.cards.filter(c=>c.at==='pond').at(-1);m.win(at,p.k==='ron'&&last?this.around(p.seat,1):null,!!p.big);return}}
@@ -567,9 +584,10 @@ export class CardTable extends Scene3D{
   }
   if(this.bodies.length&&this.stirred){let n=0;for(const m of this.cards.values()){if(!m.o.visible)continue;m.o.updateMatrix();for(const b of this.bodies)b.setMatrixAt(n,m.o.matrix);n++}for(const b of this.bodies){b.count=n;b.instanceMatrix.needsUpdate=true}this.stirred=false}
   if(!still)this.tickEffects(now,dt)
-  if(this.magic){if(this.frames===90){this.magic.warm();this.renderer.compile(this.scene,cam)}this.magic.tick(now,cam,this.renderer.domElement.height*(b.h/Math.max(1,this.h)));this.jolt=Math.max(this.jolt,this.magic.quake);this.magic.quake=0}
+  this.party(now,dt)
+  if(this.magic){if(this.frames===90){this.magic.warm();if(!this.kono)this.invite();this.renderer.compile(this.scene,cam)}this.magic.rich=1-.65*this.strain;this.magic.tick(now,cam,this.renderer.domElement.height*(b.h/Math.max(1,this.h)));this.jolt=Math.max(this.jolt,this.magic.quake);this.magic.quake=0}
   // Shadows follow what moves; when it's quiet they're redrawn now and then, and pictures come at a calmer pace
-  let busy=!!this.magic?.busy||this.riffle>0||this.waiting.length>0||this.bits.length>0||this.boltLife<1||this.wheel.life<1||this.pull>0||this.stamps.some(x=>x.life<1)||this.bots.some(b=>b.act);if(!busy)for(const m of this.cards.values())if(!m.done){busy=true;break}
+  let busy=!!this.magic?.busy||!!this.kono?.o.visible||this.riffle>0||this.waiting.length>0||this.bits.length>0||this.boltLife<1||this.wheel.life<1||this.pull>0||this.stamps.some(x=>x.life<1)||this.bots.some(b=>b.act);if(!busy)for(const m of this.cards.values())if(!m.done){busy=true;break}
   this.pace=busy?15:33;this.frames++;this.renderer.shadowMap.needsUpdate=this.frames<4||this.frames%(busy?2:5)===0
   // Only the top card of the pile shows its back
   if(!this.riffle){let top=-1;this.pile.forEach((c,i)=>{if(c.visible)top=i});this.pile.forEach((c,i)=>{c.children[1].visible=i===top})}else for(const c of this.pile)c.children[1].visible=true

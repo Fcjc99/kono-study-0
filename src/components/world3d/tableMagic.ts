@@ -62,6 +62,8 @@ export class TableMagic{
  private seen=0
  /** How hard the table should shake now (taken by the table) */
  quake=0
+ /** How many of the sparks to make: fewer on a device that's struggling */
+ rich=1
  private scene:THREE.Scene
  private top:number
  private ramp:THREE.Texture
@@ -99,7 +101,7 @@ export class TableMagic{
  private beam(){const o=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,28,1,true).translate(0,.5,0),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{c:{value:new THREE.Color()},k:{value:0},t:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;uniform float k,t;varying vec2 u;void main(){float s=.62+.38*sin(u.x*50.+sin(u.y*5.-t*7.)*2.),a=pow(1.-u.y,1.5)*s*k;gl_FragColor=vec4(mix(c,vec3(1.),pow(1.-u.y,5.)*.7)*a,a*.35);}'}));o.visible=false;o.renderOrder=5;o.frustumCulled=false;return o}
  private shock(){const o=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{c:{value:new THREE.Color()},k:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;uniform float k;varying vec2 u;void main(){float r=length(u),w=.05+.16*k,a=smoothstep(w,0.,abs(r-.82))*k+smoothstep(.82,.2,.82-r+.2)*step(r,.82)*.16*k;gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(w*.4,0.,abs(r-.82))*.8)*a,a*.5);}'}));o.visible=false;o.renderOrder=4;o.frustumCulled=false;return o}
  private later(ms:number,run:()=>void){this.jobs.push({at:this.clock+ms,run})}
- private spark(p:V,speed:V,color:number,{size=.12,fade=1,shape=GLOW as Shape,fall=0,drag=1.2,spin=0,sway=0}={}){const s:Spark={p:p.clone(),v:speed,life:0,fade,size,color:new THREE.Color(color),shape,fall,drag,turn:Math.random()*6.3,spin,sway};if(this.sparks.length<MOST)this.sparks.push(s);else this.sparks[Math.floor(Math.random()*MOST)]=s}
+ private spark(p:V,speed:V,color:number,{size=.12,fade=1,shape=GLOW as Shape,fall=0,drag=1.2,spin=0,sway=0}={}){if(this.rich<1&&Math.random()>this.rich)return;const s:Spark={p:p.clone(),v:speed,life:0,fade,size,color:new THREE.Color(color),shape,fall,drag,turn:Math.random()*6.3,spin,sway};if(this.sparks.length<MOST)this.sparks.push(s);else this.sparks[Math.floor(Math.random()*MOST)]=s}
  private burst(p:V,colors:number[],n:number,{out=2.4,up=2,size=.13,fade=1.2,shape=GLOW as Shape,fall=3.2,drag=1.4,flat=false}={}){for(let i=0;i<n;i++){const a=i*2.399+Math.random()*.5,k=.35+Math.random()*.65;this.spark(p,v(Math.cos(a)*out*k,flat?.2*Math.random():up*(.35+Math.random()*.65),Math.sin(a)*out*k),colors[i%colors.length],{size:size*(.6+Math.random()*.8),fade:fade*(.75+Math.random()*.5),shape,fall,drag,spin:(Math.random()-.5)*9})}}
  private ring(p:V,color:number,size:number,pace=1.5){const s=this.shocks.reduce((a,b)=>b.life>a.life?b:a);s.life=0;s.size=size;s.pace=pace;s.o.position.set(p.x,this.top+.03+this.shocks.indexOf(s)*.004,p.z);(s.o.material as THREE.ShaderMaterial).uniforms.c.value.set(color)}
  private pillar(p:V,color:number,wide=.5,long=1.1){const b=this.beams.reduce((a,c)=>c.life>a.life?c:a);b.life=0;b.long=long;b.wide=wide;b.o.position.set(p.x,this.top,p.z);(b.o.material as THREE.ShaderMaterial).uniforms.c.value.set(color)}
