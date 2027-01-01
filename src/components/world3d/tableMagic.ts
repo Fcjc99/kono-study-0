@@ -113,7 +113,7 @@ export class TableMagic{
   const m=MAGIC[this.look];if(Math.random()<.75)this.spark(p.clone().add(v((Math.random()-.5)*.4,-.1,(Math.random()-.5)*.4)),v((Math.random()-.5)*.6,-.1,(Math.random()-.5)*.6),Math.random()<.5?color:m.colors[0],{size:.1+Math.random()*.1,fade:1.9,shape:Math.random()<.35?STAR:GLOW})
  }
  /** Down it comes. */
- land(p:V,color:number){const m=MAGIC[this.look],q=p.clone().setY(this.top+.12);this.ring(q,color,1.25,2);this.burst(q,[color,0xffffff],20,{out:3,up:1.5,size:.1,fade:1.9});this.burst(q,m.colors,11,{out:1.9,up:2.2,size:.2,fade:.85,shape:m.bits,fall:2.2,drag:2})}
+ land(p:V,color:number){const m=MAGIC[this.look],q=p.clone().setY(this.top+.12);this.ring(q,color,1.25,2);this.burst(q,[color,0xffffff],20,{out:3,up:1.5,size:.1,fade:1.9});this.burst(q,m.colors,8,{out:3.1,up:2.2,size:.19,fade:1.15,shape:m.bits,fall:2.2,drag:1.5})}
  chow(p:V){
   // A whirl of whatever this table's air is full of
   const m=MAGIC[this.look];this.night(1500,.34);this.ring(p,0x7be0c0,2.2);for(let i=0;i<96;i++)this.later(i*9,()=>{const a=i*.42,r=1.9-i*.013;this.spark(v(p.x+Math.cos(a)*r,this.top+.1+i*.016,p.z+Math.sin(a)*r*.8),v(-Math.sin(a)*3.1-Math.cos(a)*.7,1.1,Math.cos(a)*3.1-Math.sin(a)*.7),m.colors[i%m.colors.length],{size:.24,fade:.95,shape:i%3?m.bits:GLOW,drag:.9,spin:6})});this.later(820,()=>{this.ring(p,0xbfffe6,1.6,2);this.burst(p.clone().setY(this.top+.4),m.colors,26,{out:2.8,up:2.5,size:.2,shape:m.bits,fade:.8})})

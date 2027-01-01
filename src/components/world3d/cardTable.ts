@@ -107,6 +107,7 @@ export class CardTable extends Scene3D{
   const s=this.scene,small=this.small,turf=[0x6f9f50,0x94c062,0xbdd97c];let v=41;const rnd=()=>{v=(v*16807)%2147483647;return v/2147483647}
   const land={c:{x:0,z:-.7},r:Array.from({length:N},(_,i)=>{const a=i/N*Math.PI*2;return 8.9+.45*Math.sin(a*3+2)+.3*Math.sin(a*5)})}
   const grass=bend(new THREE.MeshToonMaterial({map:ground(24,'summer',[],small),gradientMap:TOON})),make=scenery({kit:this.kit,scene:s,winter:false,small,rnd,turf,grass}),sand=this.soft(0xf4dcae,{paint:'plaster'}),wall=this.soft(0xd9a86c)
+  this.lawn=grass
   make.slab(shore(land,1.5),.6,-.42,sand,sand,.5,land.c,12,3);make.slab(shore(land,0),1.8,0,grass,wall,.5,land.c,10,1.7)
   this.sea([{c:land.c,r:land.r.map(r=>r+2)}])
   for(const [x,z,k,lean] of [[-5.2,-3.6,1.45,-.7],[5.4,-3.9,1.5,.7],[-3.4,-6.6,1.2,-.4],[3.6,-7,1.25,.5]] as const){const o=palmFigure(this.kit,k,lean);o.position.set(x,0,z);o.rotation.y=rnd()*6;s.add(o);this.sway.push(o)}
@@ -164,7 +165,36 @@ export class CardTable extends Scene3D{
   const halo=new THREE.Mesh(new THREE.PlaneGeometry(TW*POND*1.42,TH*POND*1.32).rotateX(-Math.PI/2),bend(new THREE.MeshBasicMaterial({color:0xffe14d})));halo.visible=false;halo.position.y=TOP+.022;s.add(halo);this.fresh=halo
   for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(TW*1.5,TH*1.38).rotateX(-Math.PI/2),bend(new THREE.MeshBasicMaterial({color:0x6fd6ff})));m.visible=false;s.add(m);this.alike.push(m)}
  }
+ private lawn:THREE.MeshToonMaterial|null=null
+ private around3=new Map<LookId,THREE.Group>()
  private koi:{o:THREE.Group;tail:THREE.Mesh;p:number}[]=[]
+ /** Each of mahjong's tables stands somewhere of its own: under cherry trees, on a beach, in a honey garden, or out at
+  * night among glowing mushrooms. Made when it's first picked. */
+ private setting(id:LookId){
+  this.lawn?.color.set(({garden:0xffffff,sakura:0xffe3ec,tide:0xfff0c8,honey:0xfff0a8,night:0x6f7fd0})[id])
+  for(const [k,g] of this.around3)g.visible=k===id
+  if(id==='garden'||this.around3.has(id))return
+  const o=new THREE.Group(),put=(g:THREE.BufferGeometry,c:number,x:number,y:number,z:number,ink=.02,sx=1,sy=sx,sz=sx,turn=0)=>{const m=this.mesh(g,c,ink?{ink}:{});m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.y=turn;o.add(m);return m},puff=new THREE.IcosahedronGeometry(.62,2),ball=new THREE.SphereGeometry(.3,16,12)
+  if(id==='sakura'){
+   for(const [x,z,k] of [[-5.7,-2.1,1.15],[5.9,-1.9,1.25],[6.1,2.1,1],[-5.9,5,1]] as const){put(new THREE.CylinderGeometry(.16,.26,1.7,10),0x8a5a44,x,.85,z,.025);for(let i=0;i<9;i++){const a=i*2.4,r=i?.45+.1*i:0;put(puff,[0xffb7d2,0xffd3e3,0xff9dc0][i%3],x+Math.cos(a)*r*k,2+(i%3)*.28,z+Math.sin(a)*r*k,.03,k*(.95-.03*i),k*.75,k*(.95-.03*i))}}
+   for(let i=0;i<46;i++){const a=i*2.399,r=4.4+((i*37)%30)/10;put(new THREE.CircleGeometry(.09,7).rotateX(-Math.PI/2),i%2?0xffb7d2:0xffe3ee,Math.cos(a)*r,.05,Math.sin(a)*r*.9,0,1,1,.6,a)}
+  }else if(id==='tide'){
+   // Sand, raked in rings
+   put(new THREE.CircleGeometry(8.7,64).rotateX(-Math.PI/2),0xf6e2b4,0,.024,-.6,0);for(let r=5.2;r<8.6;r+=.55)put(new THREE.RingGeometry(r,r+.1,64).rotateX(-Math.PI/2),0xe9cf98,0,.027,-.6,0)
+   const star=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=i%2?.17:.42;star[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}star.closePath();const fish=new THREE.ExtrudeGeometry(star,{depth:.05,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:3}).rotateX(-Math.PI/2)
+   for(const [x,z,c,k] of [[-5,-1.9,0xff8a6a,1],[5.2,1.5,0xffb35c,.8],[-4.9,4.6,0xff9dc0,.75],[5.1,-2.3,0xff8a6a,.7]] as const)put(fish,c,x,.08,z,.02,k,k,k,x)
+   for(const [x,z] of [[-5.5,-.9],[5.7,-.9],[-5.3,.9],[5.6,3],[4.9,5]] as const){put(ball,0xfff0dd,x,.1,z,.018,.9,.5,1.05,z);for(let i=-2;i<3;i++)put(new THREE.CapsuleGeometry(.035,.42,3,6).rotateX(Math.PI/2),0xf3b79a,x+i*.085,.215-Math.abs(i)*.02,z,0,1,1,1,i*.2)}
+   put(new THREE.CylinderGeometry(.05,.05,2.2,8),0xf6efe0,6.5,1.1,1,.014);for(let i=0;i<8;i++){const w=new THREE.ConeGeometry(1.75,.55,4,1,true,i/8*Math.PI*2,Math.PI/4);put(w,i%2?0xfffaf0:0xff7d78,6.5,2.2,1,0)}
+   for(const [x,z,r] of [[-5.9,-2.7,.5],[5.5,-3,.42]] as const){put(new THREE.SphereGeometry(r,20,14),0xfff6ea,x,r*.9,z,.03);for(const a of [0,2.1,4.2])put(new THREE.SphereGeometry(r*1.01,14,10,a,1,.1,2.9),[0xff7d78,0x55b4f0,0xffcb3d][Math.round(a/2.1)],x,r*.9,z,0)}
+  }else if(id==='honey'){
+   for(const [x,z] of [[-5.7,-1.9],[5.8,-2]] as const){for(let i=0;i<5;i++)put(new THREE.TorusGeometry([.55,.7,.72,.6,.36][i],.19,10,24).rotateX(Math.PI/2),i%2?0xf0ae35:0xffc95a,x,.3+i*.29,z,.022);put(new THREE.SphereGeometry(.16,10,8),0x5a3418,x,.52,z+.86,0,1,1,.4)}
+   for(let i=0;i<15;i++){const a=i*2.399,r=5+((i*29)%19)/10,x=Math.cos(a)*r,z=Math.sin(a)*r*.86;if(Math.abs(x)<4.2&&z>-5)continue;put(new THREE.CylinderGeometry(.04,.05,.7,6),0x4f9a45,x,.35,z,0);for(let k=0;k<9;k++){const b=k/9*Math.PI*2;put(ball,0xffc933,x+Math.cos(b)*.25,.74,z+Math.sin(b)*.25,0,.42,.16,.42)}put(ball,0x8a5230,x,.77,z,.012,.62,.28,.62)}
+  }else{
+   const lit=new THREE.MeshBasicMaterial({color:0xbfe9ff});for(let i=0;i<13;i++){const a=i*2.399+.5,r=4.9+((i*31)%21)/10,x=Math.cos(a)*r,z=Math.sin(a)*r*.86,k=.6+((i*17)%7)/9;if(Math.abs(x)<4.1&&z>-4.6)continue;put(new THREE.CylinderGeometry(.1,.14,.5,10),0xe9e4ff,x,.25*k,z,.014,k);put(new THREE.SphereGeometry(.36,18,10,0,Math.PI*2,0,Math.PI/2),[0x7ad7ff,0xb39dff,0xff9be0][i%3],x,.46*k,z,.024,k);for(let d=0;d<4;d++){const m=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),lit),b=d*1.7;m.position.set(x+Math.cos(b)*.2*k,(.46+.27)*k,z+Math.sin(b)*.2*k);m.scale.setScalar(k);o.add(m)}}
+   const glow=new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(.55,.8,1.,pow(max(0.,1.-length(u)),1.6)*.5);}'});for(let i=0;i<13;i++){const a=i*2.399+.5,r=4.9+((i*31)%21)/10,x=Math.cos(a)*r,z=Math.sin(a)*r*.86;if(Math.abs(x)<4.1&&z>-4.6)continue;const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6).rotateX(-Math.PI/2),glow);m.position.set(x,.07,z);o.add(m)}
+  }
+  batch(o,new Set(),this.pool);this.scene.add(o);this.around3.set(id,o)
+ }
  /** What's round mahjong's table, seen from above: a cushion for everyone, a pond with fish, lanterns, and a path. */
  private grounds(){
   const s=this.scene,put=(g:THREE.BufferGeometry,c:number,x:number,y:number,z:number,o:{ink?:number;paint?:'wood'|'plaster'}={},sx=1,sy=1,sz=1)=>{const m=this.mesh(g,c,o);m.position.set(x,y,z);m.scale.set(sx,sy,sz);s.add(m);return m}
@@ -188,7 +218,7 @@ export class CardTable extends Scene3D{
  /** Lays another cloth, and turns every tile's back to match. */
  private dress(id:LookId){
   if(id===this.look||!this.cloths.length)return
-  this.look=id;this.magic?.dress(id);const l=lookOf(id),[felt,line]=this.cloths,art=this.bodies[3],old=[felt.material,line.material,art.material] as THREE.MeshToonMaterial[]
+  this.look=id;this.magic?.dress(id);this.setting(id);const l=lookOf(id),[felt,line]=this.cloths,art=this.bodies[3],old=[felt.material,line.material,art.material] as THREE.MeshToonMaterial[]
   const sheet=(w:number,h:number,paint:(g:CanvasRenderingContext2D)=>void)=>{const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d')!);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return bend(new THREE.MeshToonMaterial({map:t,gradientMap:TOON}))}
   felt.material=sheet(1024,1305,g=>paintTable(g,id,1024,1305));line.material=this.soft(new THREE.Color(l.line).getHex());art.material=sheet(96,132,g=>paintTileBack(g,id,96,132));art.visible=id!=='garden'
   for(const m of old)if(m.map){m.map.dispose();m.dispose()}
