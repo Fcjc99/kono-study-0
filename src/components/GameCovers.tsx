@@ -1,10 +1,13 @@
 import {tileUrl} from './tileArt'
+import {faceUrl,type Art} from './cardPaint'
 
 /** The arcade's game covers (BreakGames' game list): a small moving scene for each game, drawn in CSS
  * (break-games.css › .game-cover), so the list looks like a shelf of games, not a list of emoji.
  * KONO blast's piece drops into place; Meowdoku's cats sit in their colors; the gems twinkle; a striped
  * candy wobbles; KONO Flow's shape falls through neon; KONO Beat's notes fall down four lanes; KONO flaps between pipes; KONO's tower climbs with a floor sliding in; medals pile up on a dock with the pusher sliding and a jackpot sign; garden things pile up in a jar with a bean dropping in; KONO.io's trail loops
  * home. Pictures only (the card's name and words say what each is). */
+/** Real cards from the two card games */
+const SEVEN:Art[]=[{shell:{id:0,k:'num',n:3}},{shell:{id:0,k:'waves'}},{shell:{id:0,k:'num',n:12}},{shell:{id:0,k:'double'}}],LAST:Art[]=[{card:{hue:'coral',face:5}},{card:{hue:'sun',face:'two'}},{card:{hue:null,face:'rainbow'}},{card:{hue:'wave',face:'turn'}}]
 const BLAST=['','c0','c0','','c3','','c5','c1','c1','c2','c3','c3','c5','c5','c1','c2','c2','c4','c4','c6','c6','','c2','c4','c4','','c6','']
 const MEOW=['a','a','b','b','a','c','c','b','d','c','e','e','d','d','e','e']
 export default function GameCover({game}:{game:string}){
@@ -21,8 +24,8 @@ export default function GameCover({game}:{game:string}){
   :game==='bloom'?<span className="gc-bloom">{['🍉','🥥','🍑','🍋','🍓','🍒'].map((e,i)=><i key={i} className={'is-'+i}>{e}</i>)}<b className="gc-bloom-drop">🫐</b></span>
   :game==='flap'?<span className="gc-flap"><i className="gc-pipe is-top"/><i className="gc-pipe is-bottom"/><img src="/garden/kono/happy.webp" alt="" loading="lazy"/></span>
   :game==='paper'?<span className="gc-paper"><i className="is-blue"/><i className="is-red"/><b className="gc-trail"/></span>
-  :game==='seven'?<span className="gc-cards">{['3','🐚','12','7'].map((x,i)=><i key={x} style={{'--i':i} as React.CSSProperties}>{x}</i>)}</span>
-  :game==='last'?<span className="gc-cards">{['#e8604f','#f6bd35','#5fae4c','#4a97dd'].map((c,i)=><i key={c} style={{'--i':i,'--c':c} as React.CSSProperties}>{['5','+2','8','1'][i]}</i>)}</span>
+  :game==='seven'?<span className="gc-cards">{SEVEN.map((a,i)=><i key={i} style={{'--i':i,backgroundImage:`url(${faceUrl(a)})`} as React.CSSProperties}/>)}</span>
+  :game==='last'?<span className="gc-cards">{LAST.map((a,i)=><i key={i} style={{'--i':i,backgroundImage:`url(${faceUrl(a)})`} as React.CSSProperties}/>)}</span>
   :game==='mahjong'?<span className="gc-cards is-tiles">{[31,9,4,27].map((k,i)=><i key={k} style={{'--i':i,backgroundImage:`url(${tileUrl(k)})`} as React.CSSProperties}/>)}</span>
   :null}</span>
 }
