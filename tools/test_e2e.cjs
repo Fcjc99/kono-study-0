@@ -5809,7 +5809,7 @@ test('New arcade games: KONO Stack (a floor set down as it lines up builds the t
 })
 
 test('Card games: KONO Seven and KONO Last Card, each against four easy robots who take their turns by themselves; turn, stop, play, pick up, and End gives the results',async({context,page})=>{
- const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.addInitScript(()=>localStorage.setItem('kono-card-speed','fast'));const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
@@ -5852,7 +5852,7 @@ async function playLast(page,game,turns){
  }
 }
 for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Classic','Party','Teams','Bubble Pop','Storm']],['All Rainbows, Flip Side, Card Cannon, Lantern Grab and Mini Golf',['All Rainbows','Flip Side','Card Cannon','Lantern Grab','Mini Golf']]])test('KONO Last Card, ways to play: '+half+' each open from the start card, play against the robots and can be read',async({context,page})=>{
- const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.addInitScript(()=>localStorage.setItem('kono-card-speed','fast'));const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
@@ -5878,7 +5878,7 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
 })
 
 test('Card tables you can touch: a surprise box bursts open and its power is used, a card is thrown up onto the table, the pile and the robots can be tapped, a tile slides away, and with less motion nothing moves',async({context,page})=>{
- const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.setViewportSize({width:412,height:915})
+ await page.addInitScript(()=>localStorage.setItem('kono-card-speed','fast'));const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.setViewportSize({width:412,height:915})
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
@@ -5895,6 +5895,8 @@ test('Card tables you can touch: a surprise box bursts open and its power is use
  await page.waitForTimeout(700)
  if(await ok.count()){await toss(ok.last(),30);assert.equal(await mine.count(),n,'let go too soon, it springs back');await toss(ok.last());await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was||document.querySelector('.hue-pick'),n)}
  else{await page.mouse.click(b.x+b.width*.28,b.y+b.height*.52);await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was,n)}
+ // It's easy to follow: what was played joins the strip, and whoever is up is named.
+ if(!await game.locator('.hue-pick').count()){await game.locator('.play-strip li.is-now .play-card,.play-strip li.is-now .strip-word').first().waitFor();await page.waitForFunction(()=>/’s turn/.test(document.querySelector('.robot-tag.is-up')?.textContent??'')||document.querySelector('.card-table').dataset.turn==='0',null,{timeout:15000})}
  await page.mouse.click(b.x+b.width*.64,b.y+b.height*.25)
  await game.getByRole('button',{name:'■ End'}).click();await game.getByRole('button',{name:'Done'}).click()
  // Without the boxes, and with less motion: no tray, and nothing on the table is animated.
@@ -5908,7 +5910,7 @@ test('Card tables you can touch: a surprise box bursts open and its power is use
 })
 
 test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; tiles are let go with two taps, hints point one out, and End gives the results',async({context,page})=>{
- const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.addInitScript(()=>localStorage.setItem('kono-card-speed','fast'));const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})

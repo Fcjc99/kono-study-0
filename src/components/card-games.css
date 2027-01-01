@@ -202,7 +202,9 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
 .is-deep.is-golf .table-3d:not(#x):not(#y){height:clamp(270px,44dvh,520px)}.is-deep.is-mahjong .table-3d:not(#x):not(#y){height:clamp(290px,47dvh,560px)}.is-deep.is-seven .table-3d:not(#x):not(#y){height:clamp(290px,49dvh,560px)}
 .is-deep .table-3d canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:-1;pointer-events:none}
 .game-screen:has(.is-deep)>header{background:linear-gradient(#1d1433e6,#1d1433b3);border-bottom:0}
-.card-table.is-deep{gap:8px}.game-screen-body:has(>.is-deep){align-content:end;padding-top:0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+.card-table.is-deep{gap:8px;flex:1 0 auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}.card-table.is-deep:is(.is-mahjong){grid-template-rows:minmax(0,1fr) auto auto}
+/* The table takes the room that's left between the strip and your side */
+.card-table.is-deep .table-3d:not(#x):not(#y):not(#z){height:auto;min-height:clamp(250px,36dvh,420px)}.card-table.is-deep.is-golf .table-3d:not(#x):not(#y):not(#z){min-height:clamp(230px,31dvh,400px)}.is-deep>.table-wrap{display:grid}.is-deep>.table-line{min-height:max-content!important}.game-screen-body:has(>.is-deep){display:flex;flex-direction:column;align-items:center;padding-top:0;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 .is-deep .table-line{justify-self:center;min-height:0;max-width:100%;padding:7px 16px 8px;border-radius:17px 20px 16px 21px;background:#241838eb;font-size:.95rem}
 /* KONO Last Card: your cards lie on the table itself */
 .is-deep.is-last:not(.is-golf) .my-seat:not(#x):not(#y){padding:0 2px 4px;border:0!important;background:none;box-shadow:none;color:#fff}
@@ -215,7 +217,7 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
 .is-deep .table-buttons button,.is-deep .hand-count{white-space:nowrap}
 .is-deep .power-next{flex-direction:column;gap:3px!important}.is-deep .power-next small{font-size:.74rem}
 .is-deep .power-tray:has(.power-box) .power-next small{display:none}
-.is-deep[data-turn='0'] .table-line{background:#ffcb57;color:#432010}
+.is-deep:is([data-turn='0'],[data-asked]) .table-line{background:#ffcb57;color:#432010}
 /* Cards that don't fit sit back; the ones that do stand up in a glow */
 .card-table .my-hand button.is-no:not(#x):not(#y) .play-card{filter:brightness(.8) saturate(.85);opacity:1}
 .card-table .my-hand button.is-ok:not(#x):not(#y) .play-card{box-shadow:0 0 0 3px #ffe98a,0 0 16px 5px #ffd34dcc,0 7px 9px -3px #0006}
@@ -232,7 +234,38 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
 .table-word.is-flying>i{width:min(86vw,360px);aspect-ratio:1.45;background:radial-gradient(#fff6b8 18%,#ffd23d 42%,#ff8a2b 72%);clip-path:polygon(50% 0,57% 22%,72% 6%,71% 27%,93% 17%,82% 37%,100% 46%,83% 56%,95% 78%,73% 70%,70% 95%,57% 76%,47% 100%,41% 76%,24% 92%,27% 70%,4% 79%,17% 57%,0 47%,18% 38%,7% 17%,29% 27%,30% 6%,43% 22%)}
 /* The end of a round: a ribbon across the whole table */
 .table-word.is-banner{left:-20vw;right:-20vw;top:42%;max-width:none;translate:0 -50%;padding:15px 0 19px;border-block:5px solid #fff3d2;background:linear-gradient(90deg,#2a8fd0,#54c0ee 50%,#2a8fd0);color:#fff;font-size:clamp(1.700rem,7.500vw,3rem);box-shadow:0 7px 0 #0003;filter:none}
+/* What's just been played, along the top: a face and its card, the newest first and biggest */
+.play-strip{display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;min-height:66px;padding:5px 6px 6px;border-radius:0 0 20px 22px;background:#241838e6;color:#fff3d2}
+.play-strip ol{flex:1;display:flex;align-items:center;gap:9px;min-width:0;margin:0;padding:0;list-style:none;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 82%,#0000);mask:linear-gradient(90deg,#000 82%,#0000)}
+.play-strip li{flex:none;display:flex;align-items:center;gap:2px;opacity:.86}.play-strip li.is-empty{padding-left:9px;font-size:.9rem;font-weight:750;opacity:1}
+.strip-face{display:block;width:27px}.strip-face svg{display:block;width:100%;height:auto;overflow:visible}
+.play-strip .play-card{flex:none;zoom:.4}.play-strip .shell-card{flex:none}.play-strip .shell-card .card-art{width:19px;height:19px}.play-strip .shell-card i{display:block}.strip-word{padding:3px 9px 4px;border-radius:10px;background:#fff3d2;color:#432010;font-size:.9rem;font-weight:900;white-space:nowrap}
+.play-strip li.is-now{gap:5px;padding:2px 9px 3px 5px;border-radius:15px;background:#ffcb57;color:#432010;opacity:1}.is-now .strip-face{width:42px}.play-strip .is-now .play-card{zoom:.56}
+.card-table .strip-speed:not(#x):not(#y){flex:none;display:grid;justify-items:center;min-width:62px;min-height:46px;margin:0;padding:3px 7px 5px;border:2px solid #4a2f27!important;border-radius:14px 16px 13px 17px!important;background:#fffaf0!important;color:#432010!important;box-shadow:none!important;font-size:.74rem;font-weight:850;line-height:1.15;cursor:pointer}.card-table .strip-speed[aria-pressed=true]:not(#x):not(#y){background:#ffdc8c!important}
+/* Whose turn it is */
+.table-labels>li:has(.is-up){z-index:4}
+.card-table .robot-tag.is-up:not(#x):not(#y){z-index:3}.robot-tag.is-up .tag-name{padding:6px 14px 8px;border-width:3px;background:#ffcb57;font-size:1.02rem;box-shadow:0 0 0 4px #fff6c9cc,0 5px 0 4px #0003}
+.robot-tag.is-up::after{content:'';width:0;height:0;margin-top:3px;border:11px solid #0000;border-top:14px solid #ffcb57;border-bottom:0;filter:drop-shadow(0 2px 0 #4a2f27)}
+.your-turn{position:absolute;left:50%;top:57%;z-index:12;translate:-50% -50%;pointer-events:none;opacity:0;color:#ffe07a;font-size:clamp(2.700rem,13vw,4.400rem);font-weight:950;line-height:1;white-space:nowrap;-webkit-text-stroke:11px #3a1f2e;paint-order:stroke fill;filter:drop-shadow(0 6px 0 #3a1f2e)}
+.table-line b{display:block;font-size:1.12em;font-weight:900}.table-line span{font-weight:700}.table-line:has(b) span{font-size:.9em}
+/* Mahjong, as at a real table: your tiles in one row along the bottom, everyone's faces beside the table */
+.is-deep.is-mahjong .table-3d:not(#x):not(#y){height:min(104vw,57dvh);min-height:300px}
+.is-deep.is-mahjong .my-seat:not(#x):not(#y){gap:8px;max-width:760px;padding:9px 6px 10px;border:0!important;border-radius:22px 24px 21px 25px;background:#fff6e4f2}
+.is-deep.is-mahjong .my-seat>:is(header,.mah-claim,.table-tip,.table-buttons){margin-inline:5px}
+.is-mahjong .mah-hand{display:flex;flex-wrap:nowrap;justify-content:center;gap:2px;max-width:none;margin:12px 0 0}
+.card-table .mah-hand button:not(#x):not(#y){flex:0 1 48px;min-width:0;padding-bottom:9px}.card-table .mah-hand button.is-new:not(#x):not(#y){margin-left:7px}
+.card-table .mah-hand .mah-tile:not(#x){width:100%}.mah-hand .mah-tile{aspect-ratio:3/4.3;border-width:1.5px!important;background-size:100% auto;background-color:#fffaf0}
+.card-table .mah-hand button.is-picked:not(#x):not(#y){z-index:5;translate:0 -16px;scale:1.28}
+.mah-hand button::before{content:'';position:absolute;left:1px;right:1px;bottom:-1px;height:5px;border-radius:3px}.mah-hand .is-set::before{background:#3f9a3a}.mah-hand .is-two::before{background:#2f8fd0}
+.mah-hand .is-hint::after{right:50%;top:-15px;translate:50%}
+.table-tip b.is-set{color:#276b22}.table-tip b.is-two{color:#175f92}
+.mah-made{display:flex;align-items:center;gap:3px;margin-right:auto}.mah-made i{display:grid;place-items:center;box-sizing:border-box;width:21px;height:25px;border:2px solid #4a2f27!important;border-radius:6px;background:#fffaf0;color:#fff;font-size:.9rem;font-style:normal;font-weight:900}.mah-made i.is-on{background:#2f7d2b}.mah-made i.is-pair.is-on{background:#1f78b4}.mah-made i.is-pair{margin-left:6px}.mah-made small{font-size:.82rem;font-weight:800}
+.is-mahjong .my-seat header{gap:5px}.mah-made small{margin-right:1px}.card-table.is-mahjong .mah-help:not(#x):not(#y){margin-left:0;min-height:36px;padding:2px 8px;font-size:.8rem}
+.mah-left{display:inline-grid;justify-items:center;gap:2px}.mah-left small{font-size:.76rem;font-weight:800}
+.tag-name.has-face{padding:3px 11px 4px 4px;border-radius:22px;font-size:.92rem}.tag-name.has-face .card-robot{width:34px;height:32px}.robot-tag.is-up .tag-name.has-face .card-robot{width:42px;height:40px}.is-hidden-look{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* What moves */
+@keyframes cg-yours{0%{transform:scale(.3);opacity:0}16%{transform:scale(1.14);opacity:1}26%,72%{transform:none;opacity:1}100%{transform:translateY(90px) scale(.6);opacity:0}}
+@keyframes cg-point{50%{transform:translateY(6px)}}
 @keyframes in-them{0%{transform:translateY(-102%)}16%,100%{transform:none}}@keyframes in-you{0%{transform:translateY(102%)}16%,100%{transform:none}}
 @keyframes in-face{0%{transform:translateY(-70px) scale(.5);opacity:0}70%{transform:translateY(7px) scale(1.06)}100%{transform:none;opacity:1}}
 @keyframes in-vs{0%{transform:scale(4) rotate(-20deg);opacity:0}60%{transform:scale(.84) rotate(3deg);opacity:1}100%{transform:rotate(-5deg)}}
@@ -272,6 +305,7 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
  & .box-body{animation:bx-body 2.3s both}& .box-opening .gift-lid{animation:bx-lid 2.3s both}& .box-prize{animation:bx-prize 2.3s both}& .box-rays{animation:bx-rays 2.3s linear both}& .box-opening>i{animation:bx-bit 2.3s both}
  & .power-box .gift-art{animation:bx-closed 3.4s infinite}& .power-box{animation:cg-pop .4s cubic-bezier(.3,1.4,.5,1)}& .power-next i.is-on{animation:cg-pop .35s}
  & .table-word{animation:cg-word 1.25s cubic-bezier(.3,.9,.5,1) both}& .table-word.is-bad{animation-name:cg-word-bad}
+ & .your-turn{animation:cg-yours 1.5s cubic-bezier(.3,1.2,.5,1) both}& .play-strip li.is-now{animation:cg-pop .4s cubic-bezier(.3,1.4,.5,1)}& .robot-tag.is-up::after{animation:cg-point .7s ease-in-out infinite}
  & .table-word.is-flying{animation-name:cg-fly}& .table-word.is-flying>i{animation:cg-star 1.25s both}& .table-word.is-banner{animation:cg-ribbon 1.9s cubic-bezier(.3,.9,.4,1) both}
  & .intro-them{animation:in-them .9s cubic-bezier(.2,.9,.3,1) both}& .intro-you{animation:in-you .9s cubic-bezier(.2,.9,.3,1) both}& .table-intro span{animation:in-face .5s calc(.16s + var(--i)*.07s) cubic-bezier(.3,1.4,.5,1) both}& .intro-vs{animation:in-vs .45s .34s cubic-bezier(.3,1.3,.5,1) both}
  & .is-leaving .intro-them{animation:out-them .45s cubic-bezier(.6,0,.9,.4) both}& .is-leaving .intro-you{animation:out-you .45s cubic-bezier(.6,0,.9,.4) both}& .is-leaving .intro-vs{animation:out-vs .35s ease-in both}
@@ -284,7 +318,7 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
 [data-from='0']{--fy:190px}[data-from='1']{--fx:-170px}[data-from='2']{--fx:-60px}[data-from='3']{--fx:50px}[data-from='4']{--fx:150px}
 /* A phone on its side, and small phones */
 @media(max-height:480px) and (min-width:640px){.game-screen:is([data-game=seven],[data-game=last],[data-game=mahjong]).is-play .game-screen-body>.card-table{max-width:none;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}.table-3d{height:calc(100dvh - 94px)}.card-table>:is(.table-wrap,.table-3d){grid-row:1/span 2}.card-table .my-seat{position:relative;gap:6px;padding:9px 11px}.my-extras{position:absolute;right:112px;top:7px;gap:3px;flex-wrap:nowrap}.my-extras .shell-card{width:30px;height:38px}.my-extras .shell-card b{font-size:.85rem}.my-extras .shell-card small{display:none}.robot-shells{min-height:28px}.card-table.is-golf .table-3d{height:calc(100dvh - 94px)}.is-golf .golf-grid button:not(#x):not(#y),.is-golf .golf-held{width:46px!important;height:66px!important}.golf-grid{grid-template-columns:repeat(3,46px);gap:5px}.is-golf .play-card{width:46px;height:66px}.is-golf .play-card>b{width:34px;height:42px;font-size:1.35rem}.is-golf .play-card.is-special>b{height:32px;margin-bottom:12px}.my-hand{--cw:58px;--room:calc(50vw - 56px);padding-top:12px}.card-table .my-hand button:not(#x):not(#y){width:54px;height:78px}.my-hand .play-card{width:54px;height:78px}.is-golf .table-tip{display:none}.is-mahjong .mah-hand{max-width:320px;gap:5px;margin:2px auto 0}.is-mahjong .mah-claim{padding:4px 8px}.is-mahjong .mah-claim .mah-tile:not(.is-small){width:36px}.is-mahjong .mah-row .is-small{width:23px}.is-mahjong .table-tip{min-height:0}.is-mahjong .mah-hand .mah-tile{width:36px}.card-table.is-mahjong .table-3d{height:calc(100dvh - 94px)}.mode-pick>div{grid-template-columns:repeat(5,minmax(0,1fr))}.game-screen .mode-pick button:not(#x):not(#y){min-height:50px}.mode-pick>p{min-height:0}}
-@media(max-height:480px) and (min-width:640px){.power-tray{min-height:0;gap:6px;align-items:center}.card-table .power-tray .power-box:not(#x):not(#y){flex:0 1 118px;grid-auto-flow:column;gap:5px;min-height:44px}.power-box :is(.power-art,.gift-art){width:25px;height:25px}.power-next small{display:none}.card-table .my-hand:not(#x){padding-top:9px}}
+@media(max-height:480px) and (min-width:640px){.is-deep .my-hand .play-card,.card-table.is-deep .my-hand button:not(#x):not(#y){width:54px;height:78px}.is-deep .my-hand{--cw:56px}.is-deep .play-strip .play-card{zoom:.5}.card-table.is-deep .strip-speed:not(#x):not(#y){grid-auto-flow:column;gap:5px;align-items:center}.is-deep .my-seat>.power-tray{min-height:0}.card-table.is-deep:not(#x){grid-template-rows:auto auto 1fr!important;min-height:0}.card-table.is-deep .table-3d:not(#x):not(#y):not(#z):not(#w){height:calc(100dvh - 74px);min-height:0}.is-deep .table-line{padding:4px 12px 5px;font-size:.86rem}.robot-tag.is-up .tag-name{padding:3px 9px 4px;font-size:.86rem}.your-turn{top:45%;left:27%;font-size:2.600rem}.card-table .strip-speed:not(#x):not(#y){min-height:40px}.is-deep.is-mahjong .table-tip{display:none}.is-mahjong .mah-hand{margin-top:5px}.card-table .mah-hand button:not(#x):not(#y){flex-basis:38px}.card-table>.play-strip{grid-column:2;grid-row:1;min-height:50px;padding:3px 6px}.card-table.is-deep>:is(.table-wrap,.table-3d){grid-row:1/span 3}.power-tray{min-height:0;gap:6px;align-items:center}.card-table .power-tray .power-box:not(#x):not(#y){flex:0 1 118px;grid-auto-flow:column;gap:5px;min-height:44px}.power-box :is(.power-art,.gift-art){width:25px;height:25px}.power-next small{display:none}.card-table .my-hand:not(#x){padding-top:9px}}
 @media(max-width:370px){.play-card,.card-table .my-hand button:not(#x):not(#y){width:54px;height:80px}.robot-head{width:48px;height:45px}}
 /* The covers */
 .gc-cards{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#2a93a0,#0f5f78)}.game-cover.is-last .gc-cards{background:linear-gradient(#a14672,#5a3a8c)}

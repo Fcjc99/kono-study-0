@@ -27,6 +27,9 @@ export function RobotFace({i,mood}:{i:number;mood:RobotMood}){
  </svg>
 }
 
+/** KONO's face, which stands for you. */
+export const KonoFace=()=><svg aria-hidden="true" viewBox="0 0 64 60" stroke="#4a2f27" strokeWidth="2.6" strokeLinecap="round"><path d="M32 6c5-3 8 0 8 3 5-1 8 2 7 6 5 1 7 5 5 9 4 3 4 8 1 11 2 5 0 9-4 10-1 5-5 7-9 6-2 4-6 5-8 3-3 2-7 1-8-3-5 1-8-2-8-6-5-1-6-5-5-10-3-3-3-8 1-11-2-4 0-8 5-9-1-4 2-7 7-6 0-3 3-6 8-3z" fill="#f6d59a"/><path d="M25 27v4M39 27v4M28 37q4 4 8 0" fill="none" strokeWidth="3.4"/><path d="M19 36h.1M45 36h.1" stroke="#ff9fb4" strokeWidth="6"/></svg>
+
 /** A robot at the table: its face, name and what it has. */
 export function RobotSeat({i,mood,active,note,children,onPick,pickLabel}:{i:number;mood:RobotMood;active:boolean;note?:string|null;children?:ReactNode;onPick?:()=>void;pickLabel?:string}){
  const inside=<><span className="robot-head"><RobotFace i={i} mood={mood}/>{note&&<em key={note}>{note}</em>}</span><b className="robot-name">{ROBOTS[i-1].name}</b></>
@@ -36,7 +39,7 @@ export function RobotSeat({i,mood,active,note,children,onPick,pickLabel}:{i:numb
  </li>
 }
 /** A robot's label over its head on the 3D table: its name and what it has, or a button when it can be chosen. */
-export function RobotTag({bot,i=bot!,badge,active,note,children,onPick,pickLabel}:{/** The robot, when it isn't the one of that seat */bot?:number;i?:number;badge?:string;active:boolean;note?:string|null;children?:ReactNode;onPick?:()=>void;pickLabel?:string}){
- const inside=<>{note&&<em key={note}>{note}</em>}<span className="tag-name">{badge&&<i aria-hidden="true">{badge}</i>}{ROBOTS[i-1].name}{children}</span></>
+export function RobotTag({bot,i=bot!,face,badge,active,note,children,onPick,pickLabel}:{/** The robot, when it isn't the one of that seat */bot?:number;/** With their face beside the name, where the table doesn't show them */face?:RobotMood;i?:number;badge?:string;active:boolean;note?:string|null;children?:ReactNode;onPick?:()=>void;pickLabel?:string}){
+ const inside=<>{note&&<em key={note}>{note}</em>}<span className={'tag-name'+(face?' has-face':'')}>{face&&<RobotFace i={i} mood={face}/>}{badge&&<i aria-hidden="true">{badge}</i>}{ROBOTS[i-1].name}{active&&'’s turn'}{children}</span></>
  return onPick?<button type="button" className="robot-tag is-choice" aria-label={pickLabel} onClick={onPick}>{inside}</button>:<div className={'robot-tag'+(active?' is-up':'')}>{inside}</div>
 }
