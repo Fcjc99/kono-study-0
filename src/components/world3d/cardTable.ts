@@ -365,15 +365,19 @@ export class CardTable extends Scene3D{
  }
  /** Slammed down: everything on the table jumps, the nearest first and highest. */
  private slam(from:{o:THREE.Object3D;p1:THREE.Vector3},now:number){
-  this.magic?.slam(from.p1);for(const m of this.cards.values()){if(!m.done||m.leaving||!m.o.visible||m.o===from.o)continue;const d=Math.hypot(m.p1.x-from.p1.x,m.p1.z-from.p1.z);m.hop={at:now+d*55,up:.34/(1+d*.55)}}
+  this.magic?.slam(from.p1);this.jump(from.p1,.34,now,from.o)
   this.bots.forEach((_,i)=>this.act(i+1,'shock',now+120+i*60));this.jolt=Math.max(this.jolt,.2)
+ }
+ /** What lies on the table jumps, in a wave from there. */
+ private jump(from:{x:number;z:number},up:number,now:number,not?:THREE.Object3D){
+  if(!this.still)for(const m of this.cards.values()){if(!m.done||m.leaving||!m.o.visible||m.o===not||m.at==='hand'||m.at==='mine'||m.at==='stack')continue;const d=Math.hypot(m.p1.x-from.x,m.p1.z-from.z);m.hop={at:now+d*55,up:up/(1+d*.55)}}
  }
  private happen(p:Pow,now:number){
   if(p.k==='throw')this.thrower=p.seat
   if(p.seat===0&&(p.k==='tsumo'||p.k==='ron'||p.k==='stars'&&p.big))this.cheer(now+(p.k==='stars'?300:900))
   const at=this.around(p.seat),color=p.color??0xffe07a;if(this.game!=='tiles')this.flourish(p,at,color)
   if(this.game==='tiles'&&p.k==='slap'){const c=this.view.cards.filter(c=>c.at==='pond'&&c.seat===p.seat).at(-1);if(c){const q=this.layTile(c).p;at.set(q.x,TOP,q.z);this.jolt=Math.max(this.jolt,.035);this.magic?.land(at,suitLight(c));return}}
-  const m=this.magic;if(m){if(p.k==='chow'||p.k==='pong'||p.k==='kong'||p.k==='flower'||p.k==='ready'){m[p.k](at);if(p.k!=='ready')this.act(p.seat,'twirl',now);return}if(p.k==='tsumo'||p.k==='ron'){this.dipAt=now+500;this.bots.forEach((_,i)=>this.act(i+1,i+1===p.seat?'twirl':p.seat?'shock':'giggle',now+900+i*120));const last=this.view.cards.filter(c=>c.at==='pond').at(-1);m.win(at,p.k==='ron'&&last?this.around(p.seat,1):null,!!p.big);return}}
+  const m=this.magic;if(m){if(p.k==='chow'||p.k==='pong'||p.k==='kong'||p.k==='flower'||p.k==='ready'){m[p.k](at);if(p.k==='pong')this.jump(at,.16,now+430);if(p.k==='kong')this.jump(at,.4,now+640);if(p.k!=='ready')this.act(p.seat,'twirl',now);return}if(p.k==='tsumo'||p.k==='ron'){this.dipAt=now+500;this.bots.forEach((_,i)=>this.act(i+1,i+1===p.seat?'twirl':p.seat?'shock':'giggle',now+900+i*120));const last=this.view.cards.filter(c=>c.at==='pond').at(-1);m.win(at,p.k==='ron'&&last?this.around(p.seat,1):null,!!p.big);return}}
   if(p.k==='throw')this.act(p.seat,'throw',now)
   else if(p.k==='slap'){for(let i=0;i<7;i++){const a=i/7*Math.PI*2;this.puff(new THREE.Vector3(at.x+Math.cos(a)*.42,TOP+.1,at.z+Math.sin(a)*.5),0xfff3dc,Math.cos(a)*1.9,Math.sin(a)*1.9)}this.ripple(at,color,1.15+(p.big??0)*.5);this.jolt=Math.max(this.jolt,.018+(p.big??0)*.05)}
   else if(p.k==='bolt'){this.boltLife=0;this.bolt.position.set(at.x*(p.seat>0?1.45:1),p.seat>0?3.1:2.2,at.z*(p.seat>0?1.45:1)+(p.seat>0?.5:0));this.flash=1;this.jolt=Math.max(this.jolt,.16);this.burst(new THREE.Vector3(at.x,TOP+.3,at.z),[0xffe14d,0xfff6c9,0xff9f43],20);this.act(p.seat,'shock',now)}

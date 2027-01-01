@@ -27,7 +27,7 @@ export function useTableCues<G>(g:G,make:(old:G,g:G)=>Cue,sound:boolean,table:Re
 }
 
 /** A flick this fast slams it (pixels a ms) */
-const HARD=1.5
+const HARD=1.3
 /** Throw a card: press one, slide it up (or onto `target`), and let go. A plain tap still works as before, and so do
  * the keyboard and screen readers: this only adds to the button underneath. Cards are found by `data-throw`. */
 export function useThrow({can,drop,sound,target,above,ready,slide,settle}:{/** Counts as soon as it's over the top of this, instead of a good way up */above?:RefObject<HTMLElement|null>;/** Whether one can go now; if not, it can still be moved about */ready?:()=>boolean;/** It's over its own hand, here (null: above it) */slide?:(el:HTMLElement,id:number,at:{x:number;y:number}|null)=>void;/** Let go over its own hand */settle?:(el:HTMLElement,id:number)=>void;can:(id:number)=>boolean;/** Let go above: true if it went */drop:(id:number,over:Element|null)=>boolean;sound:boolean;/** Only counts over one of these */target?:string}){
