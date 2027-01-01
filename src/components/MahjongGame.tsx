@@ -8,7 +8,8 @@ import {tileUrl} from './tileArt'
 import Table3D,{type TableHandle,type Tap} from './Table3D'
 import {mahjongCue} from '../store/tableCues'
 import {tableSound} from '../tableSounds'
-import {useFollow,useMakeRoom,useSpeed,useTableCues,useThrow} from './tableFeel'
+import {useFollow,useHowTo,useMakeRoom,useSpeed,useTableCues,useThrow} from './tableFeel'
+import HowTo,{HowButton} from './HowTo'
 import {YourTurn} from './PlayStrip'
 import type {Placed} from './world3d/cardTable'
 
@@ -21,17 +22,17 @@ export default function MahjongGame({ref,hands,sound,onEnd}:{ref:Ref<GameHandle>
  // The hint: which tile you can best spare (kept on this device; on to begin with).
  const [help,setHelp]=useState(()=>{try{return localStorage.getItem(HELP)!=='0'}catch{return true}})
  const table=useRef<TableHandle>(null);useTableCues(g,mahjongCue,sound,table,'tiles',0)
- const speed=useSpeed()
+ const speed=useSpeed(),how=useHowTo('mahjong')
  const now=useRef(g),ended=useRef(false),end=useRef(onEnd)
  useEffect(()=>{now.current=g;end.current=onEnd},[g,onEnd])
  const finish=(finished:boolean)=>{if(ended.current)return;ended.current=true;const s=now.current,order=mahjongPlaces(s);end.current({score:s.totals[0],place:order.indexOf(0)+1,finished,table:order.map(i=>({name:who(i),total:s.totals[i]}))})}
  useImperativeHandle(ref,()=>({end:()=>finish(now.current.over)}),[])
  const asked=g.phase==='claim'&&canClaim(g,0),mine=g.phase==='let'&&g.turn===0,can=claims(g,0),self=own(g,0)
  useEffect(()=>{
-  if(ended.current||g.phase==='done'||asked||mine)return
+  if(ended.current||g.phase==='done'||asked||mine||how.open)return
   const t=window.setTimeout(()=>{setPicked(null);setG(s=>s.phase==='claim'?settle(s,{kind:'pass'},Math.random):s.turn===0?drawTile(s):robotTurn(s,Math.random))},(g.phase==='claim'?1500:g.phase==='draw'?420:g.melds.flat().length&&/^(Pong|Chow|Kong)/.test(g.told)?2000:1100)*speed.pace)
   return()=>window.clearTimeout(t)
- },[g,asked,mine,speed.pace])
+ },[g,asked,mine,speed.pace,how.open])
  const answer=(c:Claim)=>{setPicked(null);setG(settle(g,c,Math.random))}
  const hint=useMemo(()=>help&&mine?bestLets(g.hands[0],g.melds[0].length,shown(g))[0]:undefined,[g,help,mine])
  const ready=useMemo(()=>g.phase==='done'?[]:mine?(picked!==null?waits(g.hands[0].filter(t=>t!==picked),g.melds[0].length):[]):waits(g.hands[0],g.melds[0].length),[g,mine,picked])
@@ -61,13 +62,14 @@ export default function MahjongGame({ref,hands,sound,onEnd}:{ref:Ref<GameHandle>
   {!flat?<div className="table-wrap"><Table3D ref={table} onTap={tapped} game="tiles" bots={SEATED} view={view} onFail={()=>setFlat(true)} label={i=><RobotTag bot={BOTS[i]} face={mood(i)} active={light===i} note={note(i)}><b className="is-hidden-look" aria-label={g.totals[i]+' points'}>{g.totals[i]}</b></RobotTag>}/></div>
   :<><ul className="robot-row" aria-label="Other players">{[1,2,3].map(i=><RobotSeat key={i} i={BOTS[i]} mood={mood(i)} active={g.turn===i&&g.phase!=='done'} note={note(i)}><span className="robot-score">{g.totals[i]}</span><span className="mah-row">{g.melds[i].flatMap(m=>m.tiles).map(t=><Tile key={t} t={t} small/>)}</span></RobotSeat>)}</ul>
    <div className="mah-ponds" role="group" aria-label="Tiles let go">{g.ponds.flat().map(t=><Tile key={t} t={t} small/>)}</div></>}
-  <YourTurn on={light===0&&mine&&!self.win}/>
+  {how.open&&<HowTo game="mahjong" title="How to play KONO Mahjong" onClose={how.close}/>}
+  <YourTurn on={!how.open&&light===0&&mine&&!self.win}/>
   <p className="table-line" role="status"><span>{g.told}</span> {prompt&&<b>{prompt}</b>}</p>
   <section className={'my-seat'+(asked||mine?' is-up':'')} aria-label="Your tiles">
    {g.phase==='done'?<div className="mah-end">
      {g.win?<><b>{g.win.who===0?'Your winning hand':who(g.win.who)+'’s winning hand'}</b><div className="mah-row">{g.melds[g.win.who].map((m,i)=><span key={i} className="mah-set">{m.tiles.map(t=><Tile key={t} t={t} small/>)}</span>)}{g.hands[g.win.who].map(t=><Tile key={t} t={t} small/>)}</div><ul className="mah-points">{g.win.bonuses.map(b=><li key={b.name}><span>{b.name}</span><b>+{b.points}</b></li>)}</ul></>:<b>Nobody wins this hand</b>}
      <div className="table-buttons">{g.over?<button type="button" className="is-go" onClick={()=>finish(true)}>See the results</button>:<button type="button" className="is-go" onClick={()=>{setPicked(null);setG(nextHand(g,Math.random))}}>Next hand</button>}</div></div>
-   :<>{!asked&&<header>{hands>1&&<b>Hand {g.hand} of {hands}</b>}<span className="mah-made" role="img" aria-label={sets+' of 4 sets'+(made.pair.length?' and a pair':', no pair yet')}>{[0,1,2,3].map(i=><i key={i} className={i<sets?'is-on':undefined}>{i<sets?'✓':''}</i>)}<small>sets</small><i className={'is-pair'+(made.pair.length?' is-on':'')}>{made.pair.length?'✓':''}</i><small>pair</small></span><button type="button" className="mah-help" aria-pressed={speed.fast} aria-label="Faster" onClick={speed.flip}>{speed.fast?'⏩':'▶️'}</button><button type="button" className="mah-help" aria-pressed={help} onClick={()=>{setHelp(!help);try{localStorage.setItem(HELP,help?'0':'1')}catch{/* not kept */}}}>💡 Hints</button></header>}
+   :<>{!asked&&<header>{hands>1&&<b>Hand {g.hand} of {hands}</b>}<span className="mah-made" role="img" aria-label={sets+' of 4 sets'+(made.pair.length?' and a pair':', no pair yet')}>{[0,1,2,3].map(i=><i key={i} className={i<sets?'is-on':undefined}>{i<sets?'✓':''}</i>)}<small>sets</small><i className={'is-pair'+(made.pair.length?' is-on':'')}>{made.pair.length?'✓':''}</i><small>pair</small></span><HowButton onClick={how.show}/><button type="button" className="mah-help" aria-pressed={speed.fast} aria-label="Faster" onClick={speed.flip}>{speed.fast?'⏩':'▶️'}</button><button type="button" className="mah-help" aria-pressed={help} onClick={()=>{setHelp(!help);try{localStorage.setItem(HELP,help?'0':'1')}catch{/* not kept */}}}>💡 Hints</button></header>}
     {asked?<div className="mah-claim" role="group" aria-label={'Take '+tileName(g.last!.tile)}><Tile t={g.last!.tile}/><div className="table-buttons">{can.win&&<button type="button" className="is-go is-shout" onClick={()=>answer({kind:'win'})}>Win!</button>}{can.pong&&<button type="button" className="is-go is-chow" aria-label="Pong: three the same" onClick={()=>answer({kind:'pong'})}>Pong<span aria-hidden="true">{[0,1,2].map(i=><Tile key={i} t={g.last!.tile} small named={false}/>)}</span></button>}{can.kong&&<button type="button" className="is-go is-chow" aria-label="Kong: all four" onClick={()=>answer({kind:'kong'})}>Kong<span aria-hidden="true">{[0,1,2,3].map(i=><Tile key={i} t={g.last!.tile} small named={false}/>)}</span></button>}{can.chows.map(c=><button type="button" key={c.join()} className="is-go is-chow" aria-label={'Chow with '+tileName(c[0])+' and '+tileName(c[1])} onClick={()=>answer({kind:'chow',with:c})}>Chow<span aria-hidden="true">{[...c,g.last!.tile].sort((a,b)=>a-b).map(t=><Tile key={t} t={t} small named={false}/>)}</span></button>)}<button type="button" className="is-calm" onClick={()=>answer({kind:'pass'})}>No thanks</button></div></div>
     :mine&&(self.win||self.kongs.length>0)&&<div className="table-buttons">{self.win&&<button type="button" className="is-go is-shout" onClick={()=>setG(winOwn(g))}>Win!</button>}{self.kongs.map(k=><button type="button" key={k} className="is-calm" onClick={()=>{setPicked(null);setG(kongOwn(g,k))}}>Kong: {kindName(k)}</button>)}</div>}
     {g.melds[0].length>0&&<div className="mah-row" role="group" aria-label="Your sets on the table">{g.melds[0].map((m,i)=><span key={i} className="mah-set">{m.tiles.map(t=><Tile key={t} t={t} small/>)}</span>)}</div>}

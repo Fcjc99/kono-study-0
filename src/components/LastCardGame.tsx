@@ -1,6 +1,6 @@
 import {useEffect,useImperativeHandle,useMemo,useRef,useState,type CSSProperties,type Ref} from 'react'
 import './card-games.css'
-import {answer,call,canCall,canUse,cardName,cardPoints,faceName,draw,hueName,HUES,jumpers,keep,LAMPS,name,needs,newLast,nextUp,openBox,POWERS,others,partner,play,playable,points,robotPlay,top,spendPower,type Card,type Choice,type Last,type Mode,type PowerKind} from '../store/lastCard'
+import {answer,call,canCall,canUse,cardName,cardPoints,faceName,draw,hueName,HUES,jumpers,keep,LAMPS,MODES,name,needs,newLast,nextUp,openBox,POWERS,others,partner,play,playable,points,robotPlay,top,spendPower,type Card,type Choice,type Last,type Mode,type PowerKind} from '../store/lastCard'
 import type {GameHandle} from './GameScreen'
 import type {RobotMood} from '../store/cardRobots'
 import {RobotSeat,RobotTag} from './CardRobots'
@@ -10,7 +10,8 @@ import Table3D,{type TableHandle,type Tap} from './Table3D'
 import {lastCue,leaps,tintOf} from '../store/tableCues'
 import {playBeats,tableSound} from '../tableSounds'
 import {haptic} from '../game/haptics'
-import {useFollow,useMakeRoom,useSpeed,useTableCues,useThrow} from './tableFeel'
+import {useFollow,useHowTo,useMakeRoom,useSpeed,useTableCues,useThrow} from './tableFeel'
+import HowTo from './HowTo'
 import PlayStrip,{YourTurn} from './PlayStrip'
 import type {Art} from './world3d/cardFaces'
 import type {Placed} from './world3d/cardTable'
@@ -26,7 +27,7 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  // The card about to go down, and what's been chosen for it so far.
  const [held,setHeld]=useState<{card:Card;pick:Choice}|null>(null)
  const table=useRef<TableHandle>(null);useTableCues(g,lastCue,sound,table,'cards',7)
- const speed=useSpeed()
+ const speed=useSpeed(),how=useHowTo('last')
  const now=useRef(g),ended=useRef(false),end=useRef(onEnd)
  useEffect(()=>{now.current=g;end.current=onEnd},[g,onEnd])
  const finish=()=>{
@@ -40,11 +41,11 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  useEffect(()=>{
   if(ended.current)return
   if(g.winner!==null){const t=window.setTimeout(finish,4900);return()=>window.clearTimeout(t)}
-  if(g.turn===0||g.ask)return
+  if(g.turn===0||g.ask||how.open)return
   // Long enough to read what just happened.
   const t=window.setTimeout(()=>{setHeld(null);setG(s=>s.turn===0||s.winner!==null||s.ask?s:robotPlay(s,Math.random))},(g.drawn?1000:leaps(g)===1?3500:leaps(g)===3?2300:1800)*speed.pace)
   return()=>window.clearTimeout(t)
- },[g,speed.pace])
+ },[g,speed.pace,how.open])
  // A surprise box opening over the table.
  const [opening,setOpening]=useState<{id:number;kind:PowerKind}|null>(null)
  useEffect(()=>{if(!opening)return;const t=window.setTimeout(()=>setOpening(null),2300);return()=>window.clearTimeout(t)},[opening])
@@ -116,8 +117,9 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  const fitsNow='Your turn! Tap '+(g.mode==='wild'?'any card.':can.length===1?'the glowing card.':'a glowing card: '+(g.heap||g.owed?'one that can go on top.':hueName(hue,g.dark)+(typeof on.face==='number'?' or '+on.face:on.hue?' or another '+faceName(on.face):'')+'.'))
  const prompt=choosing?(want!.pair?held!.pick.to===undefined?'Who do you tie together? Pick the first.':'And the second?':'Who? Tap someone.'):lighting?(want!.lamps>1?held!.pick.lamps?.length?'And which other lantern?':'Which two lanterns? Pick the first.':'Which lantern do you want?'):naming?'Pick a color.':pointing||g.ask?'':mine?(g.drawn?'It fits! '+(g.mode==='storm'?'Play it.':'Play it or keep it?'):can.length?fitsNow:g.owed?'You can’t add to it.':g.heap?'Nothing matches the heap.':'Nothing fits. Tap “'+pickWord+'”.'):twins.length?'You have the twin. Jump in!':g.winner===null&&nextUp(g)===0?'You’re next.':''
  return <div className={'break-game card-table is-last'+(flat?'':' is-deep')+(g.dark?' is-dark-side':'')} data-turn={g.ask?0:g.turn} data-hue={hue} data-mode={mode} data-ask={g.ask?.kind}>
-  <PlayStrip plays={plays} bot={i=>g.bots[i]} show={x=>typeof x==='string'?<b className="strip-word">{x}</b>:<PlayCard c={x}/>} fast={speed.fast} onSpeed={speed.flip}/>
-  <YourTurn on={light===0&&mine&&!g.drawn}/>
+  <PlayStrip plays={plays} bot={i=>g.bots[i]} show={x=>typeof x==='string'?<b className="strip-word">{x}</b>:<PlayCard c={x}/>} fast={speed.fast} onSpeed={speed.flip} onHelp={how.show}/>
+  {how.open&&<HowTo game="last" title={'How to play '+MODES.find(m=>m.id===mode)!.name} extra={mode==='classic'?undefined:MODES.find(m=>m.id===mode)!.how} onClose={how.close}/>}
+  <YourTurn on={!how.open&&light===0&&mine&&!g.drawn}/>
   {!flat?<div className="table-wrap"><Table3D ref={table} onTap={tapped} prop={mode==='cannon'?'cannon':mode==='pop'?'bubbles':mode==='grab'?'lanterns':null} game="last" bots={bots} view={view} onFail={()=>setFlat(true)} label={i=>{const n=g.hands[i].length;return <RobotTag bot={g.bots[i]} badge={badge(i)} active={light===i} note={note(i)} onPick={pickable.includes(i)?()=>choose(i):undefined} pickLabel={'Choose '+name(g,i)}><b aria-label={n+(n===1?' card':' cards')}>{n}</b></RobotTag>}}/>{state}{color}</div>
   :<><ul className="robot-row" aria-label="Other players">{seats.map(i=>{const n=g.hands[i].length;return <RobotSeat key={i} i={g.bots[i]} mood={mood(i)} active={light===i} note={note(i)} onPick={pickable.includes(i)?()=>choose(i):undefined} pickLabel={'Choose '+name(g,i)}>
    <span className="robot-hand" role="img" aria-label={n+(n===1?' card':' cards')}>{Array.from({length:Math.min(n,7)},(_,k)=><i key={k} style={{'--k':k-(Math.min(n,7)-1)/2} as CSSProperties}/>)}<b>{n}</b></span>

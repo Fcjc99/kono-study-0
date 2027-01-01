@@ -107,9 +107,9 @@
 .goal-pick{display:flex;gap:8px;justify-content:center}
 .game-screen .goal-pick button:not(#x):not(#y){flex:1;min-height:44px;margin:0;border:2.5px solid #4a2f27!important;border-radius:15px 17px 14px 18px!important;background:#fffaf0!important;color:#432010!important;font-weight:800;box-shadow:none!important}.game-screen .goal-pick button[aria-pressed=true]:not(#x):not(#y){background:#ffcb57!important}
 /* The app's cards repaint the edges of whatever is inside them (refresh.css); these keep their ink. */
-.card-table :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.mah-tile,.card-back,.golf-gone,.robot-grid i,.passing,.table-3d,.tag-name,.robot-tag em,.box-prize){--edge:var(--ink)}
+.card-table :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.mah-tile,.card-back,.golf-gone,.robot-grid i,.passing,.table-3d,.tag-name,.robot-tag em,.box-prize,.how-to>div,.how-card>i,.how-zero,.how-button,.how-shell){--edge:var(--ink)}
 .card-table .robot-seat{--edge:#0000}.card-table .robot-seat.is-up{--edge:#ffe08a}.card-table .shell-card.is-twin{--edge:#a32a1c}.card-table .my-seat.is-up{--edge:#ffcb57}.card-table .shell-slot{--edge:#c9a883}.card-table :is(.table-middle,.table-3d){--edge:#6b3f22}
-.card-table:not(#x):not(#y) :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.table-3d,.tag-name,.robot-tag em,.box-prize,.card-back,.power-next i){border-color:var(--edge)!important}
+.card-table:not(#x):not(#y) :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.table-3d,.tag-name,.robot-tag em,.box-prize,.card-back,.power-next i,.how-to>div,.how-card>i,.how-zero,.how-button,.how-shell){border-color:var(--edge)!important}
 .power-next i{--edge:currentColor}
 .tag-name i{font-style:normal;font-size:.8rem}
 .table-status{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-wrap:wrap;gap:5px;max-width:62%;margin:0;padding:0;list-style:none}.table-status:empty{display:none}
@@ -263,6 +263,22 @@ html[data-motion=reduced] :is(.box-body,.box-rays){display:none}@media(prefers-r
 .is-mahjong .my-seat header{gap:5px}.mah-made small{margin-right:1px}.card-table.is-mahjong .mah-help:not(#x):not(#y){margin-left:0;min-height:36px;padding:2px 8px;font-size:.8rem}
 .mah-left{display:inline-grid;justify-items:center;gap:2px}.mah-left small{font-size:.76rem;font-weight:800}
 .tag-name.has-face{padding:3px 11px 4px 4px;border-radius:22px;font-size:.92rem}.tag-name.has-face .card-robot{width:34px;height:32px}.robot-tag.is-up .tag-name.has-face .card-robot{width:42px;height:40px}.is-hidden-look{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* How to play, in pictures */
+.how-to{position:fixed;inset:0;z-index:30;display:grid;place-items:center;overflow:auto;box-sizing:border-box;padding:64px 12px 14px;background:#1d1433b8}
+.how-to>div{display:grid;gap:10px;box-sizing:border-box;width:min(100%,440px);padding:15px 14px 16px;border:3px solid #4a2f27!important;border-radius:26px 30px 25px 31px;background:#fff6e4;color:#4a2f27;box-shadow:0 7px 0 #0005}
+.card-table .how-to h3{margin:0;color:#4a2f27;font-size:1.3rem;font-weight:900;line-height:1.15;text-align:center}.how-to p{margin:0;color:#4a2f27;font-size:.97rem;font-weight:650;line-height:1.32;text-align:center;text-wrap:balance}.how-to p b{font-weight:900}
+.how-to .how-extra{padding:7px 11px 8px;border-radius:14px;background:#ffdc8c}
+.how-to ol{display:grid;gap:9px;margin:0;padding:0;list-style:none}.how-to li{display:grid;gap:6px;padding:9px 9px 10px;border-radius:18px 20px 17px 21px;background:#f1e2c4}
+.how-pic{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;min-height:64px;font-size:1.05rem}.how-pic>b{font-weight:900}
+.how-card{position:relative;display:block}.how-card .play-card{zoom:.68}.how-card>i{position:absolute;right:-7px;bottom:-6px;display:grid;place-items:center;width:22px;height:22px;border:2px solid #4a2f27!important;border-radius:50%;background:#2f7d2b;color:#fff;font-size:.86rem;font-style:normal;font-weight:900}.how-card.is-no>i{background:#b3372a}.how-card.is-no .play-card{filter:brightness(.82)}
+.how-stack{display:grid}.how-stack .how-card+.how-card{margin-top:-30px}.how-zero{padding:4px 15px 6px;border:2.5px solid #4a2f27!important;border-radius:16px;background:#ffcb57;font-size:1.5rem;font-weight:900}
+.how-button{padding:9px 14px 12px;border:2.5px solid #4a2f27!important;border-radius:15px 17px 14px 18px;background:#d5effb;box-shadow:inset 0 -4px 0 #0001;font-weight:850}.how-button.is-go{background:#ffcb57}
+.how-shell{display:grid;place-items:center;width:42px;height:54px;border:2.5px solid #4a2f27!important;border-radius:12px;background:#bfe9ee;font-size:1.4rem;font-weight:900}.how-shell.is-bad{background:#ffc3b8;rotate:9deg}
+.how-pic .mah-tile{width:32px}.how-set{display:inline-flex;gap:2px;padding:0 4px 8px;border-bottom:5px solid #3f9a3a!important;border-radius:3px}.how-set.is-two{border-color:#2f8fd0!important}
+.card-table .how-done:not(#x):not(#y){min-height:52px;margin:0;border:2.5px solid #4a2f27!important;border-radius:17px 20px 16px 21px!important;background:#ffcb57!important;color:#432010!important;box-shadow:inset 0 -5px 0 #d6892280,0 3px 0 #0003!important;font-size:1.08rem;font-weight:900;cursor:pointer}
+.card-table .strip-help:not(#x):not(#y){flex:none;width:40px;min-height:40px;margin:0;padding:0;border:2px solid #4a2f27!important;border-radius:50%!important;background:#fffaf0!important;color:#432010!important;box-shadow:none!important;font-size:1.15rem;font-weight:900;cursor:pointer}.is-mahjong .strip-help:not(#x):not(#y){width:36px;min-height:36px}
+.card-table :is(.how-done,.strip-help,.strip-speed):not(#x):not(#y):focus-visible{outline:4px solid #2f8fd0;outline-offset:2px}
+@media(max-height:480px) and (min-width:640px){.how-to>div{width:min(100%,800px)}.how-to{place-items:start center}.card-table .how-done:not(#x):not(#y){position:sticky;bottom:0;min-height:44px}.how-pic{min-height:54px;gap:5px}.how-to p{font-size:.88rem}.how-to ol{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 /* What moves */
 @keyframes cg-yours{0%{transform:scale(.3);opacity:0}16%{transform:scale(1.14);opacity:1}26%,72%{transform:none;opacity:1}100%{transform:translateY(90px) scale(.6);opacity:0}}
 @keyframes cg-point{50%{transform:translateY(6px)}}

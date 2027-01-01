@@ -98,3 +98,12 @@ export function useSpeed(){
  const [fast,setFast]=useState(()=>{try{return localStorage.getItem(SPEED)==='fast'}catch{return false}})
  return {fast,pace:fast?.5:1,flip:()=>{setFast(!fast);try{localStorage.setItem(SPEED,fast?'easy':'fast')}catch{/* not kept */}}}
 }
+
+/** How a card game goes, in a few pictures: shown the first time it's played on this device, and again from "?". The
+ * others wait while it's open. */
+export type Guide='last'|'golf'|'seven'|'mahjong'
+const SEEN='kono-howto-'
+export function useHowTo(game:Guide){
+ const [open,setOpen]=useState(()=>{try{return localStorage.getItem(SEEN+game)!=='1'}catch{return false}})
+ return {open,show:()=>setOpen(true),close:()=>{setOpen(false);try{localStorage.setItem(SEEN+game,'1')}catch{/* shown again next time */}}}
+}

@@ -5809,7 +5809,7 @@ test('New arcade games: KONO Stack (a floor set down as it lines up builds the t
 })
 
 test('Card games: KONO Seven and KONO Last Card, each against four easy robots who take their turns by themselves; turn, stop, play, pick up, and End gives the results',async({context,page})=>{
- await page.addInitScript(()=>localStorage.setItem('kono-card-speed','fast'));const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.addInitScript(()=>{localStorage.setItem('kono-card-speed','fast');for(const g of ['last','golf','seven','mahjong'])localStorage.setItem('kono-howto-'+g,'1')});const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
@@ -5852,7 +5852,7 @@ async function playLast(page,game,turns){
  }
 }
 for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Classic','Party','Teams','Bubble Pop','Storm']],['All Rainbows, Flip Side, Card Cannon, Lantern Grab and Mini Golf',['All Rainbows','Flip Side','Card Cannon','Lantern Grab','Mini Golf']]])test('KONO Last Card, ways to play: '+half+' each open from the start card, play against the robots and can be read',async({context,page})=>{
- await page.addInitScript(()=>localStorage.setItem('kono-card-speed','fast'));const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.addInitScript(()=>{localStorage.setItem('kono-card-speed','fast');for(const g of ['last','golf','seven','mahjong'])localStorage.setItem('kono-howto-'+g,'1')});const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
@@ -5878,7 +5878,7 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
 })
 
 test('Card tables you can touch: a surprise box bursts open and its power is used, a card is thrown up onto the table, the pile and the robots can be tapped, a tile slides away, and with less motion nothing moves',async({context,page})=>{
- await page.addInitScript(()=>localStorage.setItem('kono-card-speed','fast'));const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.setViewportSize({width:412,height:915})
+ await page.addInitScript(()=>{localStorage.setItem('kono-card-speed','fast');for(const g of ['last','golf','seven','mahjong'])localStorage.setItem('kono-howto-'+g,'1')});const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.setViewportSize({width:412,height:915})
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
@@ -5887,6 +5887,9 @@ test('Card tables you can touch: a surprise box bursts open and its power is use
  /** Presses, slides up and lets go. */
  const toss=async(el,up=170)=>{const b=await el.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();for(let i=1;i<=6;i++)await page.mouse.move(x+i,y-up*i/6);await page.mouse.up()}
  let game=await open();await game.getByRole('button',{name:'Play Classic',exact:true}).click();await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
+ // The picture guide comes up by "?" (and by itself the first time), is readable, and closes.
+ await game.getByRole('button',{name:'How to play'}).click();const guide=game.getByRole('region',{name:'How to play'});assert.equal(await guide.getByRole('listitem').count(),3);await faded(page);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run('.how-to',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.map(n=>n.target).join(' '))),[])
+ await guide.getByRole('button',{name:/let’s play/}).click();await guide.waitFor({state:'detached'})
  const mine=game.locator('.my-hand button'),line=game.locator('.table-line'),tray=game.getByRole('group',{name:'Surprise boxes'})
  await tray.getByRole('button',{name:'Open a surprise box'}).click();await line.getByText(/^Inside: /).waitFor();await page.locator('.box-prize').waitFor();assert.equal(await tray.getByRole('button',{name:'Open a surprise box'}).count(),0)
  const power=tray.getByRole('button',{name:/^Use /});assert.ok(await power.isEnabled());await power.click();await line.getByText(/^You use /).waitFor();assert.equal(await power.count(),0);assert.equal(await page.locator('.card-table').getAttribute('data-turn'),'0','it’s still your turn')
@@ -5910,7 +5913,7 @@ test('Card tables you can touch: a surprise box bursts open and its power is use
 })
 
 test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; tiles are let go with two taps, hints point one out, and End gives the results',async({context,page})=>{
- await page.addInitScript(()=>localStorage.setItem('kono-card-speed','fast'));const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.addInitScript(()=>{localStorage.setItem('kono-card-speed','fast');for(const g of ['last','golf','seven','mahjong'])localStorage.setItem('kono-howto-'+g,'1')});const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
