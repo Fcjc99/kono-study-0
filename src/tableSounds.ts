@@ -1,12 +1,13 @@
 import {bench} from './arcadeAudio'
+import {loadSamples,playSample,say,type Call} from './tableSamples'
 
 /** What you hear at KONO's tables (KONO Seven, KONO Last Card, Mini Golf and KONO Mahjong): paper, wood and ivory, the
  * weather of Storm, bubbles, a toy cannon, and every robot in a voice of its own. Written here, like the arcade's other
  * effects, and placed left or right by who it comes from. */
-export const TABLE_SOUNDS=['slide','flip','slap','shuffle','deal','clack','pick','shell','bust','saved','safe','seven','gather','zap','bubble','burst','click','boom','whoosh','swap','nap','back','rainbow','yours','alert','call','kong','win','grab','nope','tide','wave','ding','hello','glad','aww','rattle','unwrap','snow'] as const
+export const TABLE_SOUNDS=['call-out','wash','slide','flip','slap','shuffle','deal','clack','pick','shell','bust','saved','safe','seven','gather','zap','bubble','burst','click','boom','whoosh','swap','nap','back','rainbow','yours','alert','call','kong','win','grab','nope','tide','wave','ding','hello','glad','aww','rattle','unwrap','snow'] as const
 export type TableSound=typeof TABLE_SOUNDS[number]
 /** A sound in a moment: what, when (ms from now), whose seat (0 is you; -1 the middle), and how big. */
-export type Beat={s:TableSound;at?:number;seat?:number;level?:number;/** Which robot is speaking */bot?:number}
+export type Beat={s:TableSound;at?:number;seat?:number;level?:number;/** Which robot is speaking */bot?:number;/** What's called out */call?:Call}
 /** Left to right, by seat, at a table of five. */
 const PAN=[0,-.6,-.25,.25,.6]
 /** Bea is bright, Rusty scratchy and mid, Dot high and quick, Moss low and slow. They babble, as people in small towns do. */
@@ -16,7 +17,7 @@ const VOWELS=[[800,1250],[480,1900],[320,2300],[470,880],[350,760]] as const
 /** Short, dry sounds need more than ringing ones to be heard as loud. */
 const LOUD:Partial<Record<TableSound,number>>={slide:4.5,pick:4.5,grab:3.6,slap:3,deal:2.6,flip:2.3,clack:3,boom:2.3,burst:2.6,wave:2.3,gather:1.7,seven:1,win:1,kong:1,call:1.1,hello:2.4,glad:2.4,aww:2.4,bust:1.9}
 const last:Record<string,number>={}
-export function tableSound(kind:TableSound,enabled:boolean,{seat=-1,level=0,bot=seat}:{seat?:number;level?:number;bot?:number}={}){
+export function tableSound(kind:TableSound,enabled:boolean,{seat=-1,level=0,bot=seat,call='pong'}:{seat?:number;level?:number;bot?:number;call?:Call}={}){
  if(!enabled)return
  const b=bench();if(!b)return
  const {c,tone,hiss,hz}=b,t=c.currentTime+.005,key=kind+seat
@@ -28,11 +29,15 @@ export function tableSound(kind:TableSound,enabled:boolean,{seat=-1,level=0,bot=
  const n=Math.max(0,Math.min(12,level)),paper=(at:number,vol=.22,f=2600)=>{hiss(c,o,{at,dur:.07,vol,type:'bandpass',freq:f,to:f*.55,q:.9});tone(c,o,{type:'triangle',freq:170,to:90,at:at+.035,dur:.05,vol:vol*.5})}
  const bell=(m:number,at:number,vol=.13,dur=.5)=>{tone(c,o,{freq:hz(m),at,dur,vol,wet:true});tone(c,o,{freq:hz(m+12),at,dur:dur*.5,vol:vol*.35})}
  const wood=(f:number,at:number,vol=.3)=>{tone(c,o,{freq:f,to:f*.8,at,dur:.07,vol,attack:.001});tone(c,o,{type:'triangle',freq:f*2.7,at,dur:.03,vol:vol*.35,attack:.001});hiss(c,o,{at,dur:.018,vol:vol*.5,freq:3000})}
+ // A recorded one where there is one; what's below is for the rest, and until they've come
+ if(kind==='call-out'?say(c,o,bot,call,t):playSample(c,o,kind,t,level)){o.gain.value=1;return}
  switch(kind){
   case 'slide':hiss(c,o,{at:t,dur:.16,vol:.2,type:'bandpass',freq:1500,to:4200,q:.8});break
   case 'flip':hiss(c,o,{at:t,dur:.05,vol:.2,type:'bandpass',freq:3600,q:1.2});paper(t+.09,.2,2200);break
   // A card thrown down: a crack of paper on wood
   case 'slap':hiss(c,o,{at:t,dur:.05,vol:.42,type:'bandpass',freq:2300,q:.6});tone(c,o,{freq:190+n*12,to:70,at:t,dur:.13,vol:.5,attack:.001});break
+  // Tiles washed: pushed round and round before they're dealt
+  case 'wash':for(let i=0;i<14;i++)wood(1100+((i*5)%7)*130,t+i*.06+(i%3)*.012,.1+.1*Math.sin(i/13*Math.PI));break
   case 'shuffle':for(let i=0;i<22;i++)hiss(c,o,{at:t+i*.021+(i%3)*.004,dur:.03,vol:.07+.09*Math.sin(i/21*Math.PI),type:'bandpass',freq:2000+i*110,q:1.4});paper(t+.52,.26,1800);break
   case 'deal':for(let i=0;i<Math.max(4,n);i++)paper(t+i*.085,.14,2100+(i%4)*260);break
   // Ivory on wood, and ivory on ivory
@@ -71,9 +76,9 @@ export function tableSound(kind:TableSound,enabled:boolean,{seat=-1,level=0,bot=
   case 'rattle':for(let i=0;i<7;i++)wood(560+((i*3)%5)*90,t+i*.07,.1+i*.02);tone(c,o,{freq:260,to:620,at:t,dur:.52,vol:.09});break
   case 'unwrap':hiss(c,o,{at:t,dur:.05,vol:.4,type:'bandpass',freq:1700,q:.6});tone(c,o,{freq:240,to:960,at:t,dur:.12,vol:.3});for(let i=0;i<8;i++)bell(72+[0,4,7,12,16,19,24,28][i],t+.05+i*.045,.1,.7);break
   case 'snow':hiss(c,o,{at:t,dur:.2,vol:.2,type:'bandpass',freq:900,to:2600,q:.8});hiss(c,o,{at:t+.24,dur:.12,vol:.4,type:'lowpass',freq:1500,to:300});for(let i=0;i<4;i++)bell(91-i*3,t+.3+i*.07,.06,.6);break
-  case 'hello':case 'glad':case 'aww':{
+  case 'hello':case 'glad':case 'aww':case 'call-out':{
    // Two to four syllables, up when they're pleased and down when they aren't
-   const v=VOICE[bot]??VOICE[1],tune=kind==='hello'?[0,5,2]:kind==='glad'?[0,4,7,9]:[4,1,-4]
+   const v=VOICE[kind==='call-out'?bot||1:bot]??VOICE[1],tune=kind==='hello'?[0,5,2]:kind==='call-out'?[0,7]:kind==='glad'?[0,4,7,9]:[4,1,-4]
    tune.forEach((k,i)=>{
     const at=t+i*v.pace*1.55,f=v.f*2**(k/12),src=c.createOscillator(),env=c.createGain(),len=v.pace*1.35
     src.type='sawtooth';src.frequency.setValueAtTime(f*.96,at);src.frequency.linearRampToValueAtTime(f*(kind==='aww'?.86:1.06),at+len)
@@ -84,6 +89,8 @@ export function tableSound(kind:TableSound,enabled:boolean,{seat=-1,level=0,bot=
   }
  }
 }
+/** Fetches the recorded sounds, when a table opens. `calls`: and what's called out at the mahjong table. */
+export function readyTable(enabled:boolean,calls:boolean){const b=enabled?bench():null;if(b)loadSamples(b.c,calls)}
 /** Plays beats in time. Gives back how to stop the ones still to come. */
 export function playBeats(beats:Beat[],enabled:boolean){
  if(!enabled)return ()=>undefined

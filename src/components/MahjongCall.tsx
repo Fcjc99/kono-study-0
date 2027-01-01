@@ -3,18 +3,18 @@ import {BOTS,kindOf,sortOut,who,type Mahjong} from '../store/mahjong'
 import {KonoFace,RobotFace} from './CardRobots'
 import {Tile} from './MahjongHand'
 
-type Call={key:number;who:number;word:string;tiles:number[];taken?:number}
+type Call={key:number;who:number;word:string;/** How a hand was won */how?:string;tiles:number[];taken?:number}
 const TONE=['#ffcb57','#ff9f8a','#ff9ccc','#9fdc7a']
 const count=(g:Mahjong,i:number)=>g.melds[i].reduce((n,m)=>n+m.tiles.length,0)
 
-/** Pong, Chow, Kong and Mahjong go across the table, big: who called it, and the tiles coming together. The message line
+/** Pong, Chow, Kong, Tsumo (won with your own tile) and Ron (with someone else's) go across the table, big: who called it, and the tiles coming together. The message line
  * says the same in words. */
 export default function MahjongCall({g}:{g:Mahjong}){
  const was=useRef(g),n=useRef(0),[call,setCall]=useState<Call|null>(null)
  useEffect(()=>{
   const old=was.current;was.current=g;if(old===g||g.hand!==old.hand)return
   let c:Omit<Call,'key'>|null=null;const i=[0,1,2,3].find(p=>count(g,p)>count(old,p))
-  if(g.win&&!old.win)c={who:g.win.who,word:'Mahjong!',tiles:[]}
+  if(g.win&&!old.win)c={who:g.win.who,word:g.win.from===null?'Tsumo!':'Ron!',how:g.win.from===null?'Won with '+(g.win.who?'their':'your')+' own tile':'Won with '+(g.win.from?who(g.win.from)+'’s':'your')+' tile',tiles:[]}
   else if(i!==undefined){const before=old.melds[i].flatMap(m=>m.tiles),m=g.melds[i].find(m=>m.tiles.some(t=>!before.includes(t)))!;c={who:i,word:(m.kind==='chow'?'Chow':m.kind==='kong'?'Kong':'Pong')+'!',tiles:m.tiles,taken:old.last&&m.tiles.includes(old.last.tile)?old.last.tile:undefined}}
   if(!c)return
   const next={...c,key:++n.current};const jobs=[window.setTimeout(()=>setCall(next),0),window.setTimeout(()=>setCall(x=>x===next?null:x),c.tiles.length?1600:2300)]
@@ -22,7 +22,7 @@ export default function MahjongCall({g}:{g:Mahjong}){
  },[g])
  if(!call)return null
  return <div key={call.key} className={'mah-call'+(call.tiles.length?'':' is-win')} style={{'--tone':TONE[call.who]} as CSSProperties} aria-hidden="true">
-  <div><span className="call-face">{call.who?<RobotFace i={BOTS[call.who]} mood="happy"/>:<KonoFace/>}<small>{who(call.who)}</small></span><b>{call.word}</b>
+  <div><span className="call-face">{call.who?<RobotFace i={BOTS[call.who]} mood="happy"/>:<KonoFace/>}<small>{who(call.who)}</small></span><b>{call.word}{call.how&&<small>{call.how}</small>}</b>
    {call.tiles.length>0&&<span className="call-tiles">{call.tiles.map((t,i)=><i key={t} className={t===call.taken?'is-taken':undefined} style={{'--i':i} as CSSProperties}><Tile t={t} named={false}/></i>)}</span>}</div>
  </div>
 }

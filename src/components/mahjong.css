@@ -37,7 +37,7 @@
 .mah-call>div{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,30px);margin:0 -24px;padding:12px 30px 16px;border-block:5px solid #3a1f2e;background:linear-gradient(#fff5,#fff0 45%),var(--tone);box-shadow:0 9px 0 #0004}
 .mah-call .call-face{display:grid;justify-items:center;color:#3a1f2e}.mah-call .call-face svg{width:clamp(62px,15vw,104px);height:auto}.mah-call small{padding:0 9px 1px;border-radius:9px;background:#3a1f2e;color:#fff3d2;font-size:.92rem;font-weight:900}
 .mah-call b{color:#fffaf0;font-size:clamp(2.300rem,10.500vw,5rem);font-weight:950;line-height:1;-webkit-text-stroke:10px #3a1f2e;paint-order:stroke fill}
-.mah-call .call-tiles{display:flex;gap:3px;padding-bottom:9px}.mah-call .call-tiles .mah-tile{width:clamp(36px,9.500vw,66px)}.call-tiles i{display:block}.call-tiles .is-taken .mah-tile{outline:4px solid #fff;outline-offset:1px}
+.mah-call b small{display:block;width:max-content;margin:9px auto 0;padding:3px 13px 4px;-webkit-text-stroke:0;font-size:clamp(.95rem,3.400vw,1.35rem);line-height:1.2}.mah-call .call-tiles{display:flex;gap:3px;padding-bottom:9px}.mah-call .call-tiles .mah-tile{width:clamp(36px,9.500vw,66px)}.call-tiles i{display:block}.call-tiles .is-taken .mah-tile{outline:4px solid #fff;outline-offset:1px}
 .mah-call.is-win b{font-size:clamp(3rem,14vw,7rem);color:#ffe07a}
 /* The hand that won */
 .is-deep.is-mahjong .mah-end{padding:13px 10px 15px;border-radius:24px 27px 23px 28px;background:#fff6e4;color:#4a2f27;box-shadow:0 5px 0 #0004}

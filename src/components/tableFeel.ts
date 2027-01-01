@@ -2,7 +2,7 @@ import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent,type MouseEv
 import {startMusic,stopMusic} from '../arcadeAudio'
 import {haptic} from '../game/haptics'
 import {openCue,type Cue} from '../store/tableCues'
-import {playBeats,tableSound} from '../tableSounds'
+import {playBeats,readyTable,tableSound} from '../tableSounds'
 import type {TableHandle} from './Table3D'
 
 /** How KONO's tables feel, shared by KONO Seven, KONO Last Card, Mini Golf and KONO Mahjong: what each thing that
@@ -12,6 +12,7 @@ const still=()=>document.documentElement.dataset.motion==='reduced'||matchMedia(
 /** Plays what happened each time the game changes (`make`, store/tableCues), and the table's music. */
 export function useTableCues<G>(g:G,make:(old:G,g:G)=>Cue,sound:boolean,table:RefObject<TableHandle|null>,music:'cards'|'tiles',cards:number){
  const was=useRef(g),stops=useRef<(()=>void)[]>([])
+ useEffect(()=>readyTable(sound,music==='tiles'),[music,sound])
  useEffect(()=>{startMusic(music,sound);return()=>stopMusic()},[music,sound])
  useEffect(()=>{const open=playBeats(openCue(cards).beats,sound),list=stops.current;return()=>{open();for(const s of list.splice(0))s()}},[]) // eslint-disable-line react-hooks/exhaustive-deps -- the deal, once
  useEffect(()=>{

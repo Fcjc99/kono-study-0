@@ -26,7 +26,7 @@ const TINT:Record<Hue,number>={coral:0xff7d78,sun:0xffcb3d,leaf:0x7ccf5a,wave:0x
 const none=():Cue=>({beats:[],pows:[]})
 
 /** The deal a game opens with. */
-export const openCue=(cards:number):Cue=>({beats:cards?[{s:'shuffle',at:80},{s:'deal',at:1180,level:Math.min(12,cards)}]:[{s:'shuffle',at:80}],pows:[]})
+export const openCue=(cards:number):Cue=>({beats:cards?[{s:'shuffle',at:80},{s:'deal',at:1180,level:Math.min(12,cards)}]:[{s:'wash',at:80}],pows:[]})
 
 export function lastCue(old:Last,g:Last):Cue{
  const q=none(),h=g.last,bot=(i:number)=>g.bots[i],say=(s:'hello'|'glad'|'aww',i:number,at:number)=>{if(i>0)q.beats.push({s,seat:i,bot:bot(i),at})}
@@ -135,18 +135,18 @@ export function golfCue(old:Golf,g:Golf):Cue{
 export function mahjongCue(old:Mahjong,g:Mahjong):Cue{
  const q=none(),say=(s:'glad'|'aww',i:number,at:number)=>{if(i>0)q.beats.push({s,seat:SIDE[i],bot:BOTS[i],at})}
  if(g===old||g.n===old.n&&g.phase===old.phase&&g.told===old.told)return q
- if(g.hand!==old.hand){for(let i=0;i<12;i++)q.beats.push({s:i%2?'pick':'clack',at:i*70,seat:i%4,level:i});return q}
- if(g.win&&!old.win){const w=g.win.who;q.beats.push({s:'kong',seat:SIDE[w]},{s:w===0?'win':'safe',at:420});q.pows.push({k:'smoke',seat:-1,at:200},{k:'stars',seat:w,at:220,big:1},{k:'stars',seat:-1,at:900,big:1},{k:'stars',seat:w,at:1600,big:1});q.word={text:'Mahjong!',tone:w===0?'good':'cool'};say('glad',w,700);if(w===0)q.buzz='success';else if(g.win.from!==null)say('aww',g.win.from,900);return q}
+ if(g.hand!==old.hand){q.beats.push({s:'wash'});for(let i=0;i<12;i++)q.beats.push({s:i%2?'pick':'clack',at:900+i*58,seat:i%4,level:i});return q}
+ if(g.win&&!old.win){const w=g.win.who;q.beats.push({s:'call-out',seat:SIDE[w],bot:BOTS[w],call:g.win.from===null?'tsumo':'ron'},{s:'kong',seat:SIDE[w],at:120},{s:w===0?'win':'safe',at:900});q.pows.push({k:'smoke',seat:-1,at:200},{k:'stars',seat:w,at:220,big:1},{k:'stars',seat:-1,at:900,big:1},{k:'stars',seat:w,at:1600,big:1});q.word={text:g.win.from===null?'Tsumo!':'Ron!',tone:w===0?'good':'cool'};if(w===0)q.buzz='success';else if(g.win.from!==null)say('aww',g.win.from,900);return q}
  if(g.phase==='done'&&old.phase!=='done'){q.beats.push({s:'tide'});return q}
  const blooms=(x:Mahjong)=>x.flowers.flat().length
  const sets=(x:Mahjong)=>x.melds.reduce((n,m)=>n+m.length,0),word=/\b(Pong|Chow|Kong)\b/.exec(g.told)?.[1]
  if(sets(g)>sets(old)||word==='Kong'&&g.turn===old.turn&&g.melds[g.turn].flatMap(m=>m.tiles).length>old.melds[g.turn].flatMap(m=>m.tiles).length){
-  const i=g.turn;q.beats.push({s:word==='Kong'?'kong':'call',seat:SIDE[i]});q.pows.push({k:'throw',seat:i},{k:'ripple',seat:i,at:380,big:1.5,color:0xffe07a},{k:'stars',seat:i,at:380});q.word={text:(word??'Pong')+'!',tone:i===0?'good':'cool'};say('glad',i,360);q.buzz=i===0?'great':undefined;return q}
+  const i=g.turn;q.beats.push({s:word==='Kong'?'kong':'call',seat:SIDE[i],at:90},{s:'call-out',seat:SIDE[i],bot:BOTS[i],call:word==='Kong'?'kong':word==='Chow'?'chow':'pong'});q.pows.push({k:'throw',seat:i},{k:'ripple',seat:i,at:380,big:1.5,color:0xffe07a},{k:'stars',seat:i,at:380});q.word={text:(word??'Pong')+'!',tone:i===0?'good':'cool'};q.buzz=i===0?'great':undefined;return q}
  if(blooms(g)>blooms(old)){const i=g.turn;q.beats.push({s:'pick',seat:SIDE[i]},{s:'rainbow',seat:SIDE[i],at:420});q.pows.push({k:'stars',seat:i,at:420},{k:'ripple',seat:i,at:420,big:1.3,color:0xffa9cf});q.word={text:tileName(g.flowers[i].at(-1)!)+'!',tone:i===0?'good':'cool',at:380};if(i===0)q.buzz='good';return q}
  const ponds=(x:Mahjong)=>x.ponds.reduce((n,p)=>n+p.length,0)
  if(ponds(g)>ponds(old)){const by=g.last?.by??old.turn;// Held up, and down with a clack
   q.beats.push({s:'whoosh',seat:SIDE[by]},{s:'clack',seat:SIDE[by],at:TOSS,level:by*2});q.pows.push({k:'throw',seat:by},{k:'slap',seat:by,at:TOSS});if(by===0)q.buzz='good'
-  if(by===0&&waits(g.hands[0],g.melds[0].length).length&&(old.drawn===null||!waits(old.hands[0].filter(t=>t!==old.drawn),g.melds[0].length).length)){q.beats.push({s:'rainbow',at:TOSS+120});q.pows.push({k:'stars',seat:0,at:TOSS+120});q.word={text:'One tile away!',tone:'good',at:TOSS+80};q.buzz='great'}}
+  if(by===0&&waits(g.hands[0],g.melds[0].length).length&&(old.drawn===null||!waits(old.hands[0].filter(t=>t!==old.drawn),g.melds[0].length).length)){q.beats.push({s:'call-out',seat:0,bot:0,call:'ready',at:TOSS+200},{s:'rainbow',at:TOSS+120});q.pows.push({k:'stars',seat:0,at:TOSS+120});q.word={text:'One tile away!',tone:'good',at:TOSS+80};q.buzz='great'}}
  if(g.wall.length<old.wall.length&&(g.turn!==0||ponds(g)===ponds(old)))q.beats.push({s:'pick',seat:SIDE[g.turn]})
  if(g.turn===0&&g.phase==='let'&&old.phase==='draw')q.beats.push({s:'ding',level:0,at:120})
  if(canClaim(g,0)&&!canClaim(old,0)){q.beats.push({s:'alert',at:420});q.buzz='warn'}
