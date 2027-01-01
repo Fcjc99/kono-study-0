@@ -5843,7 +5843,7 @@ async function playLast(page,game,turns){
  for(let had=0,i=0;had<turns&&i<60;i++){
   await page.waitForFunction(()=>document.querySelector('.card-table.is-last')?.dataset.turn==='0'||document.querySelector('.game-result'),null,{timeout:90000})
   const now=await at();if(!now)return
-  const robot=game.getByRole('button',{name:/^Choose /}),color=game.getByRole('group',{name:'Pick a color'}).getByRole('button').first()
+  const robot=game.getByRole('button',{name:/^Choose /}),color=game.getByRole('group',{name:/^Pick a (color|lantern)$/}).locator('button:enabled').first()
   if(now.ask==='give')await game.locator('.my-hand button').first().click()
   else if(await color.count())await color.click()
   else if(await robot.count())await robot.first().click()

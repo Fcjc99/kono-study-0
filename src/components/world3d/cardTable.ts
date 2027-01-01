@@ -172,8 +172,9 @@ export class CardTable extends Scene3D{
  tickle(i:number){const b=this.bots[i-1];if(!this.still&&b)b.act={k:(['giggle','wave','twirl'] as const)[this.pokes++%3],born:performance.now()}}
  private pokes=0
  /** What's under a place on the picture. */
- hit(x:number,y:number):{robot:number}|'pile'|'stack'|null{
+ hit(x:number,y:number):{robot:number}|{lamp:number}|'pile'|'stack'|null{
   const near=(at:THREE.Vector3,y0:number,wide:number,tall:number)=>{const p=this.pin(at.x,y0,at.z),q=this.pin(at.x+wide,y0,at.z),k=Math.abs(q.x-p.x);return Math.abs(x-p.x)<k&&Math.abs(y-p.y)<k*tall}
+  for(let k=0;k<this.lamps.length;k++)if(near(this.lamps[k].o.position,TOP+.35,.3,1.3))return {lamp:k}
   for(let i=0;i<this.bots.length;i++)if(near(this.bots[i].at,1.75,.62,1.5))return {robot:i+1}
   if(this.game==='tiles')return null
   return near(this.pileAt,TOP+.1,.52,1.15)?'pile':near(this.used(),TOP+.1,.55,1.15)?'stack':null
@@ -226,9 +227,9 @@ export class CardTable extends Scene3D{
  private cardFigure(art:Art|null){
   if(this.game==='tiles')return this.tileFigure(art)
   const g=new THREE.Group(),b=new THREE.Mesh(this.body,this.edge);b.castShadow=true;g.add(b)
-  if(art){const k=artKey(art);let m=this.faces.get(k);if(!m){m=this.paperOf(paintFace(art));this.faces.set(k,m)}const f=new THREE.Mesh(this.face2,m);f.position.z=THICK/2+.0015;f.receiveShadow=true;g.add(f)}
+  if(art){const k=artKey(art);let m=this.faces.get(k);if(!m){m=this.paperOf(paintFace(art));this.faces.set(k,m)}const f=new THREE.Mesh(this.face2,m);f.position.z=THICK/2+.003;f.receiveShadow=true;g.add(f)}
   let behind=this.back;if(art&&'card' in art&&art.night){const k=nightKey(art.night),m=this.faces.get(k)??this.paperOf(paintNight(art.night));this.faces.set(k,m);behind=m}
-  const back=new THREE.Mesh(this.face2,behind);back.rotation.y=Math.PI;back.position.z=-THICK/2-.0015;back.receiveShadow=true;g.add(back)
+  const back=new THREE.Mesh(this.face2,behind);back.rotation.y=Math.PI;back.position.z=-THICK/2-.003;back.receiveShadow=true;g.add(back)
   return g
  }
  private tileFigure(art:Art|null){
@@ -311,7 +312,7 @@ export class CardTable extends Scene3D{
  private stackHeight(){return .02+Math.ceil(this.view.pile/9)*(THICK+.004)}
  /** Where a robot's name goes on the picture: over its head. */
  label(i:number):Pin{const b=this.bots[i-1];return this.pin(b.at.x,2.98,b.at.z)}
- protected fit(a:number){this.camera.fov=a<.95?47:a<1.35?41:36;this.lift=a<.95?.02:.03}
+ protected fit(a:number){this.camera.fov=a<.95?47:a<1.35?41:36;/* Nothing comes closer than this, and far-off cards keep their faces in front of their edges */this.camera.near=1.2;this.lift=a<.95?.02:.03}
  protected move(now:number,dt:number){
   const still=this.still,t=now/1000,cam=this.camera,slim=cam.aspect<1.35;bendUniform.value.set(0,0,CURVE);this.focus.set(0,0,0)
   const drift=still?0:Math.sin(t*.22)*.22;cam.position.set(drift,slim?6.5:6,slim?7.7:7.4);cam.lookAt(0,1.02,slim?-.55:-.62);cam.setViewOffset(this.w,this.h,0,-Math.round(this.h*this.lift),this.w,this.h);cam.updateMatrixWorld()

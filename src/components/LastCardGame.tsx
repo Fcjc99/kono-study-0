@@ -18,6 +18,7 @@ import type {Placed} from './world3d/cardTable'
 const art=(c:Card):Art=>c.other?c.dark?{card:c.other,night:{hue:c.hue,face:c.face}}:{card:{hue:c.hue,face:c.face},night:c.other}:{card:c}
 export type LastResult={won:boolean;score:number;winner:string|null;left:number}
 
+const LampArt=()=><svg className="lamp-art" viewBox="0 0 20 24" aria-hidden="true"><path d="M7 4h6M10 4V1M5 7h10l2 9-3 5H6l-3-5z"/></svg>
 /** KONO Last Card (rules in store/lastCard), in any of its modes but golf, against easy robots. */
 export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref<GameHandle>;mode:Mode;/** With surprise boxes */boxes?:boolean;sound:boolean;onEnd:(r:LastResult)=>void}){
  const [g,setG]=useState<Last>(()=>newLast(mode,Math.random,boxes)),[no,setNo]=useState<number|null>(null),[flat,setFlat]=useState(false)
@@ -51,7 +52,7 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  useEffect(()=>{if(no===null)return;const t=window.setTimeout(()=>setNo(null),420);return()=>window.clearTimeout(t)},[no])
  /** Puts the card down, or waits for what's still to choose. */
  const go=(card:Card,pick:Choice)=>{
-  const n=needs(g,card);if((n.to||n.pair)&&pick.to===undefined||n.pair&&pick.to2===undefined||n.hue&&!pick.hue){setHeld({card,pick});return}
+  const n=needs(g,card);if((n.to||n.pair)&&pick.to===undefined||n.pair&&pick.to2===undefined||n.lamps>(pick.lamps?.length??0)||n.hue&&!pick.hue){setHeld({card,pick});return}
   setHeld(null);setG(play(g,card.id,pick,Math.random,0))
  }
  const put=(c:Card)=>{
@@ -62,7 +63,8 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  const want=held?needs(g,held.card):null,choosing=want&&(want.to||want.pair)&&(held!.pick.to===undefined||want.pair&&held!.pick.to2===undefined),pointing=g.ask?.kind==='point'
  const pickable=pointing?others(g,0):choosing?(want!.pair?others(g,-1):others(g,0)).filter(i=>i!==held!.pick.to):[]
  const choose=(i:number)=>{if(pointing){setG(answer(g,{to:i},Math.random));return}if(held)go(held.card,held.pick.to===undefined?{...held.pick,to:i}:{...held.pick,to2:i})}
- const naming=g.ask?.kind==='roulette'||held&&!choosing&&want?.hue
+ const lighting=!!held&&!choosing&&want!.lamps>(held.pick.lamps?.length??0),lamp=(k:number)=>{if(held&&lighting&&g.lamps?.[k]!==0&&!held.pick.lamps?.includes(k)){tableSound('pick',sound,{seat:0});go(held.card,{...held.pick,lamps:[...(held.pick.lamps??[]),k]})}}
+ const naming=g.ask?.kind==='roulette'||held&&!choosing&&!lighting&&want?.hue
  const h=g.last
  const mood=(i:number):RobotMood=>g.gone[i]?'asleep':g.winner!==null?(g.winner===i||g.winner===partner(g,i)?'happy':'sad'):h.to===i&&h.card?.face==='nap'?'asleep':h.to===i&&h.count?'sad':g.turn===i?'think':'idle'
  const note=(i:number)=>g.gone[i]?(g.mode==='team'?'Finished!':'Out!'):g.hands[i].length===1&&g.called[i]?'Last card!':h.to===i&&h.count?'+'+h.count:h.to===i&&h.card?.face==='nap'?'Zzz':null
@@ -81,6 +83,7 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  const pickUp=()=>{setHeld(null);setG(draw(g,Math.random))},noPick=!mine||!!g.drawn,asking=mine&&!can.length
  // A tap on the table itself: pick up from the pile, choose a robot, or just say hello.
  const tapped=(t:Tap)=>{
+  if(typeof t==='object'&&'lamp' in t){if(lighting)lamp(t.lamp);return}
   if(typeof t==='object'){if(pickable.includes(t.robot))choose(t.robot);else{table.current?.tickle(t.robot);tableSound('hello',sound,{seat:t.robot,bot:g.bots[t.robot]})}}
   else if(t==='pile'){if(mayDraw)pickUp();else tableSound('nope',sound,{seat:0})}
  }
@@ -100,7 +103,7 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
  </ul>
  const on=g.heap?g.heap[g.heap.length-1]:top(g),hue=g.heap?on.hue??g.hue:g.hue
  const color=g.mode==='wild'?null:<span className={'hue-now is-'+hue+(g.dark?' is-night':'')}><Sign hue={hue}/>{hueName(hue,g.dark)}</span>
- const prompt=choosing?(want!.pair?held!.pick.to===undefined?'Who do you tie together? Pick the first.':'And the second?':'Who? Tap a robot.'):naming?'Pick a color.':pointing||g.ask?'':mine?(g.drawn?'It fits! '+(g.mode==='storm'?'Play it.':'Play it or keep it?'):can.length?'Your turn.':g.owed?'You can’t add to it.':g.heap?'Nothing matches the heap.':'Nothing fits.'):twins.length?'You have the twin. Jump in!':g.winner===null&&nextUp(g)===0?'You’re next.':''
+ const prompt=choosing?(want!.pair?held!.pick.to===undefined?'Who do you tie together? Pick the first.':'And the second?':'Who? Tap a robot.'):lighting?(want!.lamps>1?held!.pick.lamps?.length?'And which other lantern?':'Which two lanterns? Pick the first.':'Which lantern do you want?'):naming?'Pick a color.':pointing||g.ask?'':mine?(g.drawn?'It fits! '+(g.mode==='storm'?'Play it.':'Play it or keep it?'):can.length?'Your turn.':g.owed?'You can’t add to it.':g.heap?'Nothing matches the heap.':'Nothing fits.'):twins.length?'You have the twin. Jump in!':g.winner===null&&nextUp(g)===0?'You’re next.':''
  return <div className={'break-game card-table is-last'+(g.dark?' is-dark-side':'')} data-turn={g.ask?0:g.turn} data-hue={hue} data-mode={mode} data-ask={g.ask?.kind}>
   {!flat?<div className="table-wrap"><Table3D ref={table} onTap={tapped} prop={mode==='cannon'?'cannon':mode==='pop'?'bubbles':mode==='grab'?'lanterns':null} game="last" bots={bots} view={view} onFail={()=>setFlat(true)} label={i=>{const n=g.hands[i].length;return <RobotTag bot={g.bots[i]} badge={badge(i)} active={g.turn===i&&g.winner===null&&!g.ask} note={note(i)} onPick={pickable.includes(i)?()=>choose(i):undefined} pickLabel={'Choose '+name(g,i)}><b aria-label={n+(n===1?' card':' cards')}>{n}</b></RobotTag>}}/>{state}{color}</div>
   :<><ul className="robot-row" aria-label="Robots">{seats.map(i=>{const n=g.hands[i].length;return <RobotSeat key={i} i={g.bots[i]} mood={mood(i)} active={g.turn===i&&g.winner===null} note={note(i)} onPick={pickable.includes(i)?()=>choose(i):undefined} pickLabel={'Choose '+name(g,i)}>
@@ -115,7 +118,8 @@ export default function LastCardGame({ref,mode,boxes=false,sound,onEnd}:{ref:Ref
   {opening&&<BoxOpening key={opening.id} kind={opening.kind}/>}
   <p className="table-line" role="status">{opening?'Inside: '+POWERS[opening.kind].name+'. '+POWERS[opening.kind].does:<>{g.told} {prompt}</>}</p>
   <section className={'my-seat'+(mine||g.ask||twins.length?' is-up':'')} aria-label="Your cards">
-   {naming?<div className="hue-pick" role="group" aria-label="Pick a color">{HUES.map(x=><button type="button" key={x} className={'is-'+x+(g.dark?' is-night':'')} onClick={()=>g.ask?setG(answer(g,{hue:x},Math.random)):held&&go(held.card,{...held.pick,hue:x})}><Sign hue={x}/>{hueName(x,g.dark)}</button>)}{held&&<button type="button" className="is-back" onClick={()=>setHeld(null)}>Back</button>}</div>
+   {lighting?<div className="hue-pick is-lamps" role="group" aria-label="Pick a lantern">{LAMPS.map((l,k)=><button type="button" key={k} className={'is-'+l.hue} disabled={g.lamps![k]===0||held!.pick.lamps?.includes(k)} aria-label={l.name+', keeps off '+l.word+(g.lamps![k]<0?'':', '+(g.lamps![k]===0?'yours':name(g,g.lamps![k])+' has it'))} onClick={()=>lamp(k)}><LampArt/>{l.word}<small>{held!.pick.lamps?.includes(k)?'picked':g.lamps![k]<0?'free':g.lamps![k]===0?'yours':name(g,g.lamps![k])}</small></button>)}<button type="button" className="is-back" onClick={()=>setHeld(null)}>Back</button></div>
+   :naming?<div className="hue-pick" role="group" aria-label="Pick a color">{HUES.map(x=><button type="button" key={x} className={'is-'+x+(g.dark?' is-night':'')} onClick={()=>g.ask?setG(answer(g,{hue:x},Math.random)):held&&go(held.card,{...held.pick,hue:x})}><Sign hue={x}/>{hueName(x,g.dark)}</button>)}{held&&<button type="button" className="is-back" onClick={()=>setHeld(null)}>Back</button>}</div>
    :<div className="table-buttons">{choosing?<>{pickable.includes(0)&&<button type="button" className="is-calm" onClick={()=>choose(0)}>Choose yourself</button>}<span className="hand-count">Tap a robot</span><button type="button" className="is-calm" onClick={()=>setHeld(null)}>Back</button></>
     :g.ask?<span className="hand-count">{g.ask.kind==='give'?'Tap the card you want to pass':'Tap the robot you point at'}</span>
     :g.drawn&&mine?<><button type="button" className="is-go" onClick={()=>put(g.drawn!)}>Play it</button>{g.mode!=='storm'&&<button type="button" className="is-calm" onClick={()=>setG(keep(g,Math.random))}>Keep it</button>}</>

@@ -22,7 +22,7 @@ export type Card=Side&{id:number;/** Flip side: what's on the back, and whether 
 /** Pop: numbers add up; a burst makes you pick up the sum and its own; `lucky` leaves you one card. */
 export type Bubble=number|'burst1'|'burst2'|'lucky'
 /** What a card needs to know before it goes down. */
-export type Choice={hue?:Hue;to?:number;to2?:number;give?:number}
+export type Choice={hue?:Hue;to?:number;to2?:number;give?:number;/** Lantern Grab: which lanterns to take */lamps?:number[]}
 export type Ask={kind:'point'|'give'|'roulette';who:number;by:number;left?:number}
 export type Event={who:number;what:'deal'|'play'|'draw'|'pass'|'forgot'|'out'|'power';card?:Card;power?:PowerKind;to?:number;count?:number;n:number}
 export type Last={mode:Mode;/** Which robot sits where (0 is you). */bots:number[];hands:Card[][];pile:Card[];stack:Card[];hue:Hue;turn:number;dir:1|-1
@@ -122,9 +122,10 @@ export const playable=(g:Last)=>g.winner!==null||g.ask?[]:g.drawn?[g.drawn]:g.ha
 /** Party: a number card just like the one on top can be played by anyone, any time. */
 export const jumpers=(g:Last,who:number)=>g.mode==='party'&&g.winner===null&&!g.ask&&!g.heap&&!g.drawn&&g.turn!==who?g.hands[who].filter(c=>typeof c.face==='number'&&c.hue===top(g).hue&&c.face===top(g).face):[]
 /** What you have to choose before this card goes down. */
-export function needs(g:Last,c:Card):{hue:boolean;to:boolean;pair:boolean}{
- if(g.heap)return {hue:false,to:false,pair:false}
- return {hue:c.hue===null&&g.mode!=='wild'&&c.face!=='roulette'&&c.face!=='heap',to:c.face==='swap'||c.face==='target'||c.face==='point'||(g.mode==='storm'&&c.face===7),pair:c.face==='link'}
+export function needs(g:Last,c:Card):{hue:boolean;to:boolean;pair:boolean;/** How many lanterns there are to choose (0 when there's no choice) */lamps:number}{
+ if(g.heap)return {hue:false,to:false,pair:false,lamps:0}
+ const free=g.lamps&&g.hands[g.turn].length>1?g.lamps.filter(x=>x!==g.turn).length:0
+ return {hue:c.hue===null&&g.mode!=='wild'&&c.face!=='roulette'&&c.face!=='heap',to:c.face==='swap'||c.face==='target'||c.face==='point'||(g.mode==='storm'&&c.face===7),pair:c.face==='link',lamps:c.face==='grab1'&&free>1?1:c.face==='grab2'&&free>2?2:0}
 }
 /** Who can be chosen: anyone else still playing. */
 export const others=(g:Last,who:number)=>g.hands.flatMap((_,i)=>i!==who&&!g.gone[i]?[i]:[])
@@ -213,8 +214,8 @@ function points2(g:Last,by:number,yours:number|undefined,rng:Rng){
 
 /** Lantern Grab: takes a lantern, whoever has it: the card's own, or `n` of any (the ones nobody holds last). All four at once
  * send every card but one under the pile, and the lanterns go back to the middle. */
-function grabLamps(g:Last,who:number,own:number|null,n:number,rng:Rng){
- const l=g.lamps!,free=own!==null?(l[own]===who?[]:[own]):[0,1,2,3].filter(k=>l[k]!==who).sort((a,b)=>Number(l[a]<0)-Number(l[b]<0)||rng()-.5).slice(0,n)
+function grabLamps(g:Last,who:number,own:number|null,n:number,rng:Rng,wanted:number[]=[]){
+ const l=g.lamps!,free=own!==null?(l[own]===who?[]:[own]):[0,1,2,3].filter(k=>l[k]!==who).sort((a,b)=>Number(wanted.includes(b))-Number(wanted.includes(a))||Number(l[a]<0)-Number(l[b]<0)||rng()-.5).slice(0,n)
  if(!free.length){also(g,does(g,who,'already have','already has')+(own!==null?' that lantern.':' them all.'));return}
  for(const k of free){const from=l[k];l[k]=who;also(g,does(g,who,'grab','grabs')+' the '+LAMPS[k].name+(from<0?'':' from '+names(g,from))+'!')}
  if(l.every(x=>x===who)){const hand=g.hands[who],keep=hand.splice(Math.floor(rng()*hand.length),1)[0];g.pile.unshift(...hand);g.hands[who]=[keep];g.called[who]=who!==0;g.lamps=[-1,-1,-1,-1];also(g,'All four lanterns! Only one of '+(who===0?'your':'its')+' cards stays.')}
@@ -235,7 +236,7 @@ export function play(old:Last,id:number,pick:Choice,rng:Rng,who=old.turn):Last{
  const next=step(g,who),to=pick.to!==undefined&&others(g,who).includes(pick.to)?pick.to:others(g,who)[0]
  let up=next
  const lit=(stops:Face)=>{const k=LAMPS.findIndex(l=>l.stops===stops);if(!g.lamps||g.lamps[k]!==next)return false;g.last.to=next;also(g,(next===0?'Your':name(g,next)+'’s')+' '+LAMPS[k].name+' keeps it off!');return true}
- if(g.lamps&&(card.lamp!==undefined||f==='grab1'||f==='grab2')&&g.hands[who].length)grabLamps(g,who,card.lamp!==undefined?card.lamp:null,f==='grab2'?2:1,rng)
+ if(g.lamps&&(card.lamp!==undefined||f==='grab1'||f==='grab2')&&g.hands[who].length)grabLamps(g,who,card.lamp!==undefined?card.lamp:null,f==='grab2'?2:1,rng,pick.lamps)
  if(typeof f==='number'){
   if(g.mode==='storm'&&f===7&&g.hands[who].length)tradeHands(g,who,to)
   if(g.mode==='storm'&&f===0){const now=[...g.hands];for(const i of others(g,-1)){g.hands[step(g,i)]=now[i];g.called[i]=false}also(g,'Everyone passes their hand on.')}

@@ -39,7 +39,7 @@ export default function MahjongGame({ref,hands,sound,onEnd}:{ref:Ref<GameHandle>
  // Slide a tile up to let it go in one move.
  const rack=useRef<HTMLDivElement>(null),toss=useThrow({sound,can:()=>mine,drop:t=>{if(!mine||!g.hands[0].includes(t))return false;setPicked(null);setG(letGo(g,t));return true}})
  useMakeRoom(rack,hand.join())
- const tapped=(t:Tap)=>{if(typeof t==='object'){table.current?.tickle(t.robot);tableSound('hello',sound,{seat:t.robot,bot:BOTS[t.robot]})}}
+ const tapped=(t:Tap)=>{if(typeof t==='object'&&'robot' in t){table.current?.tickle(t.robot);tableSound('hello',sound,{seat:t.robot,bot:BOTS[t.robot]})}}
  const mood=(i:number):RobotMood=>g.phase==='done'?(g.win?.who===i?'happy':g.win?.from===i?'sad':'idle'):g.turn===i&&g.phase!=='claim'?'think':'idle'
  const word=/^(Pong|Chow|Kong|Mahjong)!/.exec(g.told)?.[0],note=(i:number)=>word&&(g.win?g.win.who===i:g.turn===i)?word:null
  const moods=[1,2,3].map(mood).join()

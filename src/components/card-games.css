@@ -109,7 +109,7 @@
 /* The app's cards repaint the edges of whatever is inside them (refresh.css); these keep their ink. */
 .card-table :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.mah-tile,.card-back,.golf-gone,.robot-grid i,.passing,.table-3d,.tag-name,.robot-tag em,.box-prize){--edge:var(--ink)}
 .card-table .robot-seat{--edge:#0000}.card-table .robot-seat.is-up{--edge:#ffe08a}.card-table .shell-card.is-twin{--edge:#a32a1c}.card-table .my-seat.is-up{--edge:#ffcb57}.card-table .shell-slot{--edge:#c9a883}.card-table :is(.table-middle,.table-3d){--edge:#6b3f22}
-.card-table:not(#x):not(#y) :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.table-3d,.tag-name,.robot-tag em,.box-prize,.power-next i){border-color:var(--edge)!important}
+.card-table:not(#x):not(#y) :is(.robot-seat,.robot-head em,.shell-card,.play-card,.shell-pile i,.draw-pile i,.draw-pile b,.robot-hand i,.robot-hand b,.table-middle,.my-seat,.my-round,.shell-slot,.hue-now,.table-3d,.tag-name,.robot-tag em,.box-prize,.card-back,.power-next i){border-color:var(--edge)!important}
 .power-next i{--edge:currentColor}
 .tag-name i{font-style:normal;font-size:.8rem}
 .table-status{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;flex-wrap:wrap;gap:5px;max-width:62%;margin:0;padding:0;list-style:none}.table-status:empty{display:none}
@@ -130,7 +130,7 @@
 .golf-grid{display:grid;grid-template-columns:repeat(3,62px);gap:7px}
 .card-table .golf-grid button:not(#x):not(#y){position:relative;width:62px;height:90px;min-height:0;margin:0;padding:0;border:0!important;border-radius:14px!important;background:none!important;box-shadow:none!important;opacity:1;cursor:default}
 .card-table .golf-grid button.is-ok:not(#x):not(#y){cursor:pointer;outline:3px solid #ffcb57;outline-offset:1px}.card-table .golf-grid button:not(#x):not(#y):focus-visible{outline:4px solid #4a2f27}
-.card-back{display:block;box-sizing:border-box;width:100%;height:100%;border:2.5px solid #4a2f27!important;border-radius:12px 14px 11px 15px;background:repeating-linear-gradient(45deg,#8f6cc7 0 7px,#7b5bb0 7px 14px);box-shadow:inset 0 0 0 3px #fffaf0,0 3px 0 #b99f7c}
+.card-back svg{width:82%}.card-back{display:grid;place-items:center;box-sizing:border-box;width:100%;height:100%;border:2.5px solid #4a2f27!important;border-radius:12px 14px 11px 15px;background:repeating-linear-gradient(45deg,#8f6cc7 0 7px,#7b5bb0 7px 14px);box-shadow:inset 0 0 0 3px #fffaf0,0 3px 0 #b99f7c}
 .golf-gone{display:grid;place-items:center;border:2.5px dashed #c9a883!important;border-radius:13px;color:#3f6e24;font-size:1.4rem;font-weight:900}
 .golf-side{display:grid;gap:8px;justify-items:stretch}.golf-held{display:block;justify-self:center;width:62px;height:90px;rotate:3deg}
 .robot-grid{display:grid;grid-template-columns:repeat(3,17px);gap:2px}.robot-grid i{display:grid;place-items:center;height:23px;border:1.5px solid #4a2f27!important;border-radius:4px;background:var(--c,#8f6cc7);color:#2c1720;font-size:.72rem;font-style:normal;font-weight:900}.robot-grid .is-gone{visibility:hidden}
@@ -172,6 +172,10 @@
 .card-table .golf-grid button{transition:scale .15s}.card-table[data-aim] .golf-grid button.is-ok:hover{scale:1.07}
 .card-table[data-aim]:not(#x):not(#y) :is(.table-3d,.table-middle){--edge:#ffcb57;outline:5px solid #ffe07a;outline-offset:-1px}
 .card-table:not(.is-golf)[data-aim] .table-3d::after{content:'Let go!';position:absolute;left:50%;bottom:10px;z-index:3;translate:-50%;padding:6px 16px 7px;border-radius:16px 18px 15px 17px;background:#ffcb57;color:#432010;font-weight:900}
+/* The games' own pictures */
+.card-art{display:block;overflow:visible}.play-card.is-special>b .card-art{width:35px;height:35px;fill:none}.shell-card .card-art{width:1.15em;height:1.15em}
+.mode-pick button i :is(.card-art,.gift-art){width:32px;height:32px;margin:1px auto 2px}
+.hue-pick.is-lamps .lamp-art{width:20px;height:24px;fill:var(--c);stroke:#4a2f27;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hue-pick.is-lamps small{font-size:.74rem;font-weight:750}.card-table .hue-pick.is-lamps button:not(#x):not(#y){min-height:74px;gap:0}.card-table .hue-pick.is-lamps button:not(#x):not(#y):disabled{cursor:default;filter:saturate(.4)}
 /* Lantern Grab */
 .play-card .passing.is-lamp:not(#x):not(#y){left:3px;bottom:3px;border:0!important;background:none}.passing.is-lamp svg{width:21px;height:25px;fill:var(--c,#ffcb57);stroke:#4a2f27;stroke-width:2.2;paint-order:stroke;stroke-linejoin:round;stroke-linecap:round}
 .table-status li.is-lamp{display:flex;align-items:center;gap:5px}.is-lamp>i:not(.corner){width:11px;height:15px;border:1.5px solid #fff3d2!important;border-radius:4px;background:var(--c)}

@@ -16,4 +16,4 @@ export type RobotMood='idle'|'think'|'happy'|'sad'|'asleep'
 /** The night side of KONO Last Card's Flip Side cards. */
 export const NIGHT_INK={coral:['#ea5fa8','#ffd9ec'],sun:['#f58a3a','#ffe6cf'],leaf:['#2fbfae','#d3fff8'],wave:['#9a78f0','#ebe1ff']} as const
 /** What a special card shows in its middle, when it isn't a number or a sign drawn by hand (nap, turn, rainbow). */
-export const FACE_ICON:Record<string,string>={nap2:'💤',napall:'😴',one:'+1',two:'+2',four:'+4',five:'+5',six:'+6',ten:'+10',flip:'🌗',until:'🔎',dump:'🧹',swap:'🔄',target:'🎯',roulette:'🎡',back4:'↺4',fire:'💥',fireall:'🎇',bubbles:'🫧',point:'👉',link:'🔗',heap:'📚',mate:'🤝',pair2:'👥',grab1:'🏮',grab2:'🏮🏮'}
+export const FACE_ICON:Record<string,string>={one:'+1',two:'+2',four:'+4',five:'+5',six:'+6',ten:'+10',back4:'↺4'}

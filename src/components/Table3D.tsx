@@ -5,7 +5,7 @@ import type {CardTable,Prop,TableView} from './world3d/cardTable'
 
 /** What the game tells the table to show when something happens. */
 export type TableHandle={cue:(c:Cue)=>void;tickle:(robot:number)=>void}
-export type Tap={robot:number}|'pile'|'stack'
+export type Tap={robot:number}|{lamp:number}|'pile'|'stack'
 
 const ALL=[1,2,3,4]
 /** The 3D table (world3d/cardTable) for KONO Seven and KONO Last Card, with each robot's label kept over its head.

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import {tileCanvas} from '../tileArt'
+import {artOf,CARD_ART,paintArt} from '../../store/cardArt'
 import {faceName,type Side} from '../../store/lastCard'
 import type {Shell} from '../../store/sevenShells'
 import {FACE_ICON,HUE_INK,HUE_SIGN,NIGHT_INK,SHELL_NAME,SHELL_TINT} from '../../store/cardRobots'
@@ -37,7 +38,7 @@ function shellFace(c:Shell){
    g.strokeStyle=mix(tint,'#2c1720',.35);g.lineWidth=1.3;g.stroke(new Path2D('M20 32V9M18 32L10 12M22 32l8-20M16 32L6 19M24 32l10-13'));g.restore()
    text(g,String(c.n),W/2,140,c.n>9?116:132,INK,CREAM);text(g,'×'+Math.max(1,c.n),W/2,H-58,34,mix(tint,'#2c1720',.6))
   }else if(c.k==='plus'||c.k==='double'){const l=g.createLinearGradient(0,20,0,H);l.addColorStop(0,'#fff0b0');l.addColorStop(1,'#ffc545');paper(g,CREAM,l);text(g,c.k==='plus'?'+'+c.n:'×2',W/2,H/2,c.k==='plus'&&c.n>9?86:104,'#6b3208',CREAM)}
-  else{const l=g.createLinearGradient(0,20,0,H);l.addColorStop(0,'#e2f7ff');l.addColorStop(1,'#84cfe8');paper(g,CREAM,l);g.font='110px "Apple Color Emoji","Noto Color Emoji",sans-serif';g.fillText(c.k==='tide'?'🌙':c.k==='waves'?'🌊':'🛟',W/2,122);const [a,b]=SHELL_NAME[c.k].split(' ');text(g,a,W/2,222,42,'#173c4b');text(g,b,W/2,264,42,'#173c4b')}
+  else{const l=g.createLinearGradient(0,20,0,H);l.addColorStop(0,'#e2f7ff');l.addColorStop(1,'#84cfe8');paper(g,CREAM,l);paintArt(g,CARD_ART[c.k],W/2-69,46,2.9);const [a,b]=SHELL_NAME[c.k].split(' ');text(g,a,W/2,222,42,'#173c4b');text(g,b,W/2,264,42,'#173c4b')}
   gloss(g)
  })
 }
@@ -56,7 +57,7 @@ function cardFace(c:Side&{pass?:boolean;lamp?:number},night=false){
    else for(const [r,col] of [[15,'#e8604f'],[10,'#eba91d'],[5,'#4a97dd']] as const){g.strokeStyle=col;g.beginPath();g.arc(20,28,r,Math.PI,0);g.stroke()}
    g.restore()}
   else if(/^[+↺]/.test(word))text(g,word,W/2,H/2-8,word.length>2?82:100,dark)
-  else{g.fillStyle='#000';g.font='92px "Apple Color Emoji","Noto Color Emoji",sans-serif';g.fillText(word,W/2,H/2-6)}
+  else if(artOf(f))paintArt(g,artOf(f)!,W/2-60,H/2-70,2.5)
   // What a special card is called, along the foot
   if(typeof f!=='number'){const s=faceName(f);if(!/^\+/.test(s)){g.fillStyle=oval;g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.roundRect(17,H-70,W-34,46,16);g.fill();g.stroke();text(g,s,W/2,H-46,Math.min(34,250/s.length*1.32),dark)}}
   if(c.hue)for(const turn of typeof f==='number'?[0,1]:[0]){g.save();if(turn){g.translate(W,H);g.rotate(Math.PI)}g.fillStyle=oval;g.beginPath();g.roundRect(28,28,typeof f==='number'?72:46,44,15);g.fill();sign(g,c.hue,33,32,1.5,dark);if(typeof f==='number')text(g,String(f),84,52,36,dark);g.restore()}

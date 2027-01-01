@@ -4,6 +4,7 @@ import {canStop,give,newSeven,nextRound,places,risk,robotMove,SEVEN_BONUS,stop,t
 import type {GameHandle} from './GameScreen'
 import {seatName,SHELL_NAME,SHELL_TINT,type RobotMood} from '../store/cardRobots'
 import {RobotSeat,RobotTag} from './CardRobots'
+import CardArt from './CardArt'
 import Table3D,{type TableHandle,type Tap} from './Table3D'
 import {sevenCue} from '../store/tableCues'
 import {tableSound} from '../tableSounds'
@@ -16,7 +17,7 @@ function ShellCard({c,small=false,twin=false}:{c:Shell;small?:boolean;twin?:bool
  return <span className={'shell-card is-'+c.k+(small?' is-small':'')+(twin?' is-twin':'')} style={c.k==='num'?{['--tint' as string]:SHELL_TINT[c.n]}:undefined} role="img" aria-label={word}>
   {c.k==='num'?<><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 34C6 32 1 22 3 13c3-1 4-6 8-7 3-4 6-4 9-4s6 0 9 4c4 1 5 6 8 7 2 9-3 19-17 21z"/><path d="M20 33V8M18 33L10 11M22 33l8-22M16 33L5 18M24 33l11-15"/></svg><b>{c.n}</b></>
   :c.k==='plus'||c.k==='double'?<b>{word}</b>
-  :<><i aria-hidden="true">{c.k==='tide'?'🌙':c.k==='waves'?'🌊':'🛟'}</i>{!small&&<small>{word}</small>}</>}
+  :<><i aria-hidden="true"><CardArt name={c.k}/></i>{!small&&<small>{word}</small>}</>}
  </span>
 }
 
@@ -57,7 +58,7 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
  const pickable=mine&&job.kind==='pick'?targets(g):[],chance=risk(g,0)
  const myGo=mine&&job.kind==='choose'&&!g.done
  // A tap on the table itself: turn a shell over, pick a robot, or just say hello.
- const tapped=(t:Tap)=>{if(typeof t==='object'){if(pickable.includes(t.robot))setG(give(g,t.robot));else{table.current?.tickle(t.robot);tableSound('hello',sound,{seat:t.robot})}}else if(t==='pile'){if(myGo)setG(turnOver(g,Math.random));else tableSound('nope',sound,{seat:0})}}
+ const tapped=(t:Tap)=>{if(typeof t==='object'&&'robot' in t){if(pickable.includes(t.robot))setG(give(g,t.robot));else{table.current?.tickle(t.robot);tableSound('hello',sound,{seat:t.robot})}}else if(t==='pile'){if(myGo)setG(turnOver(g,Math.random));else tableSound('nope',sound,{seat:0})}}
  const mood=(i:number):RobotMood=>{const s=g.seats[i];return s.state==='bust'?'sad':g.done?(s.got===Math.max(...g.seats.map(x=>x.got))?'happy':'idle'):s.state!=='in'?'asleep':job.who===i?'think':'idle'}
  const state=(i:number)=>{const s=g.seats[i];return g.done?'+'+s.got:s.state==='bust'?'Repeat!':s.state==='safe'?'Stopped':s.state==='tide'?'Low tide':null}
  // Where every shell lies on the 3D table.

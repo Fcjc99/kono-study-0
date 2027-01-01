@@ -129,6 +129,10 @@ test('Lantern Grab: a sign takes its lantern from anyone, each keeps off its own
  const faces=['one','two','four','nap'];faces.forEach((f,k)=>{const c=card(f,f==='four'?null:'coral'),held=[-1,-1,-1,-1];held[k]=1;const a=go('grab',c,{},{lamps:held});assert.equal(size(a.hands[1]),7,f+' is kept off');assert.equal(a.turn,1);assert.match(a.told,/Lantern keeps it off/);assert.notEqual(go('grab',c).turn,1)})
  g=go('grab',card(4,'coral',500,{lamp:2}),{},{lamps:[0,0,-1,0]});assert.equal(size(g.hands[0]),1);assert.deepEqual(plain(g.lamps),[-1,-1,-1,-1]);assert.ok(L.canCall(g,0));assert.deepEqual(plain(go('grab',card('grab2')).lamps).filter(x=>x===0).length,2)
 })
+test('Lantern Grab: you choose which lanterns to take, when there’s a choice',()=>{
+ const g=table('grab',[card('grab2'),...REST]),c=g.hands[0][0];assert.equal(L.needs(g,c).lamps,2);assert.deepEqual(plain(L.play(g,c.id,{lamps:[3,1]},seeded(1)).lamps),[-1,0,-1,0]);assert.equal(L.needs({...g,lamps:[0,0,1,2]},c).lamps,0)
+ const r=table('grab',[card('grab1',null),...REST],undefined,{lamps:[-1,2,-1,-1]}),one=r.hands[0][0];assert.equal(L.needs(r,one).lamps,1);assert.deepEqual(plain(L.play(r,one.id,{hue:'sun',lamps:[1]},seeded(1)).lamps),[-1,0,-1,-1],'even from someone else')
+})
 test('Surprise boxes: closed until opened, one power a turn, and each does what it says; three cards played bring another',()=>{
  const give=(kind,more={})=>{const g=L.newLast('classic',seeded(3),true);return {...table('classic',[card(4,'coral',500),...REST]),powers:{...g.powers,boxes:[[{id:1,kind,open:false}],[],[],[],[]]},...more}},use=(kind,more)=>{const g=give(kind,more);assert.equal(L.spendPower(g,0,1,seeded(1)),g,'a closed box can’t be used');return L.spendPower(L.openBox(g,0,1),0,1,seeded(1))}
  const fresh=L.newLast('classic',seeded(3),true);assert.ok(fresh.powers.boxes.every(b=>b.length===1&&!b[0].open));assert.equal(L.newLast('classic',seeded(3)).powers,undefined)
