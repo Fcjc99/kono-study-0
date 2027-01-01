@@ -5818,6 +5818,9 @@ test('Card games: KONO Seven and KONO Last Card, each against four easy robots w
  await town.getByRole('button',{name:/KONO Seven/}).last().click()
  const seven=await startGame(page,'🐚 KONO Seven')
  await seven.getByRole('region',{name:'Your shells'}).waitFor();await seven.locator('.table-3d.is-ready').waitFor({timeout:30000});assert.equal(await seven.getByRole('list',{name:'Other players'}).locator('>li').count(),4)
+ // Say something with a face, and a friend answers.
+ await seven.getByRole('button',{name:'Say something'}).click();await seven.getByRole('group',{name:'Say something'}).getByRole('button',{name:'Wow!'}).click()
+ await seven.getByText('You: Wow!').waitFor();await seven.getByText(/^(Bea|Rusty|Dot|Moss): (I know!|Did you see\?|Oooh!)$/).waitFor()
  const readable=async()=>{await page.waitForTimeout(600);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
  const mine=()=>page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0'&&document.querySelector('.card-table')?.dataset.kind!=='waves'||[...document.querySelectorAll('.card-table button')].some(b=>b.textContent==='Next round'),null,{timeout:60000})
  let stopped=false

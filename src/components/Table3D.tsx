@@ -1,6 +1,7 @@
 import {useEffect,useImperativeHandle,useRef,useState,type CSSProperties,type PointerEvent,type ReactNode,type Ref} from 'react'
 import {lightAt} from '../store/konoWorld'
 import TableIntro from './TableIntro'
+import TableFaces,{FriendSays,type Reply} from './TableFaces'
 import type {Cue,Word} from '../store/tableCues'
 import type {CardTable,Prop,TableView} from './world3d/cardTable'
 
@@ -13,8 +14,9 @@ const ALL=[1,2,3,4]
  * Everything it shows is also in the labels, the message line and your own cards, so the picture itself is hidden from
  * screen readers. `onFail`: this device can't show it, and the flat table is used instead. */
 const calm=()=>document.documentElement.dataset.motion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches
-export default function Table3D({ref,game,view,label,onFail,onTap,prop=null,bots=ALL}:{ref?:Ref<TableHandle>;game:'seven'|'last'|'tiles';/** A tap on a robot, the pile or the played cards: the same things have buttons below, so this is an extra */onTap?:(at:Tap)=>void;prop?:Prop|null;/** Which robots are here, in their seats */bots?:number[];view:TableView;label:(i:number)=>ReactNode;onFail:()=>void}){
+export default function Table3D({ref,game,view,label,onFail,onTap,prop=null,bots=ALL,sound}:{sound:boolean;ref?:Ref<TableHandle>;game:'seven'|'last'|'tiles';/** A tap on a robot, the pile or the played cards: the same things have buttons below, so this is an extra */onTap?:(at:Tap)=>void;prop?:Prop|null;/** Which robots are here, in their seats */bots?:number[];view:TableView;label:(i:number)=>ReactNode;onFail:()=>void}){
  const canvas=useRef<HTMLCanvasElement>(null),scene=useRef<CardTable|null>(null),now=useRef({view,onFail}),list=useRef<HTMLUListElement>(null),[up,setUp]=useState(false)
+ const [reply,setReply]=useState<Reply|null>(null)
  const [word,setWord]=useState<(Word&{n:number;to?:{x:number;y:number}})|null>(null),words=useRef<{n:number;jobs:number[]}>({n:0,jobs:[]})
  useImperativeHandle(ref,()=>({
   cue:c=>{scene.current?.pow(c.pows);const w0=c.word,q=words.current;if(!w0)return;
@@ -58,6 +60,7 @@ export default function Table3D({ref,game,view,label,onFail,onTap,prop=null,bots
   <canvas ref={canvas} aria-hidden="true"/>
   {word&&<strong key={word.n} className={'table-word is-'+word.tone+(word.to?' is-flying':'')} style={{'--tx':(word.to?.x??0)+'px','--ty':(word.to?.y??0)+'px',...(word.color===undefined?{}:{color:'#'+word.color.toString(16).padStart(6,'0')})} as CSSProperties} aria-hidden="true">{word.to&&<i/>}<span>{word.text}</span></strong>}
   {!up&&<p className="table-setting" role="status">Setting the table…</p>}
-  <ul className="table-labels" aria-label="Other players" ref={list}>{bots.map((_,k)=><li key={k}>{label(k+1)}</li>)}</ul>
+  <ul className="table-labels" aria-label="Other players" ref={list}>{bots.map((_,k)=><li key={k}>{label(k+1)}{reply?.seat===k+1&&<FriendSays r={reply} bot={bots[k]}/>}</li>)}</ul>
+  {up&&<TableFaces bots={bots} sound={sound} onHop={i=>scene.current?.tickle(i)} onReply={r=>{/* their words stay on the picture */const x=Number((list.current?.children[(r?.seat??1)-1] as HTMLElement|undefined)?.dataset.at?.split(' ')[0]??0)/(list.current?.clientWidth||1);setReply(r&&{...r,side:x<.34?'left':x>.66?'right':'mid'})}}/>}
  </div>
 }

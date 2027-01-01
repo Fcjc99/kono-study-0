@@ -97,3 +97,5 @@
  & .mah-call.is-win :is(div,b){animation-duration:1.750s}
  & .mah-end .mah-set i{animation:mj-down .42s calc(.15s + var(--i)*85ms) cubic-bezier(.3,1.1,.5,1) backwards}& .mah-points li{animation:mj-row .35s calc(1.400s + var(--i)*200ms) cubic-bezier(.3,1.2,.5,1) backwards}
 }}
+/* On a phone, "Bea's turn" stays clear of Dot's name */
+@media(max-width:600px){.card-table.is-mahjong .robot-tag.is-up .tag-name.has-face:not(#x){padding:4px 10px 5px 4px;font-size:.86rem}.card-table.is-mahjong .robot-tag.is-up .tag-name.has-face:not(#x) .card-robot{width:32px;height:30px}}
