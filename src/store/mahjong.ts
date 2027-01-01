@@ -78,6 +78,22 @@ export function bestLets(tiles:number[],melds:number,seen:number[]=[]):number[]{
  const all=kinds.map(k=>({k,d:distance(rest(k),melds)})),near=Math.min(...all.map(x=>x.d)),gone=counts([...tiles,...seen])
  return all.filter(x=>x.d===near).map(x=>{const h=rest(x.k);let help=0;for(let q=0;q<34;q++)if(gone[q]<4&&distance([...h,q*4],melds)<near)help+=4-gone[q];return {...x,help}}).sort((a,b)=>b.help-a.help).map(x=>tiles.find(t=>kindOf(t)===x.k)!)
 }
+/** How a hand falls together: as many finished sets as it can hold, then a pair, then what's left. */
+export function sortOut(tiles:number[]):{sets:number[][];pair:number[];rest:number[]}{
+ const c=counts(tiles);let best:{sets:number[][];pair:number}={sets:[],pair:-1},score=-1
+ const scan=(k:number,sets:number[][],pair:number)=>{
+  while(k<34&&!c[k])k++
+  const now=sets.length*3+(pair>=0?1:0);if(now>score){score=now;best={sets:sets.map(s=>[...s]),pair}}
+  if(k===34)return
+  if(c[k]>=3){c[k]-=3;scan(k,[...sets,[k,k,k]],pair);c[k]+=3}
+  if(k<27&&k%9<7&&c[k+1]&&c[k+2]){c[k]--;c[k+1]--;c[k+2]--;scan(k,[...sets,[k,k+1,k+2]],pair);c[k]++;c[k+1]++;c[k+2]++}
+  if(pair<0&&c[k]>=2){c[k]-=2;scan(k,sets,k);c[k]+=2}
+  const was=c[k];c[k]=0;scan(k+1,sets,pair);c[k]=was
+ }
+ scan(0,[],-1)
+ const left=sorted(tiles),take=(k:number)=>left.splice(left.findIndex(t=>kindOf(t)===k),1)[0]
+ const sets=best.sets.map(s=>s.map(take)),pair=best.pair<0?[]:[take(best.pair),take(best.pair)];return {sets,pair,rest:left}
+}
 /** Everything face up on the table. */
 export const shown=(g:Mahjong)=>[...g.ponds.flat(),...g.melds.flat().flatMap(m=>m.tiles)]
 

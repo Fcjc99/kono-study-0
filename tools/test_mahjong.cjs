@@ -19,6 +19,11 @@ test('How far a hand is from ready, what it waits for, and which tile to let go'
  assert.equal(M.kindName(M.kindOf(M.bestLets(T('123d 456d 78b 111c EE S'),0)[0])),'South Wind')
  for(let k=0;k<60;k++){const g=M.newMahjong(1,seeded(k));for(const h of g.hands){const d=M.distance(h,0);assert.ok(d>=0&&d<=6);const w=M.waits(h,0);assert.equal(d===0,w.length>0)}}
 })
+test('What a hand has so far: its finished sets, a pair, and the rest',()=>{
+ const a=M.sortOut(T('123d 555b 78c EE w'));assert.equal(a.sets.length,2);assert.equal(a.pair.length,2);assert.equal(a.rest.length,3)
+ for(let k=0;k<80;k++){const h=M.newMahjong(1,seeded(k)).hands[0],s=M.sortOut(h);assert.deepEqual(plain([...s.sets.flat(),...s.pair,...s.rest]).sort((x,y)=>x-y),plain(h),'every tile once')}
+ assert.equal(M.sortOut(T('123d 456d 789b 111c EE')).sets.length,4)
+})
 test('Pong from anyone, Chow only from the player before you, Kong takes another tile, and none of them stop you winning',()=>{
  const mine=T('55d 34b EE 123c 789c w'),from=(by,tile)=>({...table(mine),phase:'claim',last:{tile,by},ponds:[0,1,2,3].map(i=>i===by?[tile]:[])})
  const five=T('555d')[2],b5=T('5b')[0]

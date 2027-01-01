@@ -5809,7 +5809,7 @@ test('New arcade games: KONO Stack (a floor set down as it lines up builds the t
 })
 
 test('Card games: KONO Seven and KONO Last Card, each against four easy robots who take their turns by themselves; turn, stop, play, pick up, and End gives the results',async({context,page})=>{
- const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.addInitScript(()=>{localStorage.setItem('kono-card-speed','fast');for(const g of ['last','golf','seven','mahjong'])localStorage.setItem('kono-howto-'+g,'1')});const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
@@ -5852,7 +5852,7 @@ async function playLast(page,game,turns){
  }
 }
 for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Classic','Party','Teams','Bubble Pop','Storm']],['All Rainbows, Flip Side, Card Cannon, Lantern Grab and Mini Golf',['All Rainbows','Flip Side','Card Cannon','Lantern Grab','Mini Golf']]])test('KONO Last Card, ways to play: '+half+' each open from the start card, play against the robots and can be read',async({context,page})=>{
- const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.addInitScript(()=>{localStorage.setItem('kono-card-speed','fast');for(const g of ['last','golf','seven','mahjong'])localStorage.setItem('kono-howto-'+g,'1')});const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
@@ -5862,7 +5862,7 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
   await town.getByRole('button',{name:/KONO Last Card/}).last().click()
   const game=page.getByRole('dialog',{name:'🃏 KONO Last Card'});await game.getByRole('group',{name:'Ways to play'}).getByRole('button',{name:mode}).click()
   if(mode===modes[0])await readable()
-  await game.getByRole('button',{name:'Play '+mode,exact:true}).click();await game.getByRole('region',{name:'Your cards'}).waitFor()
+  await game.getByRole('button',{name:'Play '+mode,exact:true}).click();await game.getByRole('region',{name:'Your cards'}).waitFor();await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
   assert.equal(await game.getByRole('list',{name:'Other players'}).locator('>li').count(),mode==='Teams'?3:4)
   if(mode==='Mini Golf'){
    assert.equal(await game.locator('.golf-grid .is-down').count(),5)
@@ -5870,7 +5870,7 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
    await page.waitForFunction(()=>document.querySelector('.is-golf').dataset.turn!=='0');await page.waitForFunction(()=>document.querySelector('.is-golf').dataset.turn==='0',null,{timeout:60000})
    await game.getByRole('button',{name:/^Take /}).click()
    // The card in hand can be dropped right onto the one it replaces.
-   const held=await game.locator('.golf-held').boundingBox(),spot=await game.locator('.golf-grid .is-ok').first().boundingBox();await page.mouse.move(held.x+30,held.y+45);await page.mouse.down();await page.mouse.move(held.x+10,held.y+40);await page.mouse.move(spot.x+30,spot.y+45);await page.mouse.up();await game.locator('.golf-held').waitFor({state:'detached'});assert.match(await game.locator('.table-line').textContent(),/You swapped in/)
+   await faded(page);const name=await game.locator('.golf-held [aria-label]').getAttribute('aria-label'),clear=await game.locator('.golf-gone').count(),held=await game.locator('.golf-held').boundingBox(),spot=await game.locator('.golf-grid .is-ok').first().boundingBox();await page.mouse.move(held.x+30,held.y+45);await page.mouse.down();await page.mouse.move(held.x+10,held.y+40);await page.mouse.move(spot.x+30,spot.y+45);await page.mouse.up();await game.locator('.golf-held').waitFor({state:'detached'});assert.ok((await game.locator('.golf-grid button').evaluateAll(l=>l.map(x=>x.getAttribute('aria-label')))).some(x=>x.endsWith(': '+name))||await game.locator('.golf-gone').count()>clear,name+' is in the grid now (or cleared its column)')
   }else await playLast(page,game,2)
   await readable()
   await game.getByRole('button',{name:'■ End'}).click().catch(()=>undefined);await game.getByRole('region',{name:'Results'}).waitFor();await game.getByRole('button',{name:'Done'}).click();await game.waitFor({state:'detached'})
@@ -5878,7 +5878,7 @@ for(const [half,modes] of [['Classic, Party, Teams, Bubble Pop and Storm',['Clas
 })
 
 test('Card tables you can touch: a surprise box bursts open and its power is used, a card is thrown up onto the table, the pile and the robots can be tapped, a tile slides away, and with less motion nothing moves',async({context,page})=>{
- const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.setViewportSize({width:412,height:915})
+ await page.addInitScript(()=>{localStorage.setItem('kono-card-speed','fast');for(const g of ['last','golf','seven','mahjong'])localStorage.setItem('kono-howto-'+g,'1')});const cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.setViewportSize({width:412,height:915})
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
@@ -5887,6 +5887,9 @@ test('Card tables you can touch: a surprise box bursts open and its power is use
  /** Presses, slides up and lets go. */
  const toss=async(el,up=170)=>{const b=await el.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();for(let i=1;i<=6;i++)await page.mouse.move(x+i,y-up*i/6);await page.mouse.up()}
  let game=await open();await game.getByRole('button',{name:'Play Classic',exact:true}).click();await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
+ // The picture guide comes up by "?" (and by itself the first time), is readable, and closes.
+ await game.getByRole('button',{name:'How to play'}).click();const guide=game.getByRole('region',{name:'How to play'});assert.equal(await guide.getByRole('listitem').count(),3);await faded(page);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run('.how-to',{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.map(n=>n.target).join(' '))),[])
+ await guide.getByRole('button',{name:/let’s play/}).click();await guide.waitFor({state:'detached'})
  const mine=game.locator('.my-hand button'),line=game.locator('.table-line'),tray=game.getByRole('group',{name:'Surprise boxes'})
  await tray.getByRole('button',{name:'Open a surprise box'}).click();await line.getByText(/^Inside: /).waitFor();await page.locator('.box-prize').waitFor();assert.equal(await tray.getByRole('button',{name:'Open a surprise box'}).count(),0)
  const power=tray.getByRole('button',{name:/^Use /});assert.ok(await power.isEnabled());await power.click();await line.getByText(/^You use /).waitFor();assert.equal(await power.count(),0);assert.equal(await page.locator('.card-table').getAttribute('data-turn'),'0','it’s still your turn')
@@ -5895,6 +5898,8 @@ test('Card tables you can touch: a surprise box bursts open and its power is use
  await page.waitForTimeout(700)
  if(await ok.count()){await toss(ok.last(),30);assert.equal(await mine.count(),n,'let go too soon, it springs back');await toss(ok.last());await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was||document.querySelector('.hue-pick'),n)}
  else{await page.mouse.click(b.x+b.width*.28,b.y+b.height*.52);await page.waitForFunction(was=>document.querySelectorAll('.my-hand button').length!==was,n)}
+ // It's easy to follow: what was played joins the strip, and whoever is up is named.
+ if(!await game.locator('.hue-pick').count()){await game.locator('.play-strip li.is-now .play-card,.play-strip li.is-now .strip-word').first().waitFor();await page.waitForFunction(()=>/’s turn/.test(document.querySelector('.robot-tag.is-up')?.textContent??'')||document.querySelector('.card-table').dataset.turn==='0',null,{timeout:15000})}
  await page.mouse.click(b.x+b.width*.64,b.y+b.height*.25)
  await game.getByRole('button',{name:'■ End'}).click();await game.getByRole('button',{name:'Done'}).click()
  // Without the boxes, and with less motion: no tray, and nothing on the table is animated.
@@ -5908,13 +5913,13 @@ test('Card tables you can touch: a surprise box bursts open and its power is use
 })
 
 test('KONO Mahjong: any four sets and a pair wins, Pong and Chow as you like; tiles are let go with two taps, hints point one out, and End gives the results',async({context,page})=>{
- const cloud=fakeCloud();await signInAs(context,cloud,'alice')
+ await page.addInitScript(()=>{localStorage.setItem('kono-card-speed','fast');for(const g of ['last','golf','seven','mahjong'])localStorage.setItem('kono-howto-'+g,'1')});const cloud=fakeCloud();await signInAs(context,cloud,'alice')
  await page.goto(BASE);await heading(page,'Sanctuary')
  await (await kono(page)).getByRole('region',{name:'KONO today'}).getByRole('button',{name:/^KONO Town: /}).click()
  const town=page.getByRole('dialog',{name:'KONO Town'})
  await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click();await town.getByRole('button',{name:'Cards',exact:true}).click()
  await town.getByRole('button',{name:/KONO Mahjong/}).last().click()
- const game=await startGame(page,'🀄 KONO Mahjong');await game.getByRole('region',{name:'Your tiles'}).waitFor()
+ const game=await startGame(page,'🀄 KONO Mahjong');await game.getByRole('region',{name:'Your tiles'}).waitFor();await game.locator('.table-3d.is-ready').waitFor({timeout:30000})
  assert.equal(await game.getByRole('list',{name:'Other players'}).locator('>li').count(),3)
  const readable=async()=>{await faded(page);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
  let let_=0,took=0

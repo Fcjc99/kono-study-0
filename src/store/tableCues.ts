@@ -14,10 +14,12 @@ export type Word={text:string;tone:'good'|'bad'|'cool'|'banner';at?:number;/** B
 export type Cue={beats:Beat[];pows:Pow[];word?:Word;buzz?:Haptic}
 /** How long a card takes to come down. */
 export const LAND=540
+/** A number card is held up a moment before it goes down. */
+export const TOSS=900
 /** How long a special card takes, leaping at you first; and the one that wins. */
 export const LEAP=980,WIN_LEAP=2050
 /** Whether a card leaps before it lands. */
-export const leaps=(g:Last)=>g.winner!==null?2:g.last.card&&typeof g.last.card.face!=='number'&&g.last.what!=='deal'?1:0
+export const leaps=(g:Last)=>g.winner!==null?2:g.last.card&&g.last.what!=='deal'?typeof g.last.card.face==='number'?3:1:0
 /** The color in play, as the table shows it. */
 export const tintOf=(g:Last)=>(g.dark?NIGHT:TINT)[g.hue]
 const TINT:Record<Hue,number>={coral:0xff7d78,sun:0xffcb3d,leaf:0x7ccf5a,wave:0x55b4f0},NIGHT:Record<Hue,number>={coral:0xea5fa8,sun:0xf58a3a,leaf:0x2fbfae,wave:0x9a78f0}
@@ -41,7 +43,7 @@ export function lastCue(old:Last,g:Last):Cue{
   return q
  }
  const told=g.told,played=h.what!=='draw'&&h.what!=='pass'&&g.stack.length+(g.heap?.length??0)!==old.stack.length+(old.heap?.length??0)&&!!h.card
- const by=h.what==='forgot'?old.turn:h.who,hit=played?g.winner!==null&&old.winner===null?WIN_LEAP:typeof h.card!.face==='number'?LAND:LEAP:0,tint=(g.dark?NIGHT:TINT)[g.hue]
+ const by=h.what==='forgot'?old.turn:h.who,hit=played?g.winner!==null&&old.winner===null?WIN_LEAP:typeof h.card!.face==='number'?TOSS:LEAP:0,tint=(g.dark?NIGHT:TINT)[g.hue]
  if(played){
   q.beats.push({s:'slide',seat:by},{s:'slap',seat:-1,at:hit,level:typeof h.card!.face==='number'?0:3});q.pows.push({k:'throw',seat:by},{k:'slap',seat:-1,at:hit,color:tint,big:typeof h.card!.face==='number'?0:1})
   if(typeof h.card!.face!=='number')say('glad',by,120)
