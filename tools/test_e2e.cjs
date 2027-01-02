@@ -163,6 +163,8 @@ test('Today in time order, Settings search and search filters',async({page})=>{
  const search=page.getByRole('dialog',{name:'Search your work'})
  await search.getByRole('button',{name:'This week'}).click()
  await search.getByRole('group',{name:'Assignments'}).getByText('First thing (e2e)').waitFor()
+ // Pages go by the names they have in the app
+ await search.getByRole('button',{name:'All'}).click();await search.getByRole('combobox').fill('classes');await search.getByRole('group',{name:'Pages & settings'}).getByText('Open Classes').waitFor()
 })
 
 test('Island & KONO: a plan can turn the island off or keep just KONO, and Simple view trims the pages',async({page})=>{

@@ -18,7 +18,7 @@ function marked(text:string,terms:string[]){
  const re=new RegExp('('+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','ig')
  return text.split(re).map((part,i)=>i%2?<mark key={i}>{part}</mark>:part)
 }
-const GROUP_ORDER=['Assignments','Exams','Events','To-dos','Notes','Subjects','Kids','Pages & settings']
+const GROUP_ORDER=['Assignments','Tests','Events','To-dos','Notes','Classes','Kids','Pages & settings']
 
 export default function CommandPalette({commands,onClose,people=[]}:{commands:Command[];onClose:()=>void;people?:{id:string;name:string;emoji?:string;photo?:string;color?:string}[]}){
  const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null)
@@ -34,7 +34,8 @@ export default function CommandPalette({commands,onClose,people=[]}:{commands:Co
  const terms=query.toLowerCase().split(/\s+/).filter(Boolean)
  const showAll=terms.length>0||filter!=='all'
  const found=showAll?commands.filter(c=>chosen.test(c)&&terms.every(t=>(c.label+' '+c.hint).toLowerCase().includes(t))):[]
- const groups=GROUP_ORDER.map(g=>({group:g,items:found.filter(c=>(c.group??'Pages & settings')===g).slice(0,8)})).filter(g=>g.items.length)
+ /* A heading this list doesn't know yet still shows, at the end */
+ const groups=[...new Set([...GROUP_ORDER,...found.map(c=>c.group??'Pages & settings')])].map(g=>({group:g,items:found.filter(c=>(c.group??'Pages & settings')===g).slice(0,8)})).filter(g=>g.items.length)
  const matches=groups.flatMap(g=>g.items),index=Math.min(active,Math.max(0,matches.length-1))
  const id=useId()
  const voice=useSpeechToText(text=>{setQuery(text);setActive(0)})
