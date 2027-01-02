@@ -67,9 +67,9 @@ async function go(page,name){
  const label=name==='Sanctuary'?'KONO':name==='Kids'?'Family':name==='Subjects'?'Classes':name
  const text=name==='Sanctuary'?/KONO|Sanctuary/:new RegExp('^\\W*'+label)
  const named=page.locator(`nav :is(button,a):visible[aria-label="${label}"]`).first()
- const more=page.locator('nav button:visible[aria-label="More"]')
+ const more=page.locator('nav button:visible[aria-label="Menu"]')
  const tab=await named.count()||!await more.count()?(await named.count()?named:page.locator('nav button:visible, nav a:visible').filter({hasText:text}).first()):named
- if(!await tab.count()&&await more.count()){await more.click();await page.getByRole('dialog',{name:'More'}).getByRole('button',{name:label,exact:true}).click()}
+ if(!await tab.count()&&await more.count()){await more.click();await page.getByRole('dialog',{name:'Menu'}).getByRole('button',{name:label,exact:true}).click();await page.getByRole('dialog',{name:'Menu'}).waitFor({state:'detached'})/* KONO hops over first */}
  else await tab.click()
  await page.waitForFunction(n=>(document.querySelector('#workspace-main h1')?.textContent??'').startsWith(n),TITLE[name]??name).catch(async e=>{throw new Error('go '+name+': the page is headed '+JSON.stringify(await mainHeading(page).textContent().catch(()=>'?'))+' ('+e.message.split('\n')[0]+')')})
 }
@@ -440,6 +440,25 @@ test('Sakura theme: today\u2019s homework hangs from a blossom branch, done work
  await go(page,'Today')
  await page.locator('.today-hero:not(.sk-hero)').waitFor()
  assert.equal(await page.locator('.sk-hero, svg.kicon.is-brush').count(),0,'back to the usual Today and icons')
+})
+test('Menu: a map of KONO’s town opens every place from any page, in a land of its own for each theme, and can be read in light and dark',async({context,page})=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8'),cloud=fakeCloud();await signInAs(context,cloud,'alice');await page.setViewportSize({width:390,height:844});await page.goto(BASE);await heading(page,'Today')
+ const bar=page.locator('nav.mobile-nav'),menu=page.getByRole('dialog',{name:'Menu'}),open=async()=>{await bar.getByRole('button',{name:'Menu',exact:true}).click();await menu.waitFor()}
+ await open();for(const name of ['Classes','Study','Arcade','Shops','Books','3D island','Settings','Trash'])await menu.getByRole('button',{name,exact:true}).waitFor()
+ assert.ok(await menu.evaluate(d=>d.scrollWidth<=d.clientWidth+1),'nothing runs off its side')
+ // Each sign is on the map, and none covers another.
+ const over=await menu.locator('.mm-place>b').evaluateAll(l=>{const r=l.map(e=>e.getBoundingClientRect());return r.some((a,i)=>a.left<0||a.right>innerWidth||r.some((b,j)=>j>i&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom))});assert.equal(over,false)
+ await menu.getByRole('button',{name:'Arcade',exact:true}).click();const town=page.getByRole('dialog',{name:'KONO Town'});await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).and(town.locator('[aria-current=page]')).waitFor();await town.getByRole('button',{name:/Close/}).first().click();await town.waitFor({state:'detached'})
+ await open();await menu.getByRole('button',{name:'Classes',exact:true}).click();await heading(page,'Subjects');await menu.waitFor({state:'detached'})
+ await open();assert.equal(await menu.getByRole('button',{name:'Classes',exact:true}).getAttribute('aria-current'),'page');await page.keyboard.press('Escape');await menu.waitFor({state:'detached'})
+ const lands=new Set()
+ for(const palette of ['coral','sakura','lavender','mint','honey','zen','floral','ocean']){
+  await go(page,'Settings');await settingsTab(page,'Look & feel');await page.locator('.wb-themes button.theme-'+palette).click();await page.waitForFunction(t=>document.documentElement.dataset.theme===t,palette)
+  await open();await page.waitForTimeout(900);lands.add(await menu.locator('.mm-plant').first().innerHTML());await page.addScriptTag({content:axeSrc})
+  for(const scheme of ['light','dark']){await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(250);assert.deepEqual(await page.evaluate(async()=>(await axe.run(document.querySelector('dialog[open]'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' ')+' '+(v.nodes[0].any[0]?.message??''))),[],palette+' '+scheme)}
+  await page.emulateMedia({colorScheme:'light'});await page.keyboard.press('Escape');await menu.waitFor({state:'detached'})
+ }
+ assert.equal(lands.size,8)
 })
 test('At the weekend, Today’s Weekly reset card can be read in every theme, light and dark',async({page})=>{
  await page.clock.setSystemTime(new Date('2027-01-09T10:00:00'))
@@ -1146,7 +1165,7 @@ test('Sanctuary: the island draws, zooms, expands and changes time; Decorate add
  await page.mouse.move(stage.x+stage.width/2,stage.y+Math.min(stage.height/2,120))
  await page.keyboard.down('Control');await page.mouse.wheel(0,-120);await page.keyboard.up('Control')
  await islandMenu(page);await page.getByRole('button',{name:'Reset zoom'}).click()
- await page.locator('.wb-header details:has(>summary[aria-label="More"])').evaluate(e=>{e.open=false})
+ await page.locator('.wb-header details:has(>summary[aria-label="Menu"])').evaluate(e=>{e.open=false})
  await page.getByRole('button',{name:'Reset zoom'}).waitFor({state:'detached'})
  await islandMenu(page);await page.locator('.wb-scene-expand').click()
  await (await kono(page)).locator('.wb-island.is-expanded').waitFor()
@@ -1773,7 +1792,7 @@ function weekPlanCloud(){
 const islandLoaded=async page=>(await kono(page)).waitForFunction(()=>{const island=document.querySelector('.wb-island'),r=island?.getBoundingClientRect();if(island&&(r.bottom<0||r.top>innerHeight))island.scrollIntoView({block:'center'});return island&&!document.querySelector('.sanctuary-load-status')},null,{timeout:30000,polling:250})
 /** KONO's corner: tap KONO's face in the KONO bar; it opens over the page. */
 /** The Sanctuary's island controls (time, photo, tuck away, full screen) live in the top bar's ⋯ menu. */
-const islandMenu=async page=>{const m=page.locator('.wb-header details:has(>summary[aria-label="More"])');if(!(await m.evaluate(e=>e.open)))await m.locator('summary').click()}
+const islandMenu=async page=>{const m=page.locator('.wb-header details:has(>summary[aria-label="Menu"])');if(!(await m.evaluate(e=>e.open)))await m.locator('summary').click()}
 /** The top bar's ⋯ menu (Undo, Redo, voice, Trash) and the Planner's ⋯ menu (Plan my week, …). */
 /** Every game opens on its start card (components/GameScreen): press Start (or Continue, Start level N). */
 // Before a drag measures where things are: no animation still moving the screen (a clear's burst, a cheer, the
@@ -3297,8 +3316,8 @@ test('Study: one tab for tests, flashcards, study sets and notes; Practice opens
  await tabs.getByRole('button',{name:'K-Quiz'}).click();await heading(page,'K-Quiz')
  await tabs.getByRole('button',{name:'Overview'}).click();await heading(page,'Study')
  // One Study tab, no separate Notes, K-Quiz or Exams tabs.
- await page.locator('nav button:visible[aria-label="More"]').click()
- const more=page.getByRole('dialog',{name:'More'})
+ await page.locator('nav button:visible[aria-label="Menu"]').click()
+ const more=page.getByRole('dialog',{name:'Menu'})
  await more.getByRole('button',{name:'Study',exact:true}).waitFor()
  for(const name of ['Notes','K-Quiz','Exams'])assert.equal(await more.getByRole('button',{name,exact:true}).count(),0,name+' is inside Study')
 })
@@ -6316,16 +6335,16 @@ test('Family on the tab bar is a choice: turned off, Family moves under More (an
  await go(page,'Settings');{const back=page.getByRole('button',{name:/All settings/});if(await back.count())await back.first().click()};await page.locator('.settings-rows').getByRole('button',{name:'Family',exact:true}).click()
  const box=page.getByRole('checkbox',{name:/Family on the phone’s tab bar/});await box.uncheck()
  await bar.getByRole('button',{name:'Family',exact:true}).waitFor({state:'detached'})
- await bar.getByRole('button',{name:'More',exact:true}).click()
- const more=page.getByRole('dialog',{name:'More'})
+ await bar.getByRole('button',{name:'Menu',exact:true}).click()
+ const more=page.getByRole('dialog',{name:'Menu'})
  await more.getByRole('button',{name:'Family',exact:true}).click()
  await heading(page,'Kids')
- assert.equal(await bar.getByRole('button',{name:'More',exact:true}).getAttribute('aria-current')??'','','More is the bar’s tab for Family now',)
+ assert.equal(await bar.getByRole('button',{name:'Menu',exact:true}).getAttribute('aria-current')??'','','More is the bar’s tab for Family now',)
  await go(page,'Settings');{const back=page.getByRole('button',{name:/All settings/});if(await back.count())await back.first().click()};await page.locator('.settings-rows').getByRole('button',{name:'Family',exact:true}).click()
  await page.getByRole('checkbox',{name:/Family on the phone’s tab bar/}).check()
  await bar.getByRole('button',{name:'Family',exact:true}).waitFor()
- await bar.getByRole('button',{name:'More',exact:true}).click()
- assert.equal(await page.getByRole('dialog',{name:'More'}).getByRole('button',{name:'Family',exact:true}).count(),0,'not in More while it’s on the bar')
+ await bar.getByRole('button',{name:'Menu',exact:true}).click()
+ assert.equal(await page.getByRole('dialog',{name:'Menu'}).getByRole('button',{name:'Family',exact:true}).count(),0,'not in More while it’s on the bar')
 })
 
 test('Planner › Week: To plan holds homework with no time and coming tests; dragging one onto a time plans it (homework on its due day gets that time); keys move around and switch views',async({context,page})=>{

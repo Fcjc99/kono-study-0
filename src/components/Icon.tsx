@@ -16,6 +16,8 @@ const P:Record<string,ReactNode>={
  kono:<><F><circle cx="12" cy="13" r="7.5"/></F><path d="M8.2 6.6A7.5 7.5 0 1 0 15.8 6.6"/><path d="M8.2 6.6c.4-1.6 1.8-2.4 3-1.6.6-1.2 2.3-1.2 2.9 0 1.2-.4 2.2.4 1.7 1.6"/><path d="M9.5 12.5v1M14.5 12.5v1M10.6 16.2c.8.6 2 .6 2.8 0"/></>,
  settings:<><F><circle cx="12" cy="12" r="3.2"/></F><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.6 2.4 2.8-.7.7 2.8 2.6 1.3-1 2.7 1 2.7-2.6 1.3-.7 2.8-2.8-.7L12 21.2l-1.6-2.4-2.8.7-.7-2.8-2.6-1.3 1-2.7-1-2.7 2.6-1.3.7-2.8 2.8.7z"/></>,
  more:<><circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/></>,
+ moon:<><F><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></F><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></>,
+ music:<><F><circle cx="7" cy="17.500" r="2.800"/><circle cx="17" cy="15.500" r="2.800"/></F><circle cx="7" cy="17.500" r="2.800"/><circle cx="17" cy="15.500" r="2.800"/><path d="M9.800 17.500V6.500l10-2v11"/></>,
  add:<path d="M12 5v14M5 12h14"/>,
  trash:<><F><path d="M6 7h12l-1 13H7z"/></F><path d="M4 7h16M6 7l1 13h10l1-13M9.5 7V4.5h5V7M10 11v5M14 11v5"/></>,
  search:<><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></>,

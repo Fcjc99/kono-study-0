@@ -16,7 +16,7 @@ const STUDY_KIDS:ViewName[]=['Notes','K-Quiz','Exams']
 const SHORTCUT=typeof navigator!=='undefined'&&/Mac|iPhone|iPad/.test(navigator.platform)?'⌘\u00a0K':'Ctrl\u00a0K'
 
 type ProfileOption={id:string;label:string;avatar?:string;photo?:string;color?:string}
-type Props={items:ViewName[];view:ViewName;page:ViewName;onView:(v:ViewName)=>void;mini:boolean;onToggleMini?:()=>void;badges:Partial<Record<ViewName,number>>;weatherChip?:ReactNode;onSearch?:()=>void;music?:ReturnType<typeof useMusicController>;dark:boolean;onNight?:()=>void;me?:ProfileOption;profile:string;schoolYear:string;parentMode:boolean;profiles:ProfileOption[];activeProfileId?:string;onProfileChange?:(id:string)=>void;onOpenPlans?:()=>void;hidden:string[]}
+type Props={items:ViewName[];view:ViewName;page:ViewName;onView:(v:ViewName)=>void;mini:boolean;onToggleMini?:()=>void;badges:Partial<Record<ViewName,number>>;weatherChip?:ReactNode;onSearch?:()=>void;onMenu?:()=>void;music?:ReturnType<typeof useMusicController>;dark:boolean;onNight?:()=>void;me?:ProfileOption;profile:string;schoolYear:string;parentMode:boolean;profiles:ProfileOption[];activeProfileId?:string;onProfileChange?:(id:string)=>void;onOpenPlans?:()=>void;hidden:string[]}
 
 const Chevron=({className}:{className?:string})=><svg className={className} viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6"/></svg>
 const Moon=()=><svg className="kicon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor" fillOpacity=".16"/><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -45,6 +45,7 @@ export default function GlassSide(p:Props){
     {!mini&&p.weatherChip}
    </div>
    {p.onSearch&&<button type="button" className="gs-search" data-tip="Search" onClick={p.onSearch}><Icon name="search" size={20}/><span className="gs-hide">Search</span><kbd className="gs-hide" aria-hidden="true">{SHORTCUT}</kbd></button>}
+   {p.onMenu&&<button type="button" className="gs-item gs-menu" data-tip="KONO’s map" aria-haspopup="dialog" onPointerDown={()=>void import('./menu/MainMenu')} onClick={p.onMenu}><Icon name="world" className="nav-glyph"/><span className="gs-hide gs-text">KONO’s map</span></button>}
    <nav className="gs-scroll" aria-label="Notebook tabs">
     {GROUPS.map(([group,pages])=>{const here=pages.filter(v=>items.includes(v));return here.length>0&&<div className="gs-group" key={group}>
      <p className="gs-label" aria-hidden="true">{group}</p>

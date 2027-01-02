@@ -138,7 +138,7 @@ async function clickVisibleByName(page, name) {
 }
 async function goTo(page, pageName) {
  if (await clickVisibleByName(page, pageName)) return true
- if (await clickVisibleByName(page, 'More')) {
+ if (await clickVisibleByName(page, 'Menu')) {
   await page.waitForTimeout(300)
   if (await clickVisibleByName(page, pageName)) return true
  }

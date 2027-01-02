@@ -107,5 +107,4 @@
 :root[data-experience='cozy']:not([data-team]) .mobile-nav.is-tabbar button.active[data-tab]:not(#x):not(#y)>span svg.kicon{color:color-mix(in srgb,var(--tab) 88%,#000)!important}
 .page-title-icon:not(#x){background:color-mix(in srgb,var(--tab,#c2577f) 14%,#fff)!important;box-shadow:none!important;color:color-mix(in srgb,var(--tab,#c2577f) 85%,#000)}
 .page-title-icon svg.kicon:not(#x){width:26px!important;height:26px!important}
-.more-grid-icon svg.kicon{width:26px;height:26px}
 :root[data-dark] .page-title-icon:not(#x),:root[data-dark][data-experience='cozy'] .sidebar .nav-button[data-tab]:not(#x):not(#y):not(#z) .nav-icon{background:color-mix(in srgb,var(--tab,#c2577f) 26%,#221d27)!important;color:color-mix(in srgb,var(--tab,#c2577f) 45%,#fff)!important}
