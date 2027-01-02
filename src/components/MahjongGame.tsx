@@ -8,7 +8,7 @@ import {RobotSeat,RobotTag} from './CardRobots'
 import MahjongHand,{Tile} from './MahjongHand'
 import MahjongCall,{MahjongScores,MahjongWin} from './MahjongCall'
 import Table3D,{type TableHandle,type Tap} from './Table3D'
-import {mahjongCue,mahjongTalk} from '../store/tableCues'
+import {mahjongCue,mahjongTalk,WIN_SHOW} from '../store/tableCues'
 import {tableSound} from '../tableSounds'
 import {useFollow,useHowTo,useSpeed,useTableCues} from './tableFeel'
 import HowTo,{HowButton} from './HowTo'
@@ -18,6 +18,7 @@ import type {Placed} from './world3d/cardTable'
 
 /** Calls and wins have a show of their own here (MahjongCall), so the table doesn't say the word as well. */
 const cue:typeof mahjongCue=(old,g)=>{const c=mahjongCue(old,g);return /^(Pong|Chow|Kong|Tsumo|Ron)!/.test(c.word?.text??'')?{...c,word:undefined}:c}
+const calm=()=>document.documentElement.dataset.motion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches
 const SEATED=BOTS.slice(1),HELP='kono-mahjong-help'
 
 /** KONO Mahjong (rules in store/mahjong): four sets and a pair, any way you like, against three easy robots. */
@@ -54,6 +55,9 @@ export default function MahjongGame({ref,hands,sound,onEnd}:{ref:Ref<GameHandle>
  const tapped=(t:Tap)=>{if(typeof t==='object'&&'robot' in t){table.current?.tickle(t.robot);tableSound('hello',sound,{seat:t.robot,bot:BOTS[t.robot]})}}
  const mood=(i:number):RobotMood=>g.phase==='done'?(g.win?.who===i?'happy':g.win?.from===i?'sad':'idle'):g.turn===i&&g.phase!=='claim'?'think':'idle'
  const word=/^(Pong|Chow|Kong|Mahjong)!/.exec(g.told)?.[0],near=nearly(g),note=(i:number)=>talk?.seat===i?talk.text:word&&(g.win?g.win.who===i:g.turn===i)?word:near[i]?'1 to go':null
+ // A win has the table to itself for a while (a tap goes on), and then the points are counted.
+ const [told,setTold]=useState(0),over=g.phase==='done'&&(!g.win||told===g.hand||calm())
+ useEffect(()=>{if(g.phase!=='done'||!g.win)return;const t=window.setTimeout(()=>setTold(g.hand),WIN_SHOW*(speed.fast?.8:1));return()=>window.clearTimeout(t)},[g,speed.fast])
  // What a friend has to say, for a moment.
  const heard=useRef(g),talks=useRef<number[]>([]),[talk,setTalk]=useState<{seat:number;text:string}|null>(null)
  useEffect(()=>{const old=heard.current;heard.current=g;const say=mahjongTalk(old,g);if(!say)return;const a=window.setTimeout(()=>{setTalk(say);tableSound(say.text.endsWith('…')?'call-out':'hello',sound,{seat:say.seat,bot:BOTS[say.seat],call:'ready'})},say.text.endsWith('…')?1000:700),b=window.setTimeout(()=>setTalk(t=>t===say?null:t),3300);talks.current.push(a,b)},[g,sound])
@@ -69,25 +73,27 @@ export default function MahjongGame({ref,hands,sound,onEnd}:{ref:Ref<GameHandle>
  // How many tiles you still need, and which would help: with the one you're holding up (or the one pointed out) gone.
  const toGo=useMemo(()=>{if(!help||g.phase==='done')return null;const spare=mine?picked??hint:undefined;if(mine&&spare===undefined)return null;const h=g.hands[0].filter(t=>t!==spare),n=g.melds[0].length;if(h.length!==13-n*3)return null;const d=distance(h,n),seen=counts([...shown(g),...g.hands[0]]);return d<1?null:{need:d+1,kinds:Array.from({length:34},(_,k)=>k).filter(k=>seen[k]<4&&distance([...h,k*4],n)<d).sort((a,b)=>seen[a]-seen[b]||a-b)}},[g,help,mine,picked,hint])
  const gone=useMemo(()=>counts([...shown(g),...g.hands[0]]),[g])
+ const rows=typeof matchMedia==='function'&&!matchMedia('(min-width:720px) and (min-height:481px)').matches,laid=hand.join()
  const view=useMemo(()=>{
+  const order3=laid.split(',').map(Number)
   const cards:Placed[]=[],open=g.phase==='claim'?g.last?.tile:undefined,add=(t:number,at:Placed['at'],seat:number,i:number,n:number,over=false)=>cards.push({id:t,art:{tile:kindOf(t)},at,seat,i,n,over,/* held up first, so it's seen */leap:at==='pond'||at==='show'?3:undefined})
   g.ponds.forEach((p,s)=>p.forEach((t,i)=>add(t,t===open?'show':'pond',s,i,p.length)))
-  g.hands.forEach((h,s)=>{const called=g.melds[s].flatMap(m=>m.tiles.map((t,i)=>({t,over:!!m.hidden&&(i===0||i===3)}))),n=s?h.length+called.length+g.flowers[s].length:called.length+g.flowers[s].length;if(s)h.forEach((t,i)=>add(t,g.win?.who===s?'meld':'rack',s,i,n));else for(const t of h)add(t,'mine',0,0,1);called.forEach((c,i)=>add(c.t,'meld',s,(s?h.length:0)+i,n,c.over));g.flowers[s].forEach((t,i)=>add(t,'meld',s,(s?h.length:0)+called.length+i,n))})
+  g.hands.forEach((h,s)=>{const called=g.melds[s].flatMap(m=>m.tiles.map((t,i)=>({t,over:!!m.hidden&&(i===0||i===3)}))),n=s?h.length+called.length+g.flowers[s].length:called.length+g.flowers[s].length;if(s)h.forEach((t,i)=>add(t,g.win?.who===s?'meld':'rack',s,i,n));else for(const t of h){/* where it is in your hand: one row, or two on a narrow screen */const k=order3.indexOf(t),n=14-g.melds[0].length*3,half=rows&&n>8?Math.ceil(n/2):n;add(t,'mine',0,k%half,half)}called.forEach((c,i)=>add(c.t,'meld',s,(s?h.length:0)+i,n,c.over));g.flowers[s].forEach((t,i)=>add(t,'meld',s,(s?h.length:0)+called.length+i,n))})
   return {active:light,look:look.id,match:picked===null?undefined:kindOf(picked),fresh:g.ponds[g.last?.by??0].at(-1)===g.last?.tile?g.last?.tile:undefined,console:{names:['You',...SEATED.map((_,i)=>who(i+1))],points:g.totals},moods:moods.split(',') as RobotMood[],dir:1 as const,pile:g.wall.length,cards}
- },[g,moods,light,picked,look])
+ },[g,moods,light,picked,look,laid,rows])
  const out=picked===null?0:shown(g).filter(t=>kindOf(t)===kindOf(picked)).length
  const marks=(t:number)=>({look:(t===g.drawn&&mine?'is-new':'')+(t===hint?' is-hint':'')+(inSet.has(t)?' is-set':inPair.has(t)?' is-two':'')+(fits.has(t)?' is-fit':'')+(joy.includes(t)?' is-joy':'')+(picked!==null&&t!==picked&&kindOf(t)===kindOf(picked)?' is-like':''),say:(t===g.drawn&&mine?', just drawn':'')+(inSet.has(t)?', in a set':inPair.has(t)?', your pair':'')+(fits.has(t)?', goes with the tile on offer':'')+(t===hint?', a good one to let go':'')})
  const prompt=g.phase==='done'?'':asked?(can.win?'That’s your winning tile!':'You can use it! Tap a glowing tile.'):mine?(self.win?'You can win! Tap “Win!”':picked!==null?'Tap it again to let it go.':'Let one go: tap it, or slide it up.'):''
- return <div className={'break-game card-table is-mahjong'+(flat?'':' is-deep')} data-turn={g.turn} data-phase={g.phase} data-asked={asked?'':undefined} data-look={look.id} style={{'--back':look.back,'--deep':look.deep,'--rack1':look.rack[0],'--rack2':look.rack[1],'--back-art':`url(${lookPicture('back',look.id)})`} as CSSProperties}>
-  {!flat?<div className="table-wrap"><Table3D ref={table} onTap={tapped} game="tiles" bots={SEATED} view={view} onFail={()=>setFlat(true)} label={i=><RobotTag bot={BOTS[i]} face={mood(i)} active={light===i} note={note(i)}><b className="is-hidden-look" aria-label={g.totals[i]+' points'}>{g.totals[i]}</b></RobotTag>}/></div>
+ return <div className={'break-game card-table is-mahjong'+(flat?'':' is-deep')} data-turn={g.turn} data-phase={g.phase==='done'&&!over?'show':g.phase} data-ready={ready.length&&!mine&&g.phase!=='done'?'':undefined} onClick={g.phase==='done'&&!over?()=>setTold(g.hand):undefined} data-asked={asked?'':undefined} data-look={look.id} style={{'--back':look.back,'--deep':look.deep,'--rack1':look.rack[0],'--rack2':look.rack[1],'--back-art':`url(${lookPicture('back',look.id)})`} as CSSProperties}>
+  {!flat?<div className="table-wrap"><Table3D ref={table} sound={sound} onTap={tapped} game="tiles" bots={SEATED} view={view} onFail={()=>setFlat(true)} label={i=><RobotTag bot={BOTS[i]} face={mood(i)} active={light===i} note={note(i)}><b className="is-hidden-look" aria-label={g.totals[i]+' points'}>{g.totals[i]}</b></RobotTag>}/></div>
   :<><ul className="robot-row" aria-label="Other players">{[1,2,3].map(i=><RobotSeat key={i} i={BOTS[i]} mood={mood(i)} active={g.turn===i&&g.phase!=='done'} note={note(i)}><span className="robot-score">{g.totals[i]}</span><span className="mah-row">{[...g.melds[i].flatMap(m=>m.tiles),...g.flowers[i]].map(t=><Tile key={t} t={t} small/>)}</span></RobotSeat>)}</ul>
    <div className="mah-ponds" role="group" aria-label="Tiles let go">{g.ponds.flat().map(t=><Tile key={t} t={t} small/>)}</div></>}
   <MahjongCall g={g}/>
   {how.open&&<HowTo game="mahjong" title="How to play KONO Mahjong" onClose={how.close}/>}
   <YourTurn on={!how.open&&light===0&&mine&&g.drawn!==null&&!self.win}/>
   <p className="table-line" role="status"><span>{g.told}</span> {prompt&&<b>{prompt}</b>}</p>
-  <section className={'my-seat'+(asked||mine?' is-up':'')} aria-label="Your tiles">
-   {g.phase==='done'?<div className="mah-end">
+  <section className={'my-seat'+(asked||mine?' is-up':'')+(g.win?.who===0&&!over?' is-won':'')} aria-label="Your tiles">
+   {over?<div className="mah-end">
      {g.win?<MahjongWin g={g}/>:<b>Nobody wins this hand</b>}{g.length>1&&<MahjongScores g={g}/>}
      <div className="table-buttons">{g.over?<button type="button" className="is-go" onClick={()=>finish(true)}>See the results</button>:<button type="button" className="is-go" onClick={()=>{setPicked(null);setOrder([]);setG(nextHand(g,Math.random))}}>Next hand</button>}</div></div>
    :<>{!asked&&<header>{hands>1&&<b>Hand {g.hand} of {hands}</b>}<span className="mah-made" role="img" aria-label={sets+' of 4 sets'+(made.pair.length?' and a pair':', no pair yet')}>{[0,1,2,3].map(i=><i key={i} className={i<sets?'is-on':undefined}>{i<sets?'✓':''}</i>)}<small>sets</small><i className={'is-pair'+(made.pair.length?' is-on':'')}>{made.pair.length?'✓':''}</i><small>pair</small></span>{toGo&&<span className="mah-far">{toGo.need} to go</span>}{kept.length>0&&<button type="button" className="mah-help mah-sort" onClick={()=>{setOrder([]);tableSound('wash',sound,{seat:0})}}>Sort</button>}<HowButton onClick={how.show}/><button type="button" className="mah-help" aria-pressed={speed.fast} aria-label="Faster" onClick={speed.flip}>{speed.fast?'⏩':'▶️'}</button><button type="button" className="mah-help" aria-pressed={help} onClick={()=>{setHelp(!help);try{localStorage.setItem(HELP,help?'0':'1')}catch{/* not kept */}}}>💡<span> Hints</span></button></header>}

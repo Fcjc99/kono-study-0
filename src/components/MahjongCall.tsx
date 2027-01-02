@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {BOTS,kindOf,sortOut,who,type Mahjong} from '../store/mahjong'
 import {KonoFace,RobotFace} from './CardRobots'
+import {Feeling} from './TableFaces'
 import {Tile} from './MahjongHand'
 
 type Call={key:number;who:number;word:string;/** How a hand was won */how?:string;tiles:number[];taken?:number}
@@ -17,12 +18,12 @@ export default function MahjongCall({g}:{g:Mahjong}){
   if(g.win&&!old.win)c={who:g.win.who,word:g.win.from===null?'Tsumo!':'Ron!',how:g.win.from===null?'Won with '+(g.win.who?'their':'your')+' own tile':'Won with '+(g.win.from?who(g.win.from)+'’s':'your')+' tile',tiles:[]}
   else if(i!==undefined){const before=old.melds[i].flatMap(m=>m.tiles),m=g.melds[i].find(m=>m.tiles.some(t=>!before.includes(t)))!;c={who:i,word:(m.kind==='chow'?'Chow':m.kind==='kong'?'Kong':'Pong')+'!',tiles:m.tiles,taken:old.last&&m.tiles.includes(old.last.tile)?old.last.tile:undefined}}
   if(!c)return
-  const next={...c,key:++n.current};const jobs=[window.setTimeout(()=>setCall(next),0),window.setTimeout(()=>setCall(x=>x===next?null:x),c.tiles.length?1600:2300)]
+  const next={...c,key:++n.current};const jobs=[window.setTimeout(()=>setCall(next),0),window.setTimeout(()=>setCall(x=>x===next?null:x),c.tiles.length?1600:1750)]
   return()=>{window.clearTimeout(jobs[0])}
  },[g])
  if(!call)return null
- return <div key={call.key} className={'mah-call'+(call.tiles.length?'':' is-win')} style={{'--tone':TONE[call.who]} as CSSProperties} aria-hidden="true">
-  <div><span className="call-face">{call.who?<RobotFace i={BOTS[call.who]} mood="happy"/>:<KonoFace/>}<small>{who(call.who)}</small></span><b>{call.word}{call.how&&<small>{call.how}</small>}</b>
+ return <div key={call.key} className={'mah-call'+(call.tiles.length?'':' is-win')+(call.tiles.length===4?' is-big':'')} style={{'--tone':TONE[call.who]} as CSSProperties} aria-hidden="true">
+  <div><span className="call-face">{call.who?<RobotFace i={BOTS[call.who]} mood="happy"/>:<Feeling k="cheer"/>}<small>{who(call.who)}</small></span><b>{call.word}{call.how&&<small>{call.how}</small>}</b>
    {call.tiles.length>0&&<span className="call-tiles">{call.tiles.map((t,i)=><i key={t} className={t===call.taken?'is-taken':undefined} style={{'--i':i} as CSSProperties}><Tile t={t} named={false}/></i>)}</span>}</div>
  </div>
 }

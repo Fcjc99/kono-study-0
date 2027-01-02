@@ -42,7 +42,7 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
  // Everyone but you moves by itself, one step at a time, slowly enough to follow.
  useEffect(()=>{
   if(ended.current)return
-  if(g.done==='game'){const t=window.setTimeout(()=>finish(true),2200);return()=>window.clearTimeout(t)}
+  if(g.done==='game'){const t=window.setTimeout(()=>finish(true),4700);return()=>window.clearTimeout(t)}
   if(how.open||g.done==='round'||(job.who===0&&job.kind!=='waves'))return
   // Once you're in, the robots play the round out faster.
   const quick=g.seats[0].state!=='in',t=window.setTimeout(()=>setG(s=>job.kind==='waves'?turnOver(s,Math.random):robotMove(s,Math.random)),(job.kind==='waves'?1300:g.last.what==='bust'?2700:quick?1000:1900)*speed.pace)
@@ -77,7 +77,7 @@ export default function SevenGame({ref,goal,sound,onEnd}:{ref:Ref<GameHandle>;go
   <PlayStrip plays={plays} show={x=>typeof x==='string'?<b className="strip-word">{x}</b>:<ShellCard c={x} small/>} fast={speed.fast} onSpeed={speed.flip} onHelp={how.show}/>
   {how.open&&<HowTo game="seven" title="How to play KONO Seven" onClose={how.close}/>}
   <YourTurn on={!how.open&&light===0&&myGo}/>
-  {!flat?<Table3D ref={table} onTap={tapped} game="seven" view={view} onFail={()=>setFlat(true)} label={i=>{const s=g.seats[i];return <RobotTag i={i} active={light===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}><b aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}{!g.done&&s.state!=='bust'&&worth(s)>0&&<small> +{worth(s)}</small>}</b></RobotTag>}}/>
+  {!flat?<Table3D ref={table} sound={sound} onTap={tapped} game="seven" view={view} onFail={()=>setFlat(true)} label={i=>{const s=g.seats[i];return <RobotTag i={i} active={light===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}><b aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}{!g.done&&s.state!=='bust'&&worth(s)>0&&<small> +{worth(s)}</small>}</b></RobotTag>}}/>
   :<><ul className="robot-row" aria-label="Other players">{[1,2,3,4].map(i=>{const s=g.seats[i];return <RobotSeat key={i} i={i} mood={mood(i)} active={job.who===i} note={state(i)} onPick={pickable.includes(i)?()=>setG(give(g,i)):undefined} pickLabel={'Choose '+seatName(i)}>
    <span className="robot-score" aria-label={s.total+' points, '+worth(s)+' this round'}>{s.total}<small>{!g.done&&s.state!=='bust'&&worth(s)>0?' +'+worth(s):''}</small></span>
    <span className={'robot-shells'+(s.state==='bust'?' is-bust':'')}>{s.nums.map(c=><ShellCard key={c.id} c={c} small/>)}{s.twin&&<ShellCard c={s.twin} small twin/>}{s.extras.map(c=><ShellCard key={c.id} c={c} small/>)}{s.ring&&<ShellCard c={s.ring} small/>}</span>

@@ -441,6 +441,21 @@ test('Sakura theme: today\u2019s homework hangs from a blossom branch, done work
  await page.locator('.today-hero:not(.sk-hero)').waitFor()
  assert.equal(await page.locator('.sk-hero, svg.kicon.is-brush').count(),0,'back to the usual Today and icons')
 })
+test('At the weekend, Today’s Weekly reset card can be read in every theme, light and dark',async({page})=>{
+ await page.clock.setSystemTime(new Date('2027-01-09T10:00:00'))
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ await createPlan(page)
+ for(const palette of ['coral','sakura','lavender','mint','honey','zen','floral','ocean']){
+  await page.emulateMedia({colorScheme:'light'});await go(page,'Settings');await settingsTab(page,'Look & feel');await page.locator('.wb-themes button.theme-'+palette).click()
+  await page.waitForFunction(t=>document.documentElement.dataset.theme===t,palette)
+  await go(page,'Today');await page.getByRole('region',{name:'Weekly reset'}).waitFor()
+  for(const scheme of ['light','dark']){
+   await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(500);await page.addScriptTag({content:axeSrc})
+   const found=await page.evaluate(async()=>(await axe.run(document.querySelector('.reset-launch'),{runOnly:['color-contrast']})).violations.flatMap(v=>v.nodes.map(n=>n.target.join(' ')+' '+(n.any[0]?.message||''))))
+   assert.deepEqual(found,[],palette+' '+scheme)
+  }
+ }
+})
 test('Every theme with a world of its own: each palette builds Today its own way (its hero shows today\u2019s homework), swaps in its own icons, and passes an axe scan in light and dark',async({page})=>{
  const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
  await createPlan(page)
@@ -5816,8 +5831,13 @@ test('Card games: KONO Seven and KONO Last Card, each against four easy robots w
  await town.getByRole('navigation',{name:'KONO Town'}).getByRole('button',{name:'Arcade'}).click()
  await town.getByRole('button',{name:'Cards',exact:true}).click()
  await town.getByRole('button',{name:/KONO Seven/}).last().click()
+ // How what you throw looks is yours to choose, and it's kept.
+ await page.getByRole('group',{name:'Your throw'}).getByRole('button',{name:'Flame'}).click();await page.getByText('Your throw: Flame').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('kono-card-throw')),'flame')
  const seven=await startGame(page,'🐚 KONO Seven')
  await seven.getByRole('region',{name:'Your shells'}).waitFor();await seven.locator('.table-3d.is-ready').waitFor({timeout:30000});assert.equal(await seven.getByRole('list',{name:'Other players'}).locator('>li').count(),4)
+ // Say something with a face, and a friend answers.
+ await seven.getByRole('button',{name:'Say something'}).click();await seven.getByRole('group',{name:'Say something'}).getByRole('button',{name:'Wow!'}).click()
+ await seven.getByText('You: Wow!').waitFor();await seven.getByText(/^(Bea|Rusty|Dot|Moss): (I know!|Did you see\?|Oooh!)$/).waitFor()
  const readable=async()=>{await page.waitForTimeout(600);await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')});assert.deepEqual(await page.evaluate(async()=>(await axe.run([...document.querySelectorAll('dialog[open]')].at(-1),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes[0].target.join(' '))),[])}
  const mine=()=>page.waitForFunction(()=>document.querySelector('.card-table')?.dataset.turn==='0'&&document.querySelector('.card-table')?.dataset.kind!=='waves'||[...document.querySelectorAll('.card-table button')].some(b=>b.textContent==='Next round'),null,{timeout:60000})
  let stopped=false
@@ -5829,8 +5849,8 @@ test('Card games: KONO Seven and KONO Last Card, each against four easy robots w
   const stop=seven.getByRole('button',{name:'Stop',exact:true})
   if(await stop.isEnabled()){await stop.click();stopped=true}else await seven.getByRole('button',{name:'Turn one over'}).click()
  }
- await readable();await seven.getByRole('button',{name:'Next round'}).click()
- await seven.getByText(/^Round 2\./).waitFor()
+ // (It only says so until somebody plays, so look from before the click.)
+ await readable();await Promise.all([seven.getByText(/^Round 2\./).waitFor(),seven.getByRole('button',{name:'Next round'}).click()])
  await seven.getByRole('button',{name:'■ End'}).click()
  assert.equal(await seven.getByRole('list',{name:'Final scores'}).locator('li').count(),5);if(stopped)await seven.getByText(/You stopped in round 2/).waitFor()
  await seven.getByRole('button',{name:'Done'}).click()

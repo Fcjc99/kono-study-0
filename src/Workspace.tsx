@@ -19,6 +19,7 @@ import {dayGlance,daySummary} from './store/dayGlance'
 import {upcomingSpecial,daysAwayLabel} from './store/specialDays'
 import {leaveBy,mapsLink} from './store/leaveBy'
 import {OUTFITS,outfitsOffered,todaysWish,unlockedOutfits,wardrobeStats,wishEvent,wishGrantedOn,wishProgress,wishText,wornOutfit,type OutfitId} from './store/konoWardrobe'
+import {konoLooksNow} from './store/konoNow'
 import KonoFace from './components/KonoFace'
 import {findFor,isLateNight,LATE_LINE,findSrc,foundCounts,foundLine,rollFrom,focusSessions,milestoneFind,milestoneEventId,milestoneLine} from './store/konoFinds'
 import {nextUpList} from './store/nextUp'
@@ -568,6 +569,7 @@ function Workspace({store}:{store:Store}){
  const nudges=atWork?[]:nextUpList(tasks,today,ownExams).filter(i=>i.exam||(tasks.find(t=>t.id===i.id)?.due??'9')<=addDays(today,2))
  const note=konoNote(tests,nudges,careLog,today,careNow.getHours())
  const shownOutfit=testDay(tests,today)?'headband':worn
+ useEffect(()=>konoLooksNow(look,shownOutfit??null),[look,shownOutfit])
  const answerTest=(test:Test,mood:Mood)=>{const now=new Date();logEvent({id:examEventId(test),kind:'exam',at:now.toISOString(),item:mood},now);announce({line:moodLine(mood,test.title),pose:mood==='good'?'/garden/kono/excited.webp':'/garden/kono/happy.webp',at:now.getTime(),ms:7000});if(mood==='good')setCelebrateSignal(now.getTime())}
  const answerNudge=(start:boolean)=>{const now=new Date();logEvent({id:nudgeEventId(today),kind:'nudge',at:now.toISOString(),item:start?'start':'later'},now)}
  // Each change of outfit is saved as later than the one before (even within the same millisecond),

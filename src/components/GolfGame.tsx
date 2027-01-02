@@ -26,7 +26,7 @@ export default function GolfGame({ref,sound,onEnd}:{ref:Ref<GameHandle>;sound:bo
  const mine=g.turn===0&&!g.done,open=g.stack[g.stack.length-1] as GolfCard|undefined
  useEffect(()=>{
   if(ended.current)return
-  if(g.done==='game'){const t=window.setTimeout(()=>finish(true),2600);return()=>window.clearTimeout(t)}
+  if(g.done==='game'){const t=window.setTimeout(()=>finish(true),4700);return()=>window.clearTimeout(t)}
   if(g.done||g.turn===0||how.open)return
   const t=window.setTimeout(()=>setG(s=>s.turn===0||s.done?s:robotGolf(s,Math.random)),(g.held?1500:1700)*speed.pace)
   return()=>window.clearTimeout(t)
@@ -48,7 +48,7 @@ export default function GolfGame({ref,sound,onEnd}:{ref:Ref<GameHandle>;sound:bo
   <PlayStrip plays={plays} show={x=>typeof x==='string'?<b className="strip-word">{x}</b>:<PlayCard c={x}/>} fast={speed.fast} onSpeed={speed.flip} onHelp={how.show}/>
   {how.open&&<HowTo game="golf" title="How to play Mini Golf" onClose={how.close}/>}
   <YourTurn on={!how.open&&light===0&&mine&&!g.held}/>
-  {!flat?<Table3D ref={table} onTap={tapped} prop="golf" game="last" view={view} onFail={()=>setFlat(true)} label={i=><RobotTag i={i} active={light===i} note={note(i)}><b aria-label={g.totals[i]+' points'}>{g.totals[i]}</b></RobotTag>}/>
+  {!flat?<Table3D ref={table} sound={sound} onTap={tapped} prop="golf" game="last" view={view} onFail={()=>setFlat(true)} label={i=><RobotTag i={i} active={light===i} note={note(i)}><b aria-label={g.totals[i]+' points'}>{g.totals[i]}</b></RobotTag>}/>
   :<ul className="robot-row" aria-label="Other players">{[1,2,3,4].map(i=><RobotSeat key={i} i={i} mood={mood(i)} active={g.turn===i&&!g.done} note={note(i)}><span className="robot-score">{g.totals[i]}</span><span className="robot-grid">{g.grids[i].map((p,k)=><i key={k} className={!p?'is-gone':p.up?'is-'+(p.card.hue??'rainbow'):''}>{p?.up?typeof p.card.face==='number'?p.card.face:'★':''}</i>)}</span></RobotSeat>)}</ul>}
   <p className="table-line" role="status"><span>{g.told}</span> {mine&&<b>{!g.held?'Your turn! Take a new card or the open one.':putting?'Tap one of your face-down cards to turn it over.':'Tap one of yours to swap it out.'}</b>}</p>
   <section className={'my-seat'+(mine?' is-up':'')} aria-label="Your cards">
