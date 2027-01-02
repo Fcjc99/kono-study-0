@@ -26,6 +26,8 @@ const P:Record<string,ReactNode>={
  cards:<><F><rect x="6.5" y="7.5" width="13" height="12" rx="2.5"/></F><rect x="6.5" y="7.5" width="13" height="12" rx="2.5"/><path d="M4.5 15.5V7a2.5 2.5 0 0 1 2.5-2.5h9"/></>,
  sets:<><F><path d="M4 4.5h4v15H4zM10 4.5h4v15h-4z"/></F><path d="M4 4.5h4v15H4zM10 4.5h4v15h-4zM15.5 6l3.9-1 3.6 13.8-3.9 1z"/></>,
  play:<path d="M8 5.5v13l10-6.5z" fill="currentColor"/>,
+ moon:<><F><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5z"/></F><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5z"/></>,
+ music:<><F><circle cx="7" cy="17.5" r="3"/><circle cx="17" cy="15.5" r="3"/></F><circle cx="7" cy="17.5" r="3"/><circle cx="17" cy="15.5" r="3"/><path d="M10 17.5V6.5l10-2.2v11.2"/></>,
  bell:<><F><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/></F><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></>,
  palette:<><F><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.8-1 1.2-2-.7-1.2.1-2.5 1.5-2.5H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9z"/></F><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.3 0 1.8-1 1.2-2-.7-1.2.1-2.5 1.5-2.5H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9z"/><circle cx="8" cy="11" r="1" fill="currentColor"/><circle cx="11" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/></>,
  sound:<><F><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/></F><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></>,

@@ -423,23 +423,24 @@ test('launch check: in every plan, finishing a task, reopening it and finishing 
  }
 })
 
-test('Sakura theme: today\u2019s homework hangs from a blossom branch, done work gets a red seal, the icons turn to brush strokes, and switching back restores the usual Today',async({page})=>{
+test('Sakura theme: Today opens on the orchard in blossom, the day\u2019s bar fills as work is done, the icons turn to brush strokes, and switching back restores the usual Today',async({page})=>{
  await createPlan(page)
  const pick=async theme=>{await go(page,'Settings');await settingsTab(page,'Look & feel');await page.locator('.wb-themes button.theme-'+theme).click();await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme)}
  await pick('sakura')
  await go(page,'Today')
- const hero=page.locator('.sk-hero')
- await hero.waitFor()
- // The demo's homework is due today: it hangs as a tag, and the date is written beside the branch.
- await hero.getByRole('list',{name:'Due today'}).getByText('Try completing an assignment').waitFor()
+ const hero=page.locator('.day-hero'),picture=name=>hero.locator('.scene-pic img[src*="/'+name+'-w-"]').first().waitFor()
+ await picture('sakura')
+ const bar=hero.getByRole('img',{name:/due today done$/}),before=await bar.getAttribute('aria-label')
+ assert.match(before,/^0 of \d/)
  assert.ok(await page.locator('svg.kicon.is-brush').count()>0,'the brush icons replace the usual set')
- // Done: the tag gets its seal.
+ // Done: a piece of the bar fills.
  await page.getByRole('region',{name:'Up next'}).getByRole('button',{name:/Done/}).first().click()
- await hero.locator('li.is-done .sk-seal').waitFor()
+ await hero.getByRole('img',{name:before.replace(/^0/,'1')}).waitFor()
+ assert.equal(await hero.locator('.dh-bar i.is-on').count(),1)
  await pick('coral')
  await go(page,'Today')
- await page.locator('.today-hero:not(.sk-hero)').waitFor()
- assert.equal(await page.locator('.sk-hero, svg.kicon.is-brush').count(),0,'back to the usual Today and icons')
+ await picture('coral')
+ assert.equal(await page.locator('svg.kicon.is-brush').count(),0,'back to the usual Today and icons')
 })
 test('At the weekend, Today’s Weekly reset card can be read in every theme, light and dark',async({page})=>{
  await page.clock.setSystemTime(new Date('2027-01-09T10:00:00'))
@@ -456,18 +457,19 @@ test('At the weekend, Today’s Weekly reset card can be read in every theme, li
   }
  }
 })
-test('Every theme with a world of its own: each palette builds Today its own way (its hero shows today\u2019s homework), swaps in its own icons, and passes an axe scan in light and dark',async({page})=>{
+test('Every theme with a world of its own: each palette has its own places on the island for Today and the Planner, swaps in its own icons, and passes an axe scan in light and dark',async({page})=>{
  const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
  await createPlan(page)
- const skins={coral:['today-hero',null],sakura:['sk-hero','sakura'],lavender:['sn-hero','starry'],mint:['mc-hero','matcha'],honey:['hh-hero','honey'],zen:['sg-hero','stone'],floral:['bp-hero','berry'],ocean:['ot-hero','ocean']}
- for(const [palette,[hero,set]] of Object.entries(skins)){
+ const skins={coral:null,sakura:'sakura',lavender:'starry',mint:'matcha',honey:'honey',zen:'stone',floral:'berry',ocean:'ocean'}
+ for(const [palette,set] of Object.entries(skins)){
   await go(page,'Settings');await settingsTab(page,'Look & feel');await page.locator('.wb-themes button.theme-'+palette).click()
   await page.waitForFunction(t=>document.documentElement.dataset.theme===t,palette)
   await go(page,'Today')
-  const h=page.locator('.'+hero)
-  if(set)await h.getByRole('list',{name:'Due today'}).getByText('Try completing an assignment').waitFor();else await h.first().waitFor()
+  const shown=()=>page.locator('.day-hero .scene-pic img').first().evaluate(async i=>{await i.decode();return new URL(i.src).pathname})
+  const today=await shown();assert.match(today,new RegExp('/garden/scenes/'+palette+'-w-(day|eve|night)\\.webp$'))
+  await go(page,'Planner');assert.match(await shown(),new RegExp('/garden/scenes/'+palette+'-v-(day|eve|night)\\.webp$'));await go(page,'Today')
   if(set)await page.locator('svg.kicon.is-'+set).first().waitFor()
-  for(const where of ['Today','Subjects'])for(const scheme of ['light','dark']){
+  for(const where of ['Today','Planner','Subjects'])for(const scheme of ['light','dark']){
    if(scheme==='light'){await go(page,where)}
    await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(500)
    await page.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming?.().iterations!==Infinity).map(a=>a.finished.catch(()=>undefined))),new Promise(r=>setTimeout(r,3000))]))
@@ -2868,7 +2870,7 @@ test('Kids\' appearance: one kid at a time, a saved animated border becomes its 
  const tile=page.locator('.wb-family-event').filter({hasText:'Swim lesson'})
  await tile.waitFor()
  assert.match(await tile.getAttribute('class'),/kid-border-dotted/)
- assert.equal(await tile.evaluate(el=>getComputedStyle(el).borderTopStyle),'dotted')
+ assert.equal(await tile.evaluate(el=>getComputedStyle(el.querySelector('.wb-family-event-info'),'::before').borderLeftStyle),'dotted')
  assert.equal(await tile.locator('.kid-border-fx').count(),0,'no animated layer on a kid\'s tile any more')
 })
 
@@ -3242,19 +3244,19 @@ test('Family: the tab is called Family, and the shared to-dos and dinners sit un
  await shared.waitFor()
  assert.ok(await shared.getByRole('heading',{level:2,name:'Shared'}).count())
 })
-test('Today, round 2: Then lists what comes after Up next (Study for a test), the default Today leaves the notes to Study, and a computer shows two columns',async({context,page})=>{
+test('Today, round 2: Coming up lists what comes after Up next (Study for a test), the default Today leaves the notes to Study, and a computer shows two columns',async({context,page})=>{
  const cloud=fakeCloud()
  await page.clock.setFixedTime(new Date('2026-09-30T15:00:00'))
  await signInAs(context,cloud,'alice')
  await page.setViewportSize({width:1280,height:900})
  await page.goto(BASE);await heading(page,'Today')
- const then=page.getByRole('region',{name:'Then',exact:true})
+ const then=page.getByRole('region',{name:'Coming up',exact:true})
  await then.getByText('Cell biology test').waitFor()
  await then.getByRole('button',{name:'Study 25m'}).waitFor()
  assert.equal(await page.getByRole('region',{name:'Notes & reminders'}).count(),0,'the notes are off Today by default (they’re on Study)')
  assert.equal(await page.getByText(/^\d+ due by /).count(),0,'the due-soon banner is the Up next card on Today')
  const [main,side]=await Promise.all(['.today-main','.today-side'].map(c=>page.locator(c).evaluate(el=>{const r=[...el.children].find(x=>x.getBoundingClientRect().height)?.getBoundingClientRect();return r?{x:r.x,y:r.y}:null})))
- assert.ok(main&&side&&side.x>main.x+200,'Up next and Then sit side by side: '+JSON.stringify({main,side}))
+ assert.ok(main&&side&&side.x>main.x+200,'Up next and Coming up sit side by side: '+JSON.stringify({main,side}))
  await then.getByRole('button',{name:'Study 25m'}).click()
  await page.getByRole('dialog',{name:'Focus'}).getByRole('heading',{name:'Study for Cell biology test'}).waitFor()
 })
@@ -4222,39 +4224,61 @@ test('The front page: the isles in 3D behind it, each part comes to life as it�
 test('KONO’s own color: the KONO on Today wears it, and so does the one on the next opening screen',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId;d.settings.parentMode=false;d.settings.theme='coral'
  d.konoCare={...d.konoCare,[pid]:{profileId:pid,log:[{id:'b1',kind:'buy',at:'2026-05-01T12:00:00.000Z',item:'paint:sakura',n:0},{id:'p1',kind:'paint',at:'2026-05-01T12:01:00.000Z',item:'sakura'}]}}
- await page.clock.setFixedTime(new Date('2026-05-05T15:00:00'));await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today');await go(page,'Today');await page.locator('.today-kono-face i').waitFor({state:'attached'})
- await page.waitForFunction(()=>/kono\/sakura\.webp/.test(getComputedStyle(document.querySelector('.today-kono-face i')).backgroundImage))
+ await page.clock.setFixedTime(new Date('2026-05-05T15:00:00'));await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today');await go(page,'Today');await page.locator('.day-hero .scene-kono u').waitFor({state:'attached'})
+ assert.match(await page.locator('.day-hero .scene-kono u').evaluate(e=>getComputedStyle(e).backgroundImage),/big-sakura\.webp/)
  assert.equal(await page.evaluate(()=>fetch('/landing/kono/sakura.webp').then(r=>r.ok&&r.headers.get('content-type'))),'image/webp')
  // Held open, to look at it: the app would close it.
  await page.route(/assets\/index-.*\.js/,r=>r.abort());await page.reload();assert.match(await page.locator('.ks-kono i').evaluate(e=>getComputedStyle(e).backgroundImage),/kono\/sakura\.webp/)
 })
-test('The island look: the usual palette dresses the Planner and the day’s tasks like the island, light and dark; a theme with a world of its own keeps it',async({context:first})=>{
+test('The Planner opens on its own spot on the island in every theme, light and dark, with the same place to tell KONO what to add, and nothing runs off the side',async({context:first})=>{
  for(const [theme,darkMode] of [['coral','light'],['coral','dark'],['mint','light']]){
   const context=await first.browser().newContext({viewport:{width:412,height:915}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message))
   const cloud=fakeCloud(),s=cloud.users.alice.plan.data.settings;s.parentMode=false;s.theme=theme;s.darkMode=darkMode
   await signInAs(context,cloud,'alice');await page.goto(BASE);await go(page,'Planner')
   const on=page.locator('.calendar-views button[aria-pressed=true],.calendar-views button[aria-current=page]').first();await on.waitFor()
-  const look=()=>on.evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(document.querySelector('.wb-header'),'::before').backgroundImage.includes('boat.webp')])
-  if(theme==='coral')await waitFor(async()=>{const [bg,boat]=await look();return bg==='rgb(255, 203, 87)'&&boat},'the island look never arrived')
-  else assert.equal((await look())[1],false,'its own look, not the island’s')
+  const src=await page.locator('.day-hero.is-short .scene-pic img').first().getAttribute('src');assert.ok(src.startsWith('/garden/scenes/'+theme+'-s-')&&(darkMode!=='dark'||src.endsWith('-night.webp')),src)
+  await waitFor(async()=>await on.evaluate(e=>getComputedStyle(e).borderTopWidth)==='0px','its own look never arrived')
+  await page.locator('.day-hero').getByRole('button',{name:/Tell KONO what to add/}).click();await page.keyboard.press('Escape')
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing runs off the side')
   assert.deepEqual(errors,[]);await context.close()
  }
 })
-test('Each task is a little game: a stepping stone each on Today’s trail, KONO hops on as one is finished and the last lights the lighthouse; its plant blooms, and the Add box’s KONO reads along',async({context,page})=>{
+test('More: the main menu is a title screen, a shelf of pictures or a list (kept on this device), with the same places in each; search, night and music work from it, and it passes axe in every look, light and dark',async({context,page})=>{
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8'),cloud=fakeCloud();cloud.users.alice.plan.data.settings.parentMode=false
+ await page.setViewportSize({width:412,height:915});await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today')
+ const menu=page.getByRole('dialog',{name:'More'}),open=async()=>{await page.locator('nav.mobile-nav').getByRole('button',{name:'More',exact:true}).click();await menu.waitFor()}
+ const names=()=>menu.locator('.mm-places button').evaluateAll(b=>b.map(x=>x.getAttribute('aria-label')))
+ await open();const places=await names();assert.deepEqual(places.slice(0,4),['Walk the island','Arcade','Shops','Books']);assert.ok(places.includes('Settings')&&places.includes('Trash'))
+ for(const look of ['Big words','Pictures','List']){
+  await menu.getByRole('button',{name:look,exact:true}).click();await menu.getByRole('button',{name:look,exact:true,pressed:true}).waitFor();assert.deepEqual(await names(),places,look)
+  assert.ok(await menu.evaluate(d=>d.scrollWidth<=d.clientWidth),look+': nothing off the side')
+  const broken=await menu.locator('img').evaluateAll(all=>Promise.all(all.map(async i=>{await i.decode().catch(()=>undefined);return i.naturalWidth?'':i.src}))).then(l=>l.filter(Boolean));assert.deepEqual(broken,[],look)
+  for(const scheme of ['light','dark']){
+   await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(700);await page.addScriptTag({content:axeSrc})
+   const found=await page.evaluate(async()=>(await axe.run(document.querySelector('dialog[open]'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')+' '+(n.any[0]?.message||'').slice(0,90)).join(' | ')))
+   assert.deepEqual(found,[],look+' '+scheme)
+  }
+ }
+ await page.keyboard.press('Escape');await page.emulateMedia({colorScheme:'light'});await page.reload();await heading(page,'Today');await open();await menu.getByRole('button',{name:'List',exact:true,pressed:true}).waitFor()
+ await menu.getByRole('button',{name:'Night',exact:true}).click();await page.waitForFunction(()=>document.documentElement.hasAttribute('data-dark'));await menu.getByRole('button',{name:'Night',exact:true,pressed:true}).waitFor()
+ await menu.getByRole('button',{name:'Search',exact:true}).click();await menu.waitFor({state:'hidden'});await page.locator('.command-palette').waitFor();await page.keyboard.press('Escape')
+ await open();await menu.getByRole('button',{name:'Settings',exact:true}).click();await heading(page,'Settings')
+ await open();assert.equal(await menu.getByRole('button',{name:'Settings',exact:true}).getAttribute('aria-current'),'page')
+ await menu.getByRole('button',{name:'Arcade',exact:true}).click();await page.getByRole('dialog',{name:'KONO Town'}).waitFor()
+})
+test('Each task is a little game: a piece of the day’s bar each, filled as it’s finished; a level in its own bar with a coin for each step; its plant blooms, and the Add box’s KONO reads along',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data;d.settings.parentMode=false;d.settings.theme='coral'
  const pid=d.activeProfileId,T=(id,title,extra={})=>({id,profileId:pid,kidId:'',title,subjectId:'',due:'2026-05-05',priority:'medium',done:false,pinned:false,notes:'',estimatedMinutes:25,source:'manual',confidence:1,needsReview:false,subtasks:[],...extra})
  d.tasks=[T('one','Spelling list'),T('two','Map quiz sheet',{subtasks:[{id:'a',title:'Color it',done:true},{id:'b',title:'Label it',done:false}]})]
  await page.clock.setFixedTime(new Date('2026-05-05T15:00:00'));await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today');await go(page,'Today')
- const trail=page.getByRole('region',{name:'Today’s trail'});await trail.waitFor()
- assert.equal(await trail.locator('.trail-stone').count(),3,'the shore and a stone each')
- await trail.getByRole('img',{name:'0 of 2 stepping stones crossed'}).waitFor()
+ const hero=page.locator('.day-hero');await hero.getByRole('img',{name:'0 of 2 due today done'}).waitFor()
+ assert.equal(await hero.locator('.dh-bar i').count(),2,'a piece each')
  const row=page.locator('.cozy-task-row[data-entry-id=two]');assert.equal(await row.getAttribute('data-grow'),'2','half its steps done: a bud')
  assert.deepEqual(await row.locator('.task-run').evaluate(r=>[r.querySelectorAll('i').length,r.querySelectorAll('i.is-got').length,r.style.getPropertyValue('--at')]),[2,1,'0.5'],'the bar’s little level: a coin a step, one picked up, KONO halfway')
  await row.getByRole('button',{name:'Complete Map quiz sheet'}).click()
- await trail.getByRole('img',{name:'1 of 2 stepping stones crossed'}).waitFor();await trail.getByText('1 more hop to the lighthouse').waitFor()
+ await hero.getByRole('img',{name:'1 of 2 due today done'}).waitFor()
  await page.locator('.up-next-done').first().click()
- await trail.getByText('You made it! The lighthouse is lit.').waitFor();assert.equal(await page.locator('.today-trail.is-lit').count(),1)
+ await hero.getByText('All done today').waitFor();assert.equal(await hero.locator('.dh-bar i.is-on').count(),2)
  await page.waitForFunction(()=>!document.querySelector('.alive-wash'),null,{timeout:5000})
  await page.keyboard.press('Escape');await go(page,'Planner')
  await page.getByRole('button',{name:/Tell KONO what to add/}).waitFor()
