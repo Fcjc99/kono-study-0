@@ -441,6 +441,21 @@ test('Sakura theme: today\u2019s homework hangs from a blossom branch, done work
  await page.locator('.today-hero:not(.sk-hero)').waitFor()
  assert.equal(await page.locator('.sk-hero, svg.kicon.is-brush').count(),0,'back to the usual Today and icons')
 })
+test('At the weekend, Today’s Weekly reset card can be read in every theme, light and dark',async({page})=>{
+ await page.clock.setSystemTime(new Date('2027-01-09T10:00:00'))
+ const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ await createPlan(page)
+ for(const palette of ['coral','sakura','lavender','mint','honey','zen','floral','ocean']){
+  await page.emulateMedia({colorScheme:'light'});await go(page,'Settings');await settingsTab(page,'Look & feel');await page.locator('.wb-themes button.theme-'+palette).click()
+  await page.waitForFunction(t=>document.documentElement.dataset.theme===t,palette)
+  await go(page,'Today');await page.getByRole('region',{name:'Weekly reset'}).waitFor()
+  for(const scheme of ['light','dark']){
+   await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(500);await page.addScriptTag({content:axeSrc})
+   const found=await page.evaluate(async()=>(await axe.run(document.querySelector('.reset-launch'),{runOnly:['color-contrast']})).violations.flatMap(v=>v.nodes.map(n=>n.target.join(' ')+' '+(n.any[0]?.message||''))))
+   assert.deepEqual(found,[],palette+' '+scheme)
+  }
+ }
+})
 test('Every theme with a world of its own: each palette builds Today its own way (its hero shows today\u2019s homework), swaps in its own icons, and passes an axe scan in light and dark',async({page})=>{
  const axeSrc=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
  await createPlan(page)
