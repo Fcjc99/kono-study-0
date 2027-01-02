@@ -615,7 +615,7 @@ test('opening never hangs: storage that never answers (an iPhone Safari bug) lea
  }finally{await two.context.close()}
 })
 
-test('Home’s Today and Tomorrow: each event is one agenda row (time column, person, title); what’s on now says Now, what’s over today steps back',async({context,page})=>{
+test('Home’s Today and Tomorrow: each event is one agenda row (title, then time and person under it, all lined up); what’s on now says Now, what’s over today steps back',async({context,page})=>{
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
  await page.clock.setFixedTime(new Date('2026-11-07T13:30:00'))
  const ev=(id,date,time,endTime,title)=>({id,profileId:pid,date,time,endTime,title,kind:'personal',notes:'',done:false,kidId:'kid-emma'})
@@ -628,9 +628,11 @@ test('Home’s Today and Tomorrow: each event is one agenda row (time column, pe
  assert.match(await rows.filter({hasText:'Swim practice'}).getAttribute('class'),/\bis-over\b/)
  assert.doesNotMatch(await rows.filter({hasText:'Dinner out'}).getAttribute('class'),/is-now|is-over/)
  assert.doesNotMatch(await rows.filter({hasText:'Landon'}).getAttribute('class'),/is-now|is-over/,'tomorrow is never now or over')
- // One row: the time column and the title side by side, not a stacked card.
+ // Every row reads the same way: the name, the time right under it, and the names lined up down the day.
  const t=await rows.filter({hasText:'Lessons'}).locator('.wb-family-event-time').boundingBox(),h=await rows.filter({hasText:'Lessons'}).locator('h3').boundingBox()
- assert.ok(t.x+t.width<=h.x+1&&Math.abs((t.y+t.height/2)-(h.y+h.height/2))<40,'time beside the title')
+ assert.ok(Math.abs(t.x-h.x)<=2&&t.y>=h.y+h.height-2&&t.y-(h.y+h.height)<12,'the time sits right under the title')
+ const xs=await rows.locator('h3').evaluateAll(l=>l.filter(e=>e.getClientRects().length).map(e=>Math.round(e.getBoundingClientRect().left)))
+ assert.ok(xs.length>=3&&Math.max(...xs)-Math.min(...xs)<=2,'the names line up: '+xs)
 })
 
 test('phone-sized screens have no sideways scrolling on the main pages',async({context,page})=>{
