@@ -1,5 +1,6 @@
 import {useEffect,useRef} from 'react'
 import '../alive.css'
+import Icon from './Icon'
 import {motionOn} from '../motionCore'
 import {konoSheet} from '../store/konoLooks'
 
@@ -28,6 +29,6 @@ export default function TalkBar({onOpen}:{onOpen:()=>void}){
  return <button type="button" className="planner-talk" onClick={onOpen} onPointerEnter={()=>again.current()} onFocus={()=>again.current()}>
   <span className="talk-kono" aria-hidden="true"><i style={konoSheet()}/></span>
   <span><b>Tell KONO what to add</b><small><span className="sr-only">Like “soccer practice Tuesday at 4” or “math test Friday”</span><span className="talk-line" aria-hidden="true" ref={line}>“{LINES[0]}”</span></small></span>
-  <span className="planner-talk-mic" aria-hidden="true">🎤</span>
+  <span className="planner-talk-mic" aria-hidden="true"><Icon name="mic" size={24}/></span>
  </button>
 }

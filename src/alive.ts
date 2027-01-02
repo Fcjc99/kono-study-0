@@ -9,7 +9,7 @@ const RUN='.cozy-task-row[data-grow]'
 const SPRING='cubic-bezier(.3,1.5,.5,1)'
 /** Things that spring in the first time they're seen. */
 const ROWS=['.swipe-row','.wb-family-event','.wb-class-compact','.today-then li','.today-summary>span','.week-strip li','.planner-strip-day','.class-card','.class-rows>*','.plan-chip'].map(s=>'#workspace-main '+s).join(',')
-/** Things that hang and swing, like the signs with a day's name on. */
+/** The days' names, which come in with them. */
 const SIGNS='#workspace-main :is(.today-card-day,.wb-agenda-day>summary h3)'
 /** Everything that moves up when something above it is finished and goes. */
 const MOVERS='#workspace-main :is(.swipe-row,.wb-family-event,.today-then li,.up-next,.today-then,.today-card-day)'
@@ -26,8 +26,7 @@ export function startAlive(){
    watcher.unobserve(target)
    if(!motionOn())continue
    const delay=Math.min(batch++,9)*45
-   if(target.matches(SIGNS))(target as HTMLElement).animate([{transform:'rotate(-9deg)'},{transform:'rotate(6deg)',offset:.3},{transform:'rotate(-3deg)',offset:.6},{transform:'none'}],{duration:900,delay,easing:'ease-in-out',fill:'backwards'})
-   else (target as HTMLElement).animate([{transform:'translateY(16px) scale(.96)'},{transform:'none'}],{duration:480,delay,easing:SPRING,fill:'backwards'})
+   ;(target as HTMLElement).animate([{transform:'translateY(16px) scale(.96)'},{transform:'none'}],{duration:480,delay,easing:SPRING,fill:'backwards'})
   }
  },{rootMargin:'0px 0px 30px'})
  // A bar's little level only plays while it's on screen.

@@ -2,7 +2,7 @@
 .scene{position:absolute;inset:0;overflow:hidden;container-type:size;background:linear-gradient(#8cc8ff,#dff1ff)}
 .scene.is-eve{background:linear-gradient(#6a6cc4,#f7b78f)}.scene.is-night{background:linear-gradient(#1a1d52,#3b4690)}
 .scene-pic{--r:calc(540/860);position:absolute;width:max(100cqw,100cqh*var(--r));aspect-ratio:var(--r);left:clamp(100cqw - max(100cqw,100cqh*var(--r)),var(--seat,50cqw) - max(100cqw,100cqh*var(--r))*.5,0px);bottom:var(--sink,0px)}
-.is-h>.scene-pic{--r:calc(412/500)}.is-w>.scene-pic{--r:calc(1100/560)}
+.is-h>.scene-pic{--r:calc(412/500)}.is-w>.scene-pic{--r:calc(1100/560)}.is-s>.scene-pic{--r:calc(412/380)}.is-v>.scene-pic{--r:calc(1100/380)}
 .scene-pic img{position:absolute;max-width:none}.scene-pic>img:first-child{inset:0;width:100%;height:100%}.scene-blink{height:auto;opacity:0}
 .scene>i{position:absolute;left:calc(var(--i)*15% + 3%);top:calc(8% + var(--i)*37%/6);width:9px;height:9px;opacity:0;pointer-events:none}
 .scene[data-air=petal]>i{background:#ffd3e0;border-radius:80% 10% 80% 10%}.scene[data-air=leaf]>i{width:12px;background:#e9953f;border-radius:90% 8% 90% 8%}.scene[data-air=snow]>i{width:7px;height:7px;border-radius:50%;background:#fff}

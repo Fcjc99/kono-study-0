@@ -961,7 +961,7 @@ test('Planner › Kids view: picture day per person, a routine earns a star, a s
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await mainHeading(page).waitFor()
  await go(page,'Planner')
- await page.getByRole('button',{name:'🧸 Kids'}).click()
+ await page.getByRole('button',{name:'Kids'}).click()
  const view=page.getByRole('region',{name:'Kids view'})
  await view.getByText('3 sleeps').waitFor()
  const emma=view.getByRole('article',{name:'Emma’s day'})

@@ -202,7 +202,7 @@ export default function PlannerCalendar({remove,todoOps,onWall,menu,openSpecial,
  }
  // One switcher, like a family wall calendar: Agenda (the list of what's coming, day by day); Day and Week, the
  // hour grid; and Month.
- const views:[string,string,()=>void,boolean][]=[['Agenda','schedule',()=>setMode('agenda'),mode==='agenda'],['Day','day',()=>{setMode('week');setSpan('1')},mode==='week'&&span===1],...(phone?[['3 days','week',()=>{setMode('week');setSpan('3')},mode==='week'&&span===3] as [string,string,()=>void,boolean]]:[]),['Week','week',()=>{setMode('week');setSpan('7')},mode==='week'&&span===7],['Month','month',()=>setMode('month'),mode==='month'],...(kids.length&&save?[['🧸 Kids','kids',()=>setMode('kids'),mode==='kids'] as [string,string,()=>void,boolean]]:[])]
+ const views:[string,string,()=>void,boolean][]=[['Agenda','schedule',()=>setMode('agenda'),mode==='agenda'],['Day','day',()=>{setMode('week');setSpan('1')},mode==='week'&&span===1],...(phone?[['3 days','week',()=>{setMode('week');setSpan('3')},mode==='week'&&span===3] as [string,string,()=>void,boolean]]:[]),['Week','week',()=>{setMode('week');setSpan('7')},mode==='week'&&span===7],['Month','month',()=>setMode('month'),mode==='month'],...(kids.length&&save?[['Kids','kids',()=>setMode('kids'),mode==='kids'] as [string,string,()=>void,boolean]]:[])]
  // Keys on a computer (not while typing, not under a dialog): ← → earlier and later, T today, 1–4 the views
  // (Agenda, Day, Week, Month), N something new on the day you're on.
  const keyRef=useRef<(e:KeyboardEvent)=>void>(()=>undefined)
