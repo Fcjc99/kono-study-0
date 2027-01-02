@@ -1,0 +1,69 @@
+/* The other pages (Family, Classes, Study, Settings…) in the same hand as Today and the Planner: see daily.css, which has the
+ * colors, the type and the layer's reason. */
+@layer daily{
+.workbench[data-scene]{
+ & :is(.card,.subject-workspace,.kquiz-entry):not(#x){border:0!important;border-radius:26px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important}& :is(.wb-panel,.card) .card:not(#x){padding:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+ & .wb-page :is(h2,h3):not(.wb-note-board *,.cozy-task-row *,.wb-family-event *){text-transform:none!important}
+ /* Tabs */
+ & :is(.study-tabs,.subject-section-tabs,.notes-view):not(#x){display:flex!important;gap:0!important;width:100%!important;max-width:560px!important;margin:0 0 18px!important;padding:4px!important;border:0!important;border-radius:18px!important;background:var(--d-soft)!important;box-shadow:none!important;overflow:visible!important}& .notes-view:not(#x){width:190px!important;margin:0!important}
+ & :is(.study-tabs,.subject-section-tabs,.notes-view)>button:not(#x){flex:1 1 auto!important;min-width:0!important;min-height:44px!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:14px!important;background:none!important;box-shadow:none!important;color:color-mix(in srgb,var(--wb-ink) 76%,var(--wb-bg))!important;font-size:.96rem!important;font-weight:750!important;white-space:nowrap}
+ & :is(.study-tabs,.subject-section-tabs,.notes-view)>button:is([aria-current=page],[aria-pressed=true]):not(#x){background:var(--d-card)!important;box-shadow:0 1px 2px rgb(60 40 20/.14),0 5px 12px -5px rgb(60 40 20/.35)!important;color:var(--wb-ink)!important;font-weight:850!important}
+ /* The quiet buttons, and the filter chips */
+ & :is(.study-head>button,.study-pill,.study-more,.kid-teams-add,.kid-teams-coach,.kid-card-tools>button,.kid-cards-tools>button,.kid-plan-open,.kids-glance-gift,.star-shelf-add button,.family-shared-tabs>button,.exam-actions>button,.class-row-go,.settings-back,.island-choice>button,.kquiz-sources button,.wb-record .wb-toolbar>button):not(.primary):not(#x){min-height:44px!important;margin:0!important;padding:0 16px!important;border:0!important;border-radius:16px!important;background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important;font-size:.96rem!important;font-weight:750!important;text-decoration:none!important;white-space:nowrap}
+ & :is(.family-shared-tabs,.island-choice)>button[aria-pressed=true]:not(#x){background:var(--d-go)!important;color:var(--d-go-ink)!important}
+ & :is(.notes-subject-chips,.kquiz-folders,.kid-filter)>button:not(#x){min-height:42px!important;margin:0!important;border:0!important;border-radius:21px!important;box-shadow:none!important;font-size:.95rem!important;font-weight:700!important}& :is(.notes-subject-chips,.kquiz-folders)>button:not([aria-pressed=true],.is-on):not(#x){background:var(--d-soft)!important;color:var(--wb-ink)!important}& :is(.notes-subject-chips,.kquiz-folders)>button:is([aria-pressed=true],.is-on):not(#x){background:var(--wb-ink)!important;color:var(--wb-bg)!important}
+ /* What's typed in */
+ & .wb-page :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea):not(.wb-note-board *,.cozy-calendar-shell *):not(#x){min-height:50px!important;border:0!important;border-radius:17px!important;background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important;font-size:1rem!important;font-weight:600}
+ & .wb-page :is(.wb-panel,.card)>:is(.wb-section-head,.study-head):not(#x){display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px!important;margin:0 0 14px!important;padding:0!important;border:0!important}
+}
+
+/* ── Classes ── */
+.workbench[data-page=subjects]{
+ & .class-cards:not(#x){gap:12px!important}
+ & .class-card:not(#x){min-height:118px!important;padding:17px 18px!important;border:0!important;border-radius:24px!important;background:color-mix(in srgb,var(--subject,#8a7f74) 17%,var(--d-card))!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important}
+ & .class-card strong{font-family:var(--d-font)!important;font-size:1.28rem!important;font-weight:800!important;color:var(--wb-ink)!important}& .class-card small{opacity:1!important;color:color-mix(in srgb,var(--wb-ink) 78%,var(--d-card))!important;font-size:.95rem!important;font-weight:600!important}
+ & .class-card.active:not(#x){outline:3px solid var(--subject,var(--d-go))!important;outline-offset:0!important}& .class-card.is-add:not(#x){place-content:center;background:var(--d-soft)!important;box-shadow:none!important;font-size:1rem!important;font-weight:750!important}
+ & .subject-workspace:not(#x){padding:18px!important}& .subject-banner{display:none!important}
+ & .subject-workspace-title:not(#x){border:0!important;border-radius:24px!important;box-shadow:none!important}& .subject-workspace-title h2{font-family:var(--d-font)!important;font-weight:800!important;letter-spacing:-.02em!important}
+ & .subject-workspace-title button:not(#x){min-height:44px!important;padding:0 16px!important;border:0!important;border-radius:16px!important;background:rgb(255 255 255/.94)!important;box-shadow:none!important;color:#2b2130!important;font-weight:750!important}
+ & .subject-quick-add:not(#x){display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px!important;padding:0 2px!important;border:0!important;background:none!important;box-shadow:none!important}& .subject-quick-add p{margin:0!important;color:color-mix(in srgb,var(--wb-ink) 76%,var(--d-card))!important;font-weight:650!important}
+ & .class-rows{display:grid!important;gap:0!important;margin:0!important;padding:0!important}& .class-rows>li:not(#x){display:flex!important;align-items:center;gap:12px;min-height:66px;margin:0!important;padding:10px 0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}& .class-rows>li+li:not(#x){border-top:1px solid var(--d-hair)!important}& .class-rows>li::before{display:none!important}
+ & .class-row-tick:not(#x){flex:none;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;margin:0!important;padding:0!important;border:3px solid var(--subject,var(--wb-muted))!important;border-radius:50%!important;background:color-mix(in srgb,var(--subject,#888) 12%,var(--d-card))!important;box-shadow:none!important}
+ & .class-row-main:not(#x){flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;color:var(--wb-ink)!important;text-align:left!important}
+}
+
+/* ── Study ── */
+.workbench[data-page=study]{
+ & .study-page{display:grid!important;gap:16px!important}& .study-tabs:not(#x){margin:0!important}
+ & .study-hero:not(#x){padding:22px 20px!important;border:0!important;border-radius:26px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important}& .study-hero::before,& .study-hero::after{display:none!important}& .study-hero-kono{display:none!important}
+ & .study-hero-copy :is(small,b,span):not(#x){color:var(--wb-ink)!important;letter-spacing:0!important;text-transform:none!important;opacity:1!important}& .study-hero-copy small:not(#x){color:color-mix(in srgb,var(--wb-accent) 62%,var(--wb-ink))!important;font-size:.95rem!important;font-weight:800!important}& .study-hero-copy b:not(#x){font-family:var(--d-font)!important;font-size:1.6rem!important;font-weight:800!important;line-height:1.16!important;letter-spacing:-.02em!important}& .study-hero-copy span:not(#x){color:color-mix(in srgb,var(--wb-ink) 78%,var(--d-card))!important;font-size:1rem!important;font-weight:550!important}
+ & .study-hero-stats:not(#x){gap:8px!important;margin:16px 0 0!important;padding:0!important}& .study-hero-stats>li:not(#x){padding:9px 14px!important;border:0!important;border-radius:15px!important;background:var(--d-soft)!important;color:var(--wb-ink)!important;font-size:.95rem!important;font-weight:650!important}& .study-hero-stats b{color:var(--wb-ink)!important}
+ & .study-hero-ring:not(#x){color:var(--wb-ink)!important;background:conic-gradient(var(--d-go) calc(var(--p)*1%),var(--d-hair) 0)!important}& .study-hero-ring :is(b,small){color:var(--wb-ink)!important}
+ & .study-hero-go:not(#x){min-height:54px!important;padding:0 22px 3px!important;border:0!important;border-radius:19px!important;background:linear-gradient(color-mix(in srgb,var(--d-go) 82%,#fff),var(--d-go) 55%)!important;box-shadow:0 5px 0 var(--d-go-lip),0 1px 0 #ffffff9c inset!important;color:var(--d-go-ink)!important;font-size:1.08rem!important;font-weight:800!important}
+}
+
+.workbench[data-scene]{& .wb-page button.primary:not(.up-next button,.wb-note-board *):not(#x){min-height:48px!important;padding:0 18px 2px!important;border:0!important;border-radius:17px!important;background:linear-gradient(color-mix(in srgb,var(--d-go) 82%,#fff),var(--d-go) 55%)!important;box-shadow:0 4px 0 var(--d-go-lip),0 1px 0 #ffffff9c inset!important;color:var(--d-go-ink)!important;font-weight:800!important;clip-path:none!important}& .wb-page button.primary:disabled:not(#x){background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-muted)!important;opacity:1!important}}
+
+/* ── Tests, Notes, K-Quiz ── */
+.workbench[data-page=exams] .exam-list:first-of-type>.exam-row:first-child:not(.is-past) .exam-actions button:not(.primary):not(#x):not(#y){background:rgb(255 255 255/.24)!important;color:#fff!important}.workbench[data-page=exams] .exams-page>.wb-section-head{flex-wrap:nowrap}
+.workbench[data-page=exams] .exam-list>*:not(#x){border:0!important;border-radius:24px!important;box-shadow:var(--d-lift)!important}
+.workbench[data-page=notes]{& .wb-note-board:not(#x),& .wb-board:not(#x){border:0!important;border-radius:22px!important}& .notes-row:not(#x){border:0!important;border-radius:20px!important;box-shadow:none!important;background:var(--d-soft)!important}& .wb-board-empty{font-family:Inter,system-ui,sans-serif!important}}
+.workbench[data-page=k-quiz]{& :is(.kquiz-sources,.kquiz-make,.kquiz-set,.kquiz-lecture,.kquiz-material-row):not(#x){border:0!important;border-radius:22px!important;background:var(--d-soft)!important;box-shadow:none!important}& .kquiz-entry .wb-panel:not(#x){background:var(--d-card)!important}}
+
+/* ── Family ── */
+.workbench[data-page=kids]{
+ & .kid-card:not(#x),& .star-kid:not(#x){padding:18px!important;border:0!important;border-radius:26px!important;background:linear-gradient(color-mix(in srgb,var(--kid-color,var(--d-go)) 15%,var(--d-card)),var(--d-card) 130px)!important;box-shadow:var(--d-lift)!important}
+ & .kid-card-name:not(#x),& .star-kid h3:not(#x){font-family:var(--d-font)!important;font-size:1.42rem!important;font-weight:800!important;letter-spacing:-.015em!important}
+ & .kid-card-open:not(#x){flex:1;border:0!important;background:none!important;box-shadow:none!important;color:var(--wb-ink)!important}& .kid-card-head:not(#x){display:flex!important;flex-wrap:wrap;gap:10px!important;margin:0 0 14px!important;padding:0!important;border:0!important;background:none!important}& .kid-card-tools:not(#x){display:flex!important;flex-wrap:wrap;gap:8px!important;margin:0!important;padding:0!important}& .kid-card-days:not(#x){margin:0!important;padding:0!important}
+ & .kids-glance-day:not(#x){border:0!important;border-radius:18px!important;background:color-mix(in srgb,var(--wb-ink) 5%,transparent)!important;box-shadow:none!important}& .kids-glance-day :is(h4,small,strong):first-child:not(#x){letter-spacing:0!important;text-transform:none!important;font-size:.92rem!important;color:color-mix(in srgb,var(--wb-ink) 76%,var(--d-card))!important}
+ & .star-chart-head h2,& .star-chart-head h3{font-family:var(--d-font)!important;font-size:1.42rem!important;font-weight:800!important}
+}
+
+/* ── Settings ── */
+.workbench[data-page=settings]{
+ & .settings-rows:not(#x){display:grid!important;gap:0!important;padding:6px 18px!important}& .settings-rows>button:not(#x){min-height:62px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--wb-ink)!important}& .settings-rows>button+button:not(#x){border-top:1px solid var(--d-hair)!important}& .settings-rows>button b{font-size:1.06rem!important;font-weight:750!important}
+ & .settings-me:not(#x){padding:16px 18px!important}& .settings-me b{font-family:var(--d-font)!important;font-size:1.3rem!important;font-weight:800!important}
+ & .settings-list-nav{display:grid!important;gap:14px!important}
+ & .settings-group:not(#x){border:0!important;border-top:1px solid var(--d-hair)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+}
+}

@@ -1,5 +1,5 @@
 import {useState,type CSSProperties,type ReactNode} from 'react'
-import Scene from './scene/Scene'
+import Scene,{type Spot} from './scene/Scene'
 import {phaseAt} from './scene/phase'
 
 /** The top of Today: KONO's island at this hour, a hello, how the day's going, and how much of it is done. */
@@ -14,5 +14,15 @@ export default function DayHero({palette,dark,hour,name,line,due,done,coins,coin
    {due>0?<div className={'dh-bar'+(all?' is-full':'')} role="img" aria-label={done+' of '+due+' due today done'} style={{'--n':due} as CSSProperties}><b>{all?'All done today':done+' of '+due+' done'}</b><span>{Array.from({length:Math.min(due,12)},(_,i)=><i key={i} className={i<done*Math.min(due,12)/due?'is-on':undefined}/>)}</span></div>:<div className="dh-bar is-free"><b>Nothing due today</b></div>}
    <button type="button" className="dh-coins" aria-label={coinLabel} onClick={onTown}><i aria-hidden="true"/>{Math.max(0,coins).toLocaleString()}</button>
   </>}</div>
+ </section>
+}
+
+/** The top of every other page: its own corner of the island, under the page's name. */
+export function PageHero({palette,dark,hour,spot,line,wide,onKono}:{palette:string;dark:boolean;hour:number;spot:Spot;/** What's there now, in a line */line?:string;wide:boolean;onKono:()=>void}){
+ const phase=phaseAt(hour,dark,palette)
+ return <section className={'day-hero is-page is-'+phase} aria-label="KONO">
+  <Scene palette={palette} phase={phase} shape={wide?'v':'s'} spot={spot}/>
+  {line&&<div className="dh-words"><p className="dh-line">{line}</p></div>}
+  <button type="button" className="dh-kono" aria-label="Visit KONO’s island" onClick={onKono}/>
  </section>
 }

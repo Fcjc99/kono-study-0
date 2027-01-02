@@ -2,7 +2,7 @@ import {useRef,useState,useSyncExternalStore,type CSSProperties} from 'react'
 import Modal from '../Modal'
 import Icon from '../Icon'
 import Scene from '../scene/Scene'
-import {phaseAt,type Phase} from '../scene/phase'
+import {phaseAt,seasonOf,type Phase} from '../scene/phase'
 import {useLocalSetting} from '../../hooks/useLocalSetting'
 import './main-menu.css'
 
@@ -20,7 +20,7 @@ const calm=()=>document.documentElement.dataset.motion==='reduced'||matchMedia('
  * the same switches; the look is kept on this device. Without the island (or in the simple view) it's the list. */
 export default function MainMenu({places,switches,name,line,coins,palette,dark,plain,close}:{places:MenuPlace[];switches:MenuSwitch[];name:string;line:string;coins:number;palette:string;dark:boolean;plain:boolean;close:()=>void}){
  const wide=useSyncExternalStore(sized,()=>matchMedia(WIDE).matches),long=useSyncExternalStore(sized,()=>matchMedia(LONG).matches),[kept,setLook]=useLocalSetting('kono-menu-look','title'),look:Look=plain?'list':LOOKS.some(l=>l[0]===kept)?kept as Look:'title'
- const box=useRef<HTMLDivElement>(null),[going,setGoing]=useState<PlaceId|null>(null),hour=new Date().getHours(),phase=phaseAt(hour,dark,palette),season=({sakura:'spring',mint:'spring',floral:'spring',honey:'autumn',zen:'winter'} as Record<string,string>)[palette]??'summer'
+ const box=useRef<HTMLDivElement>(null),[going,setGoing]=useState<PlaceId|null>(null),hour=new Date().getHours(),phase=phaseAt(hour,dark,palette),season=seasonOf(palette)
  // The one you chose steps forward and the island comes closer; then you're there.
  const visit=(p:MenuPlace)=>{if(going)return;if(calm()||!box.current?.animate)return p.go();setGoing(p.id);window.setTimeout(p.go,look==='title'?300:170)}
  const hello=(hour<5?'Hi':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening')+(name?', '+name:'')
