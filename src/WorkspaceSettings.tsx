@@ -154,7 +154,7 @@ function KidAppearancePanel({data,patch,close}:{data:AppData;patch:(key:Collecti
  const kid=kids.find(k=>k.id===selectedId)??kids[0]
  return <Modal title="Kids' appearance" close={close}>
   <div className="kid-look">
-   <p className="wb-muted">How each kid's events look in the Planner and on the Sanctuary. Changes save as you go.</p>
+   <p className="wb-muted">How each kid looks in the Planner and on the island. Changes save as you go.</p>
    {!kid&&<p className="wb-muted">Add a kid first (close this and use "＋ Add a kid"), then come back here to pick how they look.</p>}
    {kids.length>1&&<div className="kid-look-tabs" role="tablist" aria-label="Kids">{kids.map(k=><button type="button" role="tab" key={k.id} id={'kid-look-tab-'+k.id} aria-controls="kid-look-editor" aria-selected={k.id===kid?.id} className="kid-look-tab" style={{'--kid-color':k.color} as CSSProperties} onClick={()=>setSelectedId(k.id)}><KidAvatar kid={k}/>{k.name}</button>)}</div>}
    {kid&&<KidAppearanceEditor key={kid.id} kid={kid} patch={patch} tabbed={kids.length>1} others={kids.filter(k=>k.id!==kid.id)}/>}

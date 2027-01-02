@@ -266,4 +266,15 @@
 }
 :is(.wb-dialog,.workbench[data-page=settings]) .live-weather-settings :is(form,.weather-reading-card):not(#x){border:0!important;border-radius:24px!important;padding:16px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important}
 :is(.wb-dialog,.workbench[data-page=settings]) .live-weather-settings :is(form,.weather-reading-card) :is(small,strong,span,p):not(#x):not(#y){color:var(--wb-ink)!important;opacity:1!important}
+.wb-dialog .town-tabs:not(#x){min-width:0;max-width:100%}.wb-dialog .town-tabs>button:is([aria-pressed=true],[aria-current],[aria-selected=true]):not(#x):not(#y){background:var(--d-go)!important;color:var(--d-go-ink)!important;box-shadow:inset 0 -3px 0 var(--d-go-lip)!important}
+@media(max-width:400px){.wb-dialog .town-tabs>button:not(#x):not(#y){min-width:0!important;padding-inline:4px!important;font-size:.93rem!important;letter-spacing:-.01em!important;flex:1 1 auto!important}}
+.wb-dialog .town-items .town-buy:not(#x):not(#y){display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:5px;white-space:nowrap}.wb-dialog .town-items .town-buy>small:not(#x){flex-basis:100%;text-align:center}
+@media(max-width:400px){.wb-dialog .town-items>li:not(#x){padding-inline:5px!important}.wb-dialog .town-items .town-buy:not(#x):not(#y){padding-inline:3px!important}}
+.wb-dialog .kid-look{
+ & .kid-look-editor:not(#x),& .kid-look-tabs+*:not(#x){padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+ & .kid-look-tab:not(#x):not(#y){min-height:48px!important;padding-inline:8px 16px!important;border:0!important;border-radius:24px!important;background:var(--d-card)!important;color:var(--wb-ink)!important;box-shadow:var(--d-lift)!important}& .kid-look-tab:is([aria-pressed=true],[aria-selected=true],[aria-current]):not(#x):not(#y){background:var(--d-go)!important;color:var(--d-go-ink)!important;box-shadow:inset 0 -3px 0 var(--d-go-lip)!important}
+ & .kid-look-card:not(#x){border:0!important;border-radius:22px!important}& .kid-look-label:not(#x){font-size:1rem!important;color:var(--wb-ink)!important;letter-spacing:0!important;text-transform:none!important}
+ & .kid-look-border:not(#x):not(#y){border:0!important;border-radius:18px!important;background:var(--d-card)!important;color:var(--wb-ink)!important;box-shadow:var(--d-lift)!important}& .kid-look-border:is([aria-pressed=true],[aria-checked=true]):not(#x):not(#y){background:var(--d-go)!important;color:var(--d-go-ink)!important}
+ & .kid-look-avatar button:not(.kid-look-emoji):not(#x):not(#y),& button.kid-look-photo:not(#x):not(#y){color:var(--wb-ink)!important}
+}
 }
