@@ -1,3 +1,5 @@
+import Scene from './scene/Scene'
+import {phaseAt} from './scene/phase'
 import { useEffect, useRef, useState } from 'react'
 import { nativeFocus } from '../native'
 import {useDraftState} from '../hooks/useDraftState'
@@ -93,12 +95,15 @@ export default function FocusSession({tasks,notes,onComplete,onSaveNote,onClose,
  const idle=until===null,running=until!==null&&!finished
  const subject=task?.subjectId?subjectName(task.subjectId):''
  const presets=[15,25,45,60]
+ // On KONO's island, in your theme's own place, unless it's by the fire (or the island is turned off)
+ const [island]=useState(()=>{const root=document.documentElement;return document.querySelector('.workbench[data-island=off]')?null:{palette:root.dataset.theme??'coral',dark:root.hasAttribute('data-dark')}}),isle=fire?null:island
  // Who comes to sit by the fire, a different few each day
  const [friends]=useState(()=>{const d=new Date(),n=d.getDate()+d.getMonth()*31;return COME.map((_,i)=>FRIENDS[(n*3+i)%FRIENDS.length])})
  const company=finished?COME.length:running||progress>0?COME.filter(c=>progress>=c).length:0,newest=friends[company-1]?.name.split(' ')[0]
  const bubble=fire&&finished?'You did it! Everyone’s cheering for you.':fire&&running&&newest?(company===1?newest+' came to study with you.':newest+' came too. That’s '+(company+1)+' of you by the fire with KONO.'):finished?'All done! Stretch, have some water. 🍵':running?(task?'KONO’s reading with you. 📖':'KONO’s studying with you. 📖'):'Ready when you are.'
  return <ModalOverlay label="Focus" onClose={onClose} className="focus-mode">
-  <div className={'fm'+(fire?' has-scene':'')+(running?' is-running':'')+(finished?' is-finished':'')} ref={rootRef}>
+  <div className={'fm'+(fire?' has-scene':'')+(isle?' is-isle':'')+(running?' is-running':'')+(finished?' is-finished':'')} ref={rootRef}>
+  {isle&&<Scene palette={isle.palette} phase={phaseAt(new Date().getHours(),isle.dark,isle.palette)} shape={innerWidth>innerHeight?'v':'p'} cheer={finished?1:0}/>}
   {fire&&<FocusScene doing={finished?'done':running?'studying':'ready'} company={company} friends={friends.map(f=>f.id)} look={look} outfit={outfit} onFail={()=>setNoFire(true)}/>}
   {locked?<div className="fm-lock">
    <span className="fm-eyebrow">Focus lock</span>
@@ -122,7 +127,7 @@ export default function FocusSession({tasks,notes,onComplete,onSaveNote,onClose,
     <div className="fm-places" role="group" aria-label="Where to study"><button type="button" aria-pressed={!fire} onClick={()=>setPlace('plain')}>Plain</button><button type="button" aria-pressed={fire} disabled={noFire} onClick={()=>setPlace('fire')}><svg width="17" height="20" viewBox="0 0 17 20" aria-hidden="true"><path d="M8.500 0c1 4 6.500 6 6.500 12a6.500 6.500 0 0 1-13 0c0-3 1.500-4.500 2.500-6 .5 1.500 1.500 2 2 2C7 5.500 7 2.500 8.500 0z" fill="#ff8a2b"/><path d="M8.500 9c.5 2 3 3 3 5.500a3 3 0 0 1-6 0C5.500 12 8 11.500 8.500 9z" fill="#ffdf70"/></svg>By the campfire</button></div>
     {noFire&&<p className="fm-sub">This device can’t show the campfire. KONO will read with you here.</p>}
    </div>}
-   <div className="fm-kono"><img src={running?'/garden/kono/read.webp':finished?'/garden/kono/excited.webp':'/garden/kono/happy.webp'} alt="" width={64} height={64}/><p>{bubble}</p></div>
+   <div className="fm-kono">{!isle&&<img src={running?'/garden/kono/read.webp':finished?'/garden/kono/excited.webp':'/garden/kono/happy.webp'} alt="" width={64} height={64}/>}<p>{bubble}</p></div>
    {finished&&<p className="fm-status" role="status">Session complete. Take a short break.</p>}
    {breakGames!==null&&finished&&<BreakGames startedAt={breakGames} onClose={()=>setBreakGames(null)}/>}
   </div>

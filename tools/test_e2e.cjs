@@ -4575,7 +4575,7 @@ test('Rides on a parent’s Today: when to leave, two rides one driver can’t b
  d.calendarEvents.push(ev('Soccer-1','2026-10-13','16:00','17:30','kid-leo','Riverside Park',{travelMinutes:20,recurringId:'soc'}),ev('Soccer-2','2026-10-20','16:00','17:30','kid-leo','Riverside Park',{travelMinutes:20,recurringId:'soc'}),ev('Dance-1','2026-10-13','16:15','17:00','kid-emma','Studio One'))
  await signInAs(context,cloud,'alice')
  await page.goto(BASE);await go(page,'Today')
- const rides=page.getByRole('region',{name:'🚗 Rides'})
+ const rides=page.getByRole('region',{name:'Rides'})
  const text=await rides.innerText()
  assert.match(text,/Soccer \(4 PM\) and Dance \(4:15 PM\)[\s\S]*two drivers/)
  assert.match(text,/Leave\s*3:40 PM[\s\S]*Soccer/i)

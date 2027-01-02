@@ -33,7 +33,7 @@ export default function RidesToday({data,profileId,today,now,me,onSetDriver,onOp
   void shareText({text}).then(ok=>{if(!ok)window.location.assign('sms:?&body='+encodeURIComponent(text))})
  }
  return <section className="wb-panel rides-today" aria-labelledby="rides-h">
-  <header><h2 id="rides-h">🚗 Rides</h2><button type="button" className="rides-week" onClick={onWeek}>This week</button></header>
+  <header><h2 id="rides-h">Rides</h2><button type="button" className="rides-week" onClick={onWeek}>This week</button></header>
   {!all.length&&<p className="wb-muted rides-empty">No drives today or tomorrow. Give a practice a start time and a place and it shows up here, with when to leave.</p>}
   {(missing.length>0||clashes.length>0)&&<ul className="rides-flags" role="status">
    {clashes.map(c=><li key={c.a.event.id+c.b.event.id} className="is-clash">⚠️ <b>{c.day}:</b> {c.a.event.title} ({c.leg==='pickup'?'ends '+short(c.a.end!):short(c.a.start)}) and {c.b.event.title} ({c.leg==='pickup'?'ends '+short(c.b.end!):short(c.b.start)}) are {c.a.place&&c.b.place?'at different places':'close together'}. {c.a.driver?c.a.driver+' can’t do both '+c.leg+'s.':'That needs two drivers.'}</li>)}
