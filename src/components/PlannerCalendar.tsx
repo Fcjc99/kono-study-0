@@ -107,15 +107,16 @@ export default function PlannerCalendar({remove,todoOps,onWall,menu,openSpecial,
  // line up visually in the new family-event tile (see RecordCard's calendarEvents branch).
  const entryTime=(entry:{key:Collection;entry:Entry})=>entry.key==='calendarEvents'?entry.entry.time as string|undefined:entry.key==='tasks'?entry.entry.plannedTime as string|undefined:undefined
  const importantFirst=<T extends {key:Collection;entry:Entry}>(list:T[]):T[]=>[...list].sort((a,b)=>Number(dayHasPriority(b))-Number(dayHasPriority(a))||(entryTime(a)??'99:99').localeCompare(entryTime(b)??'99:99'))
- // The day as one timeline: things without a time first (as before, the important ones leading), then events
- // and classes together in time order, so a 9 AM class comes before a noon pickup.
- // On today, a Now line sits between what's done and what's next.
+ // The day as one timeline: things without a time first (the important ones leading), then everything with a
+ // time in order, whatever it is: a class, a pickup or homework planned for 7. Finished work folds away at the end.
+ // On today, a Now line sits between what's been and what's next.
  const agendaTimeline=(list:typeof entries,classes:ClassOccurrence[],now?:string)=>{
-  const untimed=importantFirst(list.filter(e=>!(e.key==='calendarEvents'&&(e.entry as unknown as {time?:string}).time)))
-  const timed=[...list.filter(e=>e.key==='calendarEvents'&&(e.entry as unknown as {time?:string}).time).map(e=>({at:String((e.entry as unknown as {time:string}).time),node:draggableEntry(e)})),
+  const finished=list.filter(e=>e.key==='tasks'&&e.entry.done===true),open=list.filter(e=>!finished.includes(e)),timeOf=(e:typeof list[number])=>e.key==='exams'?undefined:entryTime(e)||undefined
+  const untimed=importantFirst(open.filter(e=>!timeOf(e)))
+  const timed=[...open.filter(timeOf).map(e=>({at:timeOf(e)!,node:draggableEntry(e)})),
    ...classes.map(c=>({at:c.displayStart??c.block.start??'99:99',node:renderClass(c)}))].sort((a,b)=>a.at.localeCompare(b.at))
   const at=now?timed.findIndex(t=>t.at>now):-1,line=now&&timed.length?<p key="now" className="agenda-now" aria-label={'Now, '+classTime(now)}><span>Now · {classTime(now)}</span></p>:null
-  return <>{untimed.map(draggableEntry)}{line&&at===0?line:null}{timed.map((t,i)=><Fragment key={i}>{t.node}{line&&at===i+1?line:null}</Fragment>)}{line&&at===-1?line:null}</>
+  return <>{untimed.map(draggableEntry)}{line&&at===0?line:null}{timed.map((t,i)=><Fragment key={i}>{t.node}{line&&at===i+1?line:null}</Fragment>)}{line&&at===-1?line:null}{finished.length>0&&<details className="day-done"><summary>{finished.length} done</summary>{importantFirst(finished).map(draggableEntry)}</details>}</>
  }
  const attachedToClass=(entry:{key:Collection;entry:Entry;date:string},classes:ClassOccurrence[])=>Boolean(entry.entry.subjectId&&classes.some(c=>c.block.subjectId===entry.entry.subjectId&&c.date===entry.date))
  // The daily page: what isn't already listed under one of the day's classes.

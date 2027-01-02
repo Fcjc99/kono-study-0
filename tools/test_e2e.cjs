@@ -6389,6 +6389,22 @@ test('Planner › Week: To plan holds homework with no time and coming tests; dr
  await page.keyboard.press('1');await page.locator('.wb-agenda-upcoming').waitFor()
 })
 
+test('Planner › Agenda: a day is one list in time order, homework and events together, with finished work folded away at the end',async({context,page})=>{
+ const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId
+ await page.clock.install({time:new Date('2026-10-15T15:00:00')});await signInAs(context,cloud,'alice')
+ const task=(id,title,plannedTime,done=false)=>({id,profileId:pid,subjectId:'',title,due:'2026-10-15',done,notes:'',...(plannedTime?{plannedTime}:{})})
+ d.tasks=[task('o1','Essay draft','19:00'),task('o2','Packed bag','',true),task('o3','Reading','16:30')]
+ d.calendarEvents=[{id:'o4',profileId:pid,title:'Practice',date:'2026-10-15',due:'2026-10-15',time:'18:00',endTime:'19:00',kind:'event',notes:''}]
+ await page.setViewportSize({width:412,height:915});await page.goto(BASE);await mainHeading(page).waitFor();await go(page,'Planner')
+ await page.getByRole('group',{name:'Calendar view'}).getByRole('button',{name:'Agenda'}).click()
+ const day=page.locator('.wb-agenda-day-wrap.is-today');await day.getByText('Practice').waitFor()
+ const text=await day.innerText(),at=['Reading','Practice','Essay draft','1 done'].map(x=>text.indexOf(x))
+ assert.ok(at.every((n,i)=>n>=0&&(!i||n>at[i-1])),'the day runs in time order: '+at)
+ assert.equal(await day.getByText('Packed bag').isVisible(),false,'finished work is folded away')
+ await day.getByText('1 done').click();await day.getByText('Packed bag').waitFor()
+ await page.setViewportSize({width:1280,height:900})
+})
+
 async function main(){
  const server=await startServer()
  const onlyArg=process.argv[2]
