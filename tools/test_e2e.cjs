@@ -849,7 +849,10 @@ test('K-Quiz Play: a study set as a game, right answers earn KONO coins, a wrong
   await game.getByRole('status').waitFor()
   return game.getByRole('status').innerText()}
  assert.match(await answer(true),/\+2 🪙/)
+ // On a phone the game covers the whole screen, the bar at the bottom too
+ const size=page.viewportSize();await page.setViewportSize({width:412,height:915})
  await game.getByRole('button',{name:'Continue'}).click()
+ if(size)await page.setViewportSize(size)
  assert.match(await answer(false),/Not quite[\s\S]*Answer:/)
  assert.equal(await game.getByLabel('2 hearts left').count(),1,'a wrong answer costs a heart')
  await game.getByRole('button',{name:'Continue'}).click()

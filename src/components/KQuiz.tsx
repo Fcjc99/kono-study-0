@@ -297,7 +297,7 @@ export default function KQuiz({ profileId, lectures, sets, sources, decks, subje
         const activeTab = guideTab[set.id] ?? (set.summary ? 'summary' : 'guide')
         return <article key={set.id} className="kquiz-set">
           <div className="kquiz-set-head"><h5>{set.title}</h5><div className="study-actions">{subjects.length > 0 && folderSelect(set.subjectId, subjectId => moveSet(set, subjectId))}<button type="button" className="secondary" disabled={busy} onClick={() => deleteSet(set)}>Delete</button></div></div>
-          <p className="wb-muted">{new Date(set.createdAt).toLocaleDateString()}{deck && ` · ${deck.cards.length} flashcards`}{set.practiceTest && ` · ${set.practiceTest.questions.length} practice questions`}</p>
+          <p className="wb-muted">{new Date(set.createdAt).toLocaleDateString()}{deck && ` · ${deck.cards.length} ${deck.cards.length===1?'flashcard':'flashcards'}`}{set.practiceTest && ` · ${set.practiceTest.questions.length} practice ${set.practiceTest.questions.length===1?'question':'questions'}`}</p>
 
           {(set.summary || set.studyGuide) && <>
             <div className="kquiz-guide-tabs" role="tablist">
@@ -313,9 +313,9 @@ export default function KQuiz({ profileId, lectures, sets, sources, decks, subje
 
           <div className="kquiz-material-list">
             <p className="kquiz-material-label">Study this material</p>
-            {(() => { const round = roundFrom(set.practiceTest?.questions ?? [], deck?.cards ?? []); return round.length > 0 && <button type="button" className="kquiz-play-button" onClick={() => setGame({ title: set.title, questions: roundFrom(set.practiceTest?.questions ?? [], deck?.cards ?? []) })}><span aria-hidden="true">🎮</span><span><strong>Play</strong><small>{round.length} questions · earn {COIN_ICON} coins</small></span></button> })()}
-            {deck && <button type="button" className="kquiz-material-row" onClick={() => setFlashSession({ deckId: deck.id, index: 0, revealed: false })}><span>🗂️ Flashcards</span><span className="wb-muted">{deck.cards.length} cards ›</span></button>}
-            {set.practiceTest && <button type="button" className="kquiz-material-row" onClick={() => startTest(set)}><span>📝 Practice questions</span><span className="wb-muted">{set.practiceTest.questions.length} questions ›</span></button>}
+            {(() => { const round = roundFrom(set.practiceTest?.questions ?? [], deck?.cards ?? []); return round.length > 0 && <button type="button" className="kquiz-play-button" onClick={() => setGame({ title: set.title, questions: roundFrom(set.practiceTest?.questions ?? [], deck?.cards ?? []) })}><span aria-hidden="true">🎮</span><span><strong>Play</strong><small>{round.length} {round.length===1?'question':'questions'} · earn {COIN_ICON} coins</small></span></button> })()}
+            {deck && <button type="button" className="kquiz-material-row" onClick={() => setFlashSession({ deckId: deck.id, index: 0, revealed: false })}><span>🗂️ Flashcards</span><span className="wb-muted">{deck.cards.length} {deck.cards.length===1?'card':'cards'} ›</span></button>}
+            {set.practiceTest && <button type="button" className="kquiz-material-row" onClick={() => startTest(set)}><span>📝 Practice questions</span><span className="wb-muted">{set.practiceTest.questions.length} {set.practiceTest.questions.length===1?'question':'questions'} ›</span></button>}
           </div>
         </article>
       })}

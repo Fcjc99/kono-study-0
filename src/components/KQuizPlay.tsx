@@ -1,8 +1,9 @@
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react'
 import {shuffle,type PlayQuestion} from '../store/kquizRound'
 import {COIN_ICON,quizCoins} from '../store/konoCoins'
-import KonoSprite from './KonoSprite'
 import './kquiz-play.css'
+import Scene from './scene/Scene'
+import {phaseAt} from './scene/phase'
 import {vibrate} from '../game/haptics'
 
 const HEARTS=3
@@ -44,7 +45,10 @@ export default function KQuizPlay({title,questions,onCorrect,onClose}:{title:str
  })
  const pct=useMemo(()=>total?Math.round(right/total*100):0,[right,total])
 
- return <div className="kq-play" role="dialog" aria-modal="true" aria-label={'Play: '+title}>
+ const html=document.documentElement.dataset,theme=html.theme||'coral',phase=phaseAt(new Date().getHours(),html.dark==='true',theme),cheer=(react?.at??0)+(done&&pct>=50?1:0)
+ return <div className={'kq-play'+(done?' is-over':'')} role="dialog" aria-modal="true" aria-label={'Play: '+title}>
+  {/* KONO watches from its study corner and jumps when an answer is right */}
+  <div className="kq-play-scene is-narrow"><Scene palette={theme} spot="study" phase={phase} shape="s" cheer={cheer}/></div><div className="kq-play-scene is-wide"><Scene palette={theme} spot="study" phase={phase} shape="v" cheer={cheer}/></div>
   <header className="kq-play-top">
    <button type="button" className="kq-play-close" aria-label="Stop playing" onClick={onClose}>✕</button>
    <div className="kq-play-progress" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(index,total)}><i style={{width:Math.min(index+(answered?1:0),total)/Math.max(1,total)*100+'%'}}/></div>
@@ -54,7 +58,6 @@ export default function KQuizPlay({title,questions,onCorrect,onClose}:{title:str
   </header>
 
   {done?<section className="kq-play-end" aria-label="Round over">
-   <div className="kq-play-kono"><KonoSprite size={120} pose="/garden/kono/excited.webp" react={pct>=60?'cheer':'pet'} reactAt={1} fallback={<img src="/garden/kono/excited.webp" alt="" width={120}/>}/></div>
    <h2>{hearts<=0?'Out of hearts':pct>=80?'Amazing!':pct>=50?'Nice work!':'Good practice!'}</h2>
    <div className="kq-play-ring" style={{'--pct':pct} as CSSProperties}><strong>{right}/{total}</strong><small>right</small></div>
    <ul className="kq-play-stats">
@@ -69,7 +72,6 @@ export default function KQuizPlay({title,questions,onCorrect,onClose}:{title:str
    </div>
   </section>:<>
    <section className="kq-play-card" key={q.id}>
-    <div className="kq-play-kono is-small"><KonoSprite size={64} pose="/garden/kono/happy.webp" react={react?.kind} reactAt={react?.at} fallback={<img src="/garden/kono/happy.webp" alt="" width={64}/>}/></div>
     <small className="kq-play-count">Question {index+1} of {total}</small>
     <h2 className="kq-play-prompt">{q.prompt}</h2>
    </section>

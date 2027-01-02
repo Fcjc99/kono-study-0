@@ -324,4 +324,32 @@
  & details+details:not(#x){margin-top:10px!important}
 }
 .workbench .add-to-calendar-tool button:is([aria-pressed=true],[aria-selected=true],[aria-current]):not(.primary):not(#x):not(#y){background:var(--d-go)!important;color:var(--d-go-ink)!important;box-shadow:inset 0 -3px 0 var(--d-go-lip)!important}
+/* ── A study set, its practice test and its flashcards ── */
+@media(max-width:900px){.workbench:has(.wb-page [role=dialog]:not(dialog):not([popover])) .mobile-nav{visibility:hidden!important}}
+.workbench .kquiz-set:not(#x):not(#y){gap:12px!important;padding:20px 18px!important;border:0!important;border-radius:26px!important;background:var(--d-soft)!important;
+ & .kquiz-set-head{display:grid!important;gap:10px!important}& .kquiz-set-head h5:not(#x){font-family:var(--d-font)!important;font-size:1.4rem!important;font-weight:800!important}& .kquiz-set-head .study-actions:not(#x){display:flex!important;flex-wrap:nowrap!important;gap:8px!important;margin:0!important;width:100%}& .kquiz-folder-select:not(#x):not(#y){flex:1;min-width:0;min-height:46px!important;border:0!important;border-radius:16px!important;background:var(--d-card)!important;color:var(--wb-ink)!important}
+ & .kquiz-set-head button:not(#x):not(#y){min-height:46px!important;border:0!important;border-radius:16px!important;background:var(--d-card)!important;color:var(--wb-ink)!important;box-shadow:none!important}
+ &>p:not(#x){margin:0!important}& .kquiz-material-list{gap:10px!important}& .kquiz-material-label{display:none!important}
+ & .kquiz-play-button:not(#x):not(#y){min-height:76px!important;border:0!important;border-radius:22px!important;background:linear-gradient(color-mix(in srgb,var(--d-go) 84%,#fff),var(--d-go) 60%)!important;color:var(--d-go-ink)!important;box-shadow:inset 0 -5px 0 var(--d-go-lip)!important}& .kquiz-play-button :is(strong,small):not(#x):not(#y){color:var(--d-go-ink)!important;opacity:1!important}& .kquiz-play-button strong:not(#x){font-family:var(--d-font)!important;font-size:1.25rem!important}
+ & .kquiz-material-row:not(#x):not(#y){min-height:58px!important;padding:0 18px!important;border:0!important;border-radius:20px!important;background:var(--d-card)!important;color:var(--wb-ink)!important;box-shadow:var(--d-lift)!important}
+}
+.workbench .kquiz-test:not(#x){padding:18px!important;background:color-mix(in srgb,var(--wb-bg) 30%,rgb(20 26 52/.78))!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.workbench .kquiz-test-card:not(#x):not(#y){display:grid!important;gap:14px!important;width:min(560px,100%)!important;box-sizing:border-box;padding:24px 20px 20px!important;border:0!important;border-radius:32px!important;background:var(--wb-bg)!important;color:var(--wb-ink)!important;box-shadow:0 30px 60px -20px rgb(0 0 0/.55)!important;
+ &>p.wb-muted:first-child{margin:0!important;font-weight:700}
+ & .kquiz-test-count:not(#x){justify-self:start;display:inline-block!important;padding:6px 14px;border-radius:14px;background:var(--d-soft);color:var(--wb-ink)!important;font-size:.95rem!important;font-weight:750;opacity:1!important}
+ & .kquiz-choice:not(#x):not(#y){min-height:58px!important;padding:12px 18px!important;border:0!important;border-radius:20px!important;background:var(--d-card)!important;color:var(--wb-ink)!important;box-shadow:var(--d-lift)!important;font-weight:650!important;text-align:left}
+ & .kquiz-choice.is-correct:not(#x):not(#y){background:#14804f!important;color:#fff!important;box-shadow:inset 0 -4px 0 #0a5a35!important}& .kquiz-choice.is-wrong:not(#x):not(#y){background:#c92a3b!important;color:#fff!important;box-shadow:inset 0 -4px 0 #8f1826!important}
+ & .study-actions:not(#x){display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px!important;margin:0!important}& button.primary:not(#x){width:100%;min-height:56px!important}
+ & button.secondary:not(#x):not(#y){min-height:50px!important;border:0!important;border-radius:18px!important;background:var(--d-soft)!important;color:var(--wb-ink)!important;box-shadow:none!important}
+}
+.workbench .kquiz-test[aria-label=Flashcards] .kquiz-test-card :is(h3,h4,strong.kquiz-text,.kquiz-question):not(#x){display:grid!important;place-items:center;min-height:170px;margin:0!important;padding:20px!important;border-radius:26px;background:var(--d-card);box-shadow:var(--d-lift);font-family:var(--d-font)!important;font-size:1.5rem!important;text-align:center;text-wrap:balance}
+.workbench .kquiz-test[aria-label=Flashcards] .kquiz-text:not(#x){margin:0!important;padding:20px!important;border-radius:24px;background:color-mix(in srgb,var(--d-go) 24%,var(--d-card));color:var(--wb-ink)!important;font-size:1.15rem;font-weight:650;text-align:center}
+/* ── Out sick or a snow day ── */
+.wb-dialog .day-off{
+ & .wb-segmented:not(#x),& [role=group]:not(#x){display:flex!important;flex-wrap:wrap;gap:8px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+ & [role=group]>button:not(#x):not(#y){flex:1 0 auto;min-height:52px!important;padding:0 16px!important;border:0!important;border-radius:18px!important;background:var(--d-card)!important;color:var(--wb-ink)!important;box-shadow:var(--d-lift)!important;font-size:1rem!important;font-weight:700!important}
+ & [role=group]>button[aria-pressed=true]:not(#x):not(#y){background:var(--d-go)!important;color:var(--d-go-ink)!important;box-shadow:inset 0 -4px 0 var(--d-go-lip)!important}
+ & .primary:not(#x){width:100%}
+}
+.wb-dialog .day-off .day-off-reasons:not(#x):not(#y){flex-wrap:nowrap!important;overflow:visible!important}.wb-dialog .day-off .day-off-reasons>button:not(#x):not(#y):not(#z){flex:1 1 0!important;min-width:0!important;padding:0 4px!important;white-space:nowrap}
 }
