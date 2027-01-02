@@ -4767,6 +4767,7 @@ test('Family setup: a parent picks “My family” when starting, adds two kids 
  await page.getByRole('checkbox',{name:/13 or older/}).check()
  await page.getByRole('button',{name:'Create our family plan'}).click()
  const setup=page.getByRole('dialog',{name:'Set up your family'})
+ await setup.waitFor();assert.equal(await page.evaluate(()=>scrollY),0,'a new plan starts at the top of the page')
  for(const kid of ['Emma','Leo']){await setup.getByLabel('Kid’s name').fill(kid);await setup.getByRole('button',{name:'Add',exact:true}).click()}
  await setup.getByRole('list',{name:'Kids'}).getByText('Leo').waitFor()
  await setup.getByRole('button',{name:'Next'}).click()

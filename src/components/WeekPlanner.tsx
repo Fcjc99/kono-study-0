@@ -84,7 +84,7 @@ export default function WeekPlanner({data,save}:{data:AppData;save:PlannerReposi
    <img src="/garden/kono/read.webp" alt="" width={56} height={56}/>
    <div><b>{due.length?due.length+' thing'+(due.length===1?'':'s')+' due this week':'Nothing due this week'}</b><p>KONO fits study sessions into the free time around your classes and events. You check the plan before anything is added.</p></div>
   </div>
-  {due.length>0&&<ul className="wp-due" aria-label="Due this week">{due.slice(0,6).map(w=><li key={w.ref} className={w.kind==='exam'?'is-exam':''}><i aria-hidden="true">{w.kind==='exam'?'🎯':'📝'}</i><span><b>{w.title}</b><small>{w.kind==='exam'?'Test':'Due'} {shortDay(w.due)}{w.subject?' · '+w.subject:''}</small></span></li>)}{due.length>6&&<li className="wp-due-more">+{due.length-6} more</li>}</ul>}
+  {due.length>0&&<ul className="wp-due" aria-label="Due this week" tabIndex={0}>{due.slice(0,6).map(w=><li key={w.ref} className={w.kind==='exam'?'is-exam':''}><i aria-hidden="true">{w.kind==='exam'?'🎯':'📝'}</i><span><b>{w.title}</b><small>{w.kind==='exam'?'Test':'Due'} {shortDay(w.due)}{w.subject?' · '+w.subject:''}</small></span></li>)}{due.length>6&&<li className="wp-due-more">+{due.length-6} more</li>}</ul>}
   <fieldset disabled={busy} className="week-planner-hours">
    <legend>When can you study?</legend>
    <div className="wp-hours"><b>School days</b>{time('School days from',options.weekday.from,v=>setOptions({...options,weekday:{...options.weekday,from:v}}))}<i aria-hidden="true">→</i>{time('School days until',options.weekday.to,v=>setOptions({...options,weekday:{...options.weekday,to:v}}))}</div>

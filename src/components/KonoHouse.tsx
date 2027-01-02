@@ -1,5 +1,5 @@
 import './kono-house.css'
-import {useEffect,useRef,useState,type KeyboardEvent,type PointerEvent} from 'react'
+import {type CSSProperties,useEffect,useRef,useState,type KeyboardEvent,type PointerEvent} from 'react'
 import Modal from './Modal'
 import KonoFace from './KonoFace'
 import {uid} from '../store/model'
@@ -104,7 +104,7 @@ export default function KonoHouse({close,visit,room='classic',rooms=[],onRoom,en
  const giftTreat=ALL_TREATS.find(t=>t.id===gift)??ALL_TREATS[0]
  return <Modal title={visit?visit.name+'’s KONO':'KONO’s house'} close={close}>
   <div className={'kono-house'+(arranging?' is-arranging':'')+(night?' is-night':'')+(entering?' is-entering':'')}>
-   <div ref={roomRef} className="house-room" style={{backgroundImage:`url(${roomSrc(room,dayPhase)})`}} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={e=>{if(e.target===e.currentTarget)setSelected(null)}}>
+   <div ref={roomRef} className="house-room" style={{'--room':`url(${roomSrc(room,dayPhase)})`} as CSSProperties} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={e=>{if(e.target===e.currentTarget)setSelected(null)}}>
     {order.map(h=>{const f=byId.get(h.item);if(!f)return null;// Not <button>s: the app's button styles (background, padding, hover lift) would change how pieces sit.
      return <div role={arranging?'button':'img'} tabIndex={arranging?0:undefined} key={h.id} className={'house-piece'+(f.rug?' is-rug':'')+(h.id===selected&&arranging?' is-selected':'')} aria-label={f.name+(arranging?', drag to move':'')} aria-pressed={arranging?h.id===selected:undefined}
      style={{left:h.x*100+'%',top:h.y*100+'%',width:f.width*(h.size??1)*100+'%',zIndex:f.rug?1:10+Math.round(h.y*1000)}}

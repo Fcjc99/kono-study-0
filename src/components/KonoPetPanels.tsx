@@ -46,7 +46,7 @@ export function TodayPanel({pet}:{pet:PetInfo}){
    <div className="pet-ring" style={{'--p':p} as React.CSSProperties} aria-hidden="true"><b>{d.done}</b><small>of {d.items.length}</small></div>
    <div><b>KONO’s day</b><p>{d.all?(d.claimed?'All done! See you tomorrow.':'All done! Your bonus is ready.'):'Do these together for a bonus of '+DAILY_BONUS+' coins.'}</p></div>
   </div>
-  <ul className="pet-daily" aria-label="KONO’s day">{d.items.map(i=><li key={i.id} className={i.done?'is-done':''}><span className="pet-daily-icon" aria-hidden="true"><KonoArt e={i.icon}/></span><span>{i.label}</span>{i.id==='game'&&!i.done&&<button type="button" className="pet-go" onClick={pet.onArcade}>Play</button>}<span className="pet-daily-tick" aria-label={i.done?'done':'not yet'}>{i.done?'✓':''}</span></li>)}</ul>
+  <ul className="pet-daily" aria-label="KONO’s day">{d.items.map(i=><li key={i.id} className={i.done?'is-done':''}><span className="pet-daily-icon" aria-hidden="true"><KonoArt e={i.icon}/></span><span>{i.label}</span>{i.id==='game'&&!i.done&&<button type="button" className="pet-go" onClick={pet.onArcade}>Play</button>}<span className="pet-daily-tick" role="img" aria-label={i.done?'done':'not yet'}>{i.done?'✓':''}</span></li>)}</ul>
   {d.all&&!d.claimed&&<button type="button" className="pet-claim" onClick={pet.onClaim}><KonoArt e="🎁"/> Collect {DAILY_BONUS} <KonoArt e="🪙"/></button>}
   <div className={'pet-beach'+(looking?' is-looking':'')+(d.shell?' is-found':'')}>
    <span className="pet-beach-scene" aria-hidden="true"><i className="pet-wave"/><i className="pet-shell"><KonoArt e="🐚"/></i></span>

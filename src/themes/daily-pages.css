@@ -142,4 +142,67 @@
 [data-dark] .workbench .kids-planner :is(.kids-col-head,.kids-planner-jump>button):not(#x){background:color-mix(in srgb,var(--kid-color,var(--wb-muted)) 30%,var(--wb-surface))!important;color:var(--wb-ink)!important}[data-dark] .workbench .kids-planner .kids-col-name{color:var(--wb-ink)!important}
 .wb-dialog .kono-town .town-sale:not(#x){background:#ffd35c!important;color:#3b2206!important}.workbench .kids-planner .kids-sticker>summary:not(#x){background:var(--d-soft)!important;color:var(--wb-ink)!important}
 .workbench[data-page=planner] .day-off-open:not(#x){background:none!important;box-shadow:none!important}
+
+/* ── Settings, inside ── */
+.workbench[data-page=settings]{
+ & .wb-panel .wb-panel:not(#x){padding:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}& .wb-panel h2::before{display:none!important}
+ & .wb-themes:not(#x){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(148px,1fr))!important;gap:14px 12px!important;margin:12px 0 22px!important}
+ & .wb-themes>button:not(#x){display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;min-height:0!important;margin:0!important;padding:0 0 12px!important;border:0!important;border-radius:22px!important;background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important;text-align:left!important;overflow:hidden;outline-offset:0!important}
+ & .wb-themes img{display:block;width:100%!important;height:auto!important;aspect-ratio:400/248;object-fit:cover}& .wb-themes strong{display:block!important;margin:10px 14px 0!important;color:var(--wb-ink)!important;font-size:1.04rem!important;font-weight:800!important}& .wb-themes small{display:block!important;margin:2px 14px 0!important;color:color-mix(in srgb,var(--wb-ink) 76%,var(--d-card))!important;font-size:.9rem!important;font-weight:600!important;line-height:1.3!important}
+ & .wb-themes>button[aria-pressed=true]:not(#x){outline:4px solid var(--d-go)!important;background:color-mix(in srgb,var(--d-go) 20%,var(--d-card))!important}
+ & .dark-mode-choice:not(#x){display:flex!important;gap:0!important;padding:4px!important;border:0!important;border-radius:18px!important;background:var(--d-soft)!important}& .dark-mode-choice>button:not(#x){flex:1 1 auto;min-height:46px!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:14px!important;background:none!important;box-shadow:none!important;color:color-mix(in srgb,var(--wb-ink) 78%,var(--d-card))!important;font-size:.95rem!important;font-weight:750!important}& .dark-mode-choice>button[aria-pressed=true]:not(#x){background:var(--d-card)!important;box-shadow:0 1px 2px rgb(60 40 20/.14),0 5px 12px -5px rgb(60 40 20/.35)!important;color:var(--wb-ink)!important}
+ & .look-choice button:not(#x),& .kid-look-tab:not(#x),& .wb-panel button:not([class],[role],[aria-pressed],.primary):not(#x){min-height:48px!important;border:0!important;border-radius:17px!important;background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important;font-weight:750!important}
+ & .look-choice button[aria-pressed=true]:not(#x){background:color-mix(in srgb,var(--d-go) 24%,var(--d-card))!important;outline:3px solid var(--d-go)!important;outline-offset:-3px}
+ & .weekly-add:not(#x){border:0!important;border-radius:22px!important;background:var(--d-soft)!important;box-shadow:none!important}& .weekly-add :is(input:not([type=checkbox],[type=radio]),select):not(#x){background:var(--d-card)!important}
+}
+
+/* ── Plan my week, the weekly reset, and what a hold on the calendar opens ── */
+.wb-dialog{
+ & .wp-intro:not(#x){padding:18px!important;border:0!important;border-radius:24px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important}& .wp-intro :is(b,p):not(#x){color:var(--wb-ink)!important}& .wp-intro b{font-family:var(--d-font)!important;font-size:1.3rem!important;font-weight:800!important}& .wp-intro p{opacity:.86}
+ & .wp-due>*:not(#x){border:0!important;border-radius:18px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important}& .week-planner-hours:not(#x){padding:18px 16px!important;border:0!important;border-radius:24px!important;background:var(--d-soft)!important}& .week-planner-hours :is(legend,h3,.eyebrow){letter-spacing:0!important;text-transform:none!important;font-size:1rem!important;color:var(--wb-ink)!important}
+ & .week-planner-hours input[type=time]:not(#x):not(#y){min-width:0!important;padding:0 8px 0 11px!important;font-size:.96rem!important;letter-spacing:-.01em!important}& .week-planner-hours input[type=time]::-webkit-calendar-picker-indicator{margin-left:2px;padding:0}
+ & .wp-limit button:not(#x){min-height:46px!important;padding:0 15px!important;border:0!important;border-radius:16px!important;background:var(--d-card)!important;box-shadow:none!important;color:var(--wb-ink)!important;font-size:1rem!important;font-weight:750!important}& .wp-limit button[aria-checked=true]:not(#x){background:var(--d-go)!important;color:var(--d-go-ink)!important}
+ & .wr-steps>*:not(#x){height:8px!important;border-radius:5px!important}& .wr-steps>:is(.is-past,.is-now):not(#x){background:var(--d-go)!important}& .wr-bubble:not(#x){border:0!important;border-radius:22px 22px 22px 6px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important;font-size:1.06rem!important;font-weight:700!important}& .weekly-reset h3{font-family:var(--d-font)!important;font-size:1.25rem!important;font-weight:800!important}
+ & .wr-stats:not(#x){display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}& .wr-stats>*:not(#x){min-height:84px;border:0!important;border-radius:20px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important}& .wr-stats b{font-family:var(--d-font)!important;font-size:1.6rem!important;font-weight:800!important}
+ & .wr-nav .primary:not(#x){min-width:150px}
+}
+.workbench .week-menu:not(#x){width:224px!important;padding:12px!important;border:0!important;border-radius:24px!important;background:var(--wb-surface)!important;box-shadow:0 0 0 1px var(--d-hair),0 24px 60px -14px rgb(30 18 8/.55)!important}.workbench .week-menu button:not(#x){min-height:46px!important;border:0!important;border-radius:15px!important;background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important;font-family:Inter,system-ui,sans-serif!important;font-size:1rem!important;font-weight:750!important}.workbench .week-menu button.is-danger:not(#x){color:color-mix(in srgb,#d0392b 78%,var(--wb-ink))!important}
+
+.workbench .experience-choices>button:not(#x){border:0!important;border-radius:20px!important;background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important;outline-offset:0!important}.workbench .experience-choices>button :is(strong,b,small,span):not(#x){color:inherit!important}.workbench .experience-choices>button:is([aria-pressed=true],[aria-current],.active):not(#x){outline:3px solid var(--d-go)!important;background:color-mix(in srgb,var(--d-go) 20%,var(--d-card))!important}
+
+/* ── KONO's corner ── */
+.wb-dialog .kono-corner{
+ & .pet-daily>li:not(#x){border:0!important;border-radius:20px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important}& .pet-daily>li button:not(#x){min-height:42px!important;border:0!important;border-radius:15px!important;background:var(--d-go)!important;box-shadow:none!important;color:var(--d-go-ink)!important;font-weight:800!important}
+ & .pet-tabs:not(#x){padding:4px!important;border:0!important;border-radius:18px!important;background:var(--d-soft)!important;box-shadow:none!important}& .pet-tabs>button:not(#x){min-height:46px!important;border:0!important;border-radius:14px!important;box-shadow:none!important;color:var(--wb-ink)!important;font-weight:750!important}& .pet-tabs>button:is([aria-pressed=true],[aria-selected=true],[aria-current]):not(#x){background:var(--d-card)!important;box-shadow:0 1px 2px rgb(60 40 20/.14),0 5px 12px -5px rgb(60 40 20/.35)!important}
+ & :is(.kono-corner-tile,.kono-corner-hero,.kono-snack):not(#x){border:0!important;border-radius:20px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important}
+}
+.workbench[data-page=settings]{
+ & .sound-hero:not(#x) :is(h2,p,b,span):not(#y){color:var(--wb-ink)!important;opacity:1!important}& .look-aa:not(#x){background:var(--d-card)!important;color:var(--wb-ink)!important}
+ & :is(.settings-list,.kono-note-settings) small:not(#x){color:color-mix(in srgb,var(--wb-ink) 76%,var(--d-card))!important;opacity:1!important}& .eyebrow:not(#x){color:color-mix(in srgb,var(--wb-ink) 76%,var(--d-card))!important;letter-spacing:0!important;text-transform:none!important;font-size:.92rem!important}
+ & .dark-mode-choice>button[aria-pressed=true]:not(#x):not(#y){outline:0!important}
+}
+.wb-dialog .pet-stages>li:not(#x){opacity:1!important}.wb-dialog .pet-stages>li:not(.is-reached) small:not(#x){opacity:1!important;color:color-mix(in srgb,var(--wb-ink) 76%,var(--wb-bg))!important}
+.wb-dialog .wp-hours:not(#x){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important}.wb-dialog .wp-hours:not(#x)>b{grid-column:1/-1!important}
+.workbench[data-page=settings]{
+ & .sound-hero .sound-hero-icon:not(#x){background:var(--d-soft)!important}
+ & .sound-hero .sound-switch:not(#x)>span{background:color-mix(in srgb,var(--wb-ink) 24%,var(--d-card))!important}& .sound-hero .sound-switch:not(#x) input:checked+span{background:#1f7a4d!important}& .sound-hero .sound-switch:not(#x) input:checked+span::after{background:#fff!important}
+ & .sound-hero input[type=range]:not(#x){accent-color:var(--d-go)!important}
+ & .profile-card:not(#x){padding-top:0!important}& .profile-card-names:not(#x)>label{min-width:0!important}& .profile-card-names:not(#x) input{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important}
+}
+.wb-dialog .kono-corner .pet-tabs>button[aria-selected=true]:not(#x):not(#y){background:var(--d-go)!important;color:var(--d-go-ink)!important;box-shadow:inset 0 -3px 0 var(--d-go-lip)!important}
+.wb-dialog .kono-corner{
+ & .pet-card h3:not(#x){color:#3a2050!important;font-family:var(--d-font)!important;font-size:1.7rem!important}& .pet-card dt:not(#x){letter-spacing:0!important;text-transform:none!important;font-size:.9rem!important}
+ & .kono-corner-hero:not(#x){padding:12px 18px 16px!important}& .kono-corner-line:not(#x){text-wrap:balance}
+ & .pet-tools button:not(#x):not(#y){border:0!important;background:var(--d-card)!important;color:var(--wb-ink)!important;box-shadow:var(--d-lift)!important}& .pet-tools button[aria-pressed=true]:not(#x):not(#y){background:var(--d-go)!important;color:var(--d-go-ink)!important;box-shadow:inset 0 -3px 0 var(--d-go-lip)!important}
+ & .pet-stages>li.is-now:not(#x){background:var(--d-go)!important;color:var(--d-go-ink)!important}& .pet-stages>li.is-now:not(#x) small:not(#x){color:var(--d-go-ink)!important}
+}
+/* ── Setting up a family ── */
+.wb-dialog .family-setup{
+ & .family-setup-steps:not(#x){gap:8px!important;margin:0 0 18px!important}& .family-setup-steps li:not(#x){min-height:38px;display:grid;place-items:center;padding:0 8px!important;background:var(--d-soft)!important;color:var(--wb-ink)!important;font-size:.95rem!important}& .family-setup-steps li[aria-current=step]:not(#x){background:var(--d-go)!important;color:var(--d-go-ink)!important}
+ & h3:not(#x){font-family:var(--d-font)!important;font-size:1.3rem!important}& h4:not(#x){font-size:1.1rem!important}
+ & .family-setup-add:not(#x){align-items:end!important}& .family-setup-add>button:not(#x):not(#y){min-height:54px!important;padding:0 20px!important;border:0!important;border-radius:18px!important;background:var(--d-soft)!important;color:var(--wb-ink)!important;box-shadow:none!important;font-weight:750!important}
+ & :is(.family-setup-kids,.family-setup-kid ul) li:not(#x){min-height:54px;border:0!important;border-radius:18px!important;background:color-mix(in srgb,var(--kid-color,#c76b8f) 20%,var(--d-card))!important;color:var(--wb-ink)!important;box-shadow:var(--d-lift)!important;padding:4px 8px 4px 16px!important;font-weight:700}& .family-setup-kid:not(#x){border:0!important;border-radius:24px!important;padding:16px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important}
+ & .family-setup-next>button:not(#x):not(#y){min-height:56px!important;border:0!important;border-radius:18px!important;background:var(--d-card)!important;color:var(--wb-ink)!important;box-shadow:var(--d-lift)!important}
+ & .wb-toolbar:not(#x)>.primary{flex:1}
+}
 }
