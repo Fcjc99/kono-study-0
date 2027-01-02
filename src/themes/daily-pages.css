@@ -29,7 +29,7 @@
  & .subject-quick-add:not(#x){display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px!important;padding:0 2px!important;border:0!important;background:none!important;box-shadow:none!important}& .subject-quick-add p{margin:0!important;color:color-mix(in srgb,var(--wb-ink) 76%,var(--d-card))!important;font-weight:650!important}
  & .class-rows{display:grid!important;gap:0!important;margin:0!important;padding:0!important}& .class-rows>li:not(#x){display:flex!important;align-items:center;gap:12px;min-height:66px;margin:0!important;padding:10px 0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}& .class-rows>li+li:not(#x){border-top:1px solid var(--d-hair)!important}& .class-rows>li::before{display:none!important}
  & .class-row-tick:not(#x){flex:none;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;margin:0!important;padding:0!important;border:3px solid var(--subject,var(--wb-muted))!important;border-radius:50%!important;background:color-mix(in srgb,var(--subject,#888) 12%,var(--d-card))!important;box-shadow:none!important}
- & .class-row-main:not(#x){flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;color:var(--wb-ink)!important;text-align:left!important}
+ & .class-rows em{color:color-mix(in srgb,#d0392b 82%,var(--wb-ink))!important}& .class-row-main:not(#x){flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;color:var(--wb-ink)!important;text-align:left!important}
 }
 
 /* ── Study ── */
@@ -58,6 +58,9 @@
  & .kids-glance-day:not(#x){border:0!important;border-radius:18px!important;background:color-mix(in srgb,var(--wb-ink) 5%,transparent)!important;box-shadow:none!important}& .kids-glance-day :is(h4,small,strong):first-child:not(#x){letter-spacing:0!important;text-transform:none!important;font-size:.92rem!important;color:color-mix(in srgb,var(--wb-ink) 76%,var(--d-card))!important}
  & .star-chart-head h2,& .star-chart-head h3{font-family:var(--d-font)!important;font-size:1.42rem!important;font-weight:800!important}
 }
+
+.workbench[data-page=kids] .family-kids>button:not(#x){min-height:46px!important;border:0!important;background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important;font-size:1rem!important;font-weight:750!important}.workbench[data-page=kids] .family-kids>button[aria-pressed=true]:not(#x){background:color-mix(in srgb,var(--kid-color,var(--wb-accent)) 58%,#1a1738)!important;color:#fff!important}
+.workbench[data-page=kids] .family-head :is(details>summary,.family-more>summary):not(#x){min-height:46px!important;min-width:46px!important;border:0!important;border-radius:16px!important;background:var(--d-soft)!important;box-shadow:none!important}
 
 /* ── Settings ── */
 .workbench[data-page=settings]{

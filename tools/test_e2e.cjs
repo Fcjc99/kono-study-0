@@ -1741,7 +1741,9 @@ test('Planner › Week: the week by default, items at their hour, source chips h
  * (an hour's "Add at" slot), as a student would. With `fromBottom` it grabs the bottom edge (a stretch
  * grip) and lets go at that spot. */
 async function weekDrag(page,source,target,dy=0,{fromBottom=false,shot=''}={}){
- await target.scrollIntoViewIfNeeded();await source.scrollIntoViewIfNeeded()
+ // What was just dropped is scrolled to (a short glide): measure once the page has come to rest.
+ const rest=async()=>{for(let was='',same=0;same<4;){const now=JSON.stringify([await source.boundingBox(),await target.boundingBox()]);same=now===was?same+1:0;was=now;await page.waitForTimeout(50)}}
+ await rest();await target.scrollIntoViewIfNeeded();await source.scrollIntoViewIfNeeded();await rest()
  const a=await source.boundingBox(),b=await target.boundingBox()
  const grabY=fromBottom?a.y+a.height-3:a.y+3
  await page.mouse.move(a.x+a.width/2,grabY);await page.mouse.down()
