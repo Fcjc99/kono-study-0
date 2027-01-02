@@ -104,4 +104,42 @@
  & .kono-coins-open:not(#x){border:0!important;box-shadow:var(--d-lift)!important;background:var(--d-card)!important;color:var(--wb-ink)!important}
 }
 @media(max-width:900px){.workbench[data-page=sanctuary] .mobile-desk-header:not(#x){border:0!important;background:var(--wb-bg)!important;box-shadow:none!important}.workbench[data-page=sanctuary] .mobile-desk-header::before{display:none!important}}
+
+/* ── KONO Town (the arcade keeps its own neon) ── */
+.wb-dialog .kono-town{
+ & .town-purse:not(#x){border:0!important;border-radius:20px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important;font-weight:800!important}
+ & .town-tabs:not(#x){display:grid!important;grid-template-columns:repeat(4,auto)!important;gap:0!important;padding:4px!important;border:0!important;border-radius:18px!important;background:var(--d-soft)!important;box-shadow:none!important}
+ & .town-tabs button:not(#x){display:flex!important;align-items:center;justify-content:center;gap:6px!important;height:auto!important;min-height:46px!important;margin:0!important;padding:0 6px!important;border:0!important;border-radius:14px!important;background:none!important;box-shadow:none!important;color:color-mix(in srgb,var(--wb-ink) 78%,var(--wb-bg))!important;font-size:.95rem!important;font-weight:750!important;white-space:nowrap}
+ & .town-tabs button[aria-current=page]:not(#x){background:var(--d-card)!important;box-shadow:0 1px 2px rgb(60 40 20/.14),0 5px 12px -5px rgb(60 40 20/.35)!important;color:var(--wb-ink)!important;font-weight:850!important}
+ & .town-earn{color:color-mix(in srgb,var(--wb-ink) 76%,var(--wb-bg))!important;font-size:.96rem!important;line-height:1.45!important}
+ & .town-shop:not(.town-arcade *):not(#x){padding:20px 16px 16px!important;border:0!important;border-radius:26px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important}& .town-shop :is(h3,h4):first-child{font-family:var(--d-font)!important;font-size:1.34rem!important;font-weight:800!important;letter-spacing:-.015em!important;color:var(--wb-ink)!important}& .town-shop .town-note{color:color-mix(in srgb,var(--wb-ink) 76%,var(--d-card))!important;font-size:.95rem!important}
+ & .town-items>*:not(#x){border:0!important;border-radius:20px!important;background:var(--d-soft)!important;box-shadow:none!important}
+ & .town-buy:not(#x){min-height:44px!important;border:0!important;border-radius:16px!important;background:var(--d-go)!important;box-shadow:0 3px 0 var(--d-go-lip)!important;color:var(--d-go-ink)!important;font-weight:800!important}& .town-buy :is(small,b,span,strong){color:inherit!important}& .town-buy.is-short:not(#x){background:var(--d-card)!important;box-shadow:none!important;color:var(--wb-ink)!important}
+}
+@media(max-width:460px){.wb-dialog .kono-town .town-tabs .kicon:not(#x),.wb-dialog .kono-town .town-tabs button>:is(svg,span[aria-hidden]):not(#x){display:none!important}}
+
+/* ── K-Quiz ── */
+.workbench[data-page=k-quiz]{
+ & .kquiz-head:not(#x){border:0!important;padding:0!important;margin:0 0 14px!important}& .kquiz-head h3{font-family:var(--d-font)!important;font-size:1.42rem!important;font-weight:800!important;letter-spacing:-.015em!important;color:var(--wb-ink)!important}
+ & .kquiz-head>button[aria-expanded=true]:not(#x):not(#y){background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important}
+ & .kquiz-make-steps:not(#x){display:flex!important;flex-wrap:wrap;gap:4px 14px!important;margin:0 0 12px!important;padding:0!important}& .kquiz-make-steps>li:not(#x){padding:0!important;border:0!important;background:none!important;color:color-mix(in srgb,var(--wb-ink) 74%,var(--wb-bg))!important;font-size:.95rem!important;font-weight:700!important}& .kquiz-make-steps>li.is-on:not(#x){color:var(--wb-ink)!important;font-weight:850!important}
+ & .kquiz-entry:not(#x){display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:9px!important;padding:0!important;background:none!important;box-shadow:none!important}
+ & .kquiz-entry>button:not(#x){min-height:96px!important;margin:0!important;padding:12px 6px!important;border:0!important;border-radius:22px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;color:var(--wb-ink)!important;font-size:.98rem!important;font-weight:750!important;line-height:1.2!important}& .kquiz-entry>button:is([aria-pressed=true],.is-on,[aria-expanded=true]):not(#x){outline:3px solid var(--d-go)!important;outline-offset:-3px}
+}
+
+/* ── The Planner for kids ── */
+.workbench .kids-planner{
+ & .kids-planner-tools>button:not(#x),& .kids-planner-top>button:not(#x),& .kids-planner-date button:not(#x){min-height:46px!important;border:0!important;border-radius:16px!important;background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important;font-weight:750!important}
+ & .kids-planner-jump>button:not(#x){min-height:46px!important;border:0!important;border-radius:23px!important;box-shadow:none!important;color:var(--wb-ink)!important;font-size:1rem!important;font-weight:750!important}
+ & .kids-planner-today{color:color-mix(in srgb,var(--wb-accent) 62%,var(--wb-ink))!important;letter-spacing:0!important;text-transform:none!important;font-weight:800!important}& .kids-planner-date :is(h3,strong,b){font-family:var(--d-font)!important;font-size:1.3rem!important;font-weight:800!important;color:var(--wb-ink)!important}
+ & .kids-col:not(#x){border:0!important;border-radius:26px!important;background:var(--d-card)!important;box-shadow:var(--d-lift)!important;overflow:hidden}& .kids-col-head:not(#x){border:0!important}& .kids-col-name{font-family:var(--d-font)!important;font-weight:800!important}
+ & :is(.kids-chores,.kids-col-empty,.kids-routines>*):not(#x){border:0!important;border-radius:20px!important;background:var(--d-soft)!important;color:var(--wb-ink)!important}
+ & :is(.kids-chore-new,.kids-routine-new,.kids-routine-add,.kids-chore-add>button):not(#x){min-height:46px!important;border:0!important;border-radius:16px!important;background:var(--d-soft)!important;box-shadow:none!important;color:var(--wb-ink)!important;font-weight:750!important}& .kids-chores .kids-chore-new:not(#x){background:var(--d-card)!important}
+}
+
+/* ── Notes: the buttons on a note are big enough to tap ── */
+.workbench[data-page=notes] .kono-sticky footer button:not(#x),.workbench[data-page=notes] .kono-sticky [class*=actions] button:not(#x){min-height:36px!important;padding:0 11px!important}
+[data-dark] .workbench .kids-planner :is(.kids-col-head,.kids-planner-jump>button):not(#x){background:color-mix(in srgb,var(--kid-color,var(--wb-muted)) 30%,var(--wb-surface))!important;color:var(--wb-ink)!important}[data-dark] .workbench .kids-planner .kids-col-name{color:var(--wb-ink)!important}
+.wb-dialog .kono-town .town-sale:not(#x){background:#ffd35c!important;color:#3b2206!important}.workbench .kids-planner .kids-sticker>summary:not(#x){background:var(--d-soft)!important;color:var(--wb-ink)!important}
+.workbench[data-page=planner] .day-off-open:not(#x){background:none!important;box-shadow:none!important}
 }
