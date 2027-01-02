@@ -4227,7 +4227,7 @@ test('KONO’s own color: the KONO on Today wears it, and so does the one on the
  const cloud=fakeCloud(),d=cloud.users.alice.plan.data,pid=d.activeProfileId;d.settings.parentMode=false;d.settings.theme='coral'
  d.konoCare={...d.konoCare,[pid]:{profileId:pid,log:[{id:'b1',kind:'buy',at:'2026-05-01T12:00:00.000Z',item:'paint:sakura',n:0},{id:'p1',kind:'paint',at:'2026-05-01T12:01:00.000Z',item:'sakura'}]}}
  await page.clock.setFixedTime(new Date('2026-05-05T15:00:00'));await signInAs(context,cloud,'alice');await page.goto(BASE);await heading(page,'Today');await go(page,'Today');await page.locator('.day-hero .scene-kono u').waitFor({state:'attached'})
- assert.match(await page.locator('.day-hero .scene-kono u').evaluate(e=>getComputedStyle(e).backgroundImage),/big-sakura\.webp/)
+ await page.waitForFunction(()=>/big-sakura\.webp/.test(getComputedStyle(document.querySelector('.day-hero .scene-kono u')).backgroundImage))
  assert.equal(await page.evaluate(()=>fetch('/landing/kono/sakura.webp').then(r=>r.ok&&r.headers.get('content-type'))),'image/webp')
  // Held open, to look at it: the app would close it.
  await page.route(/assets\/index-.*\.js/,r=>r.abort());await page.reload();assert.match(await page.locator('.ks-kono i').evaluate(e=>getComputedStyle(e).backgroundImage),/kono\/sakura\.webp/)

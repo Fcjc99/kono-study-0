@@ -6,7 +6,7 @@
 .scene-pic img{position:absolute;max-width:none}.scene-pic>img{inset:0;width:100%;height:100%}
 /* KONO, standing in it, in the color you gave it: breathes, blinks, looks about, and waves now and then */
 .scene-kono{position:absolute;aspect-ratio:1;translate:-50% 0}.scene-kono::before{content:'';position:absolute;left:14%;right:10%;bottom:5%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgb(30 60 20/.5),transparent)}
-.scene-kono>u{position:absolute;inset:0;background:0 0/400% 100% no-repeat;transform-origin:50% 92%}.is-eve .scene-kono>u{filter:sepia(.34) saturate(1.25) brightness(.95) hue-rotate(-12deg)}.is-night .scene-kono>u{filter:brightness(.9) saturate(.92)}
+.scene-kono>u{position:absolute;inset:0;background:var(--kono-big,url(/garden/scenes/big-cream.webp)) 0 0/400% 100% no-repeat;transform-origin:50% 92%}.is-eve .scene-kono>u{filter:sepia(.34) saturate(1.25) brightness(.95) hue-rotate(-12deg)}.is-night .scene-kono>u{filter:brightness(.9) saturate(.92)}
 .is-eve .scene-kono::before,.is-night .scene-kono::before{opacity:.75}
 .scene>i{position:absolute;left:calc(var(--i)*15% + 3%);top:calc(8% + var(--i)*37%/6);width:9px;height:9px;opacity:0;pointer-events:none}
 .scene[data-air=petal]>i{background:#ffd3e0;border-radius:80% 10% 80% 10%}.scene[data-air=leaf]>i{width:12px;background:#e9953f;border-radius:90% 8% 90% 8%}.scene[data-air=snow]>i{width:7px;height:7px;border-radius:50%;background:#fff}
@@ -25,3 +25,13 @@
 @keyframes kono-shade{45%{scale:.68;opacity:.5}}
 @keyframes scene-fall{0%{opacity:0;transform:none}12%,80%{opacity:.95}100%{opacity:0;transform:translate(-70px,330px) rotate(420deg)}}
 @keyframes scene-glow{0%,100%{opacity:0;transform:translateY(8px)}50%{opacity:.95;transform:translateY(-10px)}}
+/* Scrolling a phone: the island falls behind slowly, and the words let go of it */
+@supports (animation-timeline:scroll()){@media(max-width:900px) and (prefers-reduced-motion:no-preference){html:not([data-motion=reduced]){
+ & .day-hero>.scene{animation:hero-drift linear both;animation-timeline:scroll(root);animation-range:0 460px}& .day-hero>.dh-words{animation:hero-words linear both;animation-timeline:scroll(root);animation-range:30px 210px}
+}}}
+@keyframes hero-drift{to{transform:translateY(150px) scale(1.06)}}
+@keyframes hero-words{to{opacity:0;transform:translateY(46px)}}
+/* The day's bar: the piece you've just earned */
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=reduced]) .dh-bar>span>i.is-on{animation:bar-pop .6s cubic-bezier(.3,1.7,.5,1)}}
+@keyframes bar-pop{0%{transform:scale(.2,.6);opacity:.3}60%{transform:scale(1.08,1.9)}100%{transform:none}}
+

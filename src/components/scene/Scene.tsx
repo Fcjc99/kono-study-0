@@ -10,7 +10,6 @@ const SPOT:Record<string,[number,number,number]>={corals:[70.79,59.61,26.06],cor
 /** What drifts through the air there. */
 const AIR:Record<string,string>={coral:'seed',sakura:'petal',lavender:'star',mint:'seed',honey:'leaf',zen:'snow',floral:'petal',ocean:'glint'}
 const src=(palette:string,shape:Shape,phase:Phase)=>`/garden/scenes/${palette}-${shape}-${phase}.webp`
-const look=()=>{try{const kept=localStorage.getItem('kono-splash-look');return kept&&/^[a-z-]+$/.test(kept)?kept:'cream'}catch{return 'cream'}}
 
 /** Places that are the same for every palette, in its season: a page's own corner of the island. */
 export type Spot='classes'|'study'|'family'|'settings'
@@ -18,7 +17,7 @@ export type Spot='classes'|'study'|'family'|'settings'
 export default function Scene({palette,phase,shape,spot,cheer=0}:{palette:string;spot?:Spot;phase:Phase;shape:Shape;cheer?:number}){
  const place=SPOT[palette+'p']?palette:'coral',at=spot??place,[x,y,w]=SPOT[at+shape]
  return <span className={'scene is-'+shape+' is-'+phase} data-air={phase==='night'&&AIR[place]!=='snow'?'star':AIR[place]} aria-hidden="true">
-  <span className="scene-pic" key={at+shape+phase} style={{'--kx':x+'%'} as CSSProperties}><img src={src(spot?spot+'-'+seasonOf(palette):place,shape,phase)} alt="" draggable={false} decoding="async"/><span className={'scene-kono'+(cheer?' is-glad':'')} key={cheer} style={{left:x+'%',top:y+'%',width:w+'%'}}><u style={{backgroundImage:`url(/garden/scenes/big-${look()}.webp)`}}/></span></span>
+  <span className="scene-pic" key={at+shape+phase} style={{'--kx':x+'%'} as CSSProperties}><img src={src(spot?spot+'-'+seasonOf(palette):place,shape,phase)} alt="" draggable={false} decoding="async"/><span className={'scene-kono'+(cheer?' is-glad':'')} key={cheer} style={{left:x+'%',top:y+'%',width:w+'%'}}><u/></span></span>
   {[0,1,2,3,4,5,6].map(i=><i key={i} style={{'--i':i} as CSSProperties}/>)}
  </span>
 }
