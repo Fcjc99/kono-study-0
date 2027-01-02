@@ -63,7 +63,7 @@ export default function CalendarImport({data,save}:{data:AppData;save:PlannerRep
   try{const ok=await save(d=>{if(JSON.stringify(normalizeData(d))!==JSON.stringify(receipt.after))throw Error('Your plan changed since the import. Remove single items from the Calendar instead.');return receipt.before});if(ok){setReceipt(null);setStatus('The calendar import was undone.')}}catch(e){setError(e instanceof Error?e.message:'Could not undo.')}finally{setBusy(false)}
  }
  return <div className="calendar-import">
-  <p>Bring in the calendar you already use, your assignments from Canvas, Google Classroom or Schoology, or a team’s schedule from TeamSnap, GameChanger, SportsEngine and other team apps. Weekly repeats (classes, practice, shifts) become a weekly schedule, assignments go to your Planner, quizzes and exams to Exams, and everything else in the next 12 months to your Calendar. You choose what to add, and importing again only adds what’s new.</p>
+  <p>Bring in your Google, Apple or Outlook calendar, homework from Canvas, Google Classroom or Schoology, or a team’s schedule from TeamSnap, GameChanger or SportsEngine. You choose what to add, and doing it again only adds what’s new.</p>
   <CanvasConnect data={data} save={save}/>
   <fieldset disabled={busy} className="calendar-import-sources">
    <DropZone accept=".ics,text/calendar" icon="📅" inputLabel="Calendar file (.ics)" label="Drop a calendar file (.ics)" hint="Exported from Google, Apple or Outlook Calendar · drag it here or tap" onFiles={([f])=>void fromFile(f)}/>

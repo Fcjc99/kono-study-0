@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
+import {dateLabel} from '../workspaceShared'
 import {useDraftState} from '../hooks/useDraftState'
 import {localDate,matchOutcome,type AppData,type MatchResult} from '../store/model'
 import {addWeeklyClass,weeklyClassDates,weeklyConflicts,type WeeklyClassInput} from '../store/weeklyClass'
@@ -40,7 +41,7 @@ export default function SportsSetup({data,save,draftKey}:{data:AppData;save:Plan
 
 function SportsPractice({data,save,draftKey,sport,kidId}:{data:AppData;save:PlannerRepository['update'];draftKey:string;sport:string;kidId?:string}){
  const profile=data.profiles.find(p=>p.id===data.activeProfileId)!
- const initial:WeeklyClassInput={title:sport.trim()||'Practice',subjectId:'',activity:true,location:'',weekdays:[],start:'15:30',end:'17:00',first:localDate(),last:profile.end<localDate()?localDate():profile.end,blockKind:'hobby',category:'sports'}
+ const initial:WeeklyClassInput={title:sport.trim()||'Practice',subjectId:'',activity:true,location:'',weekdays:[],start:'15:30',end:'17:00',first:localDate(),last:profile.end<=localDate()?addDays(localDate(),182):profile.end,blockKind:'hobby',category:'sports'}
  const [input,setInput]=useDraftState(draftKey,initial),[allow,setAllow]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
  const change=(patch:Partial<WeeklyClassInput>)=>{setInput({...input,...patch});setAllow(false);setMessage('')}
  let dates:string[]=[],conflicts:string[]=[]
@@ -50,7 +51,7 @@ function SportsPractice({data,save,draftKey,sport,kidId}:{data:AppData;save:Plan
  <label>Team / practice name<input placeholder="Soccer practice" required maxLength={200} value={input.title} onChange={e=>change({title:e.target.value})}/></label>
  <WeekdayPicker weekdays={input.weekdays} onChange={weekdays=>change({weekdays})} label="Repeat on weekdays"/>
  <div className="wb-form-grid"><label>Starts at<TimeField required value={input.start} onChange={v=>change({start:v})}/></label><label>Ends at<TimeField required value={input.end} after={input.start||undefined} onChange={v=>change({end:v})}/></label><label>From date<input required type="date" value={input.first} onInput={e=>change({first:e.currentTarget.value})}/></label><label>Through date<input required type="date" value={input.last} onInput={e=>change({last:e.currentTarget.value})}/></label></div><label>Field / rink / location (optional)<input maxLength={200} value={input.location} onChange={e=>change({location:e.target.value})}/></label>
- {!!dates.length&&<p className="school-day-label">{dates.length} practices · first {dates[0]} · last {dates.at(-1)}</p>}
+ {!!dates.length&&<p className="school-day-label">{dates.length} practices from {dateLabel(dates[0])} to {dateLabel(dates.at(-1)!)}</p>}
  {!!conflicts.length&&<div role="alert"><p>{conflicts.length} overlapping sessions. First conflicts:</p><ul>{conflicts.slice(0,3).map((x,i)=><li key={i}>{x}</li>)}</ul><label className="wb-check"><input type="checkbox" checked={allow} onChange={e=>setAllow(e.target.checked)}/>I reviewed these overlaps; keep both entries.</label></div>}
  <button type="submit" className="primary" disabled={!!conflicts.length&&!allow}>{busy?'Saving…':'Add to my calendar'}</button>{message&&<p role="status">{message}</p>}</fieldset></form>
 }
