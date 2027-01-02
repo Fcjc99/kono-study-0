@@ -1165,7 +1165,7 @@ test('Sanctuary: the island draws, zooms, expands and changes time; Decorate add
  await page.mouse.move(stage.x+stage.width/2,stage.y+Math.min(stage.height/2,120))
  await page.keyboard.down('Control');await page.mouse.wheel(0,-120);await page.keyboard.up('Control')
  await islandMenu(page);await page.getByRole('button',{name:'Reset zoom'}).click()
- await page.locator('.wb-header details:has(>summary[aria-label="Menu"])').evaluate(e=>{e.open=false})
+ await page.locator('.wb-header details:has(>summary[aria-label="More"])').evaluate(e=>{e.open=false})
  await page.getByRole('button',{name:'Reset zoom'}).waitFor({state:'detached'})
  await islandMenu(page);await page.locator('.wb-scene-expand').click()
  await (await kono(page)).locator('.wb-island.is-expanded').waitFor()
@@ -1792,7 +1792,7 @@ function weekPlanCloud(){
 const islandLoaded=async page=>(await kono(page)).waitForFunction(()=>{const island=document.querySelector('.wb-island'),r=island?.getBoundingClientRect();if(island&&(r.bottom<0||r.top>innerHeight))island.scrollIntoView({block:'center'});return island&&!document.querySelector('.sanctuary-load-status')},null,{timeout:30000,polling:250})
 /** KONO's corner: tap KONO's face in the KONO bar; it opens over the page. */
 /** The Sanctuary's island controls (time, photo, tuck away, full screen) live in the top bar's ⋯ menu. */
-const islandMenu=async page=>{const m=page.locator('.wb-header details:has(>summary[aria-label="Menu"])');if(!(await m.evaluate(e=>e.open)))await m.locator('summary').click()}
+const islandMenu=async page=>{const m=page.locator('.wb-header details:has(>summary[aria-label="More"])');if(!(await m.evaluate(e=>e.open)))await m.locator('summary').click()}
 /** The top bar's ⋯ menu (Undo, Redo, voice, Trash) and the Planner's ⋯ menu (Plan my week, …). */
 /** Every game opens on its start card (components/GameScreen): press Start (or Continue, Start level N). */
 // Before a drag measures where things are: no animation still moving the screen (a clear's burst, a cheer, the
